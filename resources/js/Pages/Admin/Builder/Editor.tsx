@@ -499,8 +499,7 @@ export default function Editor({
     };
 
     const handleInsertAiDesign = (generatedBlocks: Block[]) => {
-        // AI now creates one complete Custom HTML / CSS block. Add it at the
-        // page root so it is never nested inside an existing layout container.
+        // Insert the reviewed design at the page root in either generation mode.
         addBlocks(generatedBlocks, null);
         setIsAiOpen(false);
     };

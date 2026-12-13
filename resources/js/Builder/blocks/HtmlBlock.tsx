@@ -210,7 +210,7 @@ export function HtmlBlock({ props, styles = {}, isEditor = false }: HtmlBlockCom
             id={scopeId}
             style={inlineStyles}
             data-lc-el="html"
-            className="w-full relative transition-all duration-150"
+            className="lc-block-root w-full relative transition-all duration-150"
         >
             {/* Custom HTML Content or Placeholder */}
             {hasContent ? (

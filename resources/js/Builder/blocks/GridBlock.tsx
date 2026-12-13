@@ -114,7 +114,7 @@ export function GridBlock({
     return (
         <div
             style={containerStyle}
-            className={`${containerScope} lc-grid-container mx-auto w-full max-w-7xl transition-all`}
+            className={`${containerScope} lc-block-root lc-grid-container mx-auto w-full max-w-7xl transition-all`}
         >
             <style>{responsiveCss}</style>
             <div ref={dropRef} data-lc-el="grid" style={gridStyle} className={`${scope} lc-grid`}>

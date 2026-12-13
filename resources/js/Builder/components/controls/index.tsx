@@ -9,11 +9,13 @@ import {
     Link2,
     Link2Off,
     Monitor,
+    RotateCcw,
     Smartphone,
     Tablet,
     type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
+import { formatSpacingValue, spacingInputValue, spacingUnit } from './spacing';
 
 /* -------------------------------------------------------------------------
  | Shared compact control primitives
@@ -276,8 +278,14 @@ export function ColorControl({
                     value={value}
                     onChange={(event) => onChange(event.target.value)}
                     placeholder={fallback}
+                    aria-label={`${label} value`}
                     className="h-7 min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-2 font-mono text-[10.5px] text-gray-800 outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
                 />
+                <button type="button" onClick={() => onChange('')} disabled={!value}
+                    aria-label={`Reset ${label}`} title="Reset to default or inherited value"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-gray-200 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:opacity-40">
+                    <RotateCcw className="h-3 w-3" />
+                </button>
             </div>
             {presets.length > 0 && (
                 <div className="mt-1 flex items-center gap-1">
@@ -318,6 +326,7 @@ export function SelectControl({ label, value = '', options, onChange, hint }: Se
             <ControlLabel label={label} hint={hint} />
             <select
                 value={value}
+                aria-label={label}
                 onChange={(event) => onChange(event.target.value)}
                 className="h-8 w-full cursor-pointer rounded-md border border-gray-300 bg-white px-2 py-0 text-xs leading-normal text-gray-800 outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
             >
@@ -354,6 +363,7 @@ export function TextControl({
             {label && <ControlLabel label={label} hint={hint} />}
             <input
                 type={type}
+                aria-label={label}
                 value={value}
                 placeholder={placeholder}
                 onChange={(event) => onChange(event.target.value)}
@@ -386,6 +396,7 @@ export function TextareaControl({
             {label && <ControlLabel label={label} hint={hint} />}
             <textarea
                 rows={rows}
+                aria-label={label}
                 value={value}
                 placeholder={placeholder}
                 onChange={(event) => onChange(event.target.value)}
@@ -494,14 +505,14 @@ export function ControlSection({
     const contentId = useId();
 
     return (
-        <div className="border-b border-gray-200 bg-white">
+        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
             <div className="flex items-center">
                 <button
                     type="button"
                     onClick={() => setIsOpen((current) => !current)}
                     aria-expanded={isOpen}
                     aria-controls={contentId}
-                    className="flex min-w-0 flex-1 cursor-pointer items-center justify-between px-3 py-2.5 text-left transition hover:bg-gray-50"
+                    className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 px-3 py-3 text-left transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-600"
                 >
                     <span className="flex min-w-0 items-center space-x-2">
                         {Icon && <Icon className="h-3.5 w-3.5 shrink-0 text-gray-500" />}
@@ -526,7 +537,7 @@ export function ControlSection({
             </div>
 
             {isOpen && (
-                <div id={contentId} className="space-y-2.5 px-3 pb-3 pt-1">
+                <div id={contentId} className="space-y-3 border-t border-slate-100 px-3 pb-4 pt-3">
                     {children}
                 </div>
             )}
@@ -631,7 +642,7 @@ export function ResponsiveDeviceBar({
                 <span className="block text-[9.5px] text-indigo-700/90">
                     {viewport === 'desktop'
                         ? 'Base styles (all devices)'
-                        : `${viewport} override only`}
+                        : viewport === 'mobile' ? 'Inherits tablet, then desktop' : 'Inherits desktop styles'}
                 </span>
             </div>
             <div className="flex items-center gap-0.5 rounded-md border border-indigo-200 bg-white p-0.5 shrink-0">
@@ -687,10 +698,17 @@ export function SpacingControl({
     defaultLinked = false,
 }: SpacingControlProps) {
     const [linked, setLinked] = useState(defaultLinked);
-    const [activeUnit, setActiveUnit] = useState(initialUnit);
+    const [activeUnit, setActiveUnit] = useState(() => spacingUnit(values, initialUnit));
+    const displayedUnit = activeUnit === 'mixed' ? initialUnit : activeUnit;
+    const [top, right, bottom, left] = values;
+
+    useEffect(() => {
+        setActiveUnit(spacingUnit([top, right, bottom, left], initialUnit));
+    }, [top, right, bottom, left, initialUnit]);
 
     const update = (index: number, rawNumber: string) => {
-        const formatted = rawNumber.trim() === '' ? '' : `${rawNumber.trim()}${activeUnit}`;
+        const sideUnit = activeUnit === 'mixed' ? parseDimension(values[index], initialUnit).unit : displayedUnit;
+        const formatted = formatSpacingValue(rawNumber, sideUnit);
         if (linked) {
             onChange([formatted, formatted, formatted, formatted]);
             return;
@@ -712,6 +730,8 @@ export function SpacingControl({
                         onChange={(event) => setActiveUnit(event.target.value)}
                         className="h-5 cursor-pointer border-0 bg-transparent px-1 py-0 text-[10px] font-semibold text-gray-500 outline-none hover:text-gray-800 focus:ring-0"
                     >
+                        {activeUnit === 'mixed' && <option value="mixed" disabled>Mixed</option>}
+                        {activeUnit !== 'mixed' && !units.includes(activeUnit) && <option value={activeUnit}>{activeUnit}</option>}
                         {units.map((u) => (
                             <option key={u} value={u}>
                                 {u}
@@ -723,16 +743,22 @@ export function SpacingControl({
 
             <div className="flex items-stretch">
                 {sides.map((side, index) => {
-                    const parsed = parseDimension(values[index], activeUnit);
                     return (
                         <div key={side} className="flex min-w-0 flex-1 flex-col items-center">
                             <input
-                                type="number"
-                                step={step}
-                                value={parsed.number}
+                                type="text"
+                                inputMode="decimal"
+                                value={spacingInputValue(values[index])}
                                 placeholder="0"
                                 aria-label={`${label} ${side}`}
                                 onChange={(event) => update(index, event.target.value)}
+                                onKeyDown={(event) => {
+                                    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+                                    const current = Number.parseFloat(spacingInputValue(values[index]));
+                                    if (!Number.isFinite(current)) return;
+                                    event.preventDefault();
+                                    update(index, formatStep(current + (event.key === 'ArrowUp' ? step : -step)));
+                                }}
                                 className={`h-8 w-full min-w-0 border border-gray-300 bg-white px-1 py-0 text-center text-xs text-gray-800 outline-none transition placeholder:text-gray-300 focus:z-10 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 ${
                                     index === 0 ? 'rounded-l-md' : '-ml-px'
                                 }`}
@@ -749,6 +775,7 @@ export function SpacingControl({
                         onClick={() => setLinked((current) => !current)}
                         title={linked ? 'Unlink values' : 'Link values together'}
                         aria-pressed={linked}
+                        aria-label={linked ? `Unlink ${label} values` : `Link ${label} values`}
                         className={`-ml-px flex h-8 w-8 shrink-0 items-center justify-center rounded-r-md border border-gray-300 transition ${
                             linked
                                 ? 'bg-gray-200 text-gray-900'

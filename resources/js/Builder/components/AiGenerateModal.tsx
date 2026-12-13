@@ -20,6 +20,10 @@ export interface AiGenerateModalProps {
     aiConfig: BuilderAiConfig;
 }
 
+function countBlocks(blocks: Block[]): number {
+    return blocks.reduce((total, block) => total + 1 + countBlocks(block.children ?? []), 0);
+}
+
 interface GenerateDesignResponse {
     success?: boolean;
     message?: string;
@@ -36,6 +40,7 @@ export function AiGenerateModal({
     aiConfig,
 }: AiGenerateModalProps) {
     const [prompt, setPrompt] = useState('');
+    const [mode, setMode] = useState<'html' | 'blocks'>('html');
     const [blocks, setBlocks] = useState<Block[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [isGenerating, setIsGenerating] = useState(false);
@@ -120,6 +125,7 @@ export function AiGenerateModal({
                 body: JSON.stringify({
                     prompt: cleanPrompt,
                     landing_page_id: landingPageId,
+                    mode,
                 }),
                 signal: controller.signal,
             });
@@ -189,7 +195,7 @@ export function AiGenerateModal({
                                 Generate with AI
                             </h2>
                             <p className="text-xs text-gray-500">
-                                Complete HTML + CSS design · Added to the page root after preview
+                                Choose HTML/CSS or editable builder blocks · Preview before adding
                             </p>
                         </div>
                     </div>
@@ -243,6 +249,23 @@ export function AiGenerateModal({
                                 </div>
                             </div>
                         )}
+
+                        <fieldset disabled={isGenerating}>
+                            <legend className="mb-2 text-xs font-semibold text-gray-700">Design format</legend>
+                            <div className="grid grid-cols-2 gap-2">
+                                {([
+                                    ['html', 'HTML + CSS', 'One custom code block'],
+                                    ['blocks', 'Editable blocks', 'Edit each section visually'],
+                                ] as const).map(([value, label, description]) => (
+                                    <label key={value} className={`cursor-pointer rounded-xl border p-3 ${mode === value ? 'border-violet-500 bg-violet-50' : 'border-gray-200 bg-white'}`}>
+                                        <input type="radio" name="ai-design-mode" value={value} checked={mode === value}
+                                            onChange={() => { setMode(value); setBlocks([]); setError(null); }} className="mr-2 text-violet-600" />
+                                        <span className="text-xs font-bold text-gray-800">{label}</span>
+                                        <span className="mt-1 block text-[11px] text-gray-500">{description}</span>
+                                    </label>
+                                ))}
+                            </div>
+                        </fieldset>
 
                         <div>
                             <label
@@ -326,9 +349,9 @@ export function AiGenerateModal({
                         </div>
 
                         <div className="rounded-xl bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-500">
-                            AI output is treated as untrusted. HTML and CSS are sanitized, scoped,
-                            and validated before they appear in the preview or become a Custom
-                            HTML / CSS block.
+                            {mode === 'html'
+                                ? 'AI HTML and CSS are sanitized, scoped and validated before preview.'
+                                : 'Generated native blocks are validated before preview. Select blocks on the canvas to edit them. Add real products, media, reviews and deadlines yourself; review all claims before publishing.'}
                         </div>
                     </div>
 
@@ -340,7 +363,7 @@ export function AiGenerateModal({
                             {blocks.length > 0 && (
                                 <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
                                     <CheckCircle2 className="mr-1 h-3 w-3" />
-                                    Validated · 1 Custom HTML / CSS block
+                                    Validated · {mode === 'html' ? '1 Custom HTML / CSS block' : `${countBlocks(blocks)} editable blocks`}
                                 </span>
                             )}
                         </div>

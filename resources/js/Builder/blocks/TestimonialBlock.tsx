@@ -311,7 +311,7 @@ export function TestimonialBlock({
     };
 
     return (
-        <section style={sectionStyle} className="w-full">
+        <section style={sectionStyle} className="lc-block-root w-full">
             <div className="mx-auto w-full max-w-4xl px-4 @min-[640px]:px-6">
                 <div
                     className="relative"

@@ -312,7 +312,10 @@ class BlockRendererService
     private function buildScopedCss(string $scopeClass, array $styles, string $type = ''): string
     {
         $scopeSelector = '[data-lc-block-scope="'.e($scopeClass).'"]';
-        $rootSelector = $scopeSelector.' > .lc-block-root';
+        // Heading and text have a layout wrapper around their actual root.
+        $rootSelector = in_array($type, ['HeadingBlock', 'TextBlock'], true)
+            ? $scopeSelector.' > div > .lc-block-root'
+            : $scopeSelector.' > .lc-block-root';
         $rules = [];
 
         $elements = $styles['elements'] ?? [];

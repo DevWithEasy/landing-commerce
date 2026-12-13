@@ -39,7 +39,7 @@ export function FaqBlock({ props, styles = {} }: FaqBlockComponentProps) {
     };
 
     return (
-        <section style={inlineStyles} className="w-full py-12">
+        <section style={inlineStyles} className="lc-block-root w-full py-12">
             <div className="w-full max-w-7xl mx-auto px-4 @min-[640px]:px-6 @min-[1024px]:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0">
                 {props.title && (
                     <div className="text-center mb-8">

@@ -35,7 +35,7 @@ export function StickyBarBlock({
             style={inlineStyles}
             className={`${
                 isEditor ? 'relative' : `fixed ${isTop ? 'top-0' : 'bottom-0'} left-0 right-0`
-            } w-full py-3 px-4 shadow-2xl border-t border-slate-800 transition-all`}
+            } lc-block-root w-full py-3 px-4 shadow-2xl border-t border-slate-800 transition-all`}
         >
             <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
                 <div className="flex-1 truncate">

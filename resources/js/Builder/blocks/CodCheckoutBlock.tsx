@@ -753,7 +753,7 @@ export function CodCheckoutBlock({
     const grandTotal = itemsSubtotal + shippingFee;
 
     return (
-        <section id="cod-checkout" style={sectionStyle} data-lc-el="section" className="w-full">
+        <section id="cod-checkout" style={sectionStyle} data-lc-el="section" className="lc-block-root w-full">
             <style>{COD_CHECKOUT_STATIC_CSS}</style>
             <div
                 style={containerStyle}
@@ -1118,13 +1118,13 @@ export function CodCheckoutBlock({
                             className={`grid grid-cols-1 ${
                                 isEditor && viewport !== 'desktop'
                                     ? 'gap-6'
-                                    : 'lg:grid-cols-12 gap-6 lg:gap-8'
+                                    : '@min-[1024px]:grid-cols-12 gap-6 @min-[1024px]:gap-8'
                             } items-start`}
                         >
                             {/* Left Column: Billing Details & Shipping */}
                             <div
                                 className={`${
-                                    isEditor && viewport !== 'desktop' ? '' : 'lg:col-span-6'
+                                    isEditor && viewport !== 'desktop' ? '' : '@min-[1024px]:col-span-6'
                                 } space-y-4`}
                             >
                                 <h3 className="text-base font-bold text-slate-900">
@@ -1290,7 +1290,7 @@ export function CodCheckoutBlock({
                             {/* Right Column: Your Order Summary, Payment Method & Submit */}
                             <div
                                 className={`${
-                                    isEditor && viewport !== 'desktop' ? '' : 'lg:col-span-6'
+                                    isEditor && viewport !== 'desktop' ? '' : '@min-[1024px]:col-span-6'
                                 } space-y-4`}
                             >
                                 <h3 className="text-base font-bold text-slate-900">
@@ -1482,7 +1482,7 @@ export function CodCheckoutBlock({
                                             <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">
                                                 {packSize} Pcs Combo ({filledCount}/{packSize} সিলেক্টেড)
                                             </span>
-                                            <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                                            <h3 className="text-sm @min-[640px]:text-base font-bold text-slate-900">
                                                 বক্স #{activeIdx + 1}-এর জন্য কালার সিলেক্ট করুন
                                             </h3>
                                         </div>
@@ -1557,7 +1557,7 @@ export function CodCheckoutBlock({
                                                 কোনো কালার অপশন পাওয়া যায়নি।
                                             </div>
                                         ) : (
-                                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                            <div className="grid grid-cols-2 @min-[640px]:grid-cols-3 gap-3">
                                                 {colors.map((c) => {
                                                     const isPickedHere = slots[activeIdx]?.name === c.name;
                                                     return (
