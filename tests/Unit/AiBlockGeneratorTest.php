@@ -12,9 +12,14 @@ use App\Modules\PageBuilder\Services\PageAstValidator;
 use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 uses(TestCase::class);
+
+beforeEach(function () {
+    Cache::put(GeminiClient::modelCacheKey('AIzaSy_UNIT_SECRET_123'), ['gemini-3.6-flash'], 300);
+});
 
 /**
  * @param  array<string, string>  $values
@@ -253,4 +258,32 @@ test('generator falls back to the default model when the saved model is unavaila
     Http::assertSent(function (ClientRequest $request): bool {
         return str_contains($request->url(), '/models/gemini-3.6-flash:generateContent');
     });
+});
+
+test('editable generation retries a cross-type property failure and validates the replacement', function () {
+    $bad = ['blocks' => [['type' => 'HeadingBlock', 'props' => ['text' => 'পণ্যের নাম', 'headline' => 'extra']]]];
+    $good = ['blocks' => [['type' => 'HeadingBlock', 'props' => ['text' => 'পণ্যের নাম', 'color' => '#123456']]]];
+    Http::fakeSequence()->push(aiGeneratorResponseBody($bad), 200)->push(aiGeneratorResponseBody($good), 200);
+
+    $blocks = aiGeneratorInstance()->generate('পণ্যের জন্য সুন্দর ল্যান্ডিং পেজ তৈরি করুন', 'blocks');
+
+    expect($blocks)->toHaveCount(1)->and($blocks[0]['props']['text'])->toBe('পণ্যের নাম');
+    Http::assertSentCount(2);
+    Http::assertSent(function (ClientRequest $request): bool {
+        $instruction = $request->data()['systemInstruction']['parts'][0]['text'] ?? '';
+        return str_contains($instruction, 'Retry guidance:') && str_contains($instruction, 'Do not mix properties');
+    });
+});
+
+test('editable generation never accepts unsafe retry output or exposes it in the error', function () {
+    $unsafe = ['blocks' => [['type' => 'ButtonBlock', 'props' => ['text' => 'Click', 'target' => 'javascript:alert(1)']]]];
+    Http::fake(['*' => Http::response(aiGeneratorResponseBody($unsafe), 200)]);
+
+    try {
+        aiGeneratorInstance()->generate('Create an editable product page', 'blocks');
+        $this->fail('Unsafe output was accepted');
+    } catch (AiGenerationException $exception) {
+        expect($exception->getMessage())->toContain('after retrying')->not->toContain('javascript:');
+    }
+    Http::assertSentCount(2);
 });

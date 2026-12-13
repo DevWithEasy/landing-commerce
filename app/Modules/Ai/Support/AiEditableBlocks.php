@@ -58,7 +58,17 @@ class AiEditableBlocks
                 }
             }
         }
-        $itemSchema = ['type' => 'array', 'items' => [
+        foreach ($fields as $name => &$field) {
+            $types = [];
+            foreach (self::PROPS as $type => $names) {
+                if (in_array($name, $names, true)) {
+                    $types[] = $type;
+                }
+            }
+            $field['description'] = 'Only use for: '.implode(', ', $types).'.';
+        }
+        unset($field);
+        $itemSchema = ['type' => 'array', 'description' => 'Only the exact item fields for the selected block type are allowed; do not add IDs.', 'items' => [
             'type' => 'object', 'properties' => array_fill_keys(['title', 'description', 'question', 'answer', 'content', 'text', 'imageUrl', 'altText'], ['type' => 'string']),
         ]];
         $fields['items'] = $itemSchema;
@@ -69,7 +79,7 @@ class AiEditableBlocks
                 'type' => 'object', 'properties' => [
                     'type' => ['type' => 'string', 'enum' => array_keys(self::PROPS)],
                     'parentIndex' => ['type' => 'integer', 'description' => 'Optional zero-based index of an earlier ContainerBlock or GridBlock. Omit for root blocks.'],
-                    'props' => ['type' => 'object', 'properties' => $fields],
+                    'props' => ['type' => 'object', 'description' => 'Only properties listed for this block type; omit all others.', 'properties' => $fields],
                     'styles' => ['type' => 'object', 'properties' => array_fill_keys(self::STYLES, ['type' => 'string'])],
                 ], 'required' => ['type', 'props'],
             ]],

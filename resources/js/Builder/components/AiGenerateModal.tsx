@@ -109,6 +109,7 @@ export function AiGenerateModal({
 
         setIsGenerating(true);
         setError(null);
+        setBlocks([]);
 
         try {
             const csrfToken =
@@ -305,7 +306,7 @@ export function AiGenerateModal({
                                         disabled
                                     >
                                         <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-                                        Generating...
+                                        Generating and validating...
                                     </button>
                                     <button
                                         type="button"
