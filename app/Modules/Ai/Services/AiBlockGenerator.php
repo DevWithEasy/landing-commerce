@@ -54,30 +54,9 @@ class AiBlockGenerator
             );
         }
 
-        $model = (string) $this->settingsService->get(
-            'ai.gemini.model',
-            config('ai.gemini.default_model', 'gemini-3.6-flash')
-        );
-
-        $models = (array) config('ai.gemini.models', []);
-
-        // Older installs may still have a removed/unavailable model saved. Fall
-        // back to the configured default so generation keeps working without a
-        // manual settings change.
-        if (! array_key_exists($model, $models)) {
-            $model = (string) config('ai.gemini.default_model', 'gemini-3.6-flash');
-        }
-
-        if (! array_key_exists($model, $models)) {
-            throw new AiGenerationException(
-                'The selected Gemini model is not supported. Choose a model in Admin Settings.'
-            );
-        }
-
-        $responseText = $this->geminiClient->generateContent(
+        $responseText = $this->geminiClient->generateAutomatically(
             $apiKey,
-            $model,
-            $this->payload($prompt, $model, $mode)
+            fn (string $model): array => $this->payload($prompt, $model, $mode)
         );
 
         if (strlen($responseText) > (int) config('ai.gemini.max_response_bytes', 131072)) {
@@ -133,18 +112,10 @@ class AiBlockGenerator
                 'responseSchema' => $mode === 'blocks' ? AiEditableBlocks::schema() : AiBlockSchema::responseSchema(),
                 'temperature' => 0.6,
                 'maxOutputTokens' => (int) config('ai.gemini.max_output_tokens', 16384),
-                'thinkingConfig' => [
-                    'thinkingLevel' => $this->thinkingLevel($model),
-                ],
+                ...($this->geminiClient->thinkingConfig($model) !== null
+                    ? ['thinkingConfig' => $this->geminiClient->thinkingConfig($model)] : []),
             ],
         ];
-    }
-
-    private function thinkingLevel(string $model): string
-    {
-        $levels = (array) config('ai.gemini.thinking_levels', []);
-
-        return (string) ($levels[$model] ?? config('ai.gemini.default_thinking_level', 'low'));
     }
 
     private function blockInstruction(): string

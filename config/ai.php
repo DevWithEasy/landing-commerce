@@ -17,22 +17,7 @@ return [
     'gemini' => [
         'base_url' => env('GEMINI_API_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
 
-        'default_model' => env('GEMINI_DEFAULT_MODEL', 'gemini-3.6-flash'),
-
-        /*
-        | Keep this list limited to documented, stable Gemini models that support
-        | GenerateContent with structured JSON output.
-        |
-        | gemini-3.8-flash is intentionally omitted: its generateContent endpoint
-        | currently accepts the request but never returns a response from this
-        | environment, while model listing and the models below work normally.
-        |
-        | @var array<string, string>
-        */
-        'models' => [
-            'gemini-3.6-flash' => 'Gemini 3.6 Flash (Recommended)',
-            'gemini-3.5-flash-lite' => 'Gemini 3.5 Flash Lite (Fastest)',
-        ],
+        // Model discovery uses the customer's key; no model ID needs configuring.
 
         'timeout_seconds' => (int) env('GEMINI_TIMEOUT_SECONDS', 120),
         'connect_timeout_seconds' => 10,
@@ -54,7 +39,6 @@ return [
             'gemini-3.6-flash' => 'low',
             'gemini-3.5-flash-lite' => 'minimal',
         ],
-        'default_thinking_level' => env('GEMINI_THINKING_LEVEL', 'low'),
     ],
 
 ];

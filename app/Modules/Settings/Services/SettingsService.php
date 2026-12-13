@@ -237,7 +237,6 @@ class SettingsService
             // Customer-owned AI Design Generator
             'ai_gemini_api_key' => $this->has('ai.gemini.api_key') ? static::SECRET_MASK : '',
             'ai_gemini_api_key_configured' => $this->has('ai.gemini.api_key'),
-            'ai_model' => (string) $this->get('ai.gemini.model', config('ai.gemini.default_model', 'gemini-3.6-flash')),
             'ai_enabled' => filter_var($this->get('ai.gemini.enabled', true), FILTER_VALIDATE_BOOLEAN) ? '1' : '0',
         ];
 
@@ -285,7 +284,6 @@ class SettingsService
             'store_whatsapp' => ['key' => 'store.whatsapp', 'group' => 'general', 'secret' => false],
 
             'ai_gemini_api_key' => ['key' => 'ai.gemini.api_key', 'group' => 'ai', 'secret' => true],
-            'ai_model' => ['key' => 'ai.gemini.model', 'group' => 'ai', 'secret' => false],
             'ai_enabled' => ['key' => 'ai.gemini.enabled', 'group' => 'ai', 'secret' => false],
         ];
 

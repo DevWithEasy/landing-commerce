@@ -57,16 +57,6 @@ class LandingPageBuilderController extends Controller
             ->with(['variants:id,product_id,name,sku,regular_price,sale_price,stock_quantity', 'variants.images', 'primaryImage', 'images'])
             ->get();
 
-        $aiModels = (array) config('ai.gemini.models', []);
-        $aiModel = (string) $this->settingsService->get(
-            'ai.gemini.model',
-            config('ai.gemini.default_model', 'gemini-3.6-flash')
-        );
-
-        if (! array_key_exists($aiModel, $aiModels)) {
-            $aiModel = (string) config('ai.gemini.default_model', 'gemini-3.6-flash');
-        }
-
         return Inertia::render('Admin/Builder/Editor', [
             'landingPage' => $landingPage,
             'initialAst' => $initialAst,
@@ -78,7 +68,7 @@ class LandingPageBuilderController extends Controller
                     $this->settingsService->get('ai.gemini.enabled', true),
                     FILTER_VALIDATE_BOOLEAN
                 ),
-                'model' => $aiModel,
+                'model' => null,
             ],
         ]);
     }

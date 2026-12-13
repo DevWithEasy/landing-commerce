@@ -25,6 +25,7 @@ function aiTestConfigure(
     $settings->set('ai.gemini.api_key', $apiKey, 'ai', true);
     $settings->set('ai.gemini.model', $model, 'ai', false);
     $settings->set('ai.gemini.enabled', $enabled ? '1' : '0', 'ai', false);
+    \Illuminate\Support\Facades\Cache::put(\App\Modules\Ai\Services\GeminiClient::modelCacheKey($apiKey), ['gemini-3.6-flash'], 300);
 }
 
 /**
@@ -163,9 +164,9 @@ test('AI key is encrypted at rest, masked in Inertia props, and preserved when m
             ->component('Admin/Settings/Index')
             ->where('settings.ai_gemini_api_key', SettingsService::SECRET_MASK)
             ->where('settings.ai_gemini_api_key_configured', true)
-            ->where('settings.ai_model', 'gemini-3.6-flash')
+            ->missing('settings.ai_model')
             ->where('settings.ai_enabled', '1')
-            ->has('aiModels')
+            ->missing('aiModels')
             ->etc()
         );
 
@@ -178,7 +179,7 @@ test('AI key is encrypted at rest, masked in Inertia props, and preserved when m
         ->assertRedirect(route('admin.settings.index'));
 
     expect($settings->get('ai.gemini.api_key'))->toBe($secret)
-        ->and($settings->get('ai.gemini.model'))->toBe('gemini-3.5-flash-lite')
+        ->and($settings->get('ai.gemini.model'))->toBeNull()
         ->and($settings->get('ai.gemini.enabled'))->toBe('0');
 
     $this->actingAs($this->superAdmin)
@@ -192,18 +193,11 @@ test('AI key is encrypted at rest, masked in Inertia props, and preserved when m
     expect($settings->get('ai.gemini.api_key'))->toBe($secret);
 });
 
-test('invalid AI model settings are rejected without changing the saved model', function () {
+test('legacy model selection submitted by old clients is ignored', function () {
     aiTestConfigure();
-
     $this->actingAs($this->superAdmin)
-        ->from(route('admin.settings.index'))
-        ->post(route('admin.settings.update'), [
-            'ai_model' => 'gemini-untrusted-model',
-            'ai_enabled' => '1',
-        ])
-        ->assertRedirect(route('admin.settings.index'))
-        ->assertSessionHasErrors('ai_model');
-
+        ->post(route('admin.settings.update'), ['ai_model' => 'gemini-untrusted-model', 'ai_enabled' => '1'])
+        ->assertRedirect(route('admin.settings.index'));
     expect(app(SettingsService::class)->get('ai.gemini.model'))->toBe('gemini-3.6-flash');
 });
 
@@ -588,6 +582,7 @@ test('connection testing uses a real generation probe and never saves the entere
             ],
         ], 200),
     ]);
+    \Illuminate\Support\Facades\Cache::put(\App\Modules\Ai\Services\GeminiClient::modelCacheKey('AIzaSy_ENTERED_BUT_NOT_SAVED'), ['gemini-3.5-flash-lite'], 300);
 
     $this->actingAs($this->superAdmin)
         ->postJson(route('admin.ai.test-connection'), [
@@ -621,20 +616,20 @@ test('builder receives AI status without the saved API key', function () {
             ->component('Admin/Builder/Editor')
             ->where('ai.configured', true)
             ->where('ai.enabled', true)
-            ->where('ai.model', 'gemini-3.6-flash')
+            ->where('ai.model', null)
             ->missing('ai.api_key')
             ->etc()
         );
 });
 
-test('removed saved models fall back to the working default everywhere', function () {
+test('legacy saved model does not affect automatic selection', function () {
     aiTestConfigure(model: 'gemini-3.8-flash');
 
     $this->actingAs($this->superAdmin)
         ->get(route('admin.settings.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('settings.ai_model', 'gemini-3.6-flash')
+            ->missing('settings.ai_model')
             ->etc()
         );
 
@@ -642,7 +637,7 @@ test('removed saved models fall back to the working default everywhere', functio
         ->get(route('admin.landing-pages.builder', $this->landingPage))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('ai.model', 'gemini-3.6-flash')
+            ->where('ai.model', null)
             ->etc()
         );
 
@@ -779,4 +774,57 @@ it('accepts media URLs explicitly supplied in the brief', function () {
     $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
         'landing_page_id' => $this->landingPage->id, 'prompt' => 'Use https://example.com/product.jpg for the product', 'mode' => 'blocks',
     ])->assertOk()->assertJsonPath('blocks.0.props.imageUrl', 'https://example.com/product.jpg');
+});
+
+test('automatically discovers paginated models and falls back when a model has no quota', function () {
+    $secret = 'AIzaSy_AUTO_MODEL_TEST';
+    aiTestConfigure($secret, 'obsolete-model');
+    \Illuminate\Support\Facades\Cache::forget(\App\Modules\Ai\Services\GeminiClient::modelCacheKey($secret));
+    $design = aiTestValidDesign();
+    Http::fake(function (ClientRequest $request) use ($secret, $design) {
+        expect($request->hasHeader('x-goog-api-key', $secret))->toBeTrue()
+            ->and($request->url())->not->toContain($secret);
+        if ($request->method() === 'GET') {
+            if (($request->data()['pageToken'] ?? null) === 'second-page') {
+                return Http::response(['models' => [
+                    ['name' => 'models/gemini-2.5-flash', 'supportedGenerationMethods' => ['generateContent']],
+                    ['name' => 'models/gemini-2.5-flash-image', 'supportedGenerationMethods' => ['generateContent']],
+                ]], 200);
+            }
+            return Http::response(['models' => [
+                ['name' => 'models/gemini-3.6-flash', 'supportedGenerationMethods' => ['generateContent']],
+                ['name' => 'models/text-embedding-004', 'supportedGenerationMethods' => ['embedContent']],
+                ['name' => 'models/../../malicious', 'supportedGenerationMethods' => ['generateContent']],
+            ], 'nextPageToken' => 'second-page'], 200);
+        }
+        if (str_contains($request->url(), '/models/gemini-3.6-flash:generateContent')) {
+            return Http::response(['error' => ['message' => 'private quota detail']], 429);
+        }
+        return Http::response(aiTestGeminiBody($design['html'], $design['css']), 200);
+    });
+    $response = $this->actingAs($this->storeManager)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'Create a modern product landing page',
+    ])->assertOk()->assertJsonPath('blocks.0.type', 'HtmlBlock');
+    expect($response->getContent())->not->toContain($secret)->not->toContain('private quota detail');
+    Http::assertSentCount(4);
+    Http::assertSent(fn (ClientRequest $request): bool => str_contains($request->url(), '/models/gemini-2.5-flash:generateContent'));
+    Http::assertNotSent(fn (ClientRequest $request): bool => str_contains($request->url(), '-image:generateContent'));
+});
+
+test('automatic model discovery reports missing models and key errors safely', function () {
+    $secret = 'AIzaSy_NO_MODELS_TEST';
+    aiTestConfigure($secret);
+    $cacheKey = \App\Modules\Ai\Services\GeminiClient::modelCacheKey($secret);
+    \Illuminate\Support\Facades\Cache::forget($cacheKey);
+    Http::fake(['*' => Http::response(['models' => [
+        ['name' => 'models/gemini-embedding-001', 'supportedGenerationMethods' => ['embedContent']],
+    ]], 200)]);
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.test-connection'), [])
+        ->assertStatus(422)->assertJsonPath('success', false);
+    Http::assertSentCount(1);
+
+    Http::fake(['*' => Http::response(['error' => ['message' => 'private']], 403)]);
+    $response = $this->actingAs($this->superAdmin)->postJson(route('admin.ai.test-connection'), []);
+    $response->assertStatus(422)->assertJsonPath('success', false);
+    expect($response->getContent())->not->toContain('private')->not->toContain($secret);
 });

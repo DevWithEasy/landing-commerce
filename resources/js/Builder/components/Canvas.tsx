@@ -7,17 +7,19 @@ import {
     ChevronUp,
     Copy,
     GripVertical,
+    Grip,
     Layers,
     Plus,
     RotateCcw,
     Trash2,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, MouseEvent } from 'react';
+import type { CSSProperties, MouseEvent, PointerEvent as ReactPointerEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { ContainerBlock } from '../blocks/ContainerBlock';
 import { GridBlock } from '../blocks/GridBlock';
 import { renderAstBlock } from '../blocks';
-import { useBuilderStore } from '../stores/useBuilderStore';
+import { findBlockInTree, useBuilderStore } from '../stores/useBuilderStore';
+import { resizedWidthPercent, setDeviceBlockWidth } from '../resizeBlockWidth';
 import { clampPreviewWidth, DEVICE_DESIGN_WIDTHS, PREVIEW_WIDTH_LIMITS, previewScale } from '../previewSizing';
 import {
     DEVICE_LABELS,
@@ -313,6 +315,93 @@ function SortableBlockWrapper({
         data: { block, parentId },
     });
 
+    const wrapperRef = useRef<HTMLDivElement | null>(null);
+    const resizeRef = useRef<{ pointerId: number; startX: number; startPercent: number; parentWidth: number; scale: number; latest: number; viewport: typeof viewport; alignment?: string } | null>(null);
+    const [liveWidth, setLiveWidth] = useState<number | null>(null);
+
+    useEffect(() => {
+        resizeRef.current = null;
+        setLiveWidth(null);
+    }, [viewport]);
+
+    const commitWidth = (percent: number, device: typeof viewport) => {
+        const store = useBuilderStore.getState();
+        const current = findBlockInTree(store.ast.blocks, block.id);
+        if (!current) return;
+        store.setBlockStyles(block.id, setDeviceBlockWidth(current.styles || {}, device, `${percent}%`));
+    };
+
+    const measureResize = () => {
+        const element = wrapperRef.current;
+        if (!element || element.offsetWidth <= 0) return null;
+        const rect = element.getBoundingClientRect();
+        const scale = rect.width / element.offsetWidth;
+        if (!Number.isFinite(scale) || scale <= 0) return null;
+        // A grid item's containing block is its track, not the entire grid.
+        // Measure 100% in place rather than guessing from the parent element.
+        const originalWidth = element.style.width;
+        const originalTransition = element.style.transition;
+        element.style.transition = 'none';
+        element.style.width = '100%';
+        const parentWidth = element.getBoundingClientRect().width / scale;
+        element.style.width = originalWidth;
+        element.style.transition = originalTransition;
+        if (!Number.isFinite(parentWidth) || parentWidth <= 0) return null;
+        return { parentWidth, scale, startPercent: Math.min(100, Math.max(1, rect.width / scale / parentWidth * 100)) };
+    };
+
+    const startResize = (event: ReactPointerEvent<HTMLButtonElement>) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const metrics = measureResize();
+        if (!metrics) return;
+        onSelect(block.id);
+        event.currentTarget.focus();
+        resizeRef.current = { pointerId: event.pointerId, startX: event.clientX, ...metrics, latest: metrics.startPercent, viewport, alignment: block.styles?.selfAlign };
+        setLiveWidth(metrics.startPercent);
+        event.currentTarget.setPointerCapture(event.pointerId);
+    };
+
+    const moveResize = (event: ReactPointerEvent<HTMLButtonElement>) => {
+        const session = resizeRef.current;
+        if (!session || session.pointerId !== event.pointerId) return;
+        event.preventDefault();
+        event.stopPropagation();
+        session.latest = resizedWidthPercent(session.startPercent, event.clientX - session.startX, session.parentWidth, session.scale, session.alignment);
+        setLiveWidth(session.latest);
+    };
+
+    const endResize = (event: ReactPointerEvent<HTMLButtonElement>, commit: boolean) => {
+        const session = resizeRef.current;
+        if (!session || session.pointerId !== event.pointerId) return;
+        event.preventDefault();
+        event.stopPropagation();
+        resizeRef.current = null;
+        setLiveWidth(null);
+        if (commit && Math.abs(session.latest - session.startPercent) >= 0.1) commitWidth(session.latest, session.viewport);
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    };
+
+    const keyboardResize = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+        if (event.key === 'Escape' && resizeRef.current) {
+            event.preventDefault();
+            event.stopPropagation();
+            resizeRef.current = null;
+            setLiveWidth(null);
+            return;
+        }
+        if (resizeRef.current || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const metrics = measureResize();
+        if (!metrics) return;
+        onSelect(block.id);
+        const delta = (event.key === 'ArrowRight' ? 1 : -1) * (event.shiftKey ? 10 : 1);
+        const next = Math.round(Math.min(100, Math.max(1, metrics.startPercent + delta)) * 10) / 10;
+        if (Math.abs(next - metrics.startPercent) >= 0.1) commitWidth(next, viewport);
+    };
+
     const isContainer = block.type === 'ContainerBlock' || block.type === 'GridBlock';
     const children = block.children || [];
     const blockDefinition = blockDefinitions[block.type];
@@ -322,9 +411,10 @@ function SortableBlockWrapper({
 
     const style: CSSProperties = {
         transform: CSS.Transform.toString(transform),
-        transition,
+        transition: liveWidth !== null ? 'none' : transition,
         opacity: isDragging ? 0.35 : 1,
         ...getBlockWrapperStyle(block.styles),
+        ...(liveWidth !== null ? { width: `${liveWidth}%` } : {}),
     };
 
     const handleActionClick = (e: MouseEvent, action: () => void) => {
@@ -334,7 +424,7 @@ function SortableBlockWrapper({
 
     return (
         <div
-            ref={setNodeRef}
+            ref={(node) => { wrapperRef.current = node; setNodeRef(node); }}
             style={style}
             data-lc-block-scope={scopeClass}
             data-lc-block-id={block.id}
@@ -342,13 +432,34 @@ function SortableBlockWrapper({
                 e.stopPropagation();
                 onSelect(block.id);
             }}
-            className={`relative group transition-all cursor-pointer ${
+            className={`relative group cursor-pointer ${liveWidth !== null ? 'transition-none' : 'transition-all'} ${
                 isSelected
                     ? 'ring-2 ring-primary-500 ring-offset-2 z-20'
                     : 'hover:ring-1 hover:ring-primary-300'
             } ${isContainer ? 'p-1.5 rounded-xl border border-dashed border-gray-200 hover:border-primary-400' : ''}`}
         >
             {(rootStyleCss || elementStyleCss) && <style>{rootStyleCss}{'\n'}{elementStyleCss}</style>}
+
+            <button
+                type="button"
+                onPointerDown={startResize}
+                onPointerMove={moveResize}
+                onPointerUp={(event) => endResize(event, true)}
+                onPointerCancel={(event) => endResize(event, false)}
+                onLostPointerCapture={(event) => endResize(event, false)}
+                onKeyDown={keyboardResize}
+                onClick={(event) => event.stopPropagation()}
+                aria-label={`Resize ${blockDefinition?.name || block.type} width for ${viewport}. Use left and right arrow keys.`}
+                title="Drag to resize width · Arrow keys adjust · Shift for 10% · Esc to cancel"
+                className={`absolute -bottom-2 -right-2 z-40 flex h-6 w-6 touch-none items-center justify-center rounded-md border border-white bg-primary-600 text-white shadow-md transition-opacity hover:bg-primary-700 focus:opacity-100 focus:outline-2 focus:outline-offset-2 focus:outline-primary-700 ${isSelected || liveWidth !== null ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+            >
+                <Grip className="h-3.5 w-3.5" />
+            </button>
+            {liveWidth !== null && (
+                <span className="pointer-events-none absolute -bottom-7 right-0 z-40 rounded bg-slate-900 px-2 py-1 text-[10px] font-bold text-white" aria-live="polite">
+                    {liveWidth.toFixed(1)}% · {viewport}
+                </span>
+            )}
 
             {/* Elementor-style Hover Label for Unselected Blocks */}
             {!isSelected && (

@@ -60,11 +60,6 @@ class UpdateSettingsRequest extends FormRequest
 
             // Customer-owned AI Design Generator
             'ai_gemini_api_key' => ['nullable', 'string', 'max:255'],
-            'ai_model' => [
-                'nullable',
-                'string',
-                'in:'.implode(',', array_keys((array) config('ai.gemini.models', []))),
-            ],
             'ai_enabled' => ['nullable', 'boolean'],
         ];
     }

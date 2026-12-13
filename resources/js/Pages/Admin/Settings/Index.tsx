@@ -66,7 +66,6 @@ interface SettingsData {
 
     ai_gemini_api_key: string;
     ai_gemini_api_key_configured: boolean;
-    ai_model: string;
     ai_enabled: string;
 }
 
@@ -76,7 +75,6 @@ interface SettingsIndexProps extends SharedProps {
     smsDrivers: Record<string, string>;
     courierConfigured: Record<string, boolean>;
     smsConfigured: Record<string, boolean>;
-    aiModels: Record<string, string>;
 }
 
 interface ConnectionTestResponse {
@@ -98,7 +96,6 @@ export default function SettingsIndex({
     smsDrivers,
     courierConfigured,
     smsConfigured,
-    aiModels,
 }: SettingsIndexProps) {
     const [activeTab, setActiveTab] = useState<'couriers' | 'sms' | 'store' | 'ai'>('couriers');
     const [revealedFields, setRevealedFields] = useState<Record<string, boolean>>({});
@@ -145,7 +142,6 @@ export default function SettingsIndex({
         store_whatsapp: settings.store_whatsapp || '',
 
         ai_gemini_api_key: settings.ai_gemini_api_key || '',
-        ai_model: settings.ai_model || Object.keys(aiModels)[0] || 'gemini-3.6-flash',
         ai_enabled: settings.ai_enabled || '0',
     });
 
@@ -181,7 +177,6 @@ export default function SettingsIndex({
                 },
                 body: JSON.stringify({
                     api_key: data.ai_gemini_api_key,
-                    model: data.ai_model,
                 }),
             });
 
@@ -210,7 +205,7 @@ export default function SettingsIndex({
                 type: 'success',
                 message:
                     result.message ||
-                    'Connection successful. The selected Gemini model is available.',
+                    'Connection successful. A compatible Gemini model was selected automatically.',
             });
         } catch {
             setTestResult({
@@ -1320,28 +1315,9 @@ export default function SettingsIndex({
                                         </p>
                                     </div>
 
-                                    <div>
-                                        <label
-                                            htmlFor="ai_model"
-                                            className="block text-xs font-semibold text-gray-700 mb-1"
-                                        >
-                                            Gemini Model
-                                        </label>
-                                        <select
-                                            id="ai_model"
-                                            value={data.ai_model}
-                                            onChange={(e) => {
-                                                setData('ai_model', e.target.value);
-                                                setTestResult(null);
-                                            }}
-                                            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                        >
-                                            {Object.entries(aiModels).map(([value, label]) => (
-                                                <option key={value} value={value}>
-                                                    {label}
-                                                </option>
-                                            ))}
-                                        </select>
+                                    <div className="rounded-lg border border-violet-100 bg-violet-50 px-3 py-2 text-xs text-violet-800">
+                                        <span className="font-semibold">Automatic model selection</span>
+                                        <p className="mt-1">The app selects from Gemini models available to your API key. If a model is unavailable or its quota is exhausted, another compatible model may be tried.</p>
                                     </div>
 
                                     <div>
@@ -1424,10 +1400,9 @@ export default function SettingsIndex({
                                 <div className="flex items-start space-x-2">
                                     <Lock className="w-4 h-4 mt-0.5 text-slate-500 shrink-0" />
                                     <p>
-                                        AI generation creates design-only Container, Heading,
-                                        Text, Image, and Button blocks. Generated content is
-                                        validated against strict allowlists before it reaches the
-                                        Builder and is inserted only after you click{' '}
+                                        AI can generate either a custom HTML design or editable
+                                        builder blocks. Generated content is validated before it
+                                        reaches the Builder and is inserted only after you click{' '}
                                         <strong>Add to Canvas</strong>. Disabling AI or removing
                                         the key never deletes pages, revisions, or existing blocks.
                                     </p>

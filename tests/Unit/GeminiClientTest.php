@@ -6,9 +6,14 @@ use App\Modules\Ai\Exceptions\AiGenerationException;
 use App\Modules\Ai\Services\GeminiClient;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 uses(TestCase::class);
+
+beforeEach(function () {
+    Cache::put(GeminiClient::modelCacheKey('AIzaSy_UNIT_SECRET_123'), ['gemini-3.6-flash'], 300);
+});
 
 /**
  * @return array<string, mixed>
@@ -34,7 +39,7 @@ test('connection test performs a real low-thinking generation probe', function (
         '*' => Http::response(geminiTextResponse(), 200),
     ]);
 
-    (new GeminiClient)->testConnection('AIzaSy_UNIT_SECRET_123', 'gemini-3.6-flash');
+    (new GeminiClient)->testConnection('AIzaSy_UNIT_SECRET_123');
 
     Http::assertSent(function (ClientRequest $request): bool {
         $data = $request->data();
@@ -48,11 +53,12 @@ test('connection test performs a real low-thinking generation probe', function (
 });
 
 test('connection test uses minimal thinking for Flash Lite', function () {
+    Cache::put(GeminiClient::modelCacheKey('AIzaSy_UNIT_SECRET_123'), ['gemini-3.5-flash-lite'], 300);
     Http::fake([
         '*' => Http::response(geminiTextResponse(), 200),
     ]);
 
-    (new GeminiClient)->testConnection('AIzaSy_UNIT_SECRET_123', 'gemini-3.5-flash-lite');
+    (new GeminiClient)->testConnection('AIzaSy_UNIT_SECRET_123');
 
     Http::assertSent(function (ClientRequest $request): bool {
         $data = $request->data();
@@ -67,7 +73,7 @@ test('connection test rejects a response without generated text', function () {
         '*' => Http::response(['candidates' => []], 200),
     ]);
 
-    expect(fn () => (new GeminiClient)->testConnection('AIzaSy_UNIT_SECRET_123', 'gemini-3.6-flash'))
+    expect(fn () => (new GeminiClient)->testConnection('AIzaSy_UNIT_SECRET_123'))
         ->toThrow(
             AiGenerationException::class,
             'Gemini did not return a usable design. Please try again.'
@@ -81,7 +87,7 @@ test('connection test maps an invalid key to a safe message', function () {
         ], 403),
     ]);
 
-    expect(fn () => (new GeminiClient)->testConnection('AIzaSy_UNIT_SECRET_123', 'gemini-3.6-flash'))
+    expect(fn () => (new GeminiClient)->testConnection('AIzaSy_UNIT_SECRET_123'))
         ->toThrow(
             AiGenerationException::class,
             'Gemini rejected the API key. Verify the key in Admin Settings and try again.'

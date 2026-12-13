@@ -58,7 +58,7 @@ class AiDesignController extends Controller
     }
 
     /**
-     * Test the entered or saved Gemini key against the selected model.
+     * Test the entered or saved key with an automatically selected Gemini model.
      */
     public function testConnection(TestAiConnectionRequest $request): JsonResponse
     {
@@ -77,7 +77,7 @@ class AiDesignController extends Controller
         }
 
         try {
-            $this->geminiClient->testConnection($apiKey, (string) $request->input('model'));
+            $this->geminiClient->testConnection($apiKey);
         } catch (AiGenerationException $exception) {
             return response()->json([
                 'success' => false,
@@ -92,7 +92,7 @@ class AiDesignController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Connection successful. Gemini generated a test response for the selected model.',
+            'message' => 'Connection successful. Gemini automatically selected an available model.',
         ]);
     }
 
