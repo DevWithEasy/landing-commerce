@@ -46,7 +46,7 @@ export function ContainerBlock({
         <div
             style={inlineStyles}
             data-lc-el="container"
-            className="lc-container w-full max-w-7xl mx-auto transition-all relative"
+            className="lc-block-root lc-container w-full max-w-7xl mx-auto transition-all relative"
         >
             {renderChildren ? (
                 renderChildren(children)

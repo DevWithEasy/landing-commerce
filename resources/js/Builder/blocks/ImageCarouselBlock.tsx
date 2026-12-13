@@ -169,7 +169,7 @@ export function ImageCarouselBlock({
     };
 
     return (
-        <section style={inlineStyles} className="w-full bg-white py-12">
+        <section style={inlineStyles} className="lc-block-root w-full bg-white py-12">
             <div className="mx-auto max-w-7xl px-4 @min-[640px]:px-6 @min-[1024px]:px-8">
                 {props.title && (
                     <h2

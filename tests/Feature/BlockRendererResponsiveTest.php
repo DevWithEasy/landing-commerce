@@ -45,7 +45,7 @@ test('responsive styles, element styles and block alignment are scoped in publis
         ->toContain('data-lc-el="title"')
         ->toContain('[data-lc-block-scope="lc-scope-responsive-1"] [data-lc-el="title"] { color: #ff0000 !important;')
         ->toContain('@media (max-width: 1024px) { [data-lc-block-scope="lc-scope-responsive-1"] [data-lc-el="title"] { font-size: 40px !important; } }')
-        ->toContain('@media (max-width: 767px) { [data-lc-block-scope="lc-scope-responsive-1"] > .lc-block-root { font-size: 24px !important; } }')
+        ->toContain('@media (max-width: 767px) { [data-lc-block-scope="lc-scope-responsive-1"] > div > .lc-block-root { font-size: 24px !important; } }')
         ->toContain('@media (max-width: 767px) { [data-lc-block-scope="lc-scope-responsive-1"] { width: 100% !important; } }');
 });
 
@@ -99,4 +99,25 @@ test('inline style conversion rejects statement injection and unsafe css values'
         ->not->toContain('url(')
         ->not->toContain('position: fixed')
         ->not->toContain('z-index');
+});
+
+test('wrapped text blocks receive scoped tablet and mobile styles without affecting nested blocks', function () {
+    foreach (['HeadingBlock' => ['text' => 'Heading'], 'TextBlock' => ['content' => 'Text']] as $type => $props) {
+        $html = $this->renderer->renderBlock([
+            'id' => 'wrapped-'.$type,
+            'type' => $type,
+            'props' => $props,
+            'styles' => [
+                'fontSize' => '40px',
+                'responsive' => [
+                    'tablet' => ['fontSize' => '30px', 'color' => '#123456'],
+                    'mobile' => ['fontSize' => '20px'],
+                ],
+            ],
+        ]);
+        $scope = '[data-lc-block-scope="lc-scope-wrapped-'.$type.'"] > div > .lc-block-root';
+        expect($html)
+            ->toContain('@media (max-width: 1024px) { '.$scope.' { font-size: 30px !important; color: #123456 !important; } }')
+            ->toContain('@media (max-width: 767px) { '.$scope.' { font-size: 20px !important; } }');
+    }
 });

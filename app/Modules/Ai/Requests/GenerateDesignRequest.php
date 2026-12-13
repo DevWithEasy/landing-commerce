@@ -19,6 +19,7 @@ class GenerateDesignRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'mode' => ['sometimes', 'string', 'in:html,blocks'],
             'prompt' => ['required', 'string', 'min:5', 'max:2000'],
             'landing_page_id' => ['required', 'integer', 'exists:landing_pages,id'],
         ];

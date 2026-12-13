@@ -35,7 +35,7 @@ class AiDesignController extends Controller
         $landingPage = LandingPage::query()->findOrFail($request->integer('landing_page_id'));
 
         try {
-            $blocks = $this->generator->generate((string) $request->input('prompt'));
+            $blocks = $this->generator->generate((string) $request->input('prompt'), (string) $request->input('mode', 'html'));
         } catch (AiGenerationException $exception) {
             return response()->json([
                 'success' => false,

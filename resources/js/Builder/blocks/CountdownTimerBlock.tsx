@@ -79,7 +79,7 @@ export function CountdownTimerBlock({ props, styles = {} }: CountdownTimerBlockC
     return (
         <section
             style={inlineStyles}
-            className="w-full py-8 text-rose-900 border-y border-rose-200"
+            className="lc-block-root w-full py-8 text-rose-900 border-y border-rose-200"
         >
             <div className="max-w-4xl mx-auto px-4 @min-[640px]:px-6 text-center">
                 {timeLeft.isExpired ? (

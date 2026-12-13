@@ -39,8 +39,8 @@ export function TopBar({
 
     const viewports: Array<{ mode: ViewportMode; label: string; icon: typeof Monitor }> = [
         { mode: 'desktop', label: 'Desktop', icon: Monitor },
-        { mode: 'tablet', label: 'Tablet (768px)', icon: Tablet },
-        { mode: 'mobile', label: 'Mobile (390px)', icon: Smartphone },
+        { mode: 'tablet', label: 'Tablet preview', icon: Tablet },
+        { mode: 'mobile', label: 'Mobile preview', icon: Smartphone },
     ];
 
     return (
@@ -135,6 +135,8 @@ export function TopBar({
                                         : 'text-gray-600 hover:text-gray-900'
                                 }`}
                                 title={vp.label}
+                                aria-label={vp.label}
+                                aria-pressed={isActive}
                             >
                                 <Icon className="w-4 h-4 sm:mr-1.5" />
                                 <span className="hidden md:inline">

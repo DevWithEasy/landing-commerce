@@ -7,12 +7,6 @@ import type { Block, BlockStyles, BlockType, ViewportMode } from '@/types/builde
  * down only for display. Responsive utilities inside the canvas must therefore
  * use container queries scoped to that surface instead of the browser window.
  */
-export const DEVICE_DESIGN_WIDTHS: Record<ViewportMode, number> = {
-    desktop: 1440,
-    tablet: 768,
-    mobile: 390,
-};
-
 export const DEVICE_LABELS: Record<ViewportMode, string> = {
     desktop: 'Desktop',
     tablet: 'Tablet',
@@ -61,8 +55,8 @@ export function toCssPropertyName(property: string): string {
 
 /**
  * Desktop values live on the flat style object. Tablet and mobile only store
- * explicit overrides, so every control inherits the desktop value until the
- * merchant edits it for the active device.
+ * explicit overrides. Mobile inherits tablet, then desktop, exactly as the
+ * published max-width media queries cascade.
  */
 export function resolveBlockStyles(
     styles: BlockStyles | undefined,
@@ -76,10 +70,12 @@ export function resolveBlockStyles(
         return styles;
     }
 
+    const tablet = styles.responsive?.tablet ?? {};
     const override = styles.responsive?.[viewport] ?? {};
 
     return {
         ...styles,
+        ...(viewport === 'mobile' ? tablet : {}),
         ...override,
         responsive: styles.responsive,
         elements: mergeElementStyleMaps(styles.elements, override.elements),
@@ -116,6 +112,7 @@ export function resolveElementStyles(
 
     return {
         ...elementStyles,
+        ...(viewport === 'mobile' ? elementStyles.responsive?.tablet ?? {} : {}),
         ...(elementStyles.responsive?.[viewport] ?? {}),
     };
 }
@@ -198,6 +195,34 @@ function buildDeclarations(styles: Partial<BlockStyles> | undefined): string[] {
 
         return [`${cssProperty}: ${safeValue} !important;`];
     });
+}
+
+/** Apply the same resolved root styles in the editor as the published CSS. */
+export function buildRootStyleCss(block: Block): string {
+    const scope = `[data-lc-block-scope="${getBlockScopeClass(block.id)}"]`;
+    const styles = { ...(block.styles || {}) };
+    // Width/alignment belong to the canvas wrapper, as on the published page.
+    delete styles.width;
+    if (block.type === 'CodCheckoutBlock') {
+        for (const key of ['padding', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderColor', 'borderWidth', 'borderStyle', 'borderRadius', 'boxShadow'] as const) {
+            delete styles[key];
+        }
+    }
+    const declarations = buildDeclarations(styles);
+    const roots = [
+        `${scope} > .lc-block-root`,
+        `${scope} > [data-lc-preview-content] > .lc-block-root`,
+        `${scope} > [data-lc-preview-content] > :not([data-lc-block-scope]) > .lc-block-root`,
+    ];
+    const rules = declarations.length ? [`${roots.join(', ')} { ${declarations.join(' ')} }`] : [];
+    if (block.type === 'CodCheckoutBlock') {
+        const source = block.styles || {};
+        const container = buildDeclarations({ padding: source.padding, paddingTop: source.paddingTop, paddingRight: source.paddingRight, paddingBottom: source.paddingBottom, paddingLeft: source.paddingLeft });
+        const card = buildDeclarations({ borderColor: source.borderColor, borderWidth: source.borderWidth, borderStyle: source.borderStyle, borderRadius: source.borderRadius, boxShadow: source.boxShadow });
+        if (container.length) rules.push(`${scope} [data-lc-el="container"] { ${container.join(' ')} }`);
+        if (card.length) rules.push(`${scope} [data-lc-el="card"] { ${card.join(' ')} }`);
+    }
+    return rules.join('\n');
 }
 
 /**

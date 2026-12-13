@@ -683,3 +683,100 @@ test('removed saved models fall back to the working default everywhere', functio
             && str_contains($request->url(), '/models/gemini-3.6-flash:generateContent');
     });
 });
+
+it('generates validated editable native blocks without modifying the page', function () {
+    aiTestConfigure();
+    Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => [
+        ['type' => 'HeadingBlock', 'props' => ['text' => 'সুন্দর পণ্য', 'color' => '#123456', 'fontSize' => '32px'], 'styles' => ['paddingTop' => '24px']],
+        ['type' => 'ButtonBlock', 'props' => ['text' => 'অর্ডার করুন', 'target' => '#cod-checkout']],
+    ]]), 200)]);
+    $response = $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'একটি পণ্যের ডিজাইন তৈরি করুন', 'mode' => 'blocks',
+    ]);
+    $response->assertOk()->assertJsonPath('blocks.0.type', 'HeadingBlock')
+        ->assertJsonPath('blocks.0.props.text', 'সুন্দর পণ্য')
+        ->assertJsonPath('blocks.0.props.fontSize', '32px')
+        ->assertJsonPath('blocks.1.type', 'ButtonBlock');
+    expect(LandingPageRevision::where('landing_page_id', $this->landingPage->id)->count())->toBe(0);
+});
+
+it('rejects unsafe or unsupported editable block responses', function ($block) {
+    aiTestConfigure();
+    Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => [$block]]), 200)]);
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'A product landing page', 'mode' => 'blocks',
+    ])->assertStatus(422)->assertJsonPath('success', false);
+})->with([
+    [['type' => 'HtmlBlock', 'props' => ['html' => '<script>alert(1)</script>']]],
+    [['type' => 'HeadingBlock', 'props' => ['text' => 'Hello'], 'styles' => ['backgroundColor' => 'url(javascript:alert(1))']]],
+    [['type' => 'ButtonBlock', 'props' => ['text' => 'Click', 'target' => 'javascript:alert(1)']]],
+    [['type' => 'HeadingBlock', 'props' => ['text' => 'Hello', 'unknown' => 'value']]],
+    [['type' => 'HeroBlock', 'props' => ['headline' => 'Hello', 'headlineColor' => 'url(https://example.com/x)']]],
+]);
+
+it('rejects an unsupported AI generation mode', function () {
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'A product landing page', 'mode' => 'invalid',
+    ])->assertUnprocessable()->assertJsonValidationErrors('mode');
+});
+
+it('supports every registered block type and nested editable layouts', function () {
+    $cases = [
+        ['type' => 'HeroBlock', 'props' => ['headline' => 'Welcome']],
+        ['type' => 'ProductSelectorBlock', 'props' => []],
+        ['type' => 'CodCheckoutBlock', 'props' => []],
+        ['type' => 'BenefitsGridBlock', 'props' => ['title' => 'Benefits', 'items' => [['title' => 'Benefit', 'description' => 'Details']]]],
+        ['type' => 'ReviewsBlock', 'props' => []],
+        ['type' => 'VideoBlock', 'props' => []],
+        ['type' => 'FaqBlock', 'props' => ['title' => 'FAQ', 'items' => [['question' => 'Question?', 'answer' => 'Answer']]]],
+        ['type' => 'AccordionBlock', 'props' => ['title' => 'Details', 'items' => [['title' => 'Title', 'content' => 'Content']]]],
+        ['type' => 'CountdownTimerBlock', 'props' => []],
+        ['type' => 'StickyBarBlock', 'props' => []],
+        ['type' => 'HtmlBlock', 'props' => ['html' => '<p>Safe content</p>', 'css' => 'p { color: red; }']],
+        ['type' => 'ContainerBlock', 'props' => []],
+        ['type' => 'GridBlock', 'props' => ['columns' => 2], 'parentIndex' => 11],
+        ['type' => 'HeadingBlock', 'props' => ['text' => 'Heading'], 'parentIndex' => 12],
+        ['type' => 'TextBlock', 'props' => ['content' => 'Text'], 'parentIndex' => 12],
+        ['type' => 'ImageBlock', 'props' => []],
+        ['type' => 'ButtonBlock', 'props' => ['text' => 'Order']],
+        ['type' => 'IconListBlock', 'props' => ['title' => 'Features', 'items' => [['text' => 'Feature']]]],
+        ['type' => 'ImageCarouselBlock', 'props' => []],
+        ['type' => 'TestimonialBlock', 'props' => []],
+    ];
+    $schemaTypes = \App\Modules\Ai\Support\AiEditableBlocks::schema()['properties']['blocks']['items']['properties']['type']['enum'];
+    expect($schemaTypes)->toEqualCanonicalizing(\App\Modules\PageBuilder\Services\BlockRegistry::getApprovedBlocks());
+    aiTestConfigure();
+    Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => $cases]), 200)]);
+    $response = $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'Create an editable product landing page', 'mode' => 'blocks',
+    ]);
+    $response->assertOk()->assertJsonPath('blocks.11.type', 'ContainerBlock')
+        ->assertJsonPath('blocks.11.children.0.type', 'GridBlock')
+        ->assertJsonPath('blocks.11.children.0.children.0.props.text', 'Heading')
+        ->assertJsonPath('blocks.4.props.items', [])
+        ->assertJsonPath('blocks.5.props.videoUrl', '')
+        ->assertJsonPath('blocks.8.props.targetDate', '');
+});
+
+it('rejects invalid nested plans and invented media', function (array $blocks) {
+    aiTestConfigure();
+    Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => $blocks]), 200)]);
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'Create a product landing page', 'mode' => 'blocks',
+    ])->assertStatus(422)->assertJsonPath('success', false);
+})->with([
+    [[['type' => 'HeadingBlock', 'props' => ['text' => 'X'], 'parentIndex' => 0]]],
+    [[['type' => 'TextBlock', 'props' => ['content' => 'X']], ['type' => 'ButtonBlock', 'props' => ['text' => 'X'], 'parentIndex' => 0]]],
+    [[['type' => 'ImageBlock', 'props' => ['imageUrl' => 'https://example.com/invented.jpg']]]],
+    [[['type' => 'CountdownTimerBlock', 'props' => ['targetDate' => '2030-01-01']]]],
+]);
+
+it('accepts media URLs explicitly supplied in the brief', function () {
+    aiTestConfigure();
+    Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => [
+        ['type' => 'ImageBlock', 'props' => ['imageUrl' => 'https://example.com/product.jpg', 'altText' => 'Product']],
+    ]]), 200)]);
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'Use https://example.com/product.jpg for the product', 'mode' => 'blocks',
+    ])->assertOk()->assertJsonPath('blocks.0.props.imageUrl', 'https://example.com/product.jpg');
+});

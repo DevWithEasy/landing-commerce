@@ -138,6 +138,10 @@ export function Inspector({
     const def = blockDefinitions[selectedBlock.type];
     const rawStyles = selectedBlock.styles || {};
     const styles = resolveBlockStyles(rawStyles, viewport);
+    const hasDeviceOverrides = viewport !== 'desktop' && Object.keys(rawStyles.responsive?.[viewport] ?? {}).length > 0;
+    const hasElementOverrides = viewport !== 'desktop' && Object.values(rawStyles.elements ?? {}).some(
+        (element) => Object.keys(element.responsive?.[viewport] ?? {}).length > 0
+    );
 
     const handlePropChange = (key: string, value: unknown) => {
         updateBlockProps(selectedBlock.id, { [key]: value });
@@ -264,6 +268,25 @@ export function Inspector({
         });
     };
 
+    const resetElementDevice = () => {
+        if (viewport === 'desktop') return;
+        const elements = { ...(rawStyles.elements || {}) };
+        for (const [key, element] of Object.entries(elements)) {
+            if (!element.responsive?.[viewport]) continue;
+            const responsive = { ...element.responsive };
+            delete responsive[viewport];
+            const next = { ...element };
+            if (Object.keys(responsive).length) next.responsive = responsive;
+            else delete next.responsive;
+            if (Object.keys(next).length) elements[key] = next;
+            else delete elements[key];
+        }
+        const nextStyles = { ...rawStyles };
+        if (Object.keys(elements).length) nextStyles.elements = elements;
+        else delete nextStyles.elements;
+        setBlockStyles(selectedBlock.id, nextStyles);
+    };
+
     const Wrapper = embedded ? 'div' : 'aside';
 
     return (
@@ -315,13 +338,15 @@ export function Inspector({
             )}
 
             {/* Elementor-Style 3-Tab Header: Content | Style | Advanced */}
-            <div className="grid grid-cols-3 border-b border-gray-200 bg-gray-50/80 shrink-0">
+            <div role="tablist" aria-label="Block settings" className="grid shrink-0 grid-cols-3 border-b border-slate-200 bg-slate-50">
                 <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'content'}
                     onClick={() => setActiveTab('content')}
                     className={`py-2.5 text-[11px] font-bold border-b-2 flex flex-col items-center justify-center gap-1 transition ${
                         activeTab === 'content'
-                            ? 'border-primary-600 bg-white text-primary-700'
+                            ? 'border-primary-600 bg-white text-primary-700 shadow-[0_-1px_0_inset_currentColor]'
                             : 'border-transparent text-gray-500 hover:text-gray-900 hover:bg-gray-100/60'
                     }`}
                 >
@@ -330,10 +355,12 @@ export function Inspector({
                 </button>
                 <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'style'}
                     onClick={() => setActiveTab('style')}
                     className={`py-2.5 text-[11px] font-bold border-b-2 flex flex-col items-center justify-center gap-1 transition ${
                         activeTab === 'style'
-                            ? 'border-primary-600 bg-white text-primary-700'
+                            ? 'border-primary-600 bg-white text-primary-700 shadow-[0_-1px_0_inset_currentColor]'
                             : 'border-transparent text-gray-500 hover:text-gray-900 hover:bg-gray-100/60'
                     }`}
                 >
@@ -342,10 +369,12 @@ export function Inspector({
                 </button>
                 <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'advanced'}
                     onClick={() => setActiveTab('advanced')}
                     className={`py-2.5 text-[11px] font-bold border-b-2 flex flex-col items-center justify-center gap-1 transition ${
                         activeTab === 'advanced'
-                            ? 'border-primary-600 bg-white text-primary-700'
+                            ? 'border-primary-600 bg-white text-primary-700 shadow-[0_-1px_0_inset_currentColor]'
                             : 'border-transparent text-gray-500 hover:text-gray-900 hover:bg-gray-100/60'
                     }`}
                 >
@@ -355,14 +384,20 @@ export function Inspector({
             </div>
 
             {/* Inspector Body */}
-            <div className="flex-1 overflow-y-auto p-3 space-y-3">
+            <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/70 p-3" role="tabpanel">
                 {activeTab === 'content' && (
-                    <BlockPropsForm
-                        block={selectedBlock}
-                        products={products}
-                        viewport={viewport}
-                        onChange={handlePropChange}
-                    />
+                    <div className="space-y-3">
+                        <ResponsiveDeviceBar viewport={viewport} onChange={setViewport} label="Preview" />
+                        <p className="rounded-md border border-slate-200 bg-white px-3 py-2 text-[11px] leading-relaxed text-slate-600">
+                            Most content settings apply to every device. For device-specific appearance, use Style or Advanced; device-labelled controls apply to the selected view.
+                        </p>
+                        <BlockPropsForm
+                            block={selectedBlock}
+                            products={products}
+                            viewport={viewport}
+                            onChange={handlePropChange}
+                        />
+                    </div>
                 )}
 
                 {activeTab === 'style' && (
@@ -375,13 +410,14 @@ export function Inspector({
                         {viewport !== 'desktop' && (
                             <div className="flex items-center justify-between rounded-md border border-indigo-200 bg-indigo-50/50 px-2.5 py-1.5">
                                 <span className="text-[10px] font-medium text-indigo-800">
-                                    {DEVICE_LABELS[viewport]} overrides active
+                                    {hasDeviceOverrides ? `${DEVICE_LABELS[viewport]} block overrides` : viewport === 'mobile' ? 'Inheriting tablet / desktop styles' : 'Inheriting desktop styles'}
                                 </span>
                                 <button
                                     type="button"
                                     onClick={resetActiveDevice}
-                                    className="rounded border border-indigo-200 bg-white px-2 py-0.5 text-[9.5px] font-bold text-indigo-700 transition hover:bg-indigo-100"
-                                    title="Remove all tablet/mobile overrides for this block"
+                                    disabled={!hasDeviceOverrides}
+                                    className="rounded border border-indigo-200 bg-white px-2 py-0.5 text-[9.5px] font-bold text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-40"
+                                    title="Remove this device’s block-level overrides; inner element overrides are kept"
                                 >
                                     Reset {DEVICE_LABELS[viewport]}
                                 </button>
@@ -395,18 +431,25 @@ export function Inspector({
                             />
                         )}
                         <BlockStylesForm
+                            key={`${selectedBlock.id}-${viewport}`}
                             styles={styles}
                             onChange={handleStyleChange}
                             onBatchChange={handleBatchStyleChange}
                         />
                         <ElementStylesPanel
-                            key={`${selectedBlock.id}-${selectedBlock.type}`}
+                            key={`${selectedBlock.id}-${selectedBlock.type}-${viewport}`}
                             blockType={selectedBlock.type}
                             styles={rawStyles}
                             viewport={viewport}
                             onChange={handleElementStyleChange}
                             onBatchChange={handleElementBatchStyleChange}
                         />
+                        {viewport !== 'desktop' && hasElementOverrides && (
+                            <button type="button" onClick={resetElementDevice}
+                                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                                Reset {DEVICE_LABELS[viewport]} inner element styles
+                            </button>
+                        )}
                     </div>
                 )}
 
@@ -420,19 +463,21 @@ export function Inspector({
                         {viewport !== 'desktop' && (
                             <div className="flex items-center justify-between rounded-md border border-indigo-200 bg-indigo-50/50 px-2.5 py-1.5">
                                 <span className="text-[10px] font-medium text-indigo-800">
-                                    {DEVICE_LABELS[viewport]} overrides active
+                                    {hasDeviceOverrides ? `${DEVICE_LABELS[viewport]} block overrides` : viewport === 'mobile' ? 'Inheriting tablet / desktop styles' : 'Inheriting desktop styles'}
                                 </span>
                                 <button
                                     type="button"
                                     onClick={resetActiveDevice}
-                                    className="rounded border border-indigo-200 bg-white px-2 py-0.5 text-[9.5px] font-bold text-indigo-700 transition hover:bg-indigo-100"
-                                    title="Remove all tablet/mobile overrides for this block"
+                                    disabled={!hasDeviceOverrides}
+                                    className="rounded border border-indigo-200 bg-white px-2 py-0.5 text-[9.5px] font-bold text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-40"
+                                    title="Remove this device’s block-level overrides; inner element overrides are kept"
                                 >
                                     Reset {DEVICE_LABELS[viewport]}
                                 </button>
                             </div>
                         )}
                         <BlockAdvancedForm
+                            key={`${selectedBlock.id}-${viewport}`}
                             styles={styles}
                             onChange={handleStyleChange}
                             onBatchChange={handleBatchStyleChange}

@@ -72,7 +72,7 @@ export function HeroBlock({ props, styles = {}, isEditor = false }: HeroBlockCom
     return (
         <section
             style={inlineStyles}
-            className="w-full relative overflow-hidden transition-all duration-150"
+            className="lc-block-root w-full relative overflow-hidden transition-all duration-150"
         >
             <div className="max-w-7xl mx-auto px-4 @min-[640px]:px-6 @min-[1024px]:px-8">
                 <div

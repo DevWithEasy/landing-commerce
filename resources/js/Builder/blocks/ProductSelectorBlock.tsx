@@ -992,7 +992,7 @@ export function ProductSelectorBlock({
                     >
                         <div className="sticky top-0 z-40 flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-white shrink-0 shadow-2xs">
                             <div>
-                                <h3 className="text-sm sm:text-base font-bold text-gray-900">
+                                <h3 className="text-sm @min-[640px]:text-base font-bold text-gray-900">
                                     বক্স #{colorPickerModal.slotIndex + 1}-এর জন্য কালার সিলেক্ট করুন
                                 </h3>
                                 <p className="text-xs text-gray-500 mt-0.5">
@@ -1020,7 +1020,7 @@ export function ProductSelectorBlock({
                                     );
                                 }
                                 return (
-                                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                                    <div className="grid grid-cols-2 @min-[640px]:grid-cols-3 gap-3.5">
                                         {comboColors.map((c) => {
                                             const isPickedInActiveSlot =
                                                 currentSlots[colorPickerModal.slotIndex]?.name === c.name;
@@ -1072,7 +1072,7 @@ export function ProductSelectorBlock({
 
     if (isMultiple) {
         return (
-            <section style={inlineStyles} data-lc-el="section" className="w-full py-8">
+            <section style={inlineStyles} data-lc-el="section" className="lc-block-root w-full py-8">
                 <div className="w-full max-w-7xl mx-auto px-4 @min-[640px]:px-6 @min-[1024px]:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0">
                     {/* Header */}
                     <div className="text-center mb-8">
@@ -1282,7 +1282,7 @@ export function ProductSelectorBlock({
     const singleIsCombo = isComboProduct(singleProd);
 
     return (
-        <section style={inlineStyles} data-lc-el="section" className="w-full py-8">
+        <section style={inlineStyles} data-lc-el="section" className="lc-block-root w-full py-8">
             <div className="w-full max-w-7xl mx-auto px-4 @min-[640px]:px-6 @min-[1024px]:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0">
                 <div
                     data-lc-el="card"

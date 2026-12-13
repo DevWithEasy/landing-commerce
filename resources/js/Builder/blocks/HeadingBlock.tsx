@@ -40,7 +40,7 @@ export function HeadingBlock({ props, styles = {} }: HeadingBlockComponentProps)
             <Tag
                 style={inlineStyles}
                 data-lc-el="title"
-                className={`lc-heading font-bold tracking-tight ${alignClass} break-words w-full`}
+                className={`lc-block-root lc-heading font-bold tracking-tight ${alignClass} break-words w-full`}
             >
                 {props.text || 'Heading Title'}
             </Tag>
