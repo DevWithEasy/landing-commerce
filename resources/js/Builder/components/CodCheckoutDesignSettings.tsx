@@ -227,11 +227,11 @@ const SECTIONS: CheckoutSection[] = [
         ],
     },
     {
-        id: 'layout',
-        group: 'styles',
-        title: 'Layout & Accent',
-        description: 'Container width, spacing, font and primary accent color.',
-        icon: Box,
+        id: 'checkout-layout',
+        group: 'content',
+        title: 'Checkout Layout',
+        description: 'Choose the checkout and delivery option arrangements.',
+        icon: LayoutTemplate,
         fields: [
             {
                 key: 'checkoutLayout', label: 'Checkout Columns', kind: 'select', fallback: 'two-column',
@@ -249,6 +249,15 @@ const SECTIONS: CheckoutSection[] = [
                 ],
                 hint: 'Changes the arrangement only; delivery rates remain unchanged.',
             },
+        ],
+    },
+    {
+        id: 'layout',
+        group: 'styles',
+        title: 'Layout & Accent',
+        description: 'Container width, spacing, font and primary accent color.',
+        icon: Box,
+        fields: [
             {
                 key: 'fontFamily',
                 label: 'Font Family',
@@ -1620,7 +1629,7 @@ export function CodCheckoutDesignSettings({
                     title={section.title}
                     description={section.description}
                     icon={section.icon}
-                    defaultOpen={section.id === 'content' || section.id === 'layout' || section.id === 'card'}
+                    defaultOpen={section.id === 'content' || section.id === 'checkout-layout' || section.id === 'layout' || section.id === 'card'}
                 >
                     <ControlGrid>
                         {section.fields.map((field) => (

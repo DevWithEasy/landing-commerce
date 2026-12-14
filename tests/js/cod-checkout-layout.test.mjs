@@ -21,3 +21,11 @@ test('checkout columns and shipping rows are configurable independently in both 
     assert.match(editor, /setSelectedShipping\('inside'\)/);
     assert.match(editor, /setSelectedShipping\('outside'\)/);
 });
+
+test('layout choices live in the content tab', () => {
+    const section = settings.match(/id: 'checkout-layout',[\s\S]*?\n    \},/);
+    assert.ok(section);
+    assert.match(section[0], /group: 'content'/);
+    assert.match(section[0], /key: 'checkoutLayout'/);
+    assert.match(section[0], /key: 'shippingLayout'/);
+});
