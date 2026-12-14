@@ -48,11 +48,20 @@ export function ImageBlock({ props, styles = {} }: ImageBlockComponentProps) {
                     )}
                 </div>
             ) : (
-                <div className="w-full min-h-[140px] bg-slate-100 border-2 border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center p-6 text-slate-400">
-                    <ImageIcon className="w-8 h-8 mb-2 opacity-60" />
-                    <span className="text-xs font-semibold text-slate-500">No image specified</span>
-                    <span className="text-[11px] text-slate-400 mt-0.5">
-                        Configure image URL in the customizer panel
+                <div
+                    style={{
+                        minHeight: styles.minHeight || '300px',
+                        borderRadius: styles.borderRadius || '16px',
+                        backgroundColor: styles.backgroundColor || '#e2e8f0',
+                    }}
+                    className="w-full border border-slate-300/70 flex flex-col items-center justify-center p-6 text-slate-500 transition-colors"
+                >
+                    <ImageIcon className="w-10 h-10 mb-2 opacity-60" />
+                    <span className="text-xs font-semibold text-slate-600">
+                        {props.altText || 'Product Image Placeholder'}
+                    </span>
+                    <span className="text-[11px] text-slate-500 mt-1">
+                        Click this block to upload or replace the image
                     </span>
                 </div>
             )}

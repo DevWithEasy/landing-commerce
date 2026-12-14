@@ -43,22 +43,20 @@ The starter kit combines the conversion power of a **visual drag-and-drop landin
 ### 3.2 Landing Page Builder (Visual, Schema-Driven)
 * **Unlimited Pages:** No arbitrary cap on the number of landing pages or product campaign funnels created on a single store.
 * **Drag-and-Drop Block Architecture:** Merchants can reorder, duplicate, add, and remove pre-approved blocks without touching code.
-* **Approved Component Block Library:**
-  1. *Hero Block:* Headline, subtitle, product hero gallery, primary CTA button, guarantee badges.
-  2. *Product Selection & Variant Selector:* Interactive swatch selector (color pills, size buttons, image swatches).
-  3. *Sticky / Embedded COD Checkout Form:* Instant one-click order form embedded right below the fold or triggered via sticky bar.
-  4. *Feature / Benefits Grid:* Highlighting unique selling propositions (USPs) with custom icons and images.
-  5. *Customer Reviews / Testimonials:* Verified buyer badges, star ratings, review text, and customer photo proof.
-  6. *Video Demonstration Block:* Embedded YouTube/Vimeo or self-hosted MP4 product demos.
-  7. *Comparison Table:* "Our Product vs Cheap Alternatives" comparison grid.
-  8. *FAQ Accordion:* Frequently asked questions to resolve objections.
-  9. *Urgency & Scarcity Elements:* Countdown timers, limited stock progress bars, and recent order ticker popups.
-  10. *Floating Sticky Bar:* Mobile-first sticky bottom bar with "Order Now" anchor CTA and WhatsApp contact button.
+* **Approved Component Block Library (31 Allowlisted Blocks):**
+  1. **Layout & Structure (4):** `ContainerBlock` (nested flex row/column), `GridBlock` (responsive 1–6 col grid), `DividerBlock` (solid/dashed/dotted/gradient divider with optional label, or blank desktop/mobile spacer), `HtmlBlock` (strictly sanitized scoped HTML/CSS).
+  2. **Basic Content & Typography (4):** `HeadingBlock`, `TextBlock`, `ImageBlock`, `ButtonBlock` (solid/gradient/outline variants, icons, optional sub-label).
+  3. **Hero & Product Showcase (4):** `HeroBlock` (`left`/`right`/`background` image positions with overlay darkness & auto-contrast, secondary CTA, trust micro-note), `VideoBlock` (YouTube, Shorts, Vimeo, `9:16` vertical support, click-to-play poster facade), `ImageCarouselBlock`, `BeforeAfterBlock` (accessible mouse/touch/keyboard comparison slider).
+  4. **Commerce & Conversion (6):** `ProductSelectorBlock`, `CodCheckoutBlock` (shared combo helpers in `commerceComboHelpers.ts`), `PriceBoxBlock` (inline/card/stacked sale + regular price + discount badge), `OfferBundleBlock` (multi-package combo cards with Best Value highlight), `StickyBarBlock` (optional offer price strip + Call/WhatsApp quick action), `WhatsAppCallCtaBlock` (sanitized `tel:` + pre-filled `wa.me` helpline bar).
+  5. **Trust, Proof & Marketing (13):** `AnnouncementBarBlock`, `BenefitsGridBlock` (16 icons, centered/icon-left/minimal, dark-mode themes), `FeatureBadgeListBlock`, `ComparisonTableBlock`, `StepsTimelineBlock` (horizontal/vertical/cards), `GuaranteeBannerBlock` (seal card/banner/trust-strip), `StatsCounterBlock` (cards/strip/minimal), `ReviewsBlock`, `TestimonialBlock`, `IconListBlock`, `FaqBlock`, `AccordionBlock`, `CountdownTimerBlock` (`fixed` & `evergreen` per-visitor rolling mode, custom themes, Bangla/custom unit labels).
+* **AI Design Generator (Multimodal Gemini Integration):**
+  * Supports **HTML + CSS** and **Editable Blocks** modes via `AiDesignController`, `AiBlockGenerator`, `AiEditableBlocks`, and `GeminiClient` (automatic working model discovery, IPv4, timeout failover, encrypted API key storage).
+  * Supports optional **Reference Design Image** upload, drag-and-drop, or clipboard paste (`Ctrl+V`) in `AiGenerateModal.tsx`; verified in-memory via `finfo_file` (`image/jpeg`, `image/png`, `image/webp` only, max 4 MB, never stored on disk) and forwarded to Gemini as `inlineData`.
 * **Security & Sandboxing:**
-  * Strict AST (Abstract Syntax Tree) schema validated against an approved, allowlisted block registry (`HeroBlock`, `ProductSelectorBlock`, `CodCheckoutBlock`, `BenefitsGridBlock`, `ReviewsBlock`, `VideoBlock`, `FaqBlock`, `CountdownTimerBlock`, `StickyBarBlock`).
+  * Strict AST (Abstract Syntax Tree) schema validated against `BlockRegistry::APPROVED_BLOCKS` (all 31 allowlisted blocks) and `AiEditableBlocks` (with per-block `anyOf` schema, `key`/`parentKey` nesting, and `INTEGER_PROP_BOUNDS`).
   * **Strict Rejection:** Never render arbitrary merchant-provided JavaScript or unsanitized raw HTML. Raw `<script>`, `<iframe>` (except sanitized YouTube/Vimeo embeds), unrestricted inline HTML, inline event handlers (`onclick`, `onload`, `onerror`), and JavaScript URLs (`javascript:`, `data:`, `vbscript:`) are rejected.
-  * **CSS Style Whitelist:** Allowed properties are restricted to colors, backgrounds, padding, margin, border-radius, font-size, border-width, and text-align. Prohibit `position: fixed` overlays, `z-index > 50`, `expression()`, and `@import`.
-  * Dynamic user-side interactions (timers, swatch selections, COD calculations) are executed exclusively by pre-compiled React/Blade components with sanitized properties, never by merchant-provided script strings.
+  * **CSS Style Whitelist:** Allowed properties are restricted to safe layout, spacing, typography, color, border, and shadow properties. Prohibit `position: fixed` overlays (except `StickyBarBlock`), `z-index > 50`, `expression()`, and `@import`.
+  * Dynamic user-side interactions (timers, swatch selections, COD calculations, before/after slider, click-to-play video facade) are executed exclusively by pre-compiled React/Blade components with sanitized properties, never by merchant-provided script strings.
 
 ### 3.3 Checkout & Order Processing
 * **One-Step COD Checkout Form:** Form fields limited to essential fields to maximize conversion:

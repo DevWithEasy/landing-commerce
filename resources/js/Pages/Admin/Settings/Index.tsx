@@ -109,31 +109,31 @@ export default function SettingsIndex({
         Partial<Record<CourierDriverKey, CourierTestResult>>
     >({});
 
-    const { data, setData, post, processing } = useForm({
+    const { data, setData, post, processing, errors } = useForm({
         courier_default: settings.courier_default || 'mock',
-        steadfast_api_key: settings.steadfast_api_key || '',
-        steadfast_secret_key: settings.steadfast_secret_key || '',
+        steadfast_api_key: '',
+        steadfast_secret_key: '',
         steadfast_base_url: settings.steadfast_base_url || '',
 
-        pathao_client_id: settings.pathao_client_id || '',
-        pathao_client_secret: settings.pathao_client_secret || '',
-        pathao_username: settings.pathao_username || '',
-        pathao_password: settings.pathao_password || '',
+        pathao_client_id: '',
+        pathao_client_secret: '',
+        pathao_username: '',
+        pathao_password: '',
         pathao_store_id: settings.pathao_store_id || '',
         pathao_base_url: settings.pathao_base_url || '',
 
-        redx_api_token: settings.redx_api_token || '',
+        redx_api_token: '',
         redx_base_url: settings.redx_base_url || '',
 
         sms_default: settings.sms_default || 'mock',
-        greenweb_token: settings.greenweb_token || '',
+        greenweb_token: '',
         greenweb_base_url: settings.greenweb_base_url || '',
 
-        ssl_wireless_api_token: settings.ssl_wireless_api_token || '',
-        ssl_wireless_sid: settings.ssl_wireless_sid || '',
+        ssl_wireless_api_token: '',
+        ssl_wireless_sid: '',
         ssl_wireless_base_url: settings.ssl_wireless_base_url || '',
 
-        smspoh_token: settings.smspoh_token || '',
+        smspoh_token: '',
         smspoh_sender_id: settings.smspoh_sender_id || '',
         smspoh_base_url: settings.smspoh_base_url || '',
 
@@ -141,7 +141,7 @@ export default function SettingsIndex({
         store_phone: settings.store_phone || '',
         store_whatsapp: settings.store_whatsapp || '',
 
-        ai_gemini_api_key: settings.ai_gemini_api_key || '',
+        ai_gemini_api_key: '',
         ai_enabled: settings.ai_enabled || '0',
     });
 
@@ -156,6 +156,24 @@ export default function SettingsIndex({
         e.preventDefault();
         post('/admin/settings', {
             preserveScroll: true,
+            onSuccess: () => {
+                setData((previous) => ({
+                    ...previous,
+                    steadfast_api_key: '',
+                    steadfast_secret_key: '',
+                    pathao_client_id: '',
+                    pathao_client_secret: '',
+                    pathao_username: '',
+                    pathao_password: '',
+                    redx_api_token: '',
+                    greenweb_token: '',
+                    ssl_wireless_api_token: '',
+                    ssl_wireless_sid: '',
+                    smspoh_token: '',
+                    ai_gemini_api_key: '',
+                }));
+                setRevealedFields({});
+            },
         });
     };
 
@@ -201,11 +219,15 @@ export default function SettingsIndex({
                 return;
             }
 
+            const baseMessage =
+                result.message ||
+                'Connection successful. A compatible Gemini model was selected automatically.';
             setTestResult({
                 type: 'success',
                 message:
-                    result.message ||
-                    'Connection successful. A compatible Gemini model was selected automatically.',
+                    data.ai_gemini_api_key.trim() !== ''
+                        ? `${baseMessage} Click "Save Settings & Credentials" below to save this key to the database.`
+                        : baseMessage,
             });
         } catch {
             setTestResult({
@@ -469,6 +491,33 @@ export default function SettingsIndex({
                 </div>
 
                 <form id="settings-form" onSubmit={handleSubmit} className="space-y-6">
+                    {Object.keys(errors).length > 0 && (
+                        <div
+                            role="alert"
+                            className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800"
+                        >
+                            <div className="flex items-start space-x-2">
+                                <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-rose-600" />
+                                <div>
+                                    <p className="font-bold text-rose-900">
+                                        Could not save settings. Please fix the following validation
+                                        errors:
+                                    </p>
+                                    <ul className="mt-1.5 list-disc list-inside space-y-0.5">
+                                        {Object.entries(errors).map(([field, message]) => (
+                                            <li key={field}>
+                                                <span className="font-mono font-semibold">
+                                                    {field}
+                                                </span>
+                                                : {message}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     {/* COURIER TAB */}
                     {activeTab === 'couriers' && (
                         <div className="space-y-6">
@@ -1277,7 +1326,7 @@ export default function SettingsIndex({
                                                 }}
                                                 placeholder={
                                                     aiConfigured
-                                                        ? '••••••••'
+                                                        ? '•••••••• (Saved — paste a new key to replace)'
                                                         : 'AIza... (your own Gemini API key)'
                                                 }
                                                 autoComplete="new-password"

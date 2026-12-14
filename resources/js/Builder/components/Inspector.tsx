@@ -34,6 +34,19 @@ import {
     TextBlockInspector,
 } from './inspector/LayoutAndBasicInspectors';
 import {
+    AnnouncementBarBlockInspector,
+    BeforeAfterBlockInspector,
+    ComparisonTableBlockInspector,
+    DividerBlockInspector,
+    FeatureBadgeListBlockInspector,
+    GuaranteeBannerBlockInspector,
+    OfferBundleBlockInspector,
+    PriceBoxBlockInspector,
+    StatsCounterBlockInspector,
+    StepsTimelineBlockInspector,
+    WhatsAppCallCtaBlockInspector,
+} from './inspector/PremiumCommerceInspectors';
+import {
     CountdownTimerBlockInspector,
     HtmlBlockInspector,
     ReviewsBlockInspector,
@@ -48,6 +61,8 @@ import {
 } from '../styleSystem';
 import type {
     AccordionBlockProps,
+    AnnouncementBarBlockProps,
+    BeforeAfterBlockProps,
     BenefitsGridBlockProps,
     Block,
     BlockDefinition,
@@ -55,23 +70,32 @@ import type {
     BlockType,
     ButtonBlockProps,
     CodCheckoutBlockProps,
+    ComparisonTableBlockProps,
     ContainerBlockProps,
     CountdownTimerBlockProps,
+    DividerBlockProps,
     FaqBlockProps,
+    FeatureBadgeListBlockProps,
     GridBlockProps,
+    GuaranteeBannerBlockProps,
     HeadingBlockProps,
     HeroBlockProps,
     HtmlBlockProps,
     IconListBlockProps,
     ImageBlockProps,
     ImageCarouselBlockProps,
+    OfferBundleBlockProps,
+    PriceBoxBlockProps,
     ProductSelectorBlockProps,
     ReviewsBlockProps,
+    StatsCounterBlockProps,
+    StepsTimelineBlockProps,
     StickyBarBlockProps,
     TestimonialBlockProps,
     TextBlockProps,
     VideoBlockProps,
     ViewportMode,
+    WhatsAppCallCtaBlockProps,
 } from '@/types';
 
 function applyStylePatch(
@@ -694,6 +718,94 @@ function BlockPropsForm({ block, products, viewport, onChange }: BlockPropsFormP
                     block={block}
                     props={props as unknown as TestimonialBlockProps}
                     viewport={viewport}
+                    onChange={onChange}
+                />
+            );
+
+        case 'PriceBoxBlock':
+            return (
+                <PriceBoxBlockInspector
+                    props={props as unknown as PriceBoxBlockProps}
+                    onChange={onChange}
+                />
+            );
+
+        case 'FeatureBadgeListBlock':
+            return (
+                <FeatureBadgeListBlockInspector
+                    props={props as unknown as FeatureBadgeListBlockProps}
+                    onChange={onChange}
+                />
+            );
+
+        case 'ComparisonTableBlock':
+            return (
+                <ComparisonTableBlockInspector
+                    props={props as unknown as ComparisonTableBlockProps}
+                    onChange={onChange}
+                />
+            );
+
+        case 'AnnouncementBarBlock':
+            return (
+                <AnnouncementBarBlockInspector
+                    props={props as unknown as AnnouncementBarBlockProps}
+                    onChange={onChange}
+                />
+            );
+
+        case 'DividerBlock':
+            return (
+                <DividerBlockInspector
+                    props={props as unknown as DividerBlockProps}
+                    onChange={onChange}
+                />
+            );
+
+        case 'StepsTimelineBlock':
+            return (
+                <StepsTimelineBlockInspector
+                    props={props as unknown as StepsTimelineBlockProps}
+                    onChange={onChange}
+                />
+            );
+
+        case 'GuaranteeBannerBlock':
+            return (
+                <GuaranteeBannerBlockInspector
+                    props={props as unknown as GuaranteeBannerBlockProps}
+                    onChange={onChange}
+                />
+            );
+
+        case 'WhatsAppCallCtaBlock':
+            return (
+                <WhatsAppCallCtaBlockInspector
+                    props={props as unknown as WhatsAppCallCtaBlockProps}
+                    onChange={onChange}
+                />
+            );
+
+        case 'StatsCounterBlock':
+            return (
+                <StatsCounterBlockInspector
+                    props={props as unknown as StatsCounterBlockProps}
+                    onChange={onChange}
+                />
+            );
+
+        case 'BeforeAfterBlock':
+            return (
+                <BeforeAfterBlockInspector
+                    props={props as unknown as BeforeAfterBlockProps}
+                    onChange={onChange}
+                />
+            );
+
+        case 'OfferBundleBlock':
+            return (
+                <OfferBundleBlockInspector
+                    props={props as unknown as OfferBundleBlockProps}
                     onChange={onChange}
                 />
             );

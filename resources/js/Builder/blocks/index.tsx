@@ -1,49 +1,71 @@
 import type {
     AccordionBlockProps,
+    AnnouncementBarBlockProps,
+    BeforeAfterBlockProps,
     BenefitsGridBlockProps,
     Block,
     BlockProps,
     BlockStyles,
     ButtonBlockProps,
     CodCheckoutBlockProps,
+    ComparisonTableBlockProps,
     ContainerBlockProps,
     CountdownTimerBlockProps,
+    DividerBlockProps,
     FaqBlockProps,
+    FeatureBadgeListBlockProps,
     GridBlockProps,
+    GuaranteeBannerBlockProps,
     HeadingBlockProps,
     HeroBlockProps,
     HtmlBlockProps,
     IconListBlockProps,
     ImageBlockProps,
     ImageCarouselBlockProps,
+    OfferBundleBlockProps,
+    PriceBoxBlockProps,
     ProductSelectorBlockProps,
     ReviewsBlockProps,
+    StatsCounterBlockProps,
+    StepsTimelineBlockProps,
     StickyBarBlockProps,
     TestimonialBlockProps,
     TextBlockProps,
     VideoBlockProps,
+    WhatsAppCallCtaBlockProps,
 } from '@/types/builder';
 
 import { AccordionBlock } from './AccordionBlock';
+import { AnnouncementBarBlock } from './AnnouncementBarBlock';
+import { BeforeAfterBlock } from './BeforeAfterBlock';
 import { BenefitsGridBlock } from './BenefitsGridBlock';
 import { ButtonBlock } from './ButtonBlock';
 import { CodCheckoutBlock } from './CodCheckoutBlock';
+import { ComparisonTableBlock } from './ComparisonTableBlock';
 import { ContainerBlock } from './ContainerBlock';
 import { CountdownTimerBlock } from './CountdownTimerBlock';
+import { DividerBlock } from './DividerBlock';
 import { FaqBlock } from './FaqBlock';
+import { FeatureBadgeListBlock } from './FeatureBadgeListBlock';
 import { GridBlock } from './GridBlock';
+import { GuaranteeBannerBlock } from './GuaranteeBannerBlock';
 import { HeadingBlock } from './HeadingBlock';
 import { HeroBlock } from './HeroBlock';
 import { HtmlBlock } from './HtmlBlock';
 import { IconListBlock } from './IconListBlock';
 import { ImageBlock } from './ImageBlock';
 import { ImageCarouselBlock } from './ImageCarouselBlock';
+import { OfferBundleBlock } from './OfferBundleBlock';
+import { PriceBoxBlock } from './PriceBoxBlock';
 import { ProductSelectorBlock } from './ProductSelectorBlock';
 import { ReviewsBlock } from './ReviewsBlock';
+import { StatsCounterBlock } from './StatsCounterBlock';
+import { StepsTimelineBlock } from './StepsTimelineBlock';
 import { StickyBarBlock } from './StickyBarBlock';
 import { TestimonialBlock } from './TestimonialBlock';
 import { TextBlock } from './TextBlock';
 import { VideoBlock } from './VideoBlock';
+import { WhatsAppCallCtaBlock } from './WhatsAppCallCtaBlock';
 
 export interface BlockComponentProps<T = BlockProps> {
     props: T;
@@ -76,6 +98,17 @@ export const BLOCK_COMPONENTS = {
     IconListBlock,
     ImageCarouselBlock,
     TestimonialBlock,
+    PriceBoxBlock,
+    FeatureBadgeListBlock,
+    ComparisonTableBlock,
+    AnnouncementBarBlock,
+    DividerBlock,
+    StepsTimelineBlock,
+    GuaranteeBannerBlock,
+    WhatsAppCallCtaBlock,
+    StatsCounterBlock,
+    BeforeAfterBlock,
+    OfferBundleBlock,
 } as const;
 
 /**
@@ -280,6 +313,105 @@ export function renderAstBlock(
                     isEditor={isEditor}
                 />
             );
+        case 'PriceBoxBlock':
+            return (
+                <PriceBoxBlock
+                    key={block.id}
+                    props={block.props as unknown as PriceBoxBlockProps}
+                    styles={block.styles}
+                    isEditor={isEditor}
+                />
+            );
+        case 'FeatureBadgeListBlock':
+            return (
+                <FeatureBadgeListBlock
+                    key={block.id}
+                    props={block.props as unknown as FeatureBadgeListBlockProps}
+                    styles={block.styles}
+                    isEditor={isEditor}
+                />
+            );
+        case 'ComparisonTableBlock':
+            return (
+                <ComparisonTableBlock
+                    key={block.id}
+                    props={block.props as unknown as ComparisonTableBlockProps}
+                    styles={block.styles}
+                    isEditor={isEditor}
+                />
+            );
+        case 'AnnouncementBarBlock':
+            return (
+                <AnnouncementBarBlock
+                    key={block.id}
+                    props={block.props as unknown as AnnouncementBarBlockProps}
+                    styles={block.styles}
+                    isEditor={isEditor}
+                />
+            );
+        case 'DividerBlock':
+            return (
+                <DividerBlock
+                    key={block.id}
+                    props={block.props as unknown as DividerBlockProps}
+                    styles={block.styles}
+                    isEditor={isEditor}
+                />
+            );
+        case 'StepsTimelineBlock':
+            return (
+                <StepsTimelineBlock
+                    key={block.id}
+                    props={block.props as unknown as StepsTimelineBlockProps}
+                    styles={block.styles}
+                    isEditor={isEditor}
+                />
+            );
+        case 'GuaranteeBannerBlock':
+            return (
+                <GuaranteeBannerBlock
+                    key={block.id}
+                    props={block.props as unknown as GuaranteeBannerBlockProps}
+                    styles={block.styles}
+                    isEditor={isEditor}
+                />
+            );
+        case 'WhatsAppCallCtaBlock':
+            return (
+                <WhatsAppCallCtaBlock
+                    key={block.id}
+                    props={block.props as unknown as WhatsAppCallCtaBlockProps}
+                    styles={block.styles}
+                    isEditor={isEditor}
+                />
+            );
+        case 'StatsCounterBlock':
+            return (
+                <StatsCounterBlock
+                    key={block.id}
+                    props={block.props as unknown as StatsCounterBlockProps}
+                    styles={block.styles}
+                    isEditor={isEditor}
+                />
+            );
+        case 'BeforeAfterBlock':
+            return (
+                <BeforeAfterBlock
+                    key={block.id}
+                    props={block.props as unknown as BeforeAfterBlockProps}
+                    styles={block.styles}
+                    isEditor={isEditor}
+                />
+            );
+        case 'OfferBundleBlock':
+            return (
+                <OfferBundleBlock
+                    key={block.id}
+                    props={block.props as unknown as OfferBundleBlockProps}
+                    styles={block.styles}
+                    isEditor={isEditor}
+                />
+            );
         default:
             return null;
     }
@@ -287,12 +419,17 @@ export function renderAstBlock(
 
 export {
     AccordionBlock,
+    AnnouncementBarBlock,
+    BeforeAfterBlock,
     BenefitsGridBlock,
     ButtonBlock,
     CodCheckoutBlock,
+    ComparisonTableBlock,
     ContainerBlock,
     CountdownTimerBlock,
+    DividerBlock,
     FaqBlock,
+    FeatureBadgeListBlock,
     HeadingBlock,
     HeroBlock,
     HtmlBlock,
@@ -300,11 +437,17 @@ export {
     ImageBlock,
     ImageCarouselBlock,
     GridBlock,
+    GuaranteeBannerBlock,
+    OfferBundleBlock,
+    PriceBoxBlock,
     ProductSelectorBlock,
     ReviewsBlock,
+    StatsCounterBlock,
+    StepsTimelineBlock,
     StickyBarBlock,
     TestimonialBlock,
     TextBlock,
     VideoBlock,
+    WhatsAppCallCtaBlock,
 };
 

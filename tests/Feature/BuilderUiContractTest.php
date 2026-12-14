@@ -49,7 +49,7 @@ test('react blocks and published blade blocks expose identical inner element hoo
 test('every published blade block exposes a responsive root hook', function () {
     $bladeBlocks = glob(resource_path('views/builder/blocks/*.blade.php'));
 
-    expect($bladeBlocks)->toHaveCount(20);
+    expect($bladeBlocks)->toHaveCount(count(\App\Modules\PageBuilder\Services\BlockRegistry::APPROVED_BLOCKS));
 
     foreach ($bladeBlocks as $bladePath) {
         $source = (string) file_get_contents($bladePath);

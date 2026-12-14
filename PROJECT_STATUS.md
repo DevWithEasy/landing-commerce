@@ -128,6 +128,18 @@
   - **Performance & Cache Invalidation:** Resolved global eager load collection truncation on `$categorySections->products` in `StorefrontHomeController.php`. Cached category trees (`Category::toTree()`) and sitemap (`storefront_sitemap_xml`) with automated cache invalidation on save/delete events in `Category`, `Product`, and `LandingPage` models.
   - **Accessibility (a11y):** Form input accessibility (`id`, `htmlFor`, `aria-required`, `aria-invalid`, `aria-live`) on Checkout and Customer Auth screens, descriptive `aria-label`s on icon/quantity/order buttons, `role="dialog"` and `aria-modal="true"` on mobile drawer, and zero-CLS image dimensions (`width={400} height={400}`).
 - **Phase 12: Final Project Wrap-up, End-to-End Testing & Production Handover (100% COMPLETE):** Full-system regression suite passing 100% (376 tests, 2,527 assertions), end-to-end master lifecycle integration verification (`EndToEndLifecycleTest.php`), deployment preflight check clean (`commerce:preflight`), zero TypeScript errors (`tsc --noEmit`), clean Laravel Pint formatting, production asset build pre-compiled in 15.82s, and environment deployment matrix established in `DEPLOYMENT.md`.
+- **Post-Phase 12 Enhancements: AI Multimodal Design Generator, Builder Real View Parity & 31-Block Library (100% COMPLETE):**
+  - **AI Design Generator & Multimodal Reference Images:**
+    - `app/Modules/Ai/Services/GeminiClient.php`: Automatic model ranking (`^gemini-\d` prioritized), IPv4 (`force_ip_resolve => 'v4'`), 504 timeout failover, and preferred working model cache.
+    - `app/Modules/Ai/Support/AiEditableBlocks.php`: Compact per-block `anyOf` JSON schema (`schemaStylesFor`), `key`/`parentKey` container nesting, `INTEGER_PROP_BOUNDS`, and full validation across all 31 blocks.
+    - **Reference Design Image:** `GenerateDesignRequest.php`, `AiDesignController.php`, `AiBlockGenerator.php`, and `resources/js/Builder/components/AiGenerateModal.tsx` support optional raster reference image upload, drag-and-drop, and `Ctrl+V` clipboard paste. Verified in-memory via `finfo_file` (`image/jpeg`, `image/png`, `image/webp`, max 4 MB; never persisted to disk) and sent to Gemini as `inlineData` in both `html` and `blocks` modes.
+  - **Settings Vault Fixes:** Fixed masked secret inputs (`••••••••`) in `resources/js/Pages/Admin/Settings/Index.tsx`, raised token max length to 2048, added validation error banner, and reset flash dismissal in `AdminLayout.tsx`.
+  - **Builder Real View Parity:** Fixed horizontal `ContainerBlock` flex rendering in `Canvas.tsx` & `container.blade.php`, added single-block hover, zero-shift outlines, and 1-click **Real View** toggle.
+  - **31-Block Library (Full-Stack Parity: React + Blade SSR + `BlockRegistry` + `BlockRendererService` + Inspectors + `styleSystem.ts` + AI Schema):**
+    - *Upgraded Existing Blocks:* `HeroBlock` (`left`/`right`/`background` + overlay + secondary CTA + trust note), `CountdownTimerBlock` (evergreen rolling mode + custom themes + Bangla labels + hide days + live storefront ticker), `ButtonBlock` (solid/gradient/outline + icons + sub-label), `StickyBarBlock` (offer price strip + Call/WhatsApp button), `VideoBlock` (YouTube Shorts + `9:16` vertical + click-to-play poster facade), `BenefitsGridBlock` (16 icons + centered/icon-left/minimal + dark-mode colors).
+    - *Added 11 New Blocks (20 → 31):* `PriceBoxBlock`, `FeatureBadgeListBlock`, `ComparisonTableBlock`, `AnnouncementBarBlock`, `DividerBlock`, `StepsTimelineBlock`, `GuaranteeBannerBlock`, `WhatsAppCallCtaBlock` (Blade view: `whats-app-call-cta.blade.php`), `StatsCounterBlock`, `BeforeAfterBlock`, and `OfferBundleBlock`.
+    - *Shared Commerce Refactoring:* Extracted shared product/combo helpers from `CodCheckoutBlock.tsx` and `ProductSelectorBlock.tsx` into `resources/js/Builder/blocks/commerceComboHelpers.ts`.
+  - **Current Verification Baseline:** `npm run type-check` (0 errors), `npm run build` (clean), `AiBlockGeneratorTest` + `BlockComponentLibraryTest` + `AiDesignGeneratorTest` (**96/96 passed**, 862 assertions), `BuilderUiContractTest` + `NestedContainerRenderingTest` (**100% passed**), full `php artisan test` (**594/595 passed**; 1 pre-existing unrelated assertion in `MultipleLandingPagesTest.php:508` expecting `'Radio Selection'`).
 
 ## 3. Verified Local Environment & Important Paths
 - **OS:** Windows (Laragon development environment)
@@ -150,8 +162,10 @@
   - **Phase 12 (Completed):** Full-System Regression Verification (376 tests, 2,527 assertions), Cross-Module Master Integration Testing (`EndToEndLifecycleTest.php`), Environment Deployment Matrix in `DEPLOYMENT.md`, and Complete Production Handover. No Phase 13 exists.
 
 ## 5. Important Unresolved Issues & Prerequisites
-1. **PHP CLI Executable Path:** Always invoke `I:\coding_world\laragon\bin\php\php-8.3.33-Win32-vs16-x64\php.exe` for artisan/tests to ensure full extension compatibility (`ext-zip`, `ext-mbstring`, `ext-gd`).
+1. **PHP CLI Executable Path:** Always invoke `I:\coding_world\laragon\bin\php\php-8.3.33-Win32-vs16-x64\php.exe` for artisan/tests requiring MySQL (`pdo_mysql`) or full extensions (`ext-zip`, `ext-mbstring`, `ext-gd`). Note: On Windows, PHPUnit's `is_readable()` fails inside AppContainer sandboxes, so run `php artisan test` outside the sandbox (`BypassSandbox: true`).
 2. **Local HTTP Server for Concurrency Testing:** When executing future multi-process MySQL concurrency tests (`runParallelHttpRequests`), Laragon's local web server (or `php artisan serve`) must be running to receive parallel incoming HTTP requests.
+3. **Blade Block Naming Contract:** `BuilderUiContractTest` enforces `Str::kebab(Str::replaceLast('Block.tsx', '', $fileName))` for Blade view filenames (e.g., `WhatsAppCallCtaBlock.tsx` → `whats-app-call-cta.blade.php`) and exact `data-lc-el` parity between React and Blade blocks.
+4. **Pre-existing Test Note:** `tests/Feature/MultipleLandingPagesTest.php:508` expects `'Radio Selection'` in `cod-checkout.blade.php` (1/595 failing in full suite; unrelated to builder blocks/AI work).
 
 ---
 

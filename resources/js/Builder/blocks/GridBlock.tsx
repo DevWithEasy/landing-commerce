@@ -72,10 +72,15 @@ export function GridBlock({
         width: '100%',
         backgroundColor: styles.backgroundColor,
         background: styles.background,
-        paddingTop: styles.paddingTop || '16px',
-        paddingBottom: styles.paddingBottom || '16px',
-        paddingLeft: styles.paddingLeft || '16px',
-        paddingRight: styles.paddingRight || '16px',
+        ...(styles.padding
+            ? { padding: styles.padding }
+            : {
+                  paddingTop: styles.paddingTop || '16px',
+                  paddingBottom: styles.paddingBottom || '16px',
+                  paddingLeft: styles.paddingLeft || '16px',
+                  paddingRight: styles.paddingRight || '16px',
+              }),
+        margin: styles.margin,
         marginTop: styles.marginTop,
         marginBottom: styles.marginBottom,
         minHeight: styles.minHeight,

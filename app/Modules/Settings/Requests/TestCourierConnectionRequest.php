@@ -26,18 +26,18 @@ class TestCourierConnectionRequest extends FormRequest
         return [
             'driver' => ['required', 'string', 'in:mock,steadfast,pathao,redx'],
 
-            'steadfast_api_key' => ['nullable', 'string', 'max:255'],
-            'steadfast_secret_key' => ['nullable', 'string', 'max:255'],
+            'steadfast_api_key' => ['nullable', 'string', 'max:2048'],
+            'steadfast_secret_key' => ['nullable', 'string', 'max:2048'],
             'steadfast_base_url' => ['nullable', 'string', 'url', 'max:255'],
 
-            'pathao_client_id' => ['nullable', 'string', 'max:255'],
-            'pathao_client_secret' => ['nullable', 'string', 'max:255'],
+            'pathao_client_id' => ['nullable', 'string', 'max:2048'],
+            'pathao_client_secret' => ['nullable', 'string', 'max:2048'],
             'pathao_username' => ['nullable', 'string', 'max:255'],
-            'pathao_password' => ['nullable', 'string', 'max:255'],
+            'pathao_password' => ['nullable', 'string', 'max:2048'],
             'pathao_store_id' => ['nullable', 'string', 'max:100'],
             'pathao_base_url' => ['nullable', 'string', 'url', 'max:255'],
 
-            'redx_api_token' => ['nullable', 'string', 'max:255'],
+            'redx_api_token' => ['nullable', 'string', 'max:2048'],
             'redx_base_url' => ['nullable', 'string', 'url', 'max:255'],
         ];
     }

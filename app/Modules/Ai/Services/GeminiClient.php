@@ -21,6 +21,18 @@ class GeminiClient
         return 'gemini-models:'.hash('sha256', rtrim((string) config('ai.gemini.base_url'), '/')."\0".$apiKey);
     }
 
+    /** Cache key for temporarily cooling down quota-exhausted or unavailable models. */
+    public static function modelCooldownCacheKey(string $apiKey, string $model): string
+    {
+        return 'gemini-model-cooldown:'.hash('sha256', rtrim((string) config('ai.gemini.base_url'), '/')."\0".$apiKey."\0".$model);
+    }
+
+    /** Cache key for the most recently responsive model for this API key. */
+    public static function preferredModelCacheKey(string $apiKey): string
+    {
+        return 'gemini-preferred-model:'.hash('sha256', rtrim((string) config('ai.gemini.base_url'), '/')."\0".$apiKey);
+    }
+
     /** @return list<string> */
     public function availableModels(string $apiKey): array
     {
@@ -52,10 +64,17 @@ class GeminiClient
                 $pageToken = $next;
             }
             $models = array_values(array_unique($models));
-            // Prefer stable Flash models, then other text models; newest first.
+            // Prefer stable, standard numbered Flash models (e.g. gemini-3.8-flash, gemini-2.5-flash)
+            // ahead of specialty variants (e.g. gemini-omni-*) and previews; newest first.
             usort($models, static function (string $a, string $b): int {
-                $rank = static fn (string $model): int => (preg_match('/(?:preview|experimental|exp|latest)/i', $model) ? 0 : 2)
-                    + (str_contains(strtolower($model), 'flash') ? 1 : 0);
+                $rank = static function (string $model): int {
+                    $lower = strtolower($model);
+
+                    return (preg_match('/(?:preview|experimental|exp|latest)/i', $model) ? 0 : 4)
+                        + (preg_match('/^gemini-\d/', $lower) ? 2 : 0)
+                        + (str_contains($lower, 'flash') ? 1 : 0);
+                };
+
                 return ($rank($b) <=> $rank($a)) ?: strnatcasecmp($b, $a);
             });
             if ($models === []) {
@@ -69,10 +88,15 @@ class GeminiClient
     private function listModelsPage(string $apiKey, array $query): Response
     {
         try {
-            $response = Http::withHeaders(['x-goog-api-key' => $apiKey, 'Accept' => 'application/json'])
-                ->connectTimeout((int) config('ai.gemini.connect_timeout_seconds', 10))
-                ->timeout((int) config('ai.gemini.test_timeout_seconds', 60))
-                ->get(rtrim((string) config('ai.gemini.base_url'), '/').'/models', $query);
+            $request = Http::withHeaders(['x-goog-api-key' => $apiKey, 'Accept' => 'application/json'])
+                ->connectTimeout((int) config('ai.gemini.connect_timeout_seconds', 8))
+                ->timeout((int) config('ai.gemini.test_timeout_seconds', 15));
+
+            if (config('ai.gemini.force_ipv4', true)) {
+                $request = $request->withOptions(['force_ip_resolve' => 'v4']);
+            }
+
+            $response = $request->get(rtrim((string) config('ai.gemini.base_url'), '/').'/models', $query);
         } catch (ConnectionException) {
             throw new AiGenerationException('Could not reach Gemini or the request timed out. Please check the server connection and try again.', 504);
         } catch (Throwable) {
@@ -82,17 +106,98 @@ class GeminiClient
         return $response;
     }
 
-    /** Try a bounded number of available models on model-specific failures. */
-    public function generateAutomatically(string $apiKey, callable $payload, ?int $timeout = null): string
+    /** Try a bounded number of available models on model-specific failures or timeouts. */
+    public function generateAutomatically(#[\SensitiveParameter] string $apiKey, callable $payload, ?int $timeout = null): string
     {
         $last = null;
         $quotaError = null;
-        foreach (array_slice($this->availableModels($apiKey), 0, 3) as $model) {
+        $available = $this->availableModels($apiKey);
+        $preferred = Cache::get(self::preferredModelCacheKey($apiKey));
+        $healthy = [];
+        $cooledDown = [];
+        foreach ($available as $model) {
+            if (Cache::has(self::modelCooldownCacheKey($apiKey, $model))) {
+                $cooledDown[] = $model;
+            } else {
+                $healthy[] = $model;
+            }
+        }
+
+        if (is_string($preferred) && in_array($preferred, $healthy, true)) {
+            $healthy = [$preferred, ...array_values(array_filter($healthy, static fn (string $m): bool => $m !== $preferred))];
+        }
+
+        $candidates = array_slice([...$healthy, ...$cooledDown], 0, 5);
+
+        foreach ($candidates as $model) {
+            $requestPayload = $payload($model);
             try {
-                return $this->generateContent($apiKey, $model, $payload($model), $timeout);
+                $result = $this->generateContent($apiKey, $model, $requestPayload, $timeout);
+                Cache::put(
+                    self::preferredModelCacheKey($apiKey),
+                    $model,
+                    (int) config('ai.gemini.preferred_model_ttl_seconds', 900)
+                );
+
+                return $result;
             } catch (GeminiHttpException $exception) {
-                if (! in_array($exception->upstreamStatus(), [400, 403, 404, 429, 500, 502, 503, 504], true)) throw $exception;
-                if ($exception->upstreamStatus() === 429) $quotaError = $exception;
+                $status = $exception->upstreamStatus();
+
+                // If a model rejects thinkingConfig with HTTP 400, retry the same model once without it.
+                if ($status === 400 && isset($requestPayload['generationConfig']['thinkingConfig'])) {
+                    $fallbackPayload = $requestPayload;
+                    unset($fallbackPayload['generationConfig']['thinkingConfig']);
+                    try {
+                        $result = $this->generateContent($apiKey, $model, $fallbackPayload, $timeout);
+                        Cache::put(
+                            self::preferredModelCacheKey($apiKey),
+                            $model,
+                            (int) config('ai.gemini.preferred_model_ttl_seconds', 900)
+                        );
+
+                        return $result;
+                    } catch (GeminiHttpException $retryException) {
+                        $exception = $retryException;
+                        $status = $exception->upstreamStatus();
+                    }
+                }
+
+                if (! in_array($status, [400, 403, 404, 429, 500, 502, 503, 504], true)) {
+                    throw $exception;
+                }
+
+                if (in_array($status, [429, 503], true)) {
+                    Cache::put(
+                        self::modelCooldownCacheKey($apiKey, $model),
+                        true,
+                        (int) config('ai.gemini.model_cooldown_seconds', 180)
+                    );
+                } elseif ($status === 404) {
+                    Cache::put(
+                        self::modelCooldownCacheKey($apiKey, $model),
+                        true,
+                        (int) config('ai.gemini.model_not_found_cooldown_seconds', 300)
+                    );
+                }
+
+                if ($status === 429) {
+                    $quotaError = $exception;
+                }
+                $last = $exception;
+            } catch (AiGenerationException $exception) {
+                // If a specific model stalls/times out (504), cool it down and try the next healthy model.
+                if ($exception->status() !== 504) {
+                    throw $exception;
+                }
+
+                Cache::put(
+                    self::modelCooldownCacheKey($apiKey, $model),
+                    true,
+                    (int) config('ai.gemini.model_cooldown_seconds', 180)
+                );
+                if ($preferred === $model) {
+                    Cache::forget(self::preferredModelCacheKey($apiKey));
+                }
                 $last = $exception;
             }
         }
@@ -105,7 +210,7 @@ class GeminiClient
      * @param  array<string, mixed>  $payload
      */
     public function generateContent(
-        string $apiKey,
+        #[\SensitiveParameter] string $apiKey,
         string $model,
         array $payload,
         ?int $timeout = null
@@ -197,10 +302,33 @@ class GeminiClient
         );
     }
 
+    /**
+     * Keep thinking fast for Flash models so builder generations complete in seconds
+     * instead of timing out in default deep-thinking mode.
+     *
+     * @return array<string, mixed>|null
+     */
     public function thinkingConfig(string $model): ?array
     {
         $levels = (array) config('ai.gemini.thinking_levels', []);
-        return isset($levels[$model]) ? ['thinkingLevel' => $levels[$model]] : null;
+        if (isset($levels[$model])) {
+            return ['thinkingLevel' => $levels[$model]];
+        }
+
+        $lower = strtolower($model);
+        if (preg_match('/^gemini-[3-9](?:\.\d+)?-flash-lite/', $lower)) {
+            return ['thinkingLevel' => 'minimal'];
+        }
+
+        if (preg_match('/^gemini-[3-9](?:\.\d+)?-flash/', $lower)) {
+            return ['thinkingLevel' => 'low'];
+        }
+
+        if (preg_match('/^gemini-2\.5-flash/', $lower)) {
+            return ['thinkingBudget' => 0];
+        }
+
+        return null;
     }
 
     /**
@@ -208,7 +336,7 @@ class GeminiClient
      */
     private function send(
         string $method,
-        string $apiKey,
+        #[\SensitiveParameter] string $apiKey,
         string $model,
         ?array $payload,
         int $timeout
@@ -221,8 +349,12 @@ class GeminiClient
                 'x-goog-api-key' => $apiKey,
                 'Accept' => 'application/json',
             ])
-                ->connectTimeout((int) config('ai.gemini.connect_timeout_seconds', 10))
+                ->connectTimeout((int) config('ai.gemini.connect_timeout_seconds', 8))
                 ->timeout($timeout);
+
+            if (config('ai.gemini.force_ipv4', true)) {
+                $request = $request->withOptions(['force_ip_resolve' => 'v4']);
+            }
 
             $response = $method === 'post'
                 ? $request->post($url, $payload ?? [])

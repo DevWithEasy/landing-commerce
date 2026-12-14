@@ -27,7 +27,18 @@ export type BlockType =
     | 'ButtonBlock'
     | 'IconListBlock'
     | 'ImageCarouselBlock'
-    | 'TestimonialBlock';
+    | 'TestimonialBlock'
+    | 'PriceBoxBlock'
+    | 'FeatureBadgeListBlock'
+    | 'ComparisonTableBlock'
+    | 'AnnouncementBarBlock'
+    | 'DividerBlock'
+    | 'StepsTimelineBlock'
+    | 'GuaranteeBannerBlock'
+    | 'WhatsAppCallCtaBlock'
+    | 'StatsCounterBlock'
+    | 'BeforeAfterBlock'
+    | 'OfferBundleBlock';
 
 export type DeviceMode = 'desktop' | 'tablet' | 'mobile';
 
@@ -171,6 +182,12 @@ export interface HeroBlockProps {
     ctaTarget: string; // URL, tel:, or #anchor
     imageUrl?: string;
     imagePosition?: 'right' | 'left' | 'background';
+    showImagePlaceholder?: boolean;
+    overlayOpacity?: number;
+    secondaryCtaText?: string;
+    secondaryCtaTarget?: string;
+    secondaryCtaStyle?: 'outline' | 'ghost' | 'soft';
+    trustNote?: string;
     // Element-level design properties
     headlineColor?: string;
     headlineFontSize?: string;
@@ -423,6 +440,14 @@ export interface BenefitItem {
 export interface BenefitsGridBlockProps {
     title?: string;
     columns?: 2 | 3 | 4;
+    layout?: 'centered' | 'icon-left' | 'minimal';
+    sectionTitleColor?: string;
+    cardBgColor?: string;
+    cardBorderColor?: string;
+    iconBgColor?: string;
+    iconColor?: string;
+    titleColor?: string;
+    textColor?: string;
     items: BenefitItem[];
 }
 
@@ -496,8 +521,12 @@ export interface TestimonialBlockProps {
 }
 
 export interface VideoBlockProps {
-    videoUrl: string; // YouTube, Vimeo, or direct video URL
-    aspectRatio?: '16:9' | '4:3' | '1:1';
+    videoUrl: string; // YouTube, Shorts, Vimeo, or direct video URL
+    aspectRatio?: '16:9' | '4:3' | '1:1' | '9:16';
+    posterUrl?: string;
+    useFacade?: boolean;
+    playButtonColor?: string;
+    caption?: string;
     autoplay?: boolean;
     controls?: boolean;
 }
@@ -526,10 +555,23 @@ export interface AccordionBlockProps {
 
 export interface CountdownTimerBlockProps {
     targetDate: string; // ISO timestamp
+    timerMode?: 'fixed' | 'evergreen';
+    evergreenMinutes?: number;
+    showDays?: boolean;
     headline?: string;
     urgencyText?: string;
     expiryAction?: 'hide' | 'show_message';
     expiryMessage?: string;
+    daysLabel?: string;
+    hoursLabel?: string;
+    minutesLabel?: string;
+    secondsLabel?: string;
+    accentColor?: string;
+    sectionBgColor?: string;
+    boxBgColor?: string;
+    boxTextColor?: string;
+    labelColor?: string;
+    borderColor?: string;
 }
 
 export interface StickyBarBlockProps {
@@ -537,6 +579,12 @@ export interface StickyBarBlockProps {
     buttonText: string;
     buttonTarget: string; // #anchor or URL
     placement?: 'top' | 'bottom';
+    priceText?: string;
+    oldPriceText?: string;
+    discountBadge?: string;
+    secondaryActionType?: 'none' | 'call' | 'whatsapp';
+    secondaryActionLabel?: string;
+    secondaryActionTarget?: string;
 }
 
 export interface ContainerBlockProps {
@@ -586,7 +634,12 @@ export interface ImageBlockProps {
 
 export interface ButtonBlockProps {
     text: string;
+    subText?: string;
     target?: string;
+    variant?: 'solid' | 'outline' | 'gradient';
+    gradientEndColor?: string;
+    icon?: 'none' | 'arrow' | 'cart' | 'phone' | 'whatsapp' | 'sparkles';
+    iconPosition?: 'left' | 'right';
     size?: 'sm' | 'md' | 'lg' | 'xl';
     width?: 'auto' | 'full';
     align?: 'left' | 'center' | 'right';
@@ -632,6 +685,191 @@ export interface ImageCarouselBlockProps {
     loop?: boolean;
 }
 
+export interface PriceBoxBlockProps {
+    salePrice: string;
+    regularPrice?: string;
+    discountBadge?: string;
+    offerNote?: string;
+    layout?: 'inline' | 'card' | 'stacked';
+    align?: 'left' | 'center' | 'right';
+    salePriceColor?: string;
+    salePriceFontSize?: string;
+    regularPriceColor?: string;
+    badgeBgColor?: string;
+    badgeTextColor?: string;
+    cardBgColor?: string;
+    cardBorderColor?: string;
+    borderRadius?: string;
+}
+
+export interface FeatureBadgeItem {
+    id: string;
+    text: string;
+}
+
+export interface FeatureBadgeListBlockProps {
+    layout?: 'vertical' | 'horizontal' | 'grid-2';
+    iconType?: 'check' | 'shield' | 'truck' | 'star' | 'sparkles';
+    iconColor?: string;
+    textColor?: string;
+    pillStyle?: 'none' | 'soft' | 'bordered';
+    pillBgColor?: string;
+    fontSize?: string;
+    gap?: string;
+    items: FeatureBadgeItem[];
+}
+
+export interface ComparisonTableRow {
+    id: string;
+    feature: string;
+    leftValue: string;
+    rightValue: string;
+}
+
+export interface ComparisonTableBlockProps {
+    title?: string;
+    subtitle?: string;
+    leftHeader?: string;
+    rightHeader?: string;
+    leftAccentColor?: string;
+    rightAccentColor?: string;
+    rows: ComparisonTableRow[];
+}
+
+export interface AnnouncementBarBlockProps {
+    badgeText?: string;
+    message: string;
+    linkText?: string;
+    linkUrl?: string;
+    icon?: 'none' | 'sparkles' | 'truck' | 'flame' | 'tag' | 'gift';
+    backgroundColor?: string;
+    textColor?: string;
+    badgeBgColor?: string;
+    badgeTextColor?: string;
+    fontSize?: string;
+    align?: 'left' | 'center' | 'right';
+}
+
+export interface DividerBlockProps {
+    lineStyle?: 'solid' | 'dashed' | 'dotted' | 'gradient' | 'none';
+    color?: string;
+    thickness?: number;
+    widthPercent?: number;
+    spacingY?: number;
+    mobileSpacingY?: number;
+    align?: 'left' | 'center' | 'right';
+    label?: string;
+    labelColor?: string;
+}
+
+export interface StepTimelineItem {
+    id: string;
+    badge?: string;
+    title: string;
+    description: string;
+}
+
+export interface StepsTimelineBlockProps {
+    title?: string;
+    subtitle?: string;
+    layout?: 'horizontal' | 'vertical' | 'cards';
+    accentColor?: string;
+    cardBgColor?: string;
+    cardBorderColor?: string;
+    titleColor?: string;
+    textColor?: string;
+    steps: StepTimelineItem[];
+}
+
+export interface GuaranteeHighlightItem {
+    id: string;
+    text: string;
+}
+
+export interface GuaranteeBannerBlockProps {
+    layout?: 'card' | 'banner' | 'trust-strip';
+    icon?: 'shield' | 'award' | 'check' | 'refresh' | 'truck';
+    sealText?: string;
+    headline: string;
+    description?: string;
+    highlights?: GuaranteeHighlightItem[];
+    accentColor?: string;
+    bgColor?: string;
+    borderColor?: string;
+    titleColor?: string;
+    textColor?: string;
+}
+
+export interface WhatsAppCallCtaBlockProps {
+    layout?: 'card' | 'compact';
+    headline?: string;
+    subtitle?: string;
+    phoneNumber?: string;
+    callButtonLabel?: string;
+    whatsappNumber?: string;
+    whatsappMessage?: string;
+    whatsappButtonLabel?: string;
+    availabilityNote?: string;
+    bgColor?: string;
+    borderColor?: string;
+    titleColor?: string;
+    callButtonBgColor?: string;
+    whatsappButtonBgColor?: string;
+}
+
+export interface StatCounterItem {
+    id: string;
+    value: string;
+    label: string;
+    sublabel?: string;
+}
+
+export interface StatsCounterBlockProps {
+    title?: string;
+    layout?: 'cards' | 'strip' | 'minimal';
+    columns?: 2 | 3 | 4;
+    accentColor?: string;
+    cardBgColor?: string;
+    cardBorderColor?: string;
+    labelColor?: string;
+    sublabelColor?: string;
+    stats: StatCounterItem[];
+}
+
+export interface BeforeAfterBlockProps {
+    title?: string;
+    subtitle?: string;
+    beforeImageUrl: string;
+    afterImageUrl: string;
+    beforeLabel?: string;
+    afterLabel?: string;
+    initialPosition?: number;
+    aspectRatio?: '16:9' | '4:3' | '1:1';
+    accentColor?: string;
+}
+
+export interface OfferBundleItem {
+    id: string;
+    name: string;
+    badge?: string;
+    salePrice: string;
+    regularPrice?: string;
+    savingsText?: string;
+    featuresText?: string;
+    ctaText?: string;
+    ctaTarget?: string;
+    highlighted?: boolean;
+}
+
+export interface OfferBundleBlockProps {
+    title?: string;
+    subtitle?: string;
+    accentColor?: string;
+    cardBgColor?: string;
+    borderColor?: string;
+    bundles: OfferBundleItem[];
+}
+
 export type BlockProps =
     | HeroBlockProps
     | ProductSelectorBlockProps
@@ -653,6 +891,17 @@ export type BlockProps =
     | IconListBlockProps
     | ImageCarouselBlockProps
     | TestimonialBlockProps
+    | PriceBoxBlockProps
+    | FeatureBadgeListBlockProps
+    | ComparisonTableBlockProps
+    | AnnouncementBarBlockProps
+    | DividerBlockProps
+    | StepsTimelineBlockProps
+    | GuaranteeBannerBlockProps
+    | WhatsAppCallCtaBlockProps
+    | StatsCounterBlockProps
+    | BeforeAfterBlockProps
+    | OfferBundleBlockProps
     | Record<string, unknown>;
 
 export interface Block<TProps = BlockProps> {

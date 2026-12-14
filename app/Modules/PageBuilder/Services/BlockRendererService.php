@@ -37,6 +37,17 @@ class BlockRendererService
         'IconListBlock' => 'builder.blocks.icon-list',
         'ImageCarouselBlock' => 'builder.blocks.image-carousel',
         'TestimonialBlock' => 'builder.blocks.testimonial',
+        'PriceBoxBlock' => 'builder.blocks.price-box',
+        'FeatureBadgeListBlock' => 'builder.blocks.feature-badge-list',
+        'ComparisonTableBlock' => 'builder.blocks.comparison-table',
+        'AnnouncementBarBlock' => 'builder.blocks.announcement-bar',
+        'DividerBlock' => 'builder.blocks.divider',
+        'StepsTimelineBlock' => 'builder.blocks.steps-timeline',
+        'GuaranteeBannerBlock' => 'builder.blocks.guarantee-banner',
+        'WhatsAppCallCtaBlock' => 'builder.blocks.whats-app-call-cta',
+        'StatsCounterBlock' => 'builder.blocks.stats-counter',
+        'BeforeAfterBlock' => 'builder.blocks.before-after',
+        'OfferBundleBlock' => 'builder.blocks.offer-bundle',
     ];
 
     /**
@@ -554,21 +565,34 @@ class BlockRendererService
      */
     public static function formatVideoEmbedUrl(string $rawUrl): string
     {
-        if (empty($rawUrl)) {
+        $trimmed = trim($rawUrl);
+        if ($trimmed === '') {
             return '';
         }
 
-        // YouTube
-        if (preg_match('/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/', $rawUrl, $matches)) {
+        // YouTube (standard, youtu.be, embed, v, shorts, live)
+        if (preg_match('/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|shorts\/|live\/|watch\?v=|watch\?.+&v=))([\w-]{11})/', $trimmed, $matches)) {
             return "https://www.youtube-nocookie.com/embed/{$matches[1]}?rel=0";
         }
 
         // Vimeo
-        if (preg_match('/vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/(?:[^\/]*)\/videos\/|album\/(?:\d+)\/video\/|video\/|)(\d+)/', $rawUrl, $matches)) {
+        if (preg_match('/vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/(?:[^\/]*)\/videos\/|album\/(?:\d+)\/video\/|video\/|)(\d+)/', $trimmed, $matches)) {
             return "https://player.vimeo.com/video/{$matches[1]}";
         }
 
-        return $rawUrl;
+        return self::sanitizeUrl($trimmed);
+    }
+
+    /**
+     * Extract YouTube video ID when available (used for lightweight poster facades).
+     */
+    public static function extractYoutubeId(string $rawUrl): ?string
+    {
+        if (preg_match('/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|shorts\/|live\/|watch\?v=|watch\?.+&v=))([\w-]{11})/', trim($rawUrl), $matches)) {
+            return $matches[1];
+        }
+
+        return null;
     }
 
     /**

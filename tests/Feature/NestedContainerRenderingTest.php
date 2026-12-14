@@ -208,7 +208,7 @@ test('multi-level nested containers render recursively', function () {
     expect($html)->toContain('Deep Level 3 Heading');
     expect($html)->toContain('<h3');
     expect($html)->toContain('Deep Level 3 Paragraph Text');
-    expect(substr_count($html, 'lc-container'))->toBe(2);
+    expect(substr_count($html, 'data-lc-el="container"'))->toBe(2);
 });
 
 test('malicious script tags and event handlers in nested widget props are strictly escaped', function () {

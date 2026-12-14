@@ -481,30 +481,111 @@ export function TestimonialBlockInspector({
     );
 }
 
+const COUNTDOWN_THEME_PRESETS = [
+    {
+        name: 'Rose',
+        accentColor: '#e11d48',
+        sectionBgColor: '#fff1f2',
+        boxBgColor: '#ffffff',
+        boxTextColor: '#e11d48',
+        labelColor: '#9f1239',
+        borderColor: '#fecdd3',
+    },
+    {
+        name: 'Emerald',
+        accentColor: '#059669',
+        sectionBgColor: '#ecfdf5',
+        boxBgColor: '#ffffff',
+        boxTextColor: '#059669',
+        labelColor: '#065f46',
+        borderColor: '#a7f3d0',
+    },
+    {
+        name: 'Blue',
+        accentColor: '#2563eb',
+        sectionBgColor: '#eff6ff',
+        boxBgColor: '#ffffff',
+        boxTextColor: '#2563eb',
+        labelColor: '#1e40af',
+        borderColor: '#bfdbfe',
+    },
+    {
+        name: 'Amber',
+        accentColor: '#d97706',
+        sectionBgColor: '#fffbeb',
+        boxBgColor: '#ffffff',
+        boxTextColor: '#d97706',
+        labelColor: '#92400e',
+        borderColor: '#fde68a',
+    },
+    {
+        name: 'Dark',
+        accentColor: '#38bdf8',
+        sectionBgColor: '#0f172a',
+        boxBgColor: '#1e293b',
+        boxTextColor: '#38bdf8',
+        labelColor: '#cbd5e1',
+        borderColor: '#334155',
+    },
+] as const;
+
 export function CountdownTimerBlockInspector({
     props: p,
     onChange,
 }: BlockInspectorProps<CountdownTimerBlockProps>) {
+    const timerMode = p.timerMode === 'evergreen' ? 'evergreen' : 'fixed';
+
     return (
         <div className="space-y-2">
             <ControlSection title="Timer & Urgency" icon={Clock} defaultOpen>
-                <div>
-                    <span className="mb-0.5 block text-[10px] font-semibold text-gray-600">
-                        Target End Date & Time
-                    </span>
-                    <input
-                        type="datetime-local"
-                        value={p.targetDate ? p.targetDate.slice(0, 16) : ''}
-                        onChange={(e) => {
-                            if (!e.target.value) {
-                                onChange('targetDate', '');
-                                return;
-                            }
-                            onChange('targetDate', new Date(e.target.value).toISOString());
-                        }}
-                        className="h-7 w-full rounded-md border border-gray-300 bg-white px-2 text-[11px] text-gray-800 outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                <SelectControl
+                    label="Timer Mode"
+                    value={timerMode}
+                    options={[
+                        { label: 'Fixed Target Date', value: 'fixed' },
+                        { label: 'Evergreen (Per Visitor)', value: 'evergreen' },
+                    ]}
+                    onChange={(value) => onChange('timerMode', value)}
+                />
+
+                {timerMode === 'evergreen' ? (
+                    <SliderControl
+                        label="Duration (Minutes)"
+                        value={String(p.evergreenMinutes ?? 120)}
+                        min={5}
+                        max={1440}
+                        step={5}
+                        unit="m"
+                        hint="Starts fresh for each visitor and remembers in their browser."
+                        onChange={(value) =>
+                            onChange('evergreenMinutes', Number.parseInt(value, 10) || 120)
+                        }
                     />
-                </div>
+                ) : (
+                    <div>
+                        <span className="mb-0.5 block text-[10px] font-semibold text-gray-600">
+                            Target End Date & Time
+                        </span>
+                        <input
+                            type="datetime-local"
+                            value={p.targetDate ? p.targetDate.slice(0, 16) : ''}
+                            onChange={(e) => {
+                                if (!e.target.value) {
+                                    onChange('targetDate', '');
+                                    return;
+                                }
+                                onChange('targetDate', new Date(e.target.value).toISOString());
+                            }}
+                            className="h-7 w-full rounded-md border border-gray-300 bg-white px-2 text-[11px] text-gray-800 outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                        />
+                    </div>
+                )}
+
+                <ToggleControl
+                    label="Show Days Column"
+                    checked={p.showDays !== false}
+                    onChange={(checked) => onChange('showDays', checked)}
+                />
 
                 <TextControl
                     label="Headline"
@@ -520,12 +601,145 @@ export function CountdownTimerBlockInspector({
                     onChange={(value) => onChange('urgencyText', value)}
                 />
 
-                <TextControl
-                    label="Expiration Message"
-                    value={p.expiryMessage || ''}
-                    placeholder="Offer has expired."
-                    onChange={(value) => onChange('expiryMessage', value)}
+                <SelectControl
+                    label="When Expired"
+                    value={p.expiryAction || 'show_message'}
+                    options={[
+                        { label: 'Show Expiry Message', value: 'show_message' },
+                        { label: 'Hide Timer Section', value: 'hide' },
+                    ]}
+                    onChange={(value) => onChange('expiryAction', value)}
                 />
+
+                {p.expiryAction !== 'hide' && (
+                    <TextControl
+                        label="Expiration Message"
+                        value={p.expiryMessage || ''}
+                        placeholder="Offer has expired."
+                        onChange={(value) => onChange('expiryMessage', value)}
+                    />
+                )}
+            </ControlSection>
+
+            <ControlSection title="Unit Labels (EN / বাংলা)" icon={Clock}>
+                <div className="flex gap-1.5 mb-2">
+                    <button
+                        type="button"
+                        onClick={() => {
+                            onChange('daysLabel', 'দিন');
+                            onChange('hoursLabel', 'ঘণ্টা');
+                            onChange('minutesLabel', 'মিনিট');
+                            onChange('secondsLabel', 'সেকেন্ড');
+                        }}
+                        className="flex-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100"
+                    >
+                        বাংলা (দিন/ঘণ্টা)
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            onChange('daysLabel', 'Days');
+                            onChange('hoursLabel', 'Hours');
+                            onChange('minutesLabel', 'Minutes');
+                            onChange('secondsLabel', 'Seconds');
+                        }}
+                        className="flex-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100"
+                    >
+                        English (Days/Hrs)
+                    </button>
+                </div>
+
+                <ControlGrid>
+                    <TextControl
+                        label="Days"
+                        value={p.daysLabel || ''}
+                        placeholder="Days"
+                        onChange={(value) => onChange('daysLabel', value)}
+                    />
+                    <TextControl
+                        label="Hours"
+                        value={p.hoursLabel || ''}
+                        placeholder="Hours"
+                        onChange={(value) => onChange('hoursLabel', value)}
+                    />
+                    <TextControl
+                        label="Minutes"
+                        value={p.minutesLabel || ''}
+                        placeholder="Minutes"
+                        onChange={(value) => onChange('minutesLabel', value)}
+                    />
+                    <TextControl
+                        label="Seconds"
+                        value={p.secondsLabel || ''}
+                        placeholder="Seconds"
+                        onChange={(value) => onChange('secondsLabel', value)}
+                    />
+                </ControlGrid>
+            </ControlSection>
+
+            <ControlSection title="Theme & Colors" icon={Palette}>
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                    {COUNTDOWN_THEME_PRESETS.map((preset) => (
+                        <button
+                            key={preset.name}
+                            type="button"
+                            onClick={() => {
+                                onChange('accentColor', preset.accentColor);
+                                onChange('sectionBgColor', preset.sectionBgColor);
+                                onChange('boxBgColor', preset.boxBgColor);
+                                onChange('boxTextColor', preset.boxTextColor);
+                                onChange('labelColor', preset.labelColor);
+                                onChange('borderColor', preset.borderColor);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 hover:border-slate-400"
+                        >
+                            <span
+                                className="h-2.5 w-2.5 rounded-full border border-black/10"
+                                style={{ backgroundColor: preset.accentColor }}
+                            />
+                            <span>{preset.name}</span>
+                        </button>
+                    ))}
+                </div>
+
+                <ControlGrid>
+                    <ColorControl
+                        label="Accent Color"
+                        value={p.accentColor || ''}
+                        fallback="#e11d48"
+                        onChange={(value) => onChange('accentColor', value)}
+                    />
+                    <ColorControl
+                        label="Section Bg"
+                        value={p.sectionBgColor || ''}
+                        fallback="#fff1f2"
+                        onChange={(value) => onChange('sectionBgColor', value)}
+                    />
+                    <ColorControl
+                        label="Box Bg"
+                        value={p.boxBgColor || ''}
+                        fallback="#ffffff"
+                        onChange={(value) => onChange('boxBgColor', value)}
+                    />
+                    <ColorControl
+                        label="Digit Color"
+                        value={p.boxTextColor || ''}
+                        fallback="#e11d48"
+                        onChange={(value) => onChange('boxTextColor', value)}
+                    />
+                    <ColorControl
+                        label="Label Color"
+                        value={p.labelColor || ''}
+                        fallback="#9f1239"
+                        onChange={(value) => onChange('labelColor', value)}
+                    />
+                    <ColorControl
+                        label="Border Color"
+                        value={p.borderColor || ''}
+                        fallback="#fecdd3"
+                        onChange={(value) => onChange('borderColor', value)}
+                    />
+                </ControlGrid>
             </ControlSection>
         </div>
     );
@@ -568,6 +782,63 @@ export function StickyBarBlockInspector({
                     ]}
                     onChange={(value) => onChange('placement', value)}
                 />
+            </ControlSection>
+
+            <ControlSection title="Offer Price Strip (Optional)" icon={Zap}>
+                <ControlGrid>
+                    <TextControl
+                        label="Sale Price"
+                        value={p.priceText || ''}
+                        placeholder="৳৩,৫০০"
+                        onChange={(value) => onChange('priceText', value)}
+                    />
+                    <TextControl
+                        label="Old Price"
+                        value={p.oldPriceText || ''}
+                        placeholder="৳৪,৫০০"
+                        onChange={(value) => onChange('oldPriceText', value)}
+                    />
+                </ControlGrid>
+                <TextControl
+                    label="Discount Badge"
+                    value={p.discountBadge || ''}
+                    placeholder="২২% ছাড়"
+                    onChange={(value) => onChange('discountBadge', value)}
+                />
+            </ControlSection>
+
+            <ControlSection title="Quick Contact Button" icon={Zap}>
+                <SelectControl
+                    label="Secondary Action"
+                    value={p.secondaryActionType || 'none'}
+                    options={[
+                        { label: 'None', value: 'none' },
+                        { label: 'Direct Phone Call', value: 'call' },
+                        { label: 'WhatsApp Chat', value: 'whatsapp' },
+                    ]}
+                    onChange={(value) => onChange('secondaryActionType', value)}
+                />
+
+                {p.secondaryActionType && p.secondaryActionType !== 'none' && (
+                    <ControlGrid>
+                        <TextControl
+                            label="Label (Desktop)"
+                            value={p.secondaryActionLabel || ''}
+                            placeholder={p.secondaryActionType === 'whatsapp' ? 'WhatsApp' : 'কল করুন'}
+                            onChange={(value) => onChange('secondaryActionLabel', value)}
+                        />
+                        <TextControl
+                            label="Link / Number"
+                            value={p.secondaryActionTarget || ''}
+                            placeholder={
+                                p.secondaryActionType === 'whatsapp'
+                                    ? 'https://wa.me/88017...'
+                                    : 'tel:+88017...'
+                            }
+                            onChange={(value) => onChange('secondaryActionTarget', value)}
+                        />
+                    </ControlGrid>
+                )}
             </ControlSection>
         </div>
     );

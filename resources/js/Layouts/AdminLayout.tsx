@@ -10,6 +10,7 @@ import {
     Image as ImageIcon,
     Images,
     Layers,
+    LayoutDashboard,
     LogOut,
     Menu,
     Package,
@@ -23,7 +24,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { SharedProps } from '@/types';
 
 interface NavigationItem {
@@ -46,18 +47,29 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [dismissFlash, setDismissFlash] = useState(false);
 
+    useEffect(() => {
+        setDismissFlash(false);
+    }, [flash?.success, flash?.error]);
+
     const user = auth.user;
 
+    const pathname = window.location.pathname;
+    const isDashboard = pathname === '/admin' || pathname === '/admin/';
+
     const navigation: NavigationItem[] = [
+        {
+            name: 'Dashboard',
+            href: '/admin',
+            icon: LayoutDashboard,
+            current: isDashboard,
+        },
         ...(user?.role !== 'fulfillment_agent'
             ? [
                   {
                       name: 'Products & Inventory',
                       href: '/admin/products',
                       icon: Package,
-                      current:
-                          window.location.pathname.startsWith('/admin/products') ||
-                          window.location.pathname === '/admin',
+                      current: pathname.startsWith('/admin/products'),
                   },
                   {
                       name: 'Categories',

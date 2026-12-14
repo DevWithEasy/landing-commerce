@@ -34,10 +34,11 @@
     }
     $mergedStyle = trim($customStyle.' '.$baseStyle);
     $finalStyleAttribute = $mergedStyle !== '' ? 'style="'.$mergedStyle.'"' : '';
+    $isAutoWidth = ($styles['width'] ?? null) === 'auto';
 @endphp
 
-<div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0">
-    <{{ $tag }} id="{{ $id }}" {!! $finalStyleAttribute !!} data-lc-el="title" class="lc-block-root lc-heading font-bold tracking-tight {{ $alignClasses }} break-words w-full">
+<div class="{{ $isAutoWidth ? 'inline-block w-auto' : 'w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0 [.lc-row-container_&]:w-auto [.lc-row-container_&]:mx-0' }}">
+    <{{ $tag }} id="{{ $id }}" {!! $finalStyleAttribute !!} data-lc-el="title" class="lc-block-root lc-heading font-bold tracking-tight {{ $alignClasses }} break-words {{ $isAutoWidth ? 'w-auto' : 'w-full [.lc-row-container_&]:w-auto' }}">
         {{ $text }}
     </{{ $tag }}>
 </div>

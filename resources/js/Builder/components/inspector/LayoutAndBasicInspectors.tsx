@@ -450,6 +450,38 @@ export function ButtonBlockInspector({
                 />
 
                 <TextControl
+                    label="Sub-Label (Optional)"
+                    value={p.subText || ''}
+                    placeholder="e.g. কোনো অগ্রিম পেমেন্ট নেই"
+                    onChange={(value) => onChange('subText', value)}
+                />
+
+                <ControlGrid>
+                    <SelectControl
+                        label="Icon"
+                        value={p.icon || 'none'}
+                        options={[
+                            { label: 'None', value: 'none' },
+                            { label: 'Arrow Right', value: 'arrow' },
+                            { label: 'Shopping Cart', value: 'cart' },
+                            { label: 'Phone Call', value: 'phone' },
+                            { label: 'WhatsApp / Chat', value: 'whatsapp' },
+                            { label: 'Sparkles', value: 'sparkles' },
+                        ]}
+                        onChange={(value) => onChange('icon', value)}
+                    />
+                    <SelectControl
+                        label="Icon Position"
+                        value={p.iconPosition || (p.icon === 'arrow' ? 'right' : 'left')}
+                        options={[
+                            { label: 'Left', value: 'left' },
+                            { label: 'Right', value: 'right' },
+                        ]}
+                        onChange={(value) => onChange('iconPosition', value)}
+                    />
+                </ControlGrid>
+
+                <TextControl
                     label="Link / Target"
                     value={p.target || ''}
                     placeholder="#cod-checkout or https://..."
@@ -504,9 +536,20 @@ export function ButtonBlockInspector({
             </ControlSection>
 
             <ControlSection title="Button Appearance" icon={Sparkles} defaultOpen>
+                <SelectControl
+                    label="Style Variant"
+                    value={p.variant || 'solid'}
+                    options={[
+                        { label: 'Solid Fill', value: 'solid' },
+                        { label: 'Gradient Fill', value: 'gradient' },
+                        { label: 'Outline Border', value: 'outline' },
+                    ]}
+                    onChange={(value) => onChange('variant', value)}
+                />
+
                 <ControlGrid>
                     <ColorControl
-                        label="Background"
+                        label={p.variant === 'outline' ? 'Border / Accent' : 'Background'}
                         value={p.backgroundColor || ''}
                         fallback="#059669"
                         presets={BUTTON_BG_SWATCHES}
@@ -519,6 +562,16 @@ export function ButtonBlockInspector({
                         onChange={(value) => onChange('textColor', value)}
                     />
                 </ControlGrid>
+
+                {p.variant === 'gradient' && (
+                    <ColorControl
+                        label="Gradient End Color"
+                        value={p.gradientEndColor || ''}
+                        fallback="#059669"
+                        presets={BUTTON_BG_SWATCHES}
+                        onChange={(value) => onChange('gradientEndColor', value)}
+                    />
+                )}
 
                 <SliderControl
                     label="Border Radius"

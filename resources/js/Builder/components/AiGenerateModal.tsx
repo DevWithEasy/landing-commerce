@@ -2,13 +2,16 @@ import {
     AlertTriangle,
     CheckCircle2,
     ExternalLink,
+    ImagePlus,
     Loader2,
     Plus,
     RefreshCw,
     Sparkles,
+    Trash2,
     X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import type { ClipboardEvent, DragEvent } from 'react';
 import { renderAstBlock } from '../blocks';
 import type { Block, BuilderAiConfig } from '@/types/builder';
 
@@ -44,8 +47,87 @@ export function AiGenerateModal({
     const [blocks, setBlocks] = useState<Block[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [isGenerating, setIsGenerating] = useState(false);
+    const [elapsedSeconds, setElapsedSeconds] = useState(0);
+    const [referenceFile, setReferenceFile] = useState<File | null>(null);
+    const [referencePreviewUrl, setReferencePreviewUrl] = useState<string | null>(null);
+    const [isDraggingImage, setIsDraggingImage] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
     const abortRef = useRef<AbortController | null>(null);
     const requestIdRef = useRef(0);
+
+    useEffect(() => {
+        if (!referenceFile) {
+            setReferencePreviewUrl(null);
+            return;
+        }
+        const objectUrl = URL.createObjectURL(referenceFile);
+        setReferencePreviewUrl(objectUrl);
+        return () => {
+            URL.revokeObjectURL(objectUrl);
+        };
+    }, [referenceFile]);
+
+    const attachReferenceImage = (file: File | null | undefined) => {
+        if (!file) return;
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        if (!allowedTypes.includes(file.type)) {
+            setError('Only JPEG, PNG, and WebP reference images are supported.');
+            return;
+        }
+        if (file.size > 4 * 1024 * 1024) {
+            setError('Reference image must be 4 MB or smaller.');
+            return;
+        }
+        setError(null);
+        setReferenceFile(file);
+    };
+
+    const clearReferenceImage = () => {
+        setReferenceFile(null);
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
+    };
+
+    const handlePaste = (event: ClipboardEvent<HTMLElement>) => {
+        const items = event.clipboardData?.items;
+        if (!items) return;
+        for (const item of Array.from(items)) {
+            if (item.type.startsWith('image/')) {
+                const pastedFile = item.getAsFile();
+                if (pastedFile) {
+                    event.preventDefault();
+                    attachReferenceImage(pastedFile);
+                    return;
+                }
+            }
+        }
+    };
+
+    const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+        event.preventDefault();
+        setIsDraggingImage(false);
+        const droppedFile = event.dataTransfer.files?.[0];
+        if (droppedFile) {
+            attachReferenceImage(droppedFile);
+        }
+    };
+
+    useEffect(() => {
+        if (!isGenerating) {
+            setElapsedSeconds(0);
+            return;
+        }
+
+        const startedAt = Date.now();
+        const timer = window.setInterval(() => {
+            setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
+        }, 1000);
+
+        return () => {
+            window.clearInterval(timer);
+        };
+    }, [isGenerating]);
 
     useEffect(() => {
         if (!isOpen) {
@@ -116,20 +198,39 @@ export function AiGenerateModal({
                 (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ||
                 '';
 
-            const response = await fetch('/admin/ai/generate-design', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
-                },
-                body: JSON.stringify({
-                    prompt: cleanPrompt,
-                    landing_page_id: landingPageId,
-                    mode,
-                }),
-                signal: controller.signal,
-            });
+            let response: Response;
+            if (referenceFile) {
+                const formData = new FormData();
+                formData.append('prompt', cleanPrompt);
+                formData.append('landing_page_id', String(landingPageId));
+                formData.append('mode', mode);
+                formData.append('reference_image', referenceFile);
+
+                response = await fetch('/admin/ai/generate-design', {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                    body: formData,
+                    signal: controller.signal,
+                });
+            } else {
+                response = await fetch('/admin/ai/generate-design', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                    body: JSON.stringify({
+                        prompt: cleanPrompt,
+                        landing_page_id: landingPageId,
+                        mode,
+                    }),
+                    signal: controller.signal,
+                });
+            }
 
             let data: GenerateDesignResponse = {};
             try {
@@ -279,15 +380,116 @@ export function AiGenerateModal({
                                 id="ai-design-prompt"
                                 value={prompt}
                                 onChange={(event) => setPrompt(event.target.value)}
+                                onPaste={handlePaste}
                                 maxLength={2000}
-                                rows={8}
-                                placeholder="Example: Create a premium full-width hero section for a Bangladeshi clothing brand with a headline, short description, visual product area, and cash-on-delivery button."
+                                rows={6}
+                                placeholder="Example: Create a product hero section like the attached reference image with my product title, features, price, and COD button. (Tip: you can press Ctrl+V here to paste a reference screenshot!)"
                                 className="w-full resize-y rounded-xl border border-gray-300 px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-primary-500 focus:ring-primary-500"
                             />
                             <div className="mt-1 flex items-center justify-between text-[11px] text-gray-400">
-                                <span>Plain design instructions only</span>
+                                <span>Plain design instructions · Paste screenshot with Ctrl+V</span>
                                 <span>{prompt.length}/2000</span>
                             </div>
+                        </div>
+
+                        <div>
+                            <div className="mb-1.5 flex items-center justify-between">
+                                <label
+                                    htmlFor="ai-reference-image"
+                                    className="block text-xs font-semibold text-gray-700"
+                                >
+                                    Reference Design Image{' '}
+                                    <span className="font-normal text-gray-400">(optional)</span>
+                                </label>
+                                {referenceFile && (
+                                    <button
+                                        type="button"
+                                        onClick={clearReferenceImage}
+                                        disabled={isGenerating}
+                                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:text-rose-700 disabled:opacity-50"
+                                    >
+                                        <Trash2 className="h-3 w-3" />
+                                        Remove
+                                    </button>
+                                )}
+                            </div>
+                            <input
+                                ref={fileInputRef}
+                                id="ai-reference-image"
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                disabled={isGenerating}
+                                onChange={(event) => {
+                                    attachReferenceImage(event.target.files?.[0]);
+                                }}
+                                className="sr-only"
+                            />
+                            {referencePreviewUrl ? (
+                                <div className="flex items-center gap-3 rounded-xl border border-violet-200 bg-violet-50/50 p-2.5">
+                                    <img
+                                        src={referencePreviewUrl}
+                                        alt="Reference design preview"
+                                        className="h-16 w-24 shrink-0 rounded-lg border border-gray-200 object-cover bg-white"
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate text-xs font-semibold text-gray-800">
+                                            {referenceFile?.name || 'Pasted reference image'}
+                                        </p>
+                                        <p className="mt-0.5 text-[11px] text-gray-500">
+                                            AI will match this layout, colors &amp; hierarchy using
+                                            your prompt copy.
+                                        </p>
+                                        <button
+                                            type="button"
+                                            disabled={isGenerating}
+                                            onClick={() => fileInputRef.current?.click()}
+                                            className="mt-1 text-[11px] font-semibold text-violet-700 underline hover:text-violet-800"
+                                        >
+                                            Change image
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => !isGenerating && fileInputRef.current?.click()}
+                                    onKeyDown={(event) => {
+                                        if (
+                                            !isGenerating &&
+                                            (event.key === 'Enter' || event.key === ' ')
+                                        ) {
+                                            event.preventDefault();
+                                            fileInputRef.current?.click();
+                                        }
+                                    }}
+                                    onDragOver={(event) => {
+                                        event.preventDefault();
+                                        setIsDraggingImage(true);
+                                    }}
+                                    onDragLeave={() => setIsDraggingImage(false)}
+                                    onDrop={handleDrop}
+                                    onPaste={handlePaste}
+                                    className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed px-3.5 py-3 transition ${
+                                        isDraggingImage
+                                            ? 'border-violet-500 bg-violet-50'
+                                            : 'border-gray-300 bg-gray-50/70 hover:border-violet-400 hover:bg-violet-50/40'
+                                    }`}
+                                >
+                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-violet-600 shadow-xs border border-gray-200">
+                                        <ImagePlus className="h-4 w-4" />
+                                    </div>
+                                    <div className="text-left">
+                                        <p className="text-xs font-semibold text-gray-700">
+                                            Upload, drop, or paste (Ctrl+V) a reference screenshot
+                                        </p>
+                                        <p className="text-[11px] text-gray-400">
+                                            PNG, JPG, or WebP up to 4 MB · Works with HTML+CSS &amp;
+                                            Editable blocks
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
                         {error && (
@@ -306,7 +508,9 @@ export function AiGenerateModal({
                                         disabled
                                     >
                                         <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-                                        Generating and validating...
+                                        {elapsedSeconds > 0
+                                            ? `Generating and validating... (${elapsedSeconds}s)`
+                                            : 'Generating and validating...'}
                                     </button>
                                     <button
                                         type="button"

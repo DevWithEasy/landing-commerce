@@ -23,12 +23,12 @@ beforeEach(function () {
     ]);
 });
 
-test('block registry returns all 20 approved blocks with complete schema definitions', function () {
+test('block registry returns all 31 approved blocks with complete schema definitions', function () {
     $blocks = BlockRegistry::APPROVED_BLOCKS;
-    expect($blocks)->toHaveCount(20);
+    expect($blocks)->toHaveCount(31);
 
     $definitions = BlockRegistry::getAllBlockDefinitions();
-    expect($definitions)->toHaveCount(20);
+    expect($definitions)->toHaveCount(31);
 
     foreach ($blocks as $blockType) {
         expect(BlockRegistry::isApproved($blockType))->toBeTrue();
@@ -790,4 +790,407 @@ test('testimonial block escapes markup and rejects unsafe avatar urls', function
         ->not->toContain('javascript:alert')
         ->not->toContain('<img src=x onerror=alert')
         ->toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+});
+
+test('hero block renders left image split, secondary CTA, trust note, and sanitizes unsafe hrefs', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'hero-upgraded-1',
+        'type' => 'HeroBlock',
+        'props' => [
+            'headline' => '২০ ইঞ্চি জাম্বো ফিল্টার',
+            'subheadline' => 'পরিষ্কার ও নিরাপদ পানির নিশ্চয়তা',
+            'ctaText' => 'এখনই অর্ডার করুন',
+            'ctaTarget' => '#cod-checkout',
+            'secondaryCtaText' => 'ভিডিও দেখুন',
+            'secondaryCtaTarget' => 'javascript:alert(1)',
+            'secondaryCtaStyle' => 'soft',
+            'trustNote' => 'সারাদেশে ফ্রি ডেলিভারি',
+            'imageUrl' => 'https://example.com/filter.webp',
+            'imagePosition' => 'left',
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('lg:order-1')
+        ->toContain('lg:order-2')
+        ->toContain('ভিডিও দেখুন')
+        ->toContain('data-lc-el="secondary-cta"')
+        ->toContain('data-lc-el="trust-note"')
+        ->toContain('সারাদেশে ফ্রি ডেলিভারি')
+        ->not->toContain('javascript:alert');
+});
+
+test('hero block background mode renders dark overlay and auto-contrasts default headline color', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'hero-bg-1',
+        'type' => 'HeroBlock',
+        'props' => [
+            'headline' => 'Background Hero',
+            'headlineColor' => '#0f172a',
+            'imageUrl' => 'https://example.com/bg.jpg',
+            'imagePosition' => 'background',
+            'overlayOpacity' => 80,
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('bg-slate-900 text-white')
+        ->toContain('opacity: 0.8;')
+        ->toContain('color: #ffffff;');
+});
+
+test('countdown timer renders evergreen mode, custom Bangla labels, hidden days, and custom colors', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'timer-evergreen-1',
+        'type' => 'CountdownTimerBlock',
+        'props' => [
+            'timerMode' => 'evergreen',
+            'evergreenMinutes' => 90,
+            'showDays' => false,
+            'headline' => 'অফার শেষ হচ্ছে শীঘ্রই',
+            'daysLabel' => 'দিন',
+            'hoursLabel' => 'ঘণ্টা',
+            'minutesLabel' => 'মিনিট',
+            'secondsLabel' => 'সেকেন্ড',
+            'accentColor' => '#38bdf8',
+            'sectionBgColor' => '#0f172a',
+            'boxBgColor' => '#1e293b',
+            'boxTextColor' => '#38bdf8',
+            'labelColor' => '#cbd5e1',
+            'borderColor' => '#334155',
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('data-timer-mode="evergreen"')
+        ->toContain('data-evergreen-minutes="90"')
+        ->toContain('data-show-days="0"')
+        ->not->toContain('data-lc-el="timebox" data-unit="days"')
+        ->toContain('ঘণ্টা')
+        ->toContain('মিনিট')
+        ->toContain('সেকেন্ড')
+        ->toContain('background-color: #0f172a;')
+        ->toContain('background-color: #1e293b;');
+});
+
+test('button block renders gradient variant, icon, and subText cleanly', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'button-upgraded-1',
+        'type' => 'ButtonBlock',
+        'props' => [
+            'text' => 'এখনই অর্ডার করুন',
+            'subText' => 'কোনো অগ্রিম পেমেন্ট নেই',
+            'target' => '#cod-checkout',
+            'variant' => 'gradient',
+            'backgroundColor' => '#16a34a',
+            'gradientEndColor' => '#059669',
+            'icon' => 'cart',
+            'iconPosition' => 'left',
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('এখনই অর্ডার করুন')
+        ->toContain('কোনো অগ্রিম পেমেন্ট নেই')
+        ->toContain('linear-gradient(135deg, #16a34a, #059669)')
+        ->toContain('<svg');
+});
+
+test('sticky bar renders price strip, discount badge, and sanitized whatsapp action', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'sticky-upgraded-1',
+        'type' => 'StickyBarBlock',
+        'props' => [
+            'message' => 'সারাদেশে ফ্রি ডেলিভারি',
+            'buttonText' => 'অর্ডার করুন',
+            'buttonTarget' => '#cod-checkout',
+            'priceText' => '৳৩,৫০০',
+            'oldPriceText' => '৳৪,৫০০',
+            'discountBadge' => '২২% ছাড়',
+            'secondaryActionType' => 'whatsapp',
+            'secondaryActionLabel' => 'WhatsApp',
+            'secondaryActionTarget' => 'https://wa.me/8801700000000',
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('৳৩,৫০০')
+        ->toContain('৳৪,৫০০')
+        ->toContain('২২% ছাড়')
+        ->toContain('https://wa.me/8801700000000')
+        ->toContain('data-lc-el="secondary-button"');
+});
+
+test('video block parses YouTube Shorts, renders 9:16 vertical ratio, and click-to-play facade', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'video-shorts-1',
+        'type' => 'VideoBlock',
+        'props' => [
+            'videoUrl' => 'https://www.youtube.com/shorts/dQw4w9WgXcQ',
+            'aspectRatio' => '9:16',
+            'useFacade' => true,
+            'playButtonColor' => '#059669',
+            'caption' => 'প্রোডাক্ট ডেমো ভিডিও',
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('aspect-[9/16]')
+        ->toContain('max-w-[380px]')
+        ->toContain('data-lc-video-facade="1"')
+        ->toContain('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&amp;autoplay=1')
+        ->toContain('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg')
+        ->toContain('প্রোডাক্ট ডেমো ভিডিও');
+});
+
+test('benefits grid renders icon-left layout, custom dark colors, and per-item icons', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'benefits-dark-1',
+        'type' => 'BenefitsGridBlock',
+        'props' => [
+            'title' => 'কেন আমাদের থেকে নেবেন?',
+            'columns' => 2,
+            'layout' => 'icon-left',
+            'sectionTitleColor' => '#f8fafc',
+            'cardBgColor' => '#1e293b',
+            'cardBorderColor' => '#334155',
+            'iconBgColor' => '#0f172a',
+            'iconColor' => '#38bdf8',
+            'titleColor' => '#f8fafc',
+            'textColor' => '#cbd5e1',
+            'items' => [
+                ['id' => 'b1', 'icon' => 'Truck', 'title' => 'ফ্রি ডেলিভারি', 'description' => 'সারাদেশে'],
+                ['id' => 'b2', 'icon' => 'Lock', 'title' => 'নিরাপদ পেমেন্ট', 'description' => 'হাতে পেয়ে টাকা'],
+            ],
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('flex items-start gap-4 text-left')
+        ->toContain('background-color: #1e293b; border-color: #334155;')
+        ->toContain('color: #38bdf8;')
+        ->toContain('ফ্রি ডেলিভারি')
+        ->toContain('নিরাপদ পেমেন্ট');
+});
+
+test('announcement bar block renders badge, message, and sanitizes unsafe link urls', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'announce-1',
+        'type' => 'AnnouncementBarBlock',
+        'props' => [
+            'badgeText' => 'ফ্ল্যাশ অফার',
+            'message' => 'সারাদেশে ফ্রি ডেলিভারি চলছে!',
+            'linkText' => 'অর্ডার করুন',
+            'linkUrl' => 'javascript:alert(1)',
+            'icon' => 'truck',
+            'backgroundColor' => '#0f172a',
+            'textColor' => '#ffffff',
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('ফ্ল্যাশ অফার')
+        ->toContain('সারাদেশে ফ্রি ডেলিভারি চলছে!')
+        ->toContain('অর্ডার করুন')
+        ->toContain('href="#"')
+        ->not->toContain('javascript:alert');
+});
+
+test('divider block renders gradient line with label and blank spacer mode', function () {
+    $dividerHtml = $this->renderer->renderBlock([
+        'id' => 'divider-1',
+        'type' => 'DividerBlock',
+        'props' => [
+            'lineStyle' => 'gradient',
+            'color' => '#16a34a',
+            'thickness' => 2,
+            'widthPercent' => 80,
+            'spacingY' => 32,
+            'label' => 'প্যাকেজ সমূহ',
+        ],
+    ]);
+
+    expect($dividerHtml)
+        ->toContain('linear-gradient(90deg, transparent, #16a34a, transparent)')
+        ->toContain('width: 80%;')
+        ->toContain('padding-top: 32px;')
+        ->toContain('প্যাকেজ সমূহ');
+
+    $spacerHtml = $this->renderer->renderBlock([
+        'id' => 'spacer-1',
+        'type' => 'DividerBlock',
+        'props' => [
+            'lineStyle' => 'none',
+            'spacingY' => 40,
+        ],
+    ]);
+
+    expect($spacerHtml)
+        ->toContain('padding-top: 40px;')
+        ->not->toContain('data-lc-el="line"');
+});
+
+test('steps timeline block renders vertical timeline and cards layouts cleanly', function () {
+    $verticalHtml = $this->renderer->renderBlock([
+        'id' => 'steps-1',
+        'type' => 'StepsTimelineBlock',
+        'props' => [
+            'title' => 'সহজ ৩ ধাপে ব্যবহার করুন',
+            'layout' => 'vertical',
+            'accentColor' => '#0284c7',
+            'steps' => [
+                ['id' => 's1', 'badge' => 'ধাপ ১', 'title' => 'ট্যাংকে যুক্ত করুন', 'description' => 'ইনলেট পাইপের সাথে ফিট করুন'],
+                ['id' => 's2', 'badge' => 'ধাপ ২', 'title' => 'পানি চালু করুন', 'description' => 'ফিল্টার হয়ে বিশুদ্ধ পানি আসবে'],
+            ],
+        ],
+    ]);
+
+    expect($verticalHtml)
+        ->toContain('সহজ ৩ ধাপে ব্যবহার করুন')
+        ->toContain('background-color: #0284c7;')
+        ->toContain('ট্যাংকে যুক্ত করুন')
+        ->toContain('data-lc-el="step-number"');
+});
+
+test('guarantee banner block renders seal card and compact trust strip layouts', function () {
+    $cardHtml = $this->renderer->renderBlock([
+        'id' => 'guarantee-1',
+        'type' => 'GuaranteeBannerBlock',
+        'props' => [
+            'layout' => 'card',
+            'icon' => 'award',
+            'sealText' => '২ বছরের ওয়ারেন্টি',
+            'headline' => '১০০% অরিজিনাল প্রোডাক্ট গ্যারান্টি',
+            'description' => 'কোনো সমস্যা হলে ফ্রি রিপ্লেসমেন্ট।',
+            'highlights' => [
+                ['id' => 'g1', 'text' => 'ক্যাশ অন ডেলিভারি'],
+                ['id' => 'g2', 'text' => 'ফ্রি রিটার্ন'],
+            ],
+        ],
+    ]);
+
+    expect($cardHtml)
+        ->toContain('২ বছরের ওয়ারেন্টি')
+        ->toContain('১০০% অরিজিনাল প্রোডাক্ট গ্যারান্টি')
+        ->toContain('ক্যাশ অন ডেলিভারি')
+        ->toContain('data-lc-el="seal"');
+
+    $stripHtml = $this->renderer->renderBlock([
+        'id' => 'guarantee-strip-1',
+        'type' => 'GuaranteeBannerBlock',
+        'props' => [
+            'layout' => 'trust-strip',
+            'sealText' => '১০০% নিরাপদ',
+            'highlights' => [['id' => 'g1', 'text' => 'সারাদেশে ফ্রি ডেলিভারি']],
+        ],
+    ]);
+
+    expect($stripHtml)
+        ->toContain('১০০% নিরাপদ')
+        ->toContain('সারাদেশে ফ্রি ডেলিভারি');
+});
+
+test('whatsapp call cta block sanitizes phone and whatsapp links cleanly', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'wa-cta-1',
+        'type' => 'WhatsAppCallCtaBlock',
+        'props' => [
+            'layout' => 'compact',
+            'headline' => 'সরাসরি কল বা হোয়াটসঅ্যাপে অর্ডার করুন',
+            'phoneNumber' => '+880-1711-000000" onclick="alert(1)',
+            'callButtonLabel' => 'কল করুন',
+            'whatsappNumber' => '+880 1711-000000<script>',
+            'whatsappMessage' => 'Order inquiry',
+            'whatsappButtonLabel' => 'WhatsApp',
+            'availabilityNote' => 'সকাল ৯টা – রাত ১১টা',
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('href="tel:+88017110000001"')
+        ->toContain('href="https://wa.me/8801711000000?text=Order%20inquiry"')
+        ->not->toContain('onclick=')
+        ->not->toContain('<script>')
+        ->toContain('সকাল ৯টা – রাত ১১টা');
+});
+
+test('stats counter block renders connected strip layout with custom metrics', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'stats-1',
+        'type' => 'StatsCounterBlock',
+        'props' => [
+            'title' => 'আমাদের অর্জন',
+            'layout' => 'strip',
+            'columns' => 3,
+            'accentColor' => '#0284c7',
+            'stats' => [
+                ['id' => 's1', 'value' => '২০,০০০+', 'label' => 'সন্তুষ্ট ক্রেতা'],
+                ['id' => 's2', 'value' => '৬৪ জেলা', 'label' => 'ডেলিভারি কভারেজ'],
+            ],
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('আমাদের অর্জন')
+        ->toContain('২০,০০০+')
+        ->toContain('color: #0284c7;')
+        ->toContain('data-lc-el="value"');
+});
+
+test('before after block renders accessible comparison slider and sanitizes unsafe image urls', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'ba-1',
+        'type' => 'BeforeAfterBlock',
+        'props' => [
+            'title' => 'আগে ও পরের পার্থক্য',
+            'beforeImageUrl' => 'https://example.com/before.webp',
+            'afterImageUrl' => 'javascript:alert(1)',
+            'beforeLabel' => 'ফিল্টারের আগে',
+            'afterLabel' => 'ফিল্টারের পরে',
+            'initialPosition' => 60,
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('https://example.com/before.webp')
+        ->not->toContain('javascript:alert')
+        ->toContain('ফিল্টারের আগে')
+        ->toContain('ফিল্টারের পরে')
+        ->toContain('clip-path: inset(0 40% 0 0);')
+        ->toContain('data-lc-ba-input');
+});
+
+test('offer bundle block renders combo cards, highlighted tier, features, and sanitized cta urls', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'bundle-1',
+        'type' => 'OfferBundleBlock',
+        'props' => [
+            'title' => 'প্যাকেজ বেছে নিন',
+            'accentColor' => '#16a34a',
+            'bundles' => [
+                [
+                    'id' => 'b1',
+                    'name' => '২ পিস কম্বো প্যাক',
+                    'badge' => 'সবচেয়ে জনপ্রিয়',
+                    'salePrice' => '৳৬,৫০০',
+                    'regularPrice' => '৳৯,০০০',
+                    'savingsText' => '২,৫০০৳ সাশ্রয়',
+                    'featuresText' => "২টি সেট\nফ্রি ডেলিভারি",
+                    'ctaText' => 'কম্বো অর্ডার করুন',
+                    'ctaTarget' => 'javascript:alert(1)',
+                    'highlighted' => true,
+                ],
+            ],
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('প্যাকেজ বেছে নিন')
+        ->toContain('২ পিস কম্বো প্যাক')
+        ->toContain('সবচেয়ে জনপ্রিয়')
+        ->toContain('৳৬,৫০০')
+        ->toContain('২,৫০০৳ সাশ্রয়')
+        ->toContain('ফ্রি ডেলিভারি')
+        ->toContain('href="#"')
+        ->not->toContain('javascript:alert');
 });

@@ -10,6 +10,7 @@ use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as ClientRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -737,8 +738,20 @@ it('supports every registered block type and nested editable layouts', function 
         ['type' => 'IconListBlock', 'props' => ['title' => 'Features', 'items' => [['text' => 'Feature']]]],
         ['type' => 'ImageCarouselBlock', 'props' => []],
         ['type' => 'TestimonialBlock', 'props' => []],
+        ['type' => 'PriceBoxBlock', 'props' => ['salePrice' => '৳৩,৫০০', 'regularPrice' => '৳৪,৫০০', 'discountBadge' => '২২% ছাড়']],
+        ['type' => 'FeatureBadgeListBlock', 'props' => ['items' => [['text' => '২ বছরের সার্ভিস ওয়ারেন্টি']]]],
+        ['type' => 'ComparisonTableBlock', 'props' => ['title' => 'Compare', 'rows' => [['feature' => 'Quality', 'leftValue' => 'Premium', 'rightValue' => 'Basic']]]],
+        ['type' => 'AnnouncementBarBlock', 'props' => ['badgeText' => 'Offer', 'message' => 'Free delivery nationwide']],
+        ['type' => 'DividerBlock', 'props' => ['lineStyle' => 'gradient', 'spacingY' => 24]],
+        ['type' => 'StepsTimelineBlock', 'props' => ['title' => 'How to Order', 'steps' => [['title' => 'Order', 'description' => 'Fill form']]]],
+        ['type' => 'GuaranteeBannerBlock', 'props' => ['headline' => '100% Authentic Warranty', 'highlights' => [['text' => 'Cash on delivery']]]],
+        ['type' => 'WhatsAppCallCtaBlock', 'props' => ['headline' => 'Call or WhatsApp to Order', 'phoneNumber' => '+8801700000000', 'whatsappNumber' => '8801700000000']],
+        ['type' => 'StatsCounterBlock', 'props' => ['stats' => [['value' => '15,000+', 'label' => 'Happy Buyers']]]],
+        ['type' => 'BeforeAfterBlock', 'props' => ['title' => 'Before & After', 'beforeLabel' => 'Before', 'afterLabel' => 'After']],
+        ['type' => 'OfferBundleBlock', 'props' => ['title' => 'Choose Pack', 'bundles' => [['name' => '2pc Combo', 'salePrice' => '৳6,500', 'regularPrice' => '৳9,000', 'savingsText' => 'Save ৳2,500', 'featuresText' => 'Free delivery']]]],
     ];
-    $schemaTypes = \App\Modules\Ai\Support\AiEditableBlocks::schema()['properties']['blocks']['items']['properties']['type']['enum'];
+    $schemaBranches = \App\Modules\Ai\Support\AiEditableBlocks::schema()['properties']['blocks']['items']['anyOf'];
+    $schemaTypes = array_map(static fn (array $branch): string => $branch['properties']['type']['enum'][0], $schemaBranches);
     expect($schemaTypes)->toEqualCanonicalizing(\App\Modules\PageBuilder\Services\BlockRegistry::getApprovedBlocks());
     aiTestConfigure();
     Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => $cases]), 200)]);
@@ -827,4 +840,84 @@ test('automatic model discovery reports missing models and key errors safely', f
     $response = $this->actingAs($this->superAdmin)->postJson(route('admin.ai.test-connection'), []);
     $response->assertStatus(422)->assertJsonPath('success', false);
     expect($response->getContent())->not->toContain('private')->not->toContain($secret);
+});
+
+it('forwards an uploaded raster reference image to Gemini as inlineData in html and blocks modes', function (string $mode) {
+    aiTestConfigure();
+
+    $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', true);
+    expect($pngBytes)->toBeString();
+    $file = UploadedFile::fake()->createWithContent('reference.png', $pngBytes);
+
+    $design = aiTestValidDesign();
+    $fakeBody = $mode === 'blocks'
+        ? aiTestGeminiPayload(['blocks' => [
+            ['type' => 'HeadingBlock', 'props' => ['text' => 'Matched Hero']],
+        ]])
+        : aiTestGeminiBody($design['html'], $design['css']);
+
+    Http::fake(['*' => Http::response($fakeBody, 200)]);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->withHeader('Accept', 'application/json')
+        ->post(route('admin.ai.generate-design'), [
+            'landing_page_id' => $this->landingPage->id,
+            'prompt' => 'Design a product hero section matching this reference layout',
+            'mode' => $mode,
+            'reference_image' => $file,
+        ]);
+
+    $response->assertOk()->assertJsonPath('success', true);
+
+    Http::assertSent(function (ClientRequest $request) use ($pngBytes): bool {
+        $data = $request->data();
+        $inline = $data['contents'][0]['parts'][1]['inlineData'] ?? null;
+        $systemText = $data['systemInstruction']['parts'][0]['text'] ?? '';
+
+        return is_array($inline)
+            && ($inline['mimeType'] ?? null) === 'image/png'
+            && ($inline['data'] ?? null) === base64_encode($pngBytes)
+            && str_contains($systemText, 'Reference image rule:');
+    });
+})->with(['html', 'blocks']);
+
+it('rejects SVG and disguised non-raster reference images without calling Gemini', function (string $filename, string $content) {
+    aiTestConfigure();
+    Http::fake();
+
+    $file = UploadedFile::fake()->createWithContent($filename, $content);
+
+    $this->actingAs($this->superAdmin)
+        ->withHeader('Accept', 'application/json')
+        ->post(route('admin.ai.generate-design'), [
+            'landing_page_id' => $this->landingPage->id,
+            'prompt' => 'Design a hero section matching this reference',
+            'mode' => 'blocks',
+            'reference_image' => $file,
+        ])
+        ->assertStatus(422);
+
+    Http::assertNothingSent();
+})->with([
+    'svg file' => ['evil.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'],
+    'svg disguised as png' => ['fake.png', '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>'],
+]);
+
+it('rejects oversized reference images over 4MB without calling Gemini', function () {
+    aiTestConfigure();
+    Http::fake();
+
+    $file = UploadedFile::fake()->create('huge.png', 5000, 'image/png');
+
+    $this->actingAs($this->superAdmin)
+        ->withHeader('Accept', 'application/json')
+        ->post(route('admin.ai.generate-design'), [
+            'landing_page_id' => $this->landingPage->id,
+            'prompt' => 'Design a hero section matching this reference',
+            'mode' => 'html',
+            'reference_image' => $file,
+        ])
+        ->assertStatus(422);
+
+    Http::assertNothingSent();
 });

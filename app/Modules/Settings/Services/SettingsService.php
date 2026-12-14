@@ -300,9 +300,15 @@ class SettingsService
                 $value = filter_var($rawValue, FILTER_VALIDATE_BOOLEAN) ? '1' : '0';
             }
 
-            // If it is a secret and the input is empty or contains the mask, skip updating it
+            // If it is a secret and the input is empty or purely mask bullets, preserve the saved secret.
+            // If the user pasted a new key next to mask bullets, strip the leading/trailing bullets instead of silently skipping.
             if ($isSecret) {
-                if ($value === '' || $value === static::SECRET_MASK || str_starts_with($value, '••••')) {
+                if ($value === '' || $value === static::SECRET_MASK || preg_match('/^[•]+$/u', $value) === 1) {
+                    continue;
+                }
+
+                $value = trim((string) preg_replace('/^[•]+|[•]+$/u', '', $value));
+                if ($value === '') {
                     continue;
                 }
             }

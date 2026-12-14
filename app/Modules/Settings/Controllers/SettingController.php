@@ -189,11 +189,13 @@ class SettingController extends Controller
     {
         $value = is_string($input) ? trim($input) : '';
 
-        if ($value === '' || $value === SettingsService::SECRET_MASK || str_starts_with($value, '••••')) {
+        if ($value === '' || $value === SettingsService::SECRET_MASK || preg_match('/^[•]+$/u', $value) === 1) {
             return trim((string) $this->settingsService->get($settingKey, ''));
         }
 
-        return $value;
+        $cleaned = trim((string) preg_replace('/^[•]+|[•]+$/u', '', $value));
+
+        return $cleaned !== '' ? $cleaned : trim((string) $this->settingsService->get($settingKey, ''));
     }
 
     /**

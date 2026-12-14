@@ -1,11 +1,18 @@
 import { useDndMonitor, useDroppable } from '@dnd-kit/core';
-import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import {
+    SortableContext,
+    horizontalListSortingStrategy,
+    useSortable,
+    verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
     Box,
     ChevronDown,
     ChevronUp,
     Copy,
+    Eye,
+    EyeOff,
     GripVertical,
     Grip,
     Layers,
@@ -56,6 +63,8 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer }: CanvasProps)
         id: 'canvas_end_drop',
     });
     const [isDragging, setIsDragging] = useState(false);
+    const [hoveredBlockId, setHoveredBlockId] = useState<string | null>(null);
+    const [cleanView, setCleanView] = useState(false);
     const [availableWidth, setAvailableWidth] = useState(0);
     const [surfaceHeight, setSurfaceHeight] = useState(0);
     const [previewWidths, setPreviewWidths] = useState({ ...DEVICE_DESIGN_WIDTHS });
@@ -182,6 +191,27 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer }: CanvasProps)
                     <button type="button" onClick={() => setFitPreview(false)} aria-pressed={!fitPreview} className={`rounded px-2 py-1 font-semibold ${!fitPreview ? 'bg-white text-primary-700 shadow-sm' : 'text-slate-500'}`}>100%</button>
                 </div>
                 <span className="text-[10px] text-slate-400" aria-live="polite">{Math.round(scale * 100)}% zoom</span>
+                <span className="h-4 w-px bg-slate-200" aria-hidden="true" />
+                <button
+                    type="button"
+                    onClick={() => {
+                        setCleanView((prev) => !prev);
+                        if (!cleanView) {
+                            setHoveredBlockId(null);
+                            setSelectedBlockId(null);
+                        }
+                    }}
+                    aria-pressed={cleanView}
+                    title={cleanView ? 'Show editor outlines and handles' : 'Hide editor outlines for real live view'}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                        cleanView
+                            ? 'bg-emerald-600 text-white shadow-sm'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                    }`}
+                >
+                    {cleanView ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    <span>{cleanView ? 'Exit Real View' : 'Real View'}</span>
+                </button>
             </div>
             <div
                 ref={viewportMeasureRef}
@@ -197,6 +227,7 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer }: CanvasProps)
                     style={canvasStyle}
                     className={`relative ${viewportClasses}`}
                     onClick={(e) => e.stopPropagation()}
+                    onMouseLeave={() => setHoveredBlockId(null)}
                     data-lc-device={viewport}
                     data-lc-preview-width={designWidth}
                     data-lc-scale={scale.toFixed(3)}
@@ -226,7 +257,7 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer }: CanvasProps)
                             items={blocks.map((b) => b.id)}
                             strategy={verticalListSortingStrategy}
                         >
-                            <div className="divide-y divide-gray-100">
+                            <div>
                                 {blocks.map((block, index) => (
                                     <SortableBlockWrapper
                                         key={block.id}
@@ -236,10 +267,15 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer }: CanvasProps)
                                         totalBlocks={blocks.length}
                                         depth={0}
                                         viewport={viewport}
-                                        isSelected={selectedBlockId === block.id}
-                                        selectedBlockId={selectedBlockId}
+                                        isSelected={!cleanView && selectedBlockId === block.id}
+                                        selectedBlockId={cleanView ? null : selectedBlockId}
+                                        hoveredBlockId={cleanView ? null : hoveredBlockId}
+                                        cleanView={cleanView}
+                                        onHover={setHoveredBlockId}
                                         blockDefinitions={blockDefinitions}
-                                        onSelect={(id) => setSelectedBlockId(id)}
+                                        onSelect={(id) => {
+                                            if (!cleanView) setSelectedBlockId(id);
+                                        }}
                                         onRemove={(id) => removeBlock(id)}
                                         onDuplicate={(id) => duplicateBlock(id)}
                                         onMoveUp={(idx, pId) =>
@@ -284,6 +320,9 @@ interface SortableBlockWrapperProps {
     viewport: import('@/types/builder').ViewportMode;
     isSelected: boolean;
     selectedBlockId: string | null;
+    hoveredBlockId: string | null;
+    cleanView: boolean;
+    onHover: (id: string | null) => void;
     blockDefinitions: Record<BlockType, BlockDefinition>;
     onSelect: (id: string) => void;
     onRemove: (id: string) => void;
@@ -302,6 +341,9 @@ function SortableBlockWrapper({
     viewport,
     isSelected,
     selectedBlockId,
+    hoveredBlockId,
+    cleanView,
+    onHover,
     blockDefinitions,
     onSelect,
     onRemove,
@@ -422,48 +464,63 @@ function SortableBlockWrapper({
         action();
     };
 
+    const isDirectHover = !cleanView && hoveredBlockId === block.id;
+    const isAutoWidthChild = block.styles?.width === 'auto';
+
     return (
         <div
             ref={(node) => { wrapperRef.current = node; setNodeRef(node); }}
             style={style}
             data-lc-block-scope={scopeClass}
             data-lc-block-id={block.id}
+            onMouseOver={(e) => {
+                if (cleanView) return;
+                e.stopPropagation();
+                onHover(block.id);
+            }}
             onClick={(e) => {
+                if (cleanView) return;
                 e.stopPropagation();
                 onSelect(block.id);
             }}
-            className={`relative group cursor-pointer ${liveWidth !== null ? 'transition-none' : 'transition-all'} ${
+            className={`relative ${cleanView ? '' : 'cursor-pointer'} ${
+                isAutoWidthChild ? 'w-auto' : '[.lc-row-container>&]:w-auto'
+            } ${liveWidth !== null ? 'transition-none' : 'transition-shadow'} ${
                 isSelected
-                    ? 'ring-2 ring-primary-500 ring-offset-2 z-20'
-                    : 'hover:ring-1 hover:ring-primary-300'
-            } ${isContainer ? 'p-1.5 rounded-xl border border-dashed border-gray-200 hover:border-primary-400' : ''}`}
+                    ? 'outline-2 -outline-offset-2 outline-primary-500 z-20'
+                    : isDirectHover
+                      ? 'outline-1 -outline-offset-1 outline-primary-400/90 z-10'
+                      : ''
+            }`}
         >
             {(rootStyleCss || elementStyleCss) && <style>{rootStyleCss}{'\n'}{elementStyleCss}</style>}
 
-            <button
-                type="button"
-                onPointerDown={startResize}
-                onPointerMove={moveResize}
-                onPointerUp={(event) => endResize(event, true)}
-                onPointerCancel={(event) => endResize(event, false)}
-                onLostPointerCapture={(event) => endResize(event, false)}
-                onKeyDown={keyboardResize}
-                onClick={(event) => event.stopPropagation()}
-                aria-label={`Resize ${blockDefinition?.name || block.type} width for ${viewport}. Use left and right arrow keys.`}
-                title="Drag to resize width · Arrow keys adjust · Shift for 10% · Esc to cancel"
-                className={`absolute -bottom-2 -right-2 z-40 flex h-6 w-6 touch-none items-center justify-center rounded-md border border-white bg-primary-600 text-white shadow-md transition-opacity hover:bg-primary-700 focus:opacity-100 focus:outline-2 focus:outline-offset-2 focus:outline-primary-700 ${isSelected || liveWidth !== null ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
-            >
-                <Grip className="h-3.5 w-3.5" />
-            </button>
+            {!cleanView && (isSelected || isDirectHover || liveWidth !== null) && (
+                <button
+                    type="button"
+                    onPointerDown={startResize}
+                    onPointerMove={moveResize}
+                    onPointerUp={(event) => endResize(event, true)}
+                    onPointerCancel={(event) => endResize(event, false)}
+                    onLostPointerCapture={(event) => endResize(event, false)}
+                    onKeyDown={keyboardResize}
+                    onClick={(event) => event.stopPropagation()}
+                    aria-label={`Resize ${blockDefinition?.name || block.type} width for ${viewport}. Use left and right arrow keys.`}
+                    title="Drag to resize width · Arrow keys adjust · Shift for 10% · Esc to cancel"
+                    className="absolute -bottom-2 -right-2 z-40 flex h-5 w-5 touch-none items-center justify-center rounded border border-white bg-primary-600 text-white shadow-md hover:bg-primary-700 focus:outline-2 focus:outline-offset-2 focus:outline-primary-700"
+                >
+                    <Grip className="h-3 w-3" />
+                </button>
+            )}
             {liveWidth !== null && (
                 <span className="pointer-events-none absolute -bottom-7 right-0 z-40 rounded bg-slate-900 px-2 py-1 text-[10px] font-bold text-white" aria-live="polite">
                     {liveWidth.toFixed(1)}% · {viewport}
                 </span>
             )}
 
-            {/* Elementor-style Hover Label for Unselected Blocks */}
-            {!isSelected && (
-                <div className="pointer-events-none absolute -top-2.5 left-3 z-20 rounded bg-slate-800/90 px-2 py-0.5 text-[10px] font-semibold text-white opacity-0 shadow-sm transition-opacity group-hover:opacity-100">
+            {/* Single-Target Hover Label (only on the directly hovered block) */}
+            {!cleanView && !isSelected && isDirectHover && (
+                <div className="pointer-events-none absolute -top-2.5 left-2 z-30 rounded bg-slate-900/90 px-2 py-0.5 text-[10px] font-semibold text-white shadow-sm">
                     {blockDefinition?.name || block.type}
                 </div>
             )}
@@ -553,6 +610,9 @@ function SortableBlockWrapper({
                     block={block}
                     childrenBlocks={children}
                     selectedBlockId={selectedBlockId}
+                    hoveredBlockId={hoveredBlockId}
+                    cleanView={cleanView}
+                    onHover={onHover}
                     depth={depth}
                     viewport={viewport}
                     blockDefinitions={blockDefinitions}
@@ -564,7 +624,7 @@ function SortableBlockWrapper({
                     onAddBlockToContainer={onAddBlockToContainer}
                 />
             ) : (
-                <div data-lc-preview-content className="pointer-events-none select-none">{renderAstBlock(block, true)}</div>
+                <div data-lc-preview-content className={cleanView ? '' : 'pointer-events-none select-none'}>{renderAstBlock(block, !cleanView)}</div>
             )}
         </div>
     );
@@ -574,6 +634,9 @@ interface ContainerWrapperProps {
     block: Block;
     childrenBlocks: Block[];
     selectedBlockId: string | null;
+    hoveredBlockId: string | null;
+    cleanView: boolean;
+    onHover: (id: string | null) => void;
     depth: number;
     viewport: import('@/types/builder').ViewportMode;
     blockDefinitions: Record<BlockType, BlockDefinition>;
@@ -589,6 +652,9 @@ function ContainerWrapper({
     block,
     childrenBlocks,
     selectedBlockId,
+    hoveredBlockId,
+    cleanView,
+    onHover,
     depth,
     viewport,
     blockDefinitions,
@@ -606,6 +672,8 @@ function ContainerWrapper({
 
     const hasChildren = childrenBlocks.length > 0;
     const isGrid = block.type === 'GridBlock';
+    const containerProps = block.props as unknown as ContainerBlockProps;
+    const isRowContainer = !isGrid && containerProps.direction === 'row';
 
     const renderChild = (child: Block, childIdx: number) => (
         <SortableBlockWrapper
@@ -616,8 +684,11 @@ function ContainerWrapper({
             totalBlocks={childrenBlocks.length}
             depth={depth + 1}
             viewport={viewport}
-            isSelected={selectedBlockId === child.id}
+            isSelected={!cleanView && selectedBlockId === child.id}
             selectedBlockId={selectedBlockId}
+            hoveredBlockId={hoveredBlockId}
+            cleanView={cleanView}
+            onHover={onHover}
             blockDefinitions={blockDefinitions}
             onSelect={onSelect}
             onRemove={onRemove}
@@ -634,7 +705,7 @@ function ContainerWrapper({
                 props={block.props as unknown as GridBlockProps}
                 styles={block.styles}
                 children={childrenBlocks}
-                isEditor={true}
+                isEditor={!cleanView}
                 onAddChild={() => onAddBlockToContainer?.(block.id)}
                 dropRef={setDropRef}
                 renderChildren={() =>
@@ -645,7 +716,7 @@ function ContainerWrapper({
                         >
                             {childrenBlocks.map(renderChild)}
                         </SortableContext>
-                    ) : (
+                    ) : cleanView ? null : (
                         <div
                             onClick={(e) => {
                                 e.stopPropagation();
@@ -675,48 +746,45 @@ function ContainerWrapper({
 
     return (
         <ContainerBlock
-            props={block.props as unknown as ContainerBlockProps}
+            props={containerProps}
             styles={block.styles}
             children={childrenBlocks}
-            isEditor={true}
+            isEditor={!cleanView}
             onAddChild={() => onAddBlockToContainer?.(block.id)}
-            renderChildren={() => (
-                <div
-                    ref={setDropRef}
-                    className={`w-full transition-colors rounded-lg ${
-                        isOver ? 'bg-primary-50/50 ring-2 ring-primary-400' : ''
-                    }`}
-                >
-                    {hasChildren ? (
-                        <SortableContext
-                            items={childrenBlocks.map((c) => c.id)}
-                            strategy={verticalListSortingStrategy}
-                        >
-                            <div className="w-full space-y-2">
-                                {childrenBlocks.map(renderChild)}
-                            </div>
-                        </SortableContext>
-                    ) : (
-                        <div
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onAddBlockToContainer?.(block.id);
-                            }}
-                            className={`w-full min-h-[90px] border-2 border-dashed rounded-xl flex flex-col items-center justify-center p-4 text-center cursor-pointer transition-colors ${
-                                isOver
-                                    ? 'border-primary-500 bg-primary-100/60 text-primary-900'
-                                    : 'border-primary-300 bg-primary-50/40 hover:bg-primary-50 text-primary-700'
-                            }`}
-                        >
-                            <Box className="w-5 h-5 mb-1 opacity-70" />
-                            <span className="text-xs font-bold">Container is empty</span>
-                            <span className="text-[11px] opacity-80 mt-0.5">
-                                Drag widgets here or click to add
-                            </span>
-                        </div>
-                    )}
-                </div>
-            )}
+            dropRef={setDropRef}
+            isDropOver={!cleanView && isOver}
+            renderChildren={() =>
+                hasChildren ? (
+                    <SortableContext
+                        items={childrenBlocks.map((c) => c.id)}
+                        strategy={
+                            isRowContainer
+                                ? horizontalListSortingStrategy
+                                : verticalListSortingStrategy
+                        }
+                    >
+                        {childrenBlocks.map(renderChild)}
+                    </SortableContext>
+                ) : cleanView ? null : (
+                    <div
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onAddBlockToContainer?.(block.id);
+                        }}
+                        className={`w-full min-h-[90px] border-2 border-dashed rounded-xl flex flex-col items-center justify-center p-4 text-center cursor-pointer transition-colors ${
+                            isOver
+                                ? 'border-primary-500 bg-primary-100/60 text-primary-900'
+                                : 'border-primary-300 bg-primary-50/40 hover:bg-primary-50 text-primary-700'
+                        }`}
+                    >
+                        <Box className="w-5 h-5 mb-1 opacity-70" />
+                        <span className="text-xs font-bold">Container is empty</span>
+                        <span className="text-[11px] opacity-80 mt-0.5">
+                            Drag widgets here or click to add
+                        </span>
+                    </div>
+                )
+            }
         />
     );
 }

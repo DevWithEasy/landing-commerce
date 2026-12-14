@@ -22,16 +22,23 @@ import {
     buildCheckoutCssVariables,
     safeCheckoutCss,
 } from './codCheckoutDesign';
+import {
+    type ComboColorOption,
+    formatComboSummary,
+    getComboColors,
+    getComboPackSize,
+    getComboSizeForProduct,
+    getComboSizes,
+    getComboSlotsForProduct,
+    getProductFallbackImage,
+    isComboProduct,
+    resolveBlockProductIds,
+} from './commerceComboHelpers';
 
 export interface CodCheckoutBlockComponentProps {
     props: CodCheckoutBlockProps;
     styles?: BlockStyles;
     isEditor?: boolean;
-}
-
-interface ComboColorOption {
-    name: string;
-    imageUrl: string;
 }
 
 export function CodCheckoutBlock({
@@ -49,9 +56,7 @@ export function CodCheckoutBlock({
     const [comboSizeMap, setComboSizeMap] = useState<Record<number, string>>({});
     const [comboColorModal, setComboColorModal] = useState<{ product: Product; slotIndex: number } | null>(null);
 
-    const productIds = props.productIds && props.productIds.length > 0
-        ? props.productIds
-        : (props.productId ? [props.productId] : []);
+    const productIds = resolveBlockProductIds(props.productIds, props.productId);
 
     const [selectedProductIds, setSelectedProductIds] = useState<number[]>(() => {
         if (props.defaultSelection === 'all') {
@@ -73,61 +78,15 @@ export function CodCheckoutBlock({
         }
     }, [props.defaultSelection, props.defaultSelectedId, JSON.stringify(productIds)]);
 
-    // Combo Helpers
-    const getComboPackSize = (prod?: Product | null): number =>
-        Math.max(1, Number(prod?.combo_pack_size || 1));
+    // Combo Helpers (backed by shared commerceComboHelpers)
+    const getSlotsForProduct = (prod: Product): Array<ComboColorOption | null> =>
+        getComboSlotsForProduct(prod, comboSlotsMap);
 
-    const isComboProduct = (prod?: Product | null): boolean => getComboPackSize(prod) > 1;
+    const getSizeForProduct = (prod: Product): string =>
+        getComboSizeForProduct(prod, comboSizeMap);
 
-    const getProductFallbackImage = (prod?: Product | null): string =>
-        prod?.primaryImage?.url ||
-        prod?.primary_image?.url ||
-        prod?.images?.[0]?.url ||
-        (Array.isArray(prod?.combo_colors) ? prod?.combo_colors.find((c) => c?.image_url)?.image_url || '' : '') ||
-        '';
-
-    const getComboColors = (prod?: Product | null): ComboColorOption[] => {
-        if (!prod || !Array.isArray(prod.combo_colors)) return [];
-        const fallbackImg = getProductFallbackImage(prod);
-        return prod.combo_colors
-            .filter((c) => c && c.name && c.name.trim().length > 0)
-            .map((c) => ({
-                name: c.name.trim(),
-                imageUrl: c.image_url || fallbackImg,
-            }));
-    };
-
-    const getComboSizes = (prod?: Product | null): string[] => {
-        if (!prod || !Array.isArray(prod.combo_sizes)) return [];
-        return prod.combo_sizes.map((s) => String(s || '').trim()).filter(Boolean);
-    };
-
-    const getSlotsForProduct = (prod: Product): Array<ComboColorOption | null> => {
-        const size = getComboPackSize(prod);
-        const existing = comboSlotsMap[prod.id];
-        if (!existing) {
-            return Array.from({ length: size }, () => null);
-        }
-        return Array.from({ length: size }, (_, idx) => existing[idx] ?? null);
-    };
-
-    const getSizeForProduct = (prod: Product): string => {
-        if (comboSizeMap[prod.id] !== undefined) {
-            return comboSizeMap[prod.id];
-        }
-        return getComboSizes(prod)[0] || '';
-    };
-
-    const buildComboSummary = (prod: Product): string | null => {
-        if (!isComboProduct(prod)) return null;
-        const packSize = getComboPackSize(prod);
-        const slots = getSlotsForProduct(prod);
-        const filled = slots.map((s, idx) => (s ? `[${idx + 1}] ${s.name}` : null)).filter(Boolean);
-        if (filled.length === 0) return null;
-        const sizeVal = getSizeForProduct(prod);
-        const sizePart = sizeVal ? ` | Size: ${sizeVal}` : '';
-        return `${packSize} Pcs Combo — Colors: ${filled.join(', ')}${sizePart}`;
-    };
+    const buildComboSummary = (prod: Product): string | null =>
+        formatComboSummary(prod, getSlotsForProduct(prod), getSizeForProduct(prod));
 
     const handlePickComboSlotColor = (prod: Product, slotIndex: number, color: ComboColorOption) => {
         const packSize = getComboPackSize(prod);

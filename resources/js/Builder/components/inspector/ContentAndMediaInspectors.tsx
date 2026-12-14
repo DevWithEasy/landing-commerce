@@ -5,6 +5,7 @@ import {
     Image as ImageIcon,
     Images,
     ListChecks,
+    Palette,
     Plus,
     ShieldCheck,
     Sparkles,
@@ -13,6 +14,7 @@ import {
     Video,
     Zap,
 } from 'lucide-react';
+import { BENEFIT_ICON_OPTIONS } from '../../blocks/BenefitsGridBlock';
 import { DEVICE_LABELS } from '../../styleSystem';
 import { MediaField, MediaLibraryAddButton } from '../MediaPickerModal';
 import {
@@ -222,6 +224,42 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                     checked={Boolean(p.buttonPulseAnimation)}
                     onChange={(checked) => onChange('buttonPulseAnimation', checked)}
                 />
+
+                <div className="pt-2 border-t border-slate-100 space-y-2">
+                    <ControlGrid>
+                        <TextControl
+                            label="Secondary Button"
+                            value={p.secondaryCtaText || ''}
+                            placeholder="e.g. ভিডিও দেখুন"
+                            onChange={(value) => onChange('secondaryCtaText', value)}
+                        />
+                        <TextControl
+                            label="Secondary Target"
+                            value={p.secondaryCtaTarget || ''}
+                            placeholder="#video or tel:01..."
+                            onChange={(value) => onChange('secondaryCtaTarget', value)}
+                        />
+                    </ControlGrid>
+                    {p.secondaryCtaText && (
+                        <SelectControl
+                            label="Secondary Style"
+                            value={p.secondaryCtaStyle || 'outline'}
+                            options={[
+                                { label: 'Outline', value: 'outline' },
+                                { label: 'Soft Fill', value: 'soft' },
+                                { label: 'Ghost (Minimal)', value: 'ghost' },
+                            ]}
+                            onChange={(value) => onChange('secondaryCtaStyle', value)}
+                        />
+                    )}
+                </div>
+
+                <TextControl
+                    label="Trust Micro-Note (Under CTA)"
+                    value={p.trustNote || ''}
+                    placeholder="e.g. সারাদেশে ফ্রি ডেলিভারি • হাতে পেয়ে মূল্য পরিশোধ"
+                    onChange={(value) => onChange('trustNote', value)}
+                />
             </ControlSection>
 
             <ControlSection title="Showcase Image" icon={ImageIcon} defaultOpen>
@@ -243,6 +281,28 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                     ]}
                     onChange={(value) => onChange('imagePosition', value)}
                 />
+
+                {p.imagePosition === 'background' ? (
+                    <SliderControl
+                        label="Overlay Darkness"
+                        value={String(p.overlayOpacity ?? 75)}
+                        min={20}
+                        max={95}
+                        step={5}
+                        unit="%"
+                        onChange={(value) =>
+                            onChange('overlayOpacity', Number.parseInt(value, 10) || 75)
+                        }
+                    />
+                ) : (
+                    !p.imageUrl && (
+                        <ToggleControl
+                            label="Show Split Image Placeholder"
+                            checked={Boolean(p.showImagePlaceholder)}
+                            onChange={(checked) => onChange('showImagePlaceholder', checked)}
+                        />
+                    )
+                )}
             </ControlSection>
         </div>
     );
@@ -287,16 +347,130 @@ export function BenefitsGridBlockInspector({
                     placeholder="Why Choose Us?"
                     onChange={(value) => onChange('title', value)}
                 />
-                <SelectControl
-                    label="Columns"
-                    value={String(p.columns || 3)}
-                    options={[
-                        { label: '2 Columns', value: '2' },
-                        { label: '3 Columns', value: '3' },
-                        { label: '4 Columns', value: '4' },
-                    ]}
-                    onChange={(value) => onChange('columns', Number(value))}
-                />
+                <ControlGrid>
+                    <SelectControl
+                        label="Columns"
+                        value={String(p.columns || 3)}
+                        options={[
+                            { label: '2 Columns', value: '2' },
+                            { label: '3 Columns', value: '3' },
+                            { label: '4 Columns', value: '4' },
+                        ]}
+                        onChange={(value) => onChange('columns', Number(value))}
+                    />
+                    <SelectControl
+                        label="Card Layout"
+                        value={p.layout || 'centered'}
+                        options={[
+                            { label: 'Centered Card', value: 'centered' },
+                            { label: 'Icon Left (Horizontal)', value: 'icon-left' },
+                            { label: 'Minimal (Borderless)', value: 'minimal' },
+                        ]}
+                        onChange={(value) => onChange('layout', value)}
+                    />
+                </ControlGrid>
+            </ControlSection>
+
+            <ControlSection title="Theme & Card Colors" icon={Palette}>
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                    {[
+                        {
+                            name: 'Light',
+                            sectionTitleColor: '#0f172a',
+                            cardBgColor: '#ffffff',
+                            cardBorderColor: '#f1f5f9',
+                            iconBgColor: '#eff6ff',
+                            iconColor: '#2563eb',
+                            titleColor: '#0f172a',
+                            textColor: '#475569',
+                        },
+                        {
+                            name: 'Emerald',
+                            sectionTitleColor: '#064e3b',
+                            cardBgColor: '#ffffff',
+                            cardBorderColor: '#d1fae5',
+                            iconBgColor: '#ecfdf5',
+                            iconColor: '#059669',
+                            titleColor: '#0f172a',
+                            textColor: '#475569',
+                        },
+                        {
+                            name: 'Dark',
+                            sectionTitleColor: '#f8fafc',
+                            cardBgColor: '#1e293b',
+                            cardBorderColor: '#334155',
+                            iconBgColor: '#0f172a',
+                            iconColor: '#38bdf8',
+                            titleColor: '#f8fafc',
+                            textColor: '#cbd5e1',
+                        },
+                    ].map((preset) => (
+                        <button
+                            key={preset.name}
+                            type="button"
+                            onClick={() => {
+                                onChange('sectionTitleColor', preset.sectionTitleColor);
+                                onChange('cardBgColor', preset.cardBgColor);
+                                onChange('cardBorderColor', preset.cardBorderColor);
+                                onChange('iconBgColor', preset.iconBgColor);
+                                onChange('iconColor', preset.iconColor);
+                                onChange('titleColor', preset.titleColor);
+                                onChange('textColor', preset.textColor);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-slate-700 hover:border-slate-400"
+                        >
+                            <span
+                                className="h-2.5 w-2.5 rounded-full border border-black/10"
+                                style={{ backgroundColor: preset.iconColor }}
+                            />
+                            <span>{preset.name}</span>
+                        </button>
+                    ))}
+                </div>
+                <ControlGrid>
+                    <ColorControl
+                        label="Section Title"
+                        value={p.sectionTitleColor || ''}
+                        fallback="#0f172a"
+                        onChange={(value) => onChange('sectionTitleColor', value)}
+                    />
+                    <ColorControl
+                        label="Card Bg"
+                        value={p.cardBgColor || ''}
+                        fallback="#ffffff"
+                        onChange={(value) => onChange('cardBgColor', value)}
+                    />
+                    <ColorControl
+                        label="Card Border"
+                        value={p.cardBorderColor || ''}
+                        fallback="#f1f5f9"
+                        onChange={(value) => onChange('cardBorderColor', value)}
+                    />
+                    <ColorControl
+                        label="Icon Bg"
+                        value={p.iconBgColor || ''}
+                        fallback="#eff6ff"
+                        onChange={(value) => onChange('iconBgColor', value)}
+                    />
+                    <ColorControl
+                        label="Icon Color"
+                        value={p.iconColor || ''}
+                        fallback="#2563eb"
+                        onChange={(value) => onChange('iconColor', value)}
+                    />
+                    <ColorControl
+                        label="Card Title"
+                        value={p.titleColor || ''}
+                        fallback="#0f172a"
+                        onChange={(value) => onChange('titleColor', value)}
+                    />
+                    <ColorControl
+                        label="Card Text"
+                        value={p.textColor || ''}
+                        fallback="#475569"
+                        onChange={(value) => onChange('textColor', value)}
+                    />
+                </ControlGrid>
             </ControlSection>
 
             <ControlSection
@@ -333,6 +507,15 @@ export function BenefitsGridBlockInspector({
                                     <Trash2 className="h-3 w-3" />
                                 </button>
                             </div>
+                            <SelectControl
+                                label="Icon"
+                                value={item.icon || 'Sparkles'}
+                                options={BENEFIT_ICON_OPTIONS.map((name) => ({
+                                    label: name,
+                                    value: name,
+                                }))}
+                                onChange={(value) => handleUpdateItem(idx, 'icon', value)}
+                            />
                             <TextControl
                                 value={item.title}
                                 placeholder="Title"
@@ -682,11 +865,41 @@ export function VideoBlockInspector({ props: p, onChange }: BlockInspectorProps<
                     value={p.aspectRatio || '16:9'}
                     options={[
                         { label: '16:9 Widescreen', value: '16:9' },
+                        { label: '9:16 Vertical (Shorts / Reels)', value: '9:16' },
                         { label: '4:3 Standard', value: '4:3' },
                         { label: '1:1 Square', value: '1:1' },
                     ]}
                     onChange={(value) => onChange('aspectRatio', value)}
                 />
+
+                <MediaField
+                    label="Custom Poster Thumbnail (Optional)"
+                    value={p.posterUrl || ''}
+                    onChange={(value) => onChange('posterUrl', value)}
+                    placeholder="https://..."
+                    hint="Shows a fast-loading thumbnail until clicked (improves mobile speed)."
+                />
+
+                <ToggleControl
+                    label="Click-to-Play Facade (Fast Mobile Load)"
+                    checked={Boolean(p.useFacade) || Boolean(p.posterUrl)}
+                    onChange={(checked) => onChange('useFacade', checked)}
+                />
+
+                <ControlGrid>
+                    <ColorControl
+                        label="Play Button Color"
+                        value={p.playButtonColor || ''}
+                        fallback="#dc2626"
+                        onChange={(value) => onChange('playButtonColor', value)}
+                    />
+                    <TextControl
+                        label="Caption (Optional)"
+                        value={p.caption || ''}
+                        placeholder="Watch how it works..."
+                        onChange={(value) => onChange('caption', value)}
+                    />
+                </ControlGrid>
             </ControlSection>
         </div>
     );

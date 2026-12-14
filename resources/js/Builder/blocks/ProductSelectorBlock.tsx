@@ -4,16 +4,23 @@ import { SafeImage } from '@/Shared/SafeImage';
 import { useBuilderStore } from '../stores/useBuilderStore';
 import type { Product } from '@/types';
 import type { BlockStyles, ProductSelectorBlockProps } from '@/types/builder';
+import {
+    type ComboColorOption,
+    formatComboSummary,
+    getComboColors,
+    getComboPackSize,
+    getComboSizeForProduct,
+    getComboSizes,
+    getComboSlotsForProduct,
+    getProductFallbackImage,
+    isComboProduct,
+    resolveBlockProductIds,
+} from './commerceComboHelpers';
 
 export interface ProductSelectorBlockComponentProps {
     props: ProductSelectorBlockProps;
     styles?: BlockStyles;
     isEditor?: boolean;
-}
-
-interface ComboColorOption {
-    name: string;
-    imageUrl: string;
 }
 
 export function ProductSelectorBlock({
@@ -62,78 +69,29 @@ export function ProductSelectorBlock({
     };
     const buttonPulseClass = styles.buttonPulseAnimation ? 'animate-pulse' : '';
 
-    const productIds =
-        props.productIds && props.productIds.length > 0
-            ? props.productIds
-            : props.productId
-              ? [props.productId]
-              : [];
+    const productIds = resolveBlockProductIds(props.productIds, props.productId);
 
     const isMultiple = Boolean(productIds.length > 1);
     const orderButtonText = props.orderButtonText || 'অর্ডার করুন';
     const productBadges = props.productBadges || {};
 
-    // Combo Helpers
-    const getComboPackSize = (prod?: Product | null): number =>
-        Math.max(1, Number(prod?.combo_pack_size || 1));
+    // Combo Helpers (backed by shared commerceComboHelpers)
+    const getSlotsForProduct = (prod: Product): Array<ComboColorOption | null> =>
+        getComboSlotsForProduct(prod, comboSlotsMap);
 
-    const isComboProduct = (prod?: Product | null): boolean => getComboPackSize(prod) > 1;
-
-    const getProductFallbackImage = (prod?: Product | null): string =>
-        prod?.primaryImage?.url ||
-        prod?.primary_image?.url ||
-        prod?.images?.[0]?.url ||
-        (Array.isArray(prod?.combo_colors) ? prod?.combo_colors.find((c) => c?.image_url)?.image_url || '' : '') ||
-        '';
-
-    const getComboColors = (prod?: Product | null): ComboColorOption[] => {
-        if (!prod || !Array.isArray(prod.combo_colors)) return [];
-        const fallbackImg = getProductFallbackImage(prod);
-        return prod.combo_colors
-            .filter((c) => c && c.name && c.name.trim().length > 0)
-            .map((c) => ({
-                name: c.name.trim(),
-                imageUrl: c.image_url || fallbackImg,
-            }));
-    };
-
-    const getComboSizes = (prod?: Product | null): string[] => {
-        if (!prod || !Array.isArray(prod.combo_sizes)) return [];
-        return prod.combo_sizes.map((s) => String(s || '').trim()).filter(Boolean);
-    };
-
-    const getSlotsForProduct = (prod: Product): Array<ComboColorOption | null> => {
-        const size = getComboPackSize(prod);
-        const existing = comboSlotsMap[prod.id];
-        if (!existing) {
-            return Array.from({ length: size }, () => null);
-        }
-        return Array.from({ length: size }, (_, idx) => existing[idx] ?? null);
-    };
-
-    const getSizeForProduct = (prod: Product): string => {
-        if (comboSizeMap[prod.id] !== undefined) {
-            return comboSizeMap[prod.id];
-        }
-        return getComboSizes(prod)[0] || '';
-    };
+    const getSizeForProduct = (prod: Product): string =>
+        getComboSizeForProduct(prod, comboSizeMap);
 
     const buildComboSummary = (
         prod: Product,
         slotsOverride?: Array<ComboColorOption | null>,
         sizeOverride?: string
-    ): string | null => {
-        if (!isComboProduct(prod)) return null;
-        const packSize = getComboPackSize(prod);
-        const slots = slotsOverride ?? getSlotsForProduct(prod);
-        const filled = slots
-            .map((s, idx) => (s ? `[${idx + 1}] ${s.name}` : null))
-            .filter(Boolean);
-        if (filled.length === 0) return null;
-        const sizeVal = sizeOverride !== undefined ? sizeOverride : getSizeForProduct(prod);
-        const sizePart = sizeVal ? ` | Size: ${sizeVal}` : '';
-        return `${packSize} Pcs Combo — Colors: ${filled.join(', ')}${sizePart}`;
-    };
+    ): string | null =>
+        formatComboSummary(
+            prod,
+            slotsOverride ?? getSlotsForProduct(prod),
+            sizeOverride !== undefined ? sizeOverride : getSizeForProduct(prod)
+        );
 
     const handlePickSlotColor = (prod: Product, slotIndex: number, color: ComboColorOption, keepModalOpen = false) => {
         setComboValidationError(null);

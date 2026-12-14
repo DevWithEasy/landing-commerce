@@ -1,0 +1,1729 @@
+import { Plus, Trash2 } from 'lucide-react';
+import { MediaField } from '../MediaPickerModal';
+import type {
+    AnnouncementBarBlockProps,
+    BeforeAfterBlockProps,
+    ComparisonTableBlockProps,
+    ComparisonTableRow,
+    DividerBlockProps,
+    FeatureBadgeItem,
+    FeatureBadgeListBlockProps,
+    GuaranteeBannerBlockProps,
+    GuaranteeHighlightItem,
+    OfferBundleBlockProps,
+    OfferBundleItem,
+    PriceBoxBlockProps,
+    StatCounterItem,
+    StatsCounterBlockProps,
+    StepTimelineItem,
+    StepsTimelineBlockProps,
+    WhatsAppCallCtaBlockProps,
+} from '@/types';
+
+const inputClass =
+    'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-primary-500 focus:ring-primary-500';
+const labelClass = 'mb-1 block text-[11px] font-semibold text-slate-700';
+
+export function PriceBoxBlockInspector({
+    props,
+    onChange,
+}: {
+    props: PriceBoxBlockProps;
+    onChange: (key: string, value: unknown) => void;
+}) {
+    return (
+        <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Sale Price</label>
+                    <input
+                        type="text"
+                        value={props.salePrice || ''}
+                        onChange={(e) => onChange('salePrice', e.target.value)}
+                        placeholder="৳৩,৫০০"
+                        className={inputClass}
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Regular Price</label>
+                    <input
+                        type="text"
+                        value={props.regularPrice || ''}
+                        onChange={(e) => onChange('regularPrice', e.target.value)}
+                        placeholder="৳৪,৫০০"
+                        className={inputClass}
+                    />
+                </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Discount Badge</label>
+                    <input
+                        type="text"
+                        value={props.discountBadge || ''}
+                        onChange={(e) => onChange('discountBadge', e.target.value)}
+                        placeholder="২২% ছাড়"
+                        className={inputClass}
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Layout</label>
+                    <select
+                        value={props.layout || 'inline'}
+                        onChange={(e) => onChange('layout', e.target.value)}
+                        className={inputClass}
+                    >
+                        <option value="inline">Inline Row</option>
+                        <option value="card">Highlight Card</option>
+                        <option value="stacked">Stacked</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label className={labelClass}>Offer / Delivery Note</label>
+                <textarea
+                    rows={2}
+                    value={props.offerNote || ''}
+                    onChange={(e) => onChange('offerNote', e.target.value)}
+                    placeholder="সারাদেশে সম্পূর্ণ ফ্রি ডেলিভারি!"
+                    className={inputClass}
+                />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Alignment</label>
+                    <select
+                        value={props.align || 'left'}
+                        onChange={(e) => onChange('align', e.target.value)}
+                        className={inputClass}
+                    >
+                        <option value="left">Left</option>
+                        <option value="center">Center</option>
+                        <option value="right">Right</option>
+                    </select>
+                </div>
+                <div>
+                    <label className={labelClass}>Sale Price Size</label>
+                    <input
+                        type="text"
+                        value={props.salePriceFontSize || '36px'}
+                        onChange={(e) => onChange('salePriceFontSize', e.target.value)}
+                        placeholder="36px"
+                        className={inputClass}
+                    />
+                </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+                <div>
+                    <label className={labelClass}>Sale Price Color</label>
+                    <input
+                        type="color"
+                        value={props.salePriceColor || '#dc2626'}
+                        onChange={(e) => onChange('salePriceColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300 p-0.5"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Regular Price Color</label>
+                    <input
+                        type="color"
+                        value={props.regularPriceColor || '#64748b'}
+                        onChange={(e) => onChange('regularPriceColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300 p-0.5"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Badge Background</label>
+                    <input
+                        type="color"
+                        value={props.badgeBgColor || '#16a34a'}
+                        onChange={(e) => onChange('badgeBgColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300 p-0.5"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Badge Text Color</label>
+                    <input
+                        type="color"
+                        value={props.badgeTextColor || '#ffffff'}
+                        onChange={(e) => onChange('badgeTextColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300 p-0.5"
+                    />
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export function FeatureBadgeListBlockInspector({
+    props,
+    onChange,
+}: {
+    props: FeatureBadgeListBlockProps;
+    onChange: (key: string, value: unknown) => void;
+}) {
+    const items: FeatureBadgeItem[] = Array.isArray(props.items) ? props.items : [];
+
+    const updateItem = (idx: number, text: string) => {
+        const next = items.map((item, i) => (i === idx ? { ...item, text } : item));
+        onChange('items', next);
+    };
+
+    const addItem = () => {
+        onChange('items', [
+            ...items,
+            { id: `fb_${Date.now()}`, text: 'নতুন বৈশিষ্ট্য যোগ করুন' },
+        ]);
+    };
+
+    const removeItem = (idx: number) => {
+        onChange(
+            'items',
+            items.filter((_, i) => i !== idx)
+        );
+    };
+
+    return (
+        <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Layout</label>
+                    <select
+                        value={props.layout || 'vertical'}
+                        onChange={(e) => onChange('layout', e.target.value)}
+                        className={inputClass}
+                    >
+                        <option value="vertical">Vertical List</option>
+                        <option value="horizontal">Horizontal Strip</option>
+                        <option value="grid-2">2-Column Grid</option>
+                    </select>
+                </div>
+                <div>
+                    <label className={labelClass}>Icon</label>
+                    <select
+                        value={props.iconType || 'check'}
+                        onChange={(e) => onChange('iconType', e.target.value)}
+                        className={inputClass}
+                    >
+                        <option value="check">Checkmark (✓)</option>
+                        <option value="shield">Shield</option>
+                        <option value="truck">Delivery Truck</option>
+                        <option value="star">Star</option>
+                        <option value="sparkles">Sparkles</option>
+                    </select>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Pill Style</label>
+                    <select
+                        value={props.pillStyle || 'none'}
+                        onChange={(e) => onChange('pillStyle', e.target.value)}
+                        className={inputClass}
+                    >
+                        <option value="none">Clean Inline</option>
+                        <option value="soft">Soft Pill</option>
+                        <option value="bordered">Bordered Badge</option>
+                    </select>
+                </div>
+                <div>
+                    <label className={labelClass}>Font Size</label>
+                    <input
+                        type="text"
+                        value={props.fontSize || '15px'}
+                        onChange={(e) => onChange('fontSize', e.target.value)}
+                        className={inputClass}
+                    />
+                </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+                <div>
+                    <label className={labelClass}>Icon</label>
+                    <input
+                        type="color"
+                        value={props.iconColor || '#16a34a'}
+                        onChange={(e) => onChange('iconColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300 p-0.5"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Text</label>
+                    <input
+                        type="color"
+                        value={props.textColor || '#1e293b'}
+                        onChange={(e) => onChange('textColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300 p-0.5"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Pill Bg</label>
+                    <input
+                        type="color"
+                        value={props.pillBgColor || '#f0fdf4'}
+                        onChange={(e) => onChange('pillBgColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300 p-0.5"
+                    />
+                </div>
+            </div>
+
+            <div className="space-y-2 border-t border-slate-100 pt-2">
+                <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-slate-700">
+                        Highlights ({items.length})
+                    </span>
+                    <button
+                        type="button"
+                        onClick={addItem}
+                        className="inline-flex items-center gap-1 rounded-md bg-primary-50 px-2 py-1 text-[10px] font-bold text-primary-700 hover:bg-primary-100"
+                    >
+                        <Plus className="h-3 w-3" /> Add
+                    </button>
+                </div>
+                {items.map((item, idx) => (
+                    <div key={item.id} className="flex items-center gap-1.5">
+                        <input
+                            type="text"
+                            value={item.text}
+                            onChange={(e) => updateItem(idx, e.target.value)}
+                            className={inputClass}
+                        />
+                        <button
+                            type="button"
+                            onClick={() => removeItem(idx)}
+                            className="rounded p-1.5 text-rose-500 hover:bg-rose-50"
+                            aria-label="Remove highlight"
+                        >
+                            <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+export function ComparisonTableBlockInspector({
+    props,
+    onChange,
+}: {
+    props: ComparisonTableBlockProps;
+    onChange: (key: string, value: unknown) => void;
+}) {
+    const rows: ComparisonTableRow[] = Array.isArray(props.rows) ? props.rows : [];
+
+    const updateRow = (idx: number, field: keyof ComparisonTableRow, value: string) => {
+        const next = rows.map((row, i) => (i === idx ? { ...row, [field]: value } : row));
+        onChange('rows', next);
+    };
+
+    const addRow = () => {
+        onChange('rows', [
+            ...rows,
+            {
+                id: `cmp_${Date.now()}`,
+                feature: 'নতুন বৈশিষ্ট্য',
+                leftValue: 'উন্নত মান',
+                rightValue: 'সাধারণ মান',
+            },
+        ]);
+    };
+
+    const removeRow = (idx: number) => {
+        onChange(
+            'rows',
+            rows.filter((_, i) => i !== idx)
+        );
+    };
+
+    return (
+        <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div>
+                <label className={labelClass}>Section Title</label>
+                <input
+                    type="text"
+                    value={props.title || ''}
+                    onChange={(e) => onChange('title', e.target.value)}
+                    className={inputClass}
+                />
+            </div>
+            <div>
+                <label className={labelClass}>Subtitle</label>
+                <input
+                    type="text"
+                    value={props.subtitle || ''}
+                    onChange={(e) => onChange('subtitle', e.target.value)}
+                    className={inputClass}
+                />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Our Column Title</label>
+                    <input
+                        type="text"
+                        value={props.leftHeader || ''}
+                        onChange={(e) => onChange('leftHeader', e.target.value)}
+                        className={inputClass}
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Others Column Title</label>
+                    <input
+                        type="text"
+                        value={props.rightHeader || ''}
+                        onChange={(e) => onChange('rightHeader', e.target.value)}
+                        className={inputClass}
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Our Accent</label>
+                    <input
+                        type="color"
+                        value={props.leftAccentColor || '#16a34a'}
+                        onChange={(e) => onChange('leftAccentColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300 p-0.5"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Others Accent</label>
+                    <input
+                        type="color"
+                        value={props.rightAccentColor || '#64748b'}
+                        onChange={(e) => onChange('rightAccentColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300 p-0.5"
+                    />
+                </div>
+            </div>
+
+            <div className="space-y-2 border-t border-slate-100 pt-2">
+                <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-slate-700">
+                        Comparison Rows ({rows.length})
+                    </span>
+                    <button
+                        type="button"
+                        onClick={addRow}
+                        className="inline-flex items-center gap-1 rounded-md bg-primary-50 px-2 py-1 text-[10px] font-bold text-primary-700 hover:bg-primary-100"
+                    >
+                        <Plus className="h-3 w-3" /> Add Row
+                    </button>
+                </div>
+                {rows.map((row, idx) => (
+                    <div
+                        key={row.id}
+                        className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/70 p-2"
+                    >
+                        <div className="flex items-center gap-1.5">
+                            <input
+                                type="text"
+                                value={row.feature}
+                                onChange={(e) => updateRow(idx, 'feature', e.target.value)}
+                                placeholder="Feature"
+                                className={inputClass}
+                            />
+                            <button
+                                type="button"
+                                onClick={() => removeRow(idx)}
+                                className="rounded p-1 text-rose-500 hover:bg-rose-100"
+                                aria-label="Remove row"
+                            >
+                                <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                            <input
+                                type="text"
+                                value={row.leftValue}
+                                onChange={(e) => updateRow(idx, 'leftValue', e.target.value)}
+                                placeholder="Our value"
+                                className={inputClass}
+                            />
+                            <input
+                                type="text"
+                                value={row.rightValue}
+                                onChange={(e) => updateRow(idx, 'rightValue', e.target.value)}
+                                placeholder="Others value"
+                                className={inputClass}
+                            />
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+export function AnnouncementBarBlockInspector({
+    props,
+    onChange,
+}: {
+    props: AnnouncementBarBlockProps;
+    onChange: (key: string, value: unknown) => void;
+}) {
+    return (
+        <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Badge Text</label>
+                    <input
+                        type="text"
+                        value={props.badgeText || ''}
+                        onChange={(e) => onChange('badgeText', e.target.value)}
+                        placeholder="অফার"
+                        className={inputClass}
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Icon</label>
+                    <select
+                        value={props.icon || 'truck'}
+                        onChange={(e) => onChange('icon', e.target.value)}
+                        className={inputClass}
+                    >
+                        <option value="none">None</option>
+                        <option value="truck">Truck (Delivery)</option>
+                        <option value="sparkles">Sparkles</option>
+                        <option value="flame">Flame (Urgent)</option>
+                        <option value="tag">Discount Tag</option>
+                        <option value="gift">Gift</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label className={labelClass}>Announcement Message</label>
+                <textarea
+                    rows={2}
+                    value={props.message || ''}
+                    onChange={(e) => onChange('message', e.target.value)}
+                    placeholder="সারাদেশে ফ্রি ডেলিভারি • ২ বছরের ওয়ারেন্টি"
+                    className={inputClass}
+                />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Link Text (Optional)</label>
+                    <input
+                        type="text"
+                        value={props.linkText || ''}
+                        onChange={(e) => onChange('linkText', e.target.value)}
+                        placeholder="এখনই অর্ডার করুন"
+                        className={inputClass}
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Link URL</label>
+                    <input
+                        type="text"
+                        value={props.linkUrl || ''}
+                        onChange={(e) => onChange('linkUrl', e.target.value)}
+                        placeholder="#cod-checkout"
+                        className={inputClass}
+                    />
+                </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Alignment</label>
+                    <select
+                        value={props.align || 'center'}
+                        onChange={(e) => onChange('align', e.target.value)}
+                        className={inputClass}
+                    >
+                        <option value="left">Left</option>
+                        <option value="center">Center</option>
+                        <option value="right">Right</option>
+                    </select>
+                </div>
+                <div>
+                    <label className={labelClass}>Font Size</label>
+                    <select
+                        value={props.fontSize || '13px'}
+                        onChange={(e) => onChange('fontSize', e.target.value)}
+                        className={inputClass}
+                    >
+                        <option value="12px">12px (Compact)</option>
+                        <option value="13px">13px (Default)</option>
+                        <option value="14px">14px (Medium)</option>
+                        <option value="15px">15px (Large)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+                <div>
+                    <label className={labelClass}>Background</label>
+                    <input
+                        type="color"
+                        value={props.backgroundColor || '#0f172a'}
+                        onChange={(e) => onChange('backgroundColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Text Color</label>
+                    <input
+                        type="color"
+                        value={props.textColor || '#ffffff'}
+                        onChange={(e) => onChange('textColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Badge Bg</label>
+                    <input
+                        type="color"
+                        value={props.badgeBgColor || '#16a34a'}
+                        onChange={(e) => onChange('badgeBgColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Badge Text</label>
+                    <input
+                        type="color"
+                        value={props.badgeTextColor || '#ffffff'}
+                        onChange={(e) => onChange('badgeTextColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export function DividerBlockInspector({
+    props,
+    onChange,
+}: {
+    props: DividerBlockProps;
+    onChange: (key: string, value: unknown) => void;
+}) {
+    const isSpacer = props.lineStyle === 'none';
+
+    return (
+        <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Style / Mode</label>
+                    <select
+                        value={props.lineStyle || 'solid'}
+                        onChange={(e) => onChange('lineStyle', e.target.value)}
+                        className={inputClass}
+                    >
+                        <option value="solid">Solid Line</option>
+                        <option value="dashed">Dashed Line</option>
+                        <option value="dotted">Dotted Line</option>
+                        <option value="gradient">Fade Gradient</option>
+                        <option value="none">Blank Spacer</option>
+                    </select>
+                </div>
+                <div>
+                    <label className={labelClass}>Alignment</label>
+                    <select
+                        value={props.align || 'center'}
+                        onChange={(e) => onChange('align', e.target.value)}
+                        className={inputClass}
+                    >
+                        <option value="left">Left</option>
+                        <option value="center">Center</option>
+                        <option value="right">Right</option>
+                    </select>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Vertical Padding (Desktop)</label>
+                    <input
+                        type="number"
+                        min={4}
+                        max={120}
+                        value={props.spacingY ?? 24}
+                        onChange={(e) =>
+                            onChange('spacingY', Number.parseInt(e.target.value, 10) || 24)
+                        }
+                        className={inputClass}
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Vertical Padding (Mobile)</label>
+                    <input
+                        type="number"
+                        min={4}
+                        max={80}
+                        value={props.mobileSpacingY ?? 16}
+                        onChange={(e) =>
+                            onChange('mobileSpacingY', Number.parseInt(e.target.value, 10) || 16)
+                        }
+                        className={inputClass}
+                    />
+                </div>
+            </div>
+
+            {!isSpacer && (
+                <>
+                    <div className="grid grid-cols-3 gap-2">
+                        <div>
+                            <label className={labelClass}>Line Color</label>
+                            <input
+                                type="color"
+                                value={props.color || '#e2e8f0'}
+                                onChange={(e) => onChange('color', e.target.value)}
+                                className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                            />
+                        </div>
+                        <div>
+                            <label className={labelClass}>Thickness (px)</label>
+                            <input
+                                type="number"
+                                min={1}
+                                max={8}
+                                value={props.thickness ?? 1}
+                                onChange={(e) =>
+                                    onChange('thickness', Number.parseInt(e.target.value, 10) || 1)
+                                }
+                                className={inputClass}
+                            />
+                        </div>
+                        <div>
+                            <label className={labelClass}>Width (%)</label>
+                            <input
+                                type="number"
+                                min={10}
+                                max={100}
+                                value={props.widthPercent ?? 100}
+                                onChange={(e) =>
+                                    onChange(
+                                        'widthPercent',
+                                        Number.parseInt(e.target.value, 10) || 100
+                                    )
+                                }
+                                className={inputClass}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                        <div>
+                            <label className={labelClass}>Center Label (Optional)</label>
+                            <input
+                                type="text"
+                                value={props.label || ''}
+                                onChange={(e) => onChange('label', e.target.value)}
+                                placeholder="e.g. প্যাকেজ সমূহ"
+                                className={inputClass}
+                            />
+                        </div>
+                        <div>
+                            <label className={labelClass}>Label Color</label>
+                            <input
+                                type="color"
+                                value={props.labelColor || '#64748b'}
+                                onChange={(e) => onChange('labelColor', e.target.value)}
+                                className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                            />
+                        </div>
+                    </div>
+                </>
+            )}
+        </div>
+    );
+}
+
+export function StepsTimelineBlockInspector({
+    props,
+    onChange,
+}: {
+    props: StepsTimelineBlockProps;
+    onChange: (key: string, value: unknown) => void;
+}) {
+    const steps: StepTimelineItem[] = Array.isArray(props.steps) ? props.steps : [];
+
+    const updateStep = (index: number, field: keyof StepTimelineItem, value: string) => {
+        const next = steps.map((step, i) => (i === index ? { ...step, [field]: value } : step));
+        onChange('steps', next);
+    };
+
+    const addStep = () => {
+        const num = steps.length + 1;
+        onChange('steps', [
+            ...steps,
+            {
+                id: `st_${Date.now()}`,
+                badge: `ধাপ ${num}`,
+                title: `Step ${num}`,
+                description: 'Describe this step clearly.',
+            },
+        ]);
+    };
+
+    const removeStep = (index: number) => {
+        onChange(
+            'steps',
+            steps.filter((_, i) => i !== index)
+        );
+    };
+
+    return (
+        <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div>
+                <label className={labelClass}>Section Title</label>
+                <input
+                    type="text"
+                    value={props.title || ''}
+                    onChange={(e) => onChange('title', e.target.value)}
+                    placeholder="সহজ ৪ ধাপে অর্ডার করুন"
+                    className={inputClass}
+                />
+            </div>
+
+            <div>
+                <label className={labelClass}>Subtitle (Optional)</label>
+                <input
+                    type="text"
+                    value={props.subtitle || ''}
+                    onChange={(e) => onChange('subtitle', e.target.value)}
+                    placeholder="কোনো অগ্রিম পেমেন্ট ছাড়াই..."
+                    className={inputClass}
+                />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Layout Style</label>
+                    <select
+                        value={props.layout || 'horizontal'}
+                        onChange={(e) => onChange('layout', e.target.value)}
+                        className={inputClass}
+                    >
+                        <option value="horizontal">Horizontal Flow</option>
+                        <option value="vertical">Vertical Timeline</option>
+                        <option value="cards">Elevated Cards</option>
+                    </select>
+                </div>
+                <div>
+                    <label className={labelClass}>Accent Color</label>
+                    <input
+                        type="color"
+                        value={props.accentColor || '#16a34a'}
+                        onChange={(e) => onChange('accentColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Card Bg</label>
+                    <input
+                        type="color"
+                        value={props.cardBgColor || '#ffffff'}
+                        onChange={(e) => onChange('cardBgColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Card Border</label>
+                    <input
+                        type="color"
+                        value={props.cardBorderColor || '#e2e8f0'}
+                        onChange={(e) => onChange('cardBorderColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Title Color</label>
+                    <input
+                        type="color"
+                        value={props.titleColor || '#0f172a'}
+                        onChange={(e) => onChange('titleColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Text Color</label>
+                    <input
+                        type="color"
+                        value={props.textColor || '#475569'}
+                        onChange={(e) => onChange('textColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+            </div>
+
+            <div className="space-y-2 border-t border-slate-100 pt-2">
+                <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-slate-700">
+                        Steps ({steps.length})
+                    </span>
+                    <button
+                        type="button"
+                        onClick={addStep}
+                        className="inline-flex items-center gap-1 rounded bg-primary-50 px-2 py-1 text-[10px] font-bold text-primary-700 hover:bg-primary-100"
+                    >
+                        <Plus className="h-3 w-3" />
+                        Add Step
+                    </button>
+                </div>
+
+                {steps.map((step, idx) => (
+                    <div
+                        key={step.id || idx}
+                        className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/70 p-2"
+                    >
+                        <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-bold text-slate-500">
+                                Step #{idx + 1}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => removeStep(idx)}
+                                className="text-slate-400 hover:text-rose-600"
+                                aria-label="Remove step"
+                            >
+                                <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                            <input
+                                type="text"
+                                value={step.badge || ''}
+                                onChange={(e) => updateStep(idx, 'badge', e.target.value)}
+                                placeholder="Badge (e.g. ধাপ ১)"
+                                className={inputClass}
+                            />
+                            <input
+                                type="text"
+                                value={step.title}
+                                onChange={(e) => updateStep(idx, 'title', e.target.value)}
+                                placeholder="Step title"
+                                className={inputClass}
+                            />
+                        </div>
+                        <textarea
+                            rows={2}
+                            value={step.description}
+                            onChange={(e) => updateStep(idx, 'description', e.target.value)}
+                            placeholder="Step description"
+                            className={inputClass}
+                        />
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+export function GuaranteeBannerBlockInspector({
+    props,
+    onChange,
+}: {
+    props: GuaranteeBannerBlockProps;
+    onChange: (key: string, value: unknown) => void;
+}) {
+    const highlights: GuaranteeHighlightItem[] = Array.isArray(props.highlights)
+        ? props.highlights
+        : [];
+
+    const updateHighlight = (index: number, text: string) => {
+        const next = highlights.map((item, i) => (i === index ? { ...item, text } : item));
+        onChange('highlights', next);
+    };
+
+    const addHighlight = () => {
+        onChange('highlights', [
+            ...highlights,
+            { id: `gh_${Date.now()}`, text: 'নতুন গ্যারান্টি পয়েন্ট' },
+        ]);
+    };
+
+    const removeHighlight = (index: number) => {
+        onChange(
+            'highlights',
+            highlights.filter((_, i) => i !== index)
+        );
+    };
+
+    return (
+        <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Layout</label>
+                    <select
+                        value={props.layout || 'card'}
+                        onChange={(e) => onChange('layout', e.target.value)}
+                        className={inputClass}
+                    >
+                        <option value="card">Guarantee Seal Card</option>
+                        <option value="banner">Accent Left Banner</option>
+                        <option value="trust-strip">Compact Trust Strip</option>
+                    </select>
+                </div>
+                <div>
+                    <label className={labelClass}>Seal Icon</label>
+                    <select
+                        value={props.icon || 'shield'}
+                        onChange={(e) => onChange('icon', e.target.value)}
+                        className={inputClass}
+                    >
+                        <option value="shield">Shield Check</option>
+                        <option value="award">Warranty Award</option>
+                        <option value="check">Verified Check</option>
+                        <option value="refresh">Easy Return</option>
+                        <option value="truck">Fast Delivery</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label className={labelClass}>Seal Label</label>
+                <input
+                    type="text"
+                    value={props.sealText || ''}
+                    onChange={(e) => onChange('sealText', e.target.value)}
+                    placeholder="১০০% গ্যারান্টি"
+                    className={inputClass}
+                />
+            </div>
+
+            {props.layout !== 'trust-strip' && (
+                <>
+                    <div>
+                        <label className={labelClass}>Headline</label>
+                        <input
+                            type="text"
+                            value={props.headline || ''}
+                            onChange={(e) => onChange('headline', e.target.value)}
+                            placeholder="১০০% অরিজিনাল প্রোডাক্ট গ্যারান্টি"
+                            className={inputClass}
+                        />
+                    </div>
+                    <div>
+                        <label className={labelClass}>Description</label>
+                        <textarea
+                            rows={2}
+                            value={props.description || ''}
+                            onChange={(e) => onChange('description', e.target.value)}
+                            placeholder="প্রোডাক্ট হাতে পেয়ে চেক করে মূল্য পরিশোধ করুন..."
+                            className={inputClass}
+                        />
+                    </div>
+                </>
+            )}
+
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Accent Color</label>
+                    <input
+                        type="color"
+                        value={props.accentColor || '#059669'}
+                        onChange={(e) => onChange('accentColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Background</label>
+                    <input
+                        type="color"
+                        value={props.bgColor || '#ecfdf5'}
+                        onChange={(e) => onChange('bgColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Border Color</label>
+                    <input
+                        type="color"
+                        value={props.borderColor || '#a7f3d0'}
+                        onChange={(e) => onChange('borderColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Title Color</label>
+                    <input
+                        type="color"
+                        value={props.titleColor || '#064e3b'}
+                        onChange={(e) => onChange('titleColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+            </div>
+
+            <div className="space-y-2 border-t border-slate-100 pt-2">
+                <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-slate-700">
+                        Trust Highlights ({highlights.length})
+                    </span>
+                    <button
+                        type="button"
+                        onClick={addHighlight}
+                        className="inline-flex items-center gap-1 rounded bg-primary-50 px-2 py-1 text-[10px] font-bold text-primary-700 hover:bg-primary-100"
+                    >
+                        <Plus className="h-3 w-3" />
+                        Add
+                    </button>
+                </div>
+
+                {highlights.map((item, idx) => (
+                    <div key={item.id || idx} className="flex items-center gap-1.5">
+                        <input
+                            type="text"
+                            value={item.text}
+                            onChange={(e) => updateHighlight(idx, e.target.value)}
+                            className={inputClass}
+                        />
+                        <button
+                            type="button"
+                            onClick={() => removeHighlight(idx)}
+                            className="text-slate-400 hover:text-rose-600"
+                            aria-label="Remove highlight"
+                        >
+                            <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+export function WhatsAppCallCtaBlockInspector({
+    props,
+    onChange,
+}: {
+    props: WhatsAppCallCtaBlockProps;
+    onChange: (key: string, value: unknown) => void;
+}) {
+    return (
+        <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div>
+                <label className={labelClass}>Layout</label>
+                <select
+                    value={props.layout || 'card'}
+                    onChange={(e) => onChange('layout', e.target.value)}
+                    className={inputClass}
+                >
+                    <option value="card">Centered Helpline Card</option>
+                    <option value="compact">Compact Horizontal Bar</option>
+                </select>
+            </div>
+
+            <div>
+                <label className={labelClass}>Headline</label>
+                <input
+                    type="text"
+                    value={props.headline || ''}
+                    onChange={(e) => onChange('headline', e.target.value)}
+                    placeholder="অর্ডার করতে সরাসরি কথা বলুন"
+                    className={inputClass}
+                />
+            </div>
+
+            {props.layout !== 'compact' && (
+                <div>
+                    <label className={labelClass}>Subtitle</label>
+                    <textarea
+                        rows={2}
+                        value={props.subtitle || ''}
+                        onChange={(e) => onChange('subtitle', e.target.value)}
+                        placeholder="আমাদের প্রতিনিধি প্রতিদিন আপনার সেবায় নিয়োজিত"
+                        className={inputClass}
+                    />
+                </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-2">
+                <div>
+                    <label className={labelClass}>Phone Number</label>
+                    <input
+                        type="text"
+                        value={props.phoneNumber || ''}
+                        onChange={(e) => onChange('phoneNumber', e.target.value)}
+                        placeholder="+8801700000000"
+                        className={inputClass}
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Call Button Label</label>
+                    <input
+                        type="text"
+                        value={props.callButtonLabel || ''}
+                        onChange={(e) => onChange('callButtonLabel', e.target.value)}
+                        placeholder="কল করুন"
+                        className={inputClass}
+                    />
+                </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-2">
+                <div>
+                    <label className={labelClass}>WhatsApp Number (with 880)</label>
+                    <input
+                        type="text"
+                        value={props.whatsappNumber || ''}
+                        onChange={(e) => onChange('whatsappNumber', e.target.value)}
+                        placeholder="8801700000000"
+                        className={inputClass}
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>WhatsApp Label</label>
+                    <input
+                        type="text"
+                        value={props.whatsappButtonLabel || ''}
+                        onChange={(e) => onChange('whatsappButtonLabel', e.target.value)}
+                        placeholder="WhatsApp-এ মেসেজ দিন"
+                        className={inputClass}
+                    />
+                </div>
+            </div>
+
+            <div>
+                <label className={labelClass}>Pre-filled WhatsApp Message</label>
+                <textarea
+                    rows={2}
+                    value={props.whatsappMessage || ''}
+                    onChange={(e) => onChange('whatsappMessage', e.target.value)}
+                    placeholder="আসসালামু আলাইকুম, আমি এই প্রোডাক্টটি অর্ডার করতে চাই।"
+                    className={inputClass}
+                />
+            </div>
+
+            <div>
+                <label className={labelClass}>Availability Note</label>
+                <input
+                    type="text"
+                    value={props.availabilityNote || ''}
+                    onChange={(e) => onChange('availabilityNote', e.target.value)}
+                    placeholder="সকাল ৯টা – রাত ১১টা (সপ্তাহে ৭ দিন)"
+                    className={inputClass}
+                />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-2">
+                <div>
+                    <label className={labelClass}>Card Bg</label>
+                    <input
+                        type="color"
+                        value={props.bgColor || '#f0fdf4'}
+                        onChange={(e) => onChange('bgColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Border Color</label>
+                    <input
+                        type="color"
+                        value={props.borderColor || '#bbf7d0'}
+                        onChange={(e) => onChange('borderColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Call Btn Color</label>
+                    <input
+                        type="color"
+                        value={props.callButtonBgColor || '#0f172a'}
+                        onChange={(e) => onChange('callButtonBgColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>WhatsApp Btn Color</label>
+                    <input
+                        type="color"
+                        value={props.whatsappButtonBgColor || '#16a34a'}
+                        onChange={(e) => onChange('whatsappButtonBgColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export function StatsCounterBlockInspector({
+    props,
+    onChange,
+}: {
+    props: StatsCounterBlockProps;
+    onChange: (key: string, value: unknown) => void;
+}) {
+    const stats: StatCounterItem[] = Array.isArray(props.stats) ? props.stats : [];
+
+    const updateStat = (index: number, field: keyof StatCounterItem, value: string) => {
+        const next = stats.map((s, i) => (i === index ? { ...s, [field]: value } : s));
+        onChange('stats', next);
+    };
+
+    const addStat = () => {
+        onChange('stats', [
+            ...stats,
+            { id: `stat_${Date.now()}`, value: '১০০%', label: 'নতুন মেট্রিক', sublabel: '' },
+        ]);
+    };
+
+    const removeStat = (index: number) => {
+        onChange(
+            'stats',
+            stats.filter((_, i) => i !== index)
+        );
+    };
+
+    return (
+        <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div>
+                <label className={labelClass}>Section Title (Optional)</label>
+                <input
+                    type="text"
+                    value={props.title || ''}
+                    onChange={(e) => onChange('title', e.target.value)}
+                    placeholder="আমাদের সাফল্যের পরিসংখ্যান"
+                    className={inputClass}
+                />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Layout</label>
+                    <select
+                        value={props.layout || 'cards'}
+                        onChange={(e) => onChange('layout', e.target.value)}
+                        className={inputClass}
+                    >
+                        <option value="cards">Individual Cards</option>
+                        <option value="strip">Connected Strip</option>
+                        <option value="minimal">Minimal (Borderless)</option>
+                    </select>
+                </div>
+                <div>
+                    <label className={labelClass}>Columns</label>
+                    <select
+                        value={String(props.columns || 3)}
+                        onChange={(e) => onChange('columns', Number(e.target.value))}
+                        className={inputClass}
+                    >
+                        <option value="2">2 Columns</option>
+                        <option value="3">3 Columns</option>
+                        <option value="4">4 Columns</option>
+                    </select>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Number Color</label>
+                    <input
+                        type="color"
+                        value={props.accentColor || '#16a34a'}
+                        onChange={(e) => onChange('accentColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Card Bg</label>
+                    <input
+                        type="color"
+                        value={props.cardBgColor || '#ffffff'}
+                        onChange={(e) => onChange('cardBgColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+            </div>
+
+            <div className="space-y-2 border-t border-slate-100 pt-2">
+                <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-slate-700">
+                        Metrics ({stats.length})
+                    </span>
+                    <button
+                        type="button"
+                        onClick={addStat}
+                        className="inline-flex items-center gap-1 rounded bg-primary-50 px-2 py-1 text-[10px] font-bold text-primary-700 hover:bg-primary-100"
+                    >
+                        <Plus className="h-3 w-3" />
+                        Add
+                    </button>
+                </div>
+
+                {stats.map((stat, idx) => (
+                    <div
+                        key={stat.id || idx}
+                        className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/70 p-2"
+                    >
+                        <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-bold text-slate-500">
+                                Stat #{idx + 1}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => removeStat(idx)}
+                                className="text-slate-400 hover:text-rose-600"
+                                aria-label="Remove stat"
+                            >
+                                <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                            <input
+                                type="text"
+                                value={stat.value}
+                                onChange={(e) => updateStat(idx, 'value', e.target.value)}
+                                placeholder="১৫,০০০+"
+                                className={inputClass}
+                            />
+                            <input
+                                type="text"
+                                value={stat.label}
+                                onChange={(e) => updateStat(idx, 'label', e.target.value)}
+                                placeholder="সন্তুষ্ট ক্রেতা"
+                                className={inputClass}
+                            />
+                        </div>
+                        <input
+                            type="text"
+                            value={stat.sublabel || ''}
+                            onChange={(e) => updateStat(idx, 'sublabel', e.target.value)}
+                            placeholder="Optional sub-caption"
+                            className={inputClass}
+                        />
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+export function BeforeAfterBlockInspector({
+    props,
+    onChange,
+}: {
+    props: BeforeAfterBlockProps;
+    onChange: (key: string, value: unknown) => void;
+}) {
+    return (
+        <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div>
+                <label className={labelClass}>Section Title</label>
+                <input
+                    type="text"
+                    value={props.title || ''}
+                    onChange={(e) => onChange('title', e.target.value)}
+                    placeholder="ব্যবহারের আগে ও পরের পার্থক্য"
+                    className={inputClass}
+                />
+            </div>
+
+            <div>
+                <label className={labelClass}>Subtitle (Optional)</label>
+                <input
+                    type="text"
+                    value={props.subtitle || ''}
+                    onChange={(e) => onChange('subtitle', e.target.value)}
+                    placeholder="স্লাইডারটি টেনে পার্থক্য দেখুন"
+                    className={inputClass}
+                />
+            </div>
+
+            <MediaField
+                label="Before Image"
+                value={props.beforeImageUrl || ''}
+                onChange={(value) => onChange('beforeImageUrl', value)}
+                placeholder="https://..."
+            />
+
+            <MediaField
+                label="After Image"
+                value={props.afterImageUrl || ''}
+                onChange={(value) => onChange('afterImageUrl', value)}
+                placeholder="https://..."
+            />
+
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Before Label</label>
+                    <input
+                        type="text"
+                        value={props.beforeLabel || ''}
+                        onChange={(e) => onChange('beforeLabel', e.target.value)}
+                        placeholder="আগে"
+                        className={inputClass}
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>After Label</label>
+                    <input
+                        type="text"
+                        value={props.afterLabel || ''}
+                        onChange={(e) => onChange('afterLabel', e.target.value)}
+                        placeholder="পরে"
+                        className={inputClass}
+                    />
+                </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+                <div>
+                    <label className={labelClass}>Aspect Ratio</label>
+                    <select
+                        value={props.aspectRatio || '16:9'}
+                        onChange={(e) => onChange('aspectRatio', e.target.value)}
+                        className={inputClass}
+                    >
+                        <option value="16:9">16:9</option>
+                        <option value="4:3">4:3</option>
+                        <option value="1:1">1:1</option>
+                    </select>
+                </div>
+                <div>
+                    <label className={labelClass}>Start (%)</label>
+                    <input
+                        type="number"
+                        min={10}
+                        max={90}
+                        value={props.initialPosition ?? 50}
+                        onChange={(e) =>
+                            onChange('initialPosition', Number.parseInt(e.target.value, 10) || 50)
+                        }
+                        className={inputClass}
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Handle Color</label>
+                    <input
+                        type="color"
+                        value={props.accentColor || '#16a34a'}
+                        onChange={(e) => onChange('accentColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export function OfferBundleBlockInspector({
+    props,
+    onChange,
+}: {
+    props: OfferBundleBlockProps;
+    onChange: (key: string, value: unknown) => void;
+}) {
+    const bundles: OfferBundleItem[] = Array.isArray(props.bundles) ? props.bundles : [];
+
+    const updateBundle = (
+        index: number,
+        field: keyof OfferBundleItem,
+        value: string | boolean
+    ) => {
+        const next = bundles.map((b, i) => (i === index ? { ...b, [field]: value } : b));
+        onChange('bundles', next);
+    };
+
+    const addBundle = () => {
+        onChange('bundles', [
+            ...bundles,
+            {
+                id: `bnd_${Date.now()}`,
+                name: 'নতুন প্যাকেজ',
+                badge: '',
+                salePrice: '৳৩,৫০০',
+                regularPrice: '৳৪,৫০০',
+                savingsText: '১,০০০৳ সাশ্রয়',
+                featuresText: 'সম্পূর্ণ প্রোডাক্ট সেট\nফ্রি ডেলিভারি',
+                ctaText: 'এখনই অর্ডার করুন',
+                ctaTarget: '#cod-checkout',
+                highlighted: false,
+            },
+        ]);
+    };
+
+    const removeBundle = (index: number) => {
+        onChange(
+            'bundles',
+            bundles.filter((_, i) => i !== index)
+        );
+    };
+
+    return (
+        <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div>
+                <label className={labelClass}>Section Title</label>
+                <input
+                    type="text"
+                    value={props.title || ''}
+                    onChange={(e) => onChange('title', e.target.value)}
+                    placeholder="আপনার পছন্দের প্যাকেজটি বেছে নিন"
+                    className={inputClass}
+                />
+            </div>
+
+            <div>
+                <label className={labelClass}>Subtitle</label>
+                <input
+                    type="text"
+                    value={props.subtitle || ''}
+                    onChange={(e) => onChange('subtitle', e.target.value)}
+                    placeholder="কম্বো প্যাকেজে থাকছে সর্বোচ্চ ছাড়"
+                    className={inputClass}
+                />
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+                <div>
+                    <label className={labelClass}>Accent</label>
+                    <input
+                        type="color"
+                        value={props.accentColor || '#16a34a'}
+                        onChange={(e) => onChange('accentColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Card Bg</label>
+                    <input
+                        type="color"
+                        value={props.cardBgColor || '#ffffff'}
+                        onChange={(e) => onChange('cardBgColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Border</label>
+                    <input
+                        type="color"
+                        value={props.borderColor || '#e2e8f0'}
+                        onChange={(e) => onChange('borderColor', e.target.value)}
+                        className="h-8 w-full cursor-pointer rounded border border-slate-300"
+                    />
+                </div>
+            </div>
+
+            <div className="space-y-2 border-t border-slate-100 pt-2">
+                <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-slate-700">
+                        Packages ({bundles.length})
+                    </span>
+                    <button
+                        type="button"
+                        onClick={addBundle}
+                        className="inline-flex items-center gap-1 rounded bg-primary-50 px-2 py-1 text-[10px] font-bold text-primary-700 hover:bg-primary-100"
+                    >
+                        <Plus className="h-3 w-3" />
+                        Add Pack
+                    </button>
+                </div>
+
+                {bundles.map((bundle, idx) => (
+                    <div
+                        key={bundle.id || idx}
+                        className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5"
+                    >
+                        <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-bold text-slate-600">
+                                Package #{idx + 1}
+                            </span>
+                            <div className="flex items-center gap-2">
+                                <label className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        checked={Boolean(bundle.highlighted)}
+                                        onChange={(e) =>
+                                            updateBundle(idx, 'highlighted', e.target.checked)
+                                        }
+                                        className="rounded border-slate-300 text-emerald-600"
+                                    />
+                                    Best Value
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={() => removeBundle(idx)}
+                                    className="text-slate-400 hover:text-rose-600"
+                                    aria-label="Remove package"
+                                >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-1.5">
+                            <input
+                                type="text"
+                                value={bundle.name}
+                                onChange={(e) => updateBundle(idx, 'name', e.target.value)}
+                                placeholder="Package name"
+                                className={inputClass}
+                            />
+                            <input
+                                type="text"
+                                value={bundle.badge || ''}
+                                onChange={(e) => updateBundle(idx, 'badge', e.target.value)}
+                                placeholder="Badge (e.g. জনপ্রিয়)"
+                                className={inputClass}
+                            />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-1.5">
+                            <input
+                                type="text"
+                                value={bundle.salePrice}
+                                onChange={(e) => updateBundle(idx, 'salePrice', e.target.value)}
+                                placeholder="৳৬,৫০০"
+                                className={inputClass}
+                            />
+                            <input
+                                type="text"
+                                value={bundle.regularPrice || ''}
+                                onChange={(e) => updateBundle(idx, 'regularPrice', e.target.value)}
+                                placeholder="৳৯,০০০"
+                                className={inputClass}
+                            />
+                        </div>
+
+                        <input
+                            type="text"
+                            value={bundle.savingsText || ''}
+                            onChange={(e) => updateBundle(idx, 'savingsText', e.target.value)}
+                            placeholder="২,৫০০৳ সাশ্রয়"
+                            className={inputClass}
+                        />
+
+                        <textarea
+                            rows={3}
+                            value={bundle.featuresText || ''}
+                            onChange={(e) => updateBundle(idx, 'featuresText', e.target.value)}
+                            placeholder="One feature per line..."
+                            className={inputClass}
+                        />
+
+                        <div className="grid grid-cols-2 gap-1.5">
+                            <input
+                                type="text"
+                                value={bundle.ctaText || ''}
+                                onChange={(e) => updateBundle(idx, 'ctaText', e.target.value)}
+                                placeholder="এখনই অর্ডার করুন"
+                                className={inputClass}
+                            />
+                            <input
+                                type="text"
+                                value={bundle.ctaTarget || ''}
+                                onChange={(e) => updateBundle(idx, 'ctaTarget', e.target.value)}
+                                placeholder="#cod-checkout"
+                                className={inputClass}
+                            />
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}

@@ -9,6 +9,8 @@ export interface ContainerBlockComponentProps {
     renderChildren?: (children: Block[]) => ReactNode;
     isEditor?: boolean;
     onAddChild?: () => void;
+    dropRef?: (node: HTMLElement | null) => void;
+    isDropOver?: boolean;
 }
 
 export function ContainerBlock({
@@ -18,6 +20,8 @@ export function ContainerBlock({
     renderChildren,
     isEditor = false,
     onAddChild,
+    dropRef,
+    isDropOver = false,
 }: ContainerBlockComponentProps) {
     const inlineStyles: CSSProperties = {
         display: 'flex',
@@ -27,10 +31,16 @@ export function ContainerBlock({
         alignItems: props.alignItems || 'stretch',
         gap: props.gap || '16px',
         backgroundColor: styles.backgroundColor,
-        paddingTop: styles.paddingTop || '24px',
-        paddingBottom: styles.paddingBottom || '24px',
-        paddingLeft: styles.paddingLeft || '16px',
-        paddingRight: styles.paddingRight || '16px',
+        background: styles.background,
+        ...(styles.padding
+            ? { padding: styles.padding }
+            : {
+                  paddingTop: styles.paddingTop || '24px',
+                  paddingBottom: styles.paddingBottom || '24px',
+                  paddingLeft: styles.paddingLeft || '16px',
+                  paddingRight: styles.paddingRight || '16px',
+              }),
+        margin: styles.margin,
         marginTop: styles.marginTop,
         marginBottom: styles.marginBottom,
         minHeight: styles.minHeight,
@@ -42,11 +52,16 @@ export function ContainerBlock({
         maxWidth: styles.maxWidth,
     };
 
+    const isRow = props.direction === 'row';
+
     return (
         <div
+            ref={dropRef}
             style={inlineStyles}
             data-lc-el="container"
-            className="lc-block-root lc-container w-full max-w-7xl mx-auto transition-all relative"
+            className={`lc-block-root lc-container ${isRow ? 'lc-row-container' : ''} w-full max-w-7xl mx-auto transition-all relative ${
+                isDropOver ? 'ring-2 ring-primary-400 bg-primary-50/40' : ''
+            }`}
         >
             {renderChildren ? (
                 renderChildren(children)

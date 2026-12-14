@@ -6,6 +6,7 @@ use App\Modules\Catalog\Controllers\CategoryController;
 use App\Modules\Catalog\Controllers\ProductController;
 use App\Modules\Catalog\Controllers\ProductImageController;
 use App\Modules\Catalog\Controllers\SliderController;
+use App\Modules\Dashboard\Controllers\DashboardController;
 use App\Modules\Media\Controllers\MediaController;
 use App\Modules\Orders\Controllers\OrderController;
 use App\Modules\Orders\Controllers\OrderCourierController;
@@ -29,14 +30,7 @@ Route::middleware(['web'])->group(function () {
 });
 
 Route::middleware(['web', 'auth:web'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/', function () {
-        $user = auth()->user();
-        if ($user && $user->isFulfillmentAgent()) {
-            return redirect()->route('admin.orders.index');
-        }
-
-        return redirect()->route('admin.products.index');
-    })->name('dashboard');
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
 

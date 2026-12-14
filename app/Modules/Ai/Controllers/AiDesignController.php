@@ -34,8 +34,50 @@ class AiDesignController extends Controller
 
         $landingPage = LandingPage::query()->findOrFail($request->integer('landing_page_id'));
 
+        $referenceImage = null;
+        if ($request->hasFile('reference_image')) {
+            $file = $request->file('reference_image');
+            $realPath = $file?->getRealPath();
+            if (! $file || ! $realPath || ! is_file($realPath)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Could not read the uploaded reference image.',
+                ], 422);
+            }
+
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            $detectedMime = $finfo ? (string) finfo_file($finfo, $realPath) : '';
+            if ($finfo) {
+                finfo_close($finfo);
+            }
+
+            if (! in_array($detectedMime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Only JPEG, PNG, and WebP reference images are supported.',
+                ], 422);
+            }
+
+            $bytes = file_get_contents($realPath);
+            if ($bytes === false || $bytes === '') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Could not read the uploaded reference image.',
+                ], 422);
+            }
+
+            $referenceImage = [
+                'mime_type' => $detectedMime,
+                'data' => base64_encode($bytes),
+            ];
+        }
+
         try {
-            $blocks = $this->generator->generate((string) $request->input('prompt'), (string) $request->input('mode', 'html'));
+            $blocks = $this->generator->generate(
+                (string) $request->input('prompt'),
+                (string) $request->input('mode', 'html'),
+                $referenceImage
+            );
         } catch (AiGenerationException $exception) {
             return response()->json([
                 'success' => false,

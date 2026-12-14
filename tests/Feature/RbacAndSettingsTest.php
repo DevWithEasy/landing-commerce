@@ -356,3 +356,34 @@ test('logout revokes authenticated session and redirects to login', function () 
     $response->assertRedirect(route('login'));
     $this->assertGuest();
 });
+
+test('pasting a new API key alongside mask bullets updates the database instead of skipping', function () {
+    $superAdmin = createRbacUser('super_admin');
+    $service = app(SettingsService::class);
+    $service->set('ai.gemini.api_key', 'AIzaSy_OLD_KEY_000000', 'ai', true);
+
+    $this->actingAs($superAdmin)
+        ->post(route('admin.settings.update'), [
+            'ai_gemini_api_key' => SettingsService::SECRET_MASK.'AIzaSy_NEW_PASTED_KEY_999',
+            'ai_enabled' => '1',
+        ])
+        ->assertRedirect(route('admin.settings.index'))
+        ->assertSessionHas('success');
+
+    expect($service->get('ai.gemini.api_key'))->toBe('AIzaSy_NEW_PASTED_KEY_999');
+});
+
+test('long API tokens exceeding 255 characters are validated and saved encrypted to database', function () {
+    $superAdmin = createRbacUser('super_admin');
+    $service = app(SettingsService::class);
+    $longJwtToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.'.str_repeat('a', 360).'.signature123';
+
+    $this->actingAs($superAdmin)
+        ->post(route('admin.settings.update'), [
+            'redx_api_token' => $longJwtToken,
+        ])
+        ->assertRedirect(route('admin.settings.index'))
+        ->assertSessionHas('success');
+
+    expect($service->get('courier.redx.api_token'))->toBe($longJwtToken);
+});

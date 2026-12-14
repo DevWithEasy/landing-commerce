@@ -22,6 +22,7 @@ class GenerateDesignRequest extends FormRequest
             'mode' => ['sometimes', 'string', 'in:html,blocks'],
             'prompt' => ['required', 'string', 'min:5', 'max:2000'],
             'landing_page_id' => ['required', 'integer', 'exists:landing_pages,id'],
+            'reference_image' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp', 'max:4096'],
         ];
     }
 
@@ -43,6 +44,9 @@ class GenerateDesignRequest extends FormRequest
             'prompt.max' => 'The design prompt may not be longer than 2,000 characters.',
             'landing_page_id.required' => 'Open a landing page before generating a design.',
             'landing_page_id.exists' => 'The selected landing page could not be found.',
+            'reference_image.file' => 'The reference image must be a valid image file.',
+            'reference_image.mimes' => 'Only JPEG, PNG, and WebP reference images are supported.',
+            'reference_image.max' => 'Reference image size must not exceed 4 MB.',
         ];
     }
 }

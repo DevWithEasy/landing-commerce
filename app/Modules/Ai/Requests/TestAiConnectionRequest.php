@@ -20,7 +20,7 @@ class TestAiConnectionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'api_key' => ['nullable', 'string', 'max:255'],
+            'api_key' => ['nullable', 'string', 'max:2048'],
         ];
     }
 
@@ -28,15 +28,14 @@ class TestAiConnectionRequest extends FormRequest
     {
         $apiKey = $this->input('api_key');
 
-        if (is_string($apiKey) && (
-            $apiKey === SettingsService::SECRET_MASK
-            || str_starts_with($apiKey, '••••')
-        )) {
-            $this->merge(['api_key' => null]);
-        }
-
-        if (is_string($this->input('api_key'))) {
-            $this->merge(['api_key' => trim($this->input('api_key'))]);
+        if (is_string($apiKey)) {
+            $trimmed = trim($apiKey);
+            if ($trimmed === '' || $trimmed === SettingsService::SECRET_MASK || preg_match('/^[•]+$/u', $trimmed) === 1) {
+                $this->merge(['api_key' => null]);
+            } else {
+                $cleaned = trim((string) preg_replace('/^[•]+|[•]+$/u', '', $trimmed));
+                $this->merge(['api_key' => $cleaned !== '' ? $cleaned : null]);
+            }
         }
     }
 }

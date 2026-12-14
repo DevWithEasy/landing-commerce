@@ -1,11 +1,13 @@
 import {
     AlignLeft,
     Box,
+    CheckCircle2,
     ChevronDown,
     ChevronRight,
     ChevronUp,
     Clock,
     Code,
+    Columns2,
     FileText,
     GripVertical,
     Heading,
@@ -26,6 +28,7 @@ import {
     Sparkles,
     Square,
     Star,
+    Tag,
     Trash2,
     Type,
     Video,
@@ -63,6 +66,9 @@ const ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
     MousePointerClick,
     LayoutGrid,
     Quote,
+    Tag,
+    CheckCircle2,
+    Columns2,
 };
 
 function countAllBlocks(blocks: Block[]): number {
