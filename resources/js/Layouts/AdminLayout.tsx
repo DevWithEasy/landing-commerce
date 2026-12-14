@@ -42,6 +42,8 @@ export interface AdminLayoutProps {
     actions?: ReactNode;
 }
 
+const ADMIN_HOME = '/admin';
+
 export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutProps) {
     const { auth, flash } = usePage<SharedProps>().props;
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -59,7 +61,7 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
     const navigation: NavigationItem[] = [
         {
             name: 'Dashboard',
-            href: '/admin',
+            href: ADMIN_HOME,
             icon: LayoutDashboard,
             current: isDashboard,
         },
@@ -172,7 +174,7 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                 <div className="flex flex-col h-full">
                     {/* Brand header */}
                     <div className="flex items-center justify-between px-6 h-16 border-b border-[#145240] shrink-0">
-                        <Link href="/admin/products" className="flex items-center space-x-2.5">
+                        <Link href={ADMIN_HOME} className="flex items-center space-x-2.5">
                             <div className="w-8 h-8 rounded-lg bg-[#F96D16] flex items-center justify-center text-white shadow-xs font-bold text-lg">
                                 <Store className="w-4 h-4" />
                             </div>
