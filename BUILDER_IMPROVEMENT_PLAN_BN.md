@@ -1,0 +1,132 @@
+# ল্যান্ডিং পেজ বিল্ডার উন্নয়ন পরিকল্পনা
+
+## লক্ষ্য
+কোডিং না জানা একজন ব্যবসায়ী যেন পণ্য, ছবি ও ব্যবসার প্রকৃত তথ্য দিয়ে drag-and-drop করে মোবাইল-উপযোগী, সম্পাদনাযোগ্য ও প্রকাশযোগ্য ল্যান্ডিং পেজ তৈরি করতে পারেন। সবগুলো কাজ একবারে নয়: **নিচের একটি নম্বরের কাজ শেষ ও যাচাই করে ফল জানানো হবে; ব্যবহারকারী `next` বললে পরের নম্বরে যাওয়া হবে।** প্রয়োজন হলে কোনো ধাপে সীমাবদ্ধতা বা বাকি কাজ স্পষ্ট জানাতে হবে।
+
+## বর্তমান অবস্থা
+- বিল্ডারে ইতোমধ্যে অনেক native block, drag-and-drop, সার্চ, undo/redo, duplicate, responsive preview, revision এবং কিছু পূর্ণ পেজ template আছে। প্রতিটি কাজের আগে বর্তমান কোড ও ব্যবহারকারীর পরবর্তী পরিবর্তন যাচাই করতে হবে।
+- আটটি **Ready Section preset** যোগ করা হয়েছে: Image + Text, Delivery & Payment, Specifications, Size Guide, Contact, Footer, Image Gallery এবং Delivery & Return Policy। এগুলো বিদ্যমান editable blocks-এর সমন্বয়; আলাদা পূর্ণাঙ্গ purpose-built block নয়। বিশেষ করে size table এবং footer link controls এখনো নেই।
+- কোনো কাজের চেকবক্স পরীক্ষা ও সংশ্লিষ্ট acceptance criteria পূরণ না করে শেষ বলে চিহ্নিত করা যাবে না।
+
+## সব ধাপের সাধারণ নিয়ম
+- বর্তমান কাজ, checkout ও ব্যবহারকারীর অন্য পরিবর্তন অক্ষত রাখতে হবে। পরিবর্তনের আগে সংশ্লিষ্ট কোড ও git status পরীক্ষা করতে হবে।
+- বর্তমান দুই AI mode—HTML/CSS এবং editable native builder blocks—রাখতে হবে। সব অনুমোদিত native block AI generation-এ সমর্থন করতে হবে; native AI design-এর content, রং, font size ও অন্যান্য উপলব্ধ controls ব্যবহার করে সম্পাদনা সম্ভব হতে হবে।
+- নতুন native block-এর ক্ষেত্রে registry/defaults, AST validation, React editor, প্রকাশিত Blade renderer, inspector controls, responsive styling, AI generation, security ও tests একসঙ্গে সম্পূর্ণ করতে হবে। শুধু palette-এ নাম যোগ করলেই হবে না।
+- Content, Style ও Advanced controls সহজ এবং Elementor-এর মতো collapsible রাখতে হবে; প্রথম section শুরুতে খোলা থাকবে। Checkout layout control Content tab-এ থাকবে।
+- Desktop, tablet ও mobile-এর স্বতন্ত্র styling এবং preview বজায় রাখতে হবে। প্রতিটি পরিবর্তনে editor preview ও published output-এর পার্থক্য পরীক্ষা করতে হবে।
+- নিরাপদ AST allowlist, URL/CSS sanitization, media security এবং অনুমোদন বজায় থাকবে; arbitrary JavaScript বা অনিরাপদ HTML অনুমোদন করা যাবে না। বিক্রির সংখ্যা, রিভিউ, ছাড়, countdown, delivery ও guarantee সম্পর্কে ভুয়া দাবি ডিফল্ট হিসেবে বসানো যাবে না।
+- প্রতিটি ধাপে প্রাসঙ্গিক automated tests ও type-check চালাতে হবে; প্রয়োজনীয় backend বা browser test না চালানো গেলে সুনির্দিষ্টভাবে জানাতে হবে। কাজ শেষে শুধু সংশ্লিষ্ট পরিবর্তন commit ও active branch-এ push করতে হবে; main-এ merge করা যাবে না।
+
+## কাজের তালিকা ও ক্রম
+
+### ১. Image + Text ব্লক
+- [ ] ছবির বামে/ডানে অবস্থান, heading, description ও ঐচ্ছিক CTA-সহ একটি সহজ native block।
+- [ ] Media picker, image alt text, CTA text ও নিরাপদ destination; মোবাইলে ছবির ক্রম ও stack নিয়ন্ত্রণ।
+- [ ] Content ও responsive style controls, AI integration এবং editor/published parity test।
+**শেষ হলে:** template বা কোড ছাড়াই ছবি, লেখা, বাটন ও তাদের রং/স্টাইল বদলে দুই ধরনের layout তৈরি করা যাবে।
+
+### ২. Delivery & Payment Information ব্লক
+- [ ] ব্যবসায়ীর দেওয়া delivery এলাকা, সময়, চার্জ ও payment তথ্যের editable অংশ; অপ্রয়োজনীয় অংশ hide/add/remove।
+- [ ] পরিচ্ছন্ন card/list layout, theme ও responsive controls; কোনো মনগড়া delivery বা payment দাবি নয়।
+**শেষ হলে:** ক্রেতা স্পষ্ট তথ্য দেখতে পারবেন এবং ব্যবসায়ী কোড ছাড়া তথ্য পরিবর্তন করতে পারবেন।
+
+### ৩. Product Details / Specifications ব্লক
+- [ ] নাম–মানের editable rows add/remove/reorder; শিরোনাম ও ঐচ্ছিক বর্ণনা।
+- [ ] মোবাইলে পাঠযোগ্য table/card layout, accessible markup ও style controls।
+**শেষ হলে:** উপাদান, ওজন, রং ইত্যাদি বাস্তব তথ্য সহজে সাজানো যাবে।
+
+### ৪. Size Guide ব্লক
+- [ ] editable row ও column-সহ size chart, units, নির্দেশনা ও ঐচ্ছিক image/media picker।
+- [ ] ছোট পর্দায় accessible horizontal scroll বা উপযুক্ত responsive layout; কোনো কল্পিত মাপ নয়।
+**শেষ হলে:** ব্যবসায়ী নিজের chart তৈরি করতে পারবেন এবং ক্রেতা মোবাইলেও তা পড়তে পারবেন।
+
+### ৫. Contact & Business Information ব্লক
+- [ ] ব্যবসার নাম, ঠিকানা, ফোন, সময় ও নিরাপদ social/contact links আলাদাভাবে edit ও hide করা।
+- [ ] অনুমোদিত ফোন/ইমেইল/ওয়েব link সঠিক validation ও clickable output; responsive layout।
+**শেষ হলে:** প্রাসঙ্গিক যোগাযোগের তথ্য সহজে যোগ ও ব্যবহার করা যাবে।
+
+### ৬. Footer ব্লক
+- [ ] editable brand text, যোগাযোগ ও link groups; link add/remove/reorder ও নিরাপদ destination।
+- [ ] copyright, policy links, theme/style ও desktop/mobile layout controls।
+**শেষ হলে:** বিদ্যমান footer preset-এর সীমাবদ্ধতা ছাড়াই কোড ছাড়া সম্পূর্ণ footer সাজানো যাবে।
+
+### ৭. Image Gallery ব্লক
+- [ ] একাধিক ছবি media picker দিয়ে যোগ, বদল, সাজানো ও সরানো; প্রতিটির alt text।
+- [ ] responsive grid ও নির্ভরযোগ্য published output; প্রয়োজন হলে accessible image enlargement।
+**শেষ হলে:** carousel ছাড়াও সম্পাদনাযোগ্য স্থির পণ্যের গ্যালারি বানানো যাবে।
+
+### ৮. Delivery / Return Policy ব্লক
+- [ ] ব্যবসায়ীর প্রকৃত শর্তের জন্য পৃথক editable অংশ, ঐচ্ছিক শিরোনাম ও policy-page links।
+- [ ] compact/full layout ও responsive style controls; বাস্তব নীতি ছাড়া কোনো guarantee দাবি নয়।
+**শেষ হলে:** গ্রাহক অর্ডারের আগে শর্ত সহজে বুঝতে পারবেন।
+
+### ৯. Builder onboarding
+- [ ] খালি বা নতুন পেজে স্পষ্টভাবে template, AI design এবং blank page—এই তিনটি শুরুর পথ।
+- [ ] বর্তমান পেজে কাজ থাকলে অনিচ্ছাকৃত replace রোধে স্পষ্ট সতর্কতা। দুই AI mode ও existing workflow অক্ষত।
+**শেষ হলে:** নতুন ব্যবহারকারী বিভ্রান্ত না হয়ে শুরুর পদ্ধতি নির্বাচন করতে পারবেন।
+
+### ১০. Section preset library উন্নয়ন
+- [ ] বর্তমানে থাকা আটটি preset পর্যালোচনা; উপযোগী ready section, বাংলা/ইংরেজি নাম, সার্চ ও স্পষ্ট বর্ণনা।
+- [ ] এক ক্লিকে ও drag-and-drop-এ যুক্ত করা, স্বতন্ত্র inner blocks সম্পাদনা, duplicate/undo; নিরাপদ nesting ও published parity।
+- [ ] পরবর্তী নতুন native block ও preset-এর মধ্যে দায়িত্ব ও সম্পর্ক পরিষ্কার রাখা।
+**শেষ হলে:** একাধিক ব্লক হাতে সাজানো ছাড়াই সাধারণ section তৈরি ও পরিবর্তন করা যাবে।
+
+### ১১. সরাসরি কনটেন্ট সম্পাদনা
+- [ ] ক্যানভাসে heading/text সরাসরি edit, নির্ভরযোগ্য save, undo/redo ও keyboard accessibility।
+- [ ] ছবিতে সহজ Replace Image এবং বাটনের লেখা/লিংক বদলের সহজ access।
+- [ ] সাধারণ block selection, drag, nested selection ও responsive preview-তে বাধা না দেওয়া।
+**শেষ হলে:** নন-কোডার মূল content খুঁজে বের করে সহজে বদলাতে পারবেন।
+
+### ১২. সহজ CTA গন্তব্য নির্বাচন
+- [ ] Checkout, call, WhatsApp ও নিরাপদ custom link-এর অর্থবোধক নির্বাচন; উপযোগী নম্বর/URL validation।
+- [ ] বাটন ও প্রযোজ্য CTA blocks-এ existing targets বজায় রেখে consistent editor ও published আচরণ।
+**শেষ হলে:** ব্যবহারকারী anchor বা URL না বুঝেও সাধারণ CTA নির্ধারণ করতে পারবেন।
+
+### ১৩. সহজ ও Advanced controls
+- [ ] প্রথমে content, ছবি, রং, সাইজ, alignment ও spacing-এর প্রয়োজনীয় controls; বিস্তারিত controls আলাদা collapsible section-এ।
+- [ ] Content → Style → Advanced বিন্যাস, প্রাসঙ্গিক বাংলা সাহায্য, প্রথম section খোলা; checkout layout Content-এ।
+- [ ] বিদ্যমান ব্লকের উপলব্ধ settings হারানো ছাড়া একই ব্যবহারযোগ্যতা নিশ্চিত।
+**শেষ হলে:** নতুন ব্যবহারকারী সহজ controls খুঁজবেন, অভিজ্ঞ ব্যবহারকারী বিস্তারিত controls-ও পাবেন।
+
+### ১৪. Drag-and-drop অভিজ্ঞতা
+- [ ] insertion line/drop highlight, section-এর কাছে Add Section, move up/down, duplicate ও delete-পরবর্তী undo।
+- [ ] nested container-এ প্রবেশ/বের হওয়ার স্পষ্ট সংকেত, keyboard বিকল্প ও নিরাপদ nesting limit।
+**শেষ হলে:** কোথায় section বসবে বা সরবে তা আগেই পরিষ্কার থাকবে।
+
+### ১৫. Responsive workflow
+- [ ] desktop/tablet/mobile আলাদা style indicator, reset ও নির্দিষ্ট device থেকে copy করার সুবিধা।
+- [ ] preview width/zoom অক্ষত রাখা; মোবাইলে সমস্যা যেমন ছোট CTA বা overflow-এর বাস্তবসম্মত সতর্কতা।
+- [ ] responsive cascade এবং editor/published parity-এর automated tests।
+**শেষ হলে:** ব্যবহারকারী বিভিন্ন ডিভাইসে আলাদা নকশা বুঝে নিয়ন্ত্রণ করতে পারবেন।
+
+### ১৬. প্রকাশের আগে চেকলিস্ট
+- [ ] প্রযোজ্য ক্ষেত্রে পণ্য, মূল্য, checkout, CTA destination, যোগাযোগ ও delivery তথ্যের actionable যাচাই।
+- [ ] mobile preview দেখা এবং সংশ্লিষ্ট ব্লকে যাওয়ার সুবিধা; ভুল positive এড়াতে পেজের ধরন অনুযায়ী warning।
+- [ ] বিদ্যমান save/revision/publish আচরণ যাচাই করে live page অনিচ্ছায় পরিবর্তন ঠেকানোর পরিকল্পনা; প্রয়োজনে নিরাপদ draft/publish flow।
+**শেষ হলে:** ব্যবহারকারী কোথায় সমস্যা আছে ও কীভাবে ঠিক করবেন তা বুঝতে পারবেন।
+
+### ১৭. ব্যবসাভিত্তিক পূর্ণ পেজ template
+- [ ] বিদ্যমান template যাচাই ও ফ্যাশন, কসমেটিকস, ইলেকট্রনিকস ও সাধারণ single-product-এর উপযোগী editable template।
+- [ ] product/image/business data সেটআপ সহজ করা; placeholder স্পষ্ট, মিথ্যা ব্যবসায়িক দাবি নয়।
+- [ ] Replace/append বাছাই ও ভুলবশত data loss প্রতিরোধ।
+**শেষ হলে:** কয়েকটি তথ্য দিয়ে শুরু করা যায় এমন বাস্তবসম্মত পেজ পাওয়া যাবে।
+
+### ১৮. বাংলা নির্দেশনা ও usability পরীক্ষা
+- [ ] প্রধান builder workflow-এর সহজ বাংলা label/help, অর্থবোধক empty state ও ভুলের বার্তা।
+- [ ] নন-টেকনিক্যাল ব্যবহারকারীর মূল কাজগুলোর usability ও accessibility পরীক্ষা; সমস্যা অনুযায়ী সংশোধন।
+**শেষ হলে:** একজন নতুন ব্যবহারকারী নির্দেশনা অনুসরণ করে পেজ তৈরি, preview ও প্রকাশ করতে পারবেন।
+
+### ১৯. অতিরিক্ত ভবিষ্যৎ ব্লক — পুনর্মূল্যায়ন
+- [ ] logo/brand strip এবং “কাদের জন্য” section বাস্তব প্রয়োজন অনুযায়ী native editable block বা উপযুক্ত preset হিসেবে সম্পূর্ণ করা।
+- [ ] প্রশ্ন পাঠানোর form যোগ করার আগে submission destination, server-side validation, spam protection, privacy ও data handling সম্পূর্ণ নকশা ও বাস্তবায়ন। শুধু দেখানোর form দেওয়া যাবে না।
+**শেষ হলে:** অতিরিক্ত ফিচারগুলো বাস্তব কাজ করবে এবং বিদ্যমান security অক্ষত থাকবে।
+
+### ২০. শেষ থেকে শেষ যাচাই
+- [ ] খালি পেজ, template ও উভয় AI mode থেকে সম্পূর্ণ পেজ তৈরি; ব্লক যোগ/বদল/সরানো, undo, save, preview, publish ও revision পরীক্ষা।
+- [ ] desktop/tablet/mobile, editor ও published parity; checkout ও order flow regression test।
+- [ ] automated test, নিরাপত্তা ও accessibility পর্যালোচনা; যা চালানো যায়নি বা বাকি আছে তা জানানো।
+**শেষ হলে:** ব্যবহারকারীকে পূর্ণ ফলাফল, সীমাবদ্ধতা ও পরবর্তী করণীয় জানানো হবে।
+
+## অগ্রগতি নোট
+- পরিকল্পনা প্রস্তুত; উপরের কোনো নম্বরের পূর্ণাঙ্গ কাজ এই ফাইল তৈরির সঙ্গে সম্পন্ন বলে দাবি করা হচ্ছে না।
+- পরবর্তী নির্দেশ `next` পেলে **১. Image + Text ব্লক** দিয়ে শুরু করতে হবে। একটি নম্বর শেষ হলে ফল জানিয়ে আবার `next`-এর জন্য অপেক্ষা করতে হবে।
