@@ -31,6 +31,7 @@ import type {
     GridBlockProps,
     HeadingBlockProps,
     ImageBlockProps,
+    ImageTextBlockProps,
     TextBlockProps,
     ViewportMode,
 } from '@/types';
@@ -375,6 +376,34 @@ export function TextBlockInspector({ props: p, onChange }: BlockInspectorProps<T
                     placeholder="1.6"
                     onChange={(value) => onChange('lineHeight', value)}
                 />
+            </ControlSection>
+        </div>
+    );
+}
+
+export function ImageTextBlockInspector({ props: p, onChange }: BlockInspectorProps<ImageTextBlockProps>) {
+    return (
+        <div className="space-y-2">
+            <ControlSection title="Content · লেখা" icon={Type} defaultOpen>
+                <TextControl label="Heading" value={p.title || ''} onChange={(value) => onChange('title', value)} />
+                <TextareaControl label="Description" value={p.description || ''} rows={4} onChange={(value) => onChange('description', value)} />
+            </ControlSection>
+            <ControlSection title="Image · ছবি" icon={ImageIcon}>
+                <MediaField label="Choose image" value={p.imageUrl || ''} onChange={(value) => onChange('imageUrl', value)} />
+                <TextControl label="Image description (alt text)" value={p.altText || ''} onChange={(value) => onChange('altText', value)} />
+            </ControlSection>
+            <ControlSection title="Layout · লেআউট" icon={LayoutGrid}>
+                <SelectControl label="Image on desktop / tablet" value={p.imagePosition || 'left'} options={[{ label: 'Left', value: 'left' }, { label: 'Right', value: 'right' }]} onChange={(value) => onChange('imagePosition', value)} />
+                <SelectControl label="Image on mobile" value={p.mobileImagePosition || 'first'} options={[{ label: 'Before text', value: 'first' }, { label: 'After text', value: 'last' }]} onChange={(value) => onChange('mobileImagePosition', value)} />
+            </ControlSection>
+            <ControlSection title="Button · বাটন" icon={MousePointerClick}>
+                <ToggleControl label="Show button" checked={p.showButton !== false} onChange={(value) => onChange('showButton', value)} />
+                {p.showButton !== false && <>
+                    <TextControl label="Button text" value={p.buttonText || ''} onChange={(value) => onChange('buttonText', value)} />
+                    <TextControl label="Button destination" value={p.buttonTarget || ''} placeholder="#cod-checkout or https://..." onChange={(value) => onChange('buttonTarget', value)} hint="Use a page anchor, relative path, HTTPS link, tel: or mailto:." />
+                    <ColorControl label="Button background" value={p.buttonBgColor || ''} fallback="#16a34a" onChange={(value) => onChange('buttonBgColor', value)} />
+                    <ColorControl label="Button text color" value={p.buttonTextColor || ''} fallback="#ffffff" onChange={(value) => onChange('buttonTextColor', value)} />
+                </>}
             </ControlSection>
         </div>
     );

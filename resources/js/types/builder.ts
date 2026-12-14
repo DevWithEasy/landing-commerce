@@ -25,6 +25,7 @@ export type BlockType =
     | 'HeadingBlock'
     | 'TextBlock'
     | 'ImageBlock'
+    | 'ImageTextBlock'
     | 'ButtonBlock'
     | 'IconListBlock'
     | 'ImageCarouselBlock'
@@ -947,6 +948,20 @@ export interface FloatingChatBlockProps {
     emailLabel?: string;
 }
 
+export interface ImageTextBlockProps {
+    title?: string;
+    description?: string;
+    imageUrl?: string;
+    altText?: string;
+    imagePosition?: 'left' | 'right';
+    mobileImagePosition?: 'first' | 'last';
+    showButton?: boolean;
+    buttonText?: string;
+    buttonTarget?: string;
+    buttonBgColor?: string;
+    buttonTextColor?: string;
+}
+
 export type BlockProps =
     | HeroBlockProps
     | ProductSelectorBlockProps
@@ -964,6 +979,7 @@ export type BlockProps =
     | HeadingBlockProps
     | TextBlockProps
     | ImageBlockProps
+    | ImageTextBlockProps
     | ButtonBlockProps
     | IconListBlockProps
     | ImageCarouselBlockProps

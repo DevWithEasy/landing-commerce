@@ -20,6 +20,7 @@
 ## কাজের তালিকা ও ক্রম
 
 ### ১. Image + Text ব্লক
+**অবস্থা:** বাস্তবায়িত; JavaScript tests ও type-check পাস। PHP runtime ও browser end-to-end test এখানে চালানো সম্ভব হয়নি, তাই backend ও বাস্তব-device যাচাই বাকি।
 - [ ] ছবির বামে/ডানে অবস্থান, heading, description ও ঐচ্ছিক CTA-সহ একটি সহজ native block।
 - [ ] Media picker, image alt text, CTA text ও নিরাপদ destination; মোবাইলে ছবির ক্রম ও stack নিয়ন্ত্রণ।
 - [ ] Content ও responsive style controls, AI integration এবং editor/published parity test।
@@ -129,4 +130,4 @@
 
 ## অগ্রগতি নোট
 - পরিকল্পনা প্রস্তুত; উপরের কোনো নম্বরের পূর্ণাঙ্গ কাজ এই ফাইল তৈরির সঙ্গে সম্পন্ন বলে দাবি করা হচ্ছে না।
-- পরবর্তী নির্দেশ `next` পেলে **১. Image + Text ব্লক** দিয়ে শুরু করতে হবে। একটি নম্বর শেষ হলে ফল জানিয়ে আবার `next`-এর জন্য অপেক্ষা করতে হবে।
+- ১ নম্বরের implementation করা হয়েছে; PHP/backend ও browser যাচাই এখনো বাকি। পরবর্তী নির্দেশ `next` পেলে **২. Delivery & Payment Information ব্লক** শুরু করার আগে এই সীমাবদ্ধতা খেয়াল করতে হবে। একটি নম্বর শেষ হলে ফল জানিয়ে আবার `next`-এর জন্য অপেক্ষা করতে হবে।

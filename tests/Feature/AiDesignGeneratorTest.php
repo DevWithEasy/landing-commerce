@@ -776,6 +776,7 @@ it('rejects invalid nested plans and invented media', function (array $blocks) {
     [[['type' => 'HeadingBlock', 'props' => ['text' => 'X'], 'parentIndex' => 0]]],
     [[['type' => 'TextBlock', 'props' => ['content' => 'X']], ['type' => 'ButtonBlock', 'props' => ['text' => 'X'], 'parentIndex' => 0]]],
     [[['type' => 'ImageBlock', 'props' => ['imageUrl' => 'https://example.com/invented.jpg']]]],
+    [[['type' => 'ImageTextBlock', 'props' => ['title' => 'Product', 'imageUrl' => 'https://example.com/invented.jpg']]]],
     [[['type' => 'CountdownTimerBlock', 'props' => ['targetDate' => '2030-01-01']]]],
 ]);
 
@@ -920,4 +921,16 @@ it('rejects oversized reference images over 4MB without calling Gemini', functio
         ->assertStatus(422);
 
     Http::assertNothingSent();
+});
+
+it('generates an editable image text block', function () {
+    aiTestConfigure();
+    Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => [[
+        'type' => 'ImageTextBlock', 'props' => ['title' => 'Product highlights', 'description' => 'Comfortable design', 'imagePosition' => 'right', 'mobileImagePosition' => 'last', 'buttonText' => 'Order', 'buttonBgColor' => '#e11d48'],
+    ]]]), 200)]);
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'Create a product page', 'mode' => 'blocks',
+    ])->assertOk()->assertJsonPath('blocks.0.type', 'ImageTextBlock')
+        ->assertJsonPath('blocks.0.props.imagePosition', 'right')
+        ->assertJsonPath('blocks.0.props.buttonBgColor', '#e11d48');
 });

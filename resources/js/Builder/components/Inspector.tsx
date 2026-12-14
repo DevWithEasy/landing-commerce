@@ -32,6 +32,7 @@ import {
     GridBlockInspector,
     HeadingBlockInspector,
     ImageBlockInspector,
+    ImageTextBlockInspector,
     TextBlockInspector,
 } from './inspector/LayoutAndBasicInspectors';
 import {
@@ -86,6 +87,7 @@ import type {
     HtmlBlockProps,
     IconListBlockProps,
     ImageBlockProps,
+    ImageTextBlockProps,
     ImageCarouselBlockProps,
     OfferBundleBlockProps,
     PriceBoxBlockProps,
@@ -689,6 +691,9 @@ function BlockPropsForm({ block, products, viewport, onChange }: BlockPropsFormP
                     onChange={onChange}
                 />
             );
+
+        case 'ImageTextBlock':
+            return <ImageTextBlockInspector block={block} props={props as unknown as ImageTextBlockProps} viewport={viewport} onChange={onChange} />;
 
         case 'ImageBlock':
             return (

@@ -22,6 +22,7 @@ import type {
     HtmlBlockProps,
     IconListBlockProps,
     ImageBlockProps,
+    ImageTextBlockProps,
     ImageCarouselBlockProps,
     OfferBundleBlockProps,
     PriceBoxBlockProps,
@@ -57,6 +58,7 @@ import { HeroBlock } from './HeroBlock';
 import { HtmlBlock } from './HtmlBlock';
 import { IconListBlock } from './IconListBlock';
 import { ImageBlock } from './ImageBlock';
+import { ImageTextBlock } from './ImageTextBlock';
 import { ImageCarouselBlock } from './ImageCarouselBlock';
 import { OfferBundleBlock } from './OfferBundleBlock';
 import { PriceBoxBlock } from './PriceBoxBlock';
@@ -99,6 +101,7 @@ export const BLOCK_COMPONENTS = {
     HeadingBlock,
     TextBlock,
     ImageBlock,
+    ImageTextBlock,
     ButtonBlock,
     IconListBlock,
     ImageCarouselBlock,
@@ -175,6 +178,8 @@ export function renderAstBlock(
                     isEditor={isEditor}
                 />
             );
+        case 'ImageTextBlock':
+            return <ImageTextBlock key={block.id} props={block.props as unknown as ImageTextBlockProps} isEditor={isEditor} />;
         case 'ImageBlock':
             return (
                 <ImageBlock

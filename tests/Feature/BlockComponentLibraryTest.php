@@ -23,12 +23,12 @@ beforeEach(function () {
     ]);
 });
 
-test('block registry returns all 33 approved blocks with complete schema definitions', function () {
+test('block registry returns all 34 approved blocks with complete schema definitions', function () {
     $blocks = BlockRegistry::APPROVED_BLOCKS;
-    expect($blocks)->toHaveCount(33);
+    expect($blocks)->toHaveCount(34);
 
     $definitions = BlockRegistry::getAllBlockDefinitions();
-    expect($definitions)->toHaveCount(33);
+    expect($definitions)->toHaveCount(34);
 
     foreach ($blocks as $blockType) {
         expect(BlockRegistry::isApproved($blockType))->toBeTrue();
@@ -1517,4 +1517,35 @@ test('checkout and delivery layouts are independent and preserve old defaults', 
     $sideBySide = $render(['checkoutLayout' => 'two-column', 'shippingLayout' => 'two-column']);
     expect($sideBySide)->toContain('lg:grid-cols-12')
         ->toContain('grid gap-2 grid-cols-2');
+});
+
+test('image text block renders configured content, colors and responsive image order', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'image-text-1', 'type' => 'ImageTextBlock',
+        'props' => ['title' => 'A useful product', 'description' => 'Details here', 'imageUrl' => '/media/product.jpg', 'altText' => 'Blue bag', 'imagePosition' => 'right', 'mobileImagePosition' => 'last', 'buttonText' => 'Order', 'buttonTarget' => '#cod-checkout', 'buttonBgColor' => '#e11d48'],
+        'styles' => ['elements' => ['title' => ['color' => '#123456', 'responsive' => ['mobile' => ['fontSize' => '20px']]]]],
+    ]);
+    expect($html)->toContain('A useful product', 'Details here', 'src="/media/product.jpg"', 'alt="Blue bag"', 'lc-image-text-desktop-right', 'lc-image-text-mobile-last', 'href="#cod-checkout"', 'background-color: #e11d48', 'font-size: 20px !important');
+});
+
+test('image text output rejects unsafe links and escapes content even if validation is bypassed', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'image-text-unsafe', 'type' => 'ImageTextBlock',
+        'props' => ['title' => '<script>alert(1)</script>', 'imageUrl' => 'data:text/html,evil', 'buttonText' => 'Go', 'buttonTarget' => 'javascript:alert(1)', 'buttonBgColor' => 'red;display:none'],
+    ]);
+    expect($html)->not->toContain('<script>', 'href="javascript:', 'src="data:', 'red;display:none')
+        ->toContain('&lt;script&gt;', 'aria-disabled="true"');
+});
+
+test('image text block can hide its button', function () {
+    $html = $this->renderer->renderBlock(['id' => 'image-text-no-cta', 'type' => 'ImageTextBlock', 'props' => ['showButton' => false]]);
+    expect($html)->not->toContain('data-lc-el="button"');
+});
+
+
+test('image text defaults inherit the builder primary color and pass AST validation', function () {
+    $props = BlockRegistry::getDefaultProps('ImageTextBlock', '#e11d48');
+    expect($props['buttonBgColor'])->toBe('#e11d48');
+    $ast = ['version' => 1, 'blocks' => [['id' => 'it-1', 'type' => 'ImageTextBlock', 'props' => $props, 'styles' => []]]];
+    expect(app(\App\Modules\PageBuilder\Services\PageAstValidator::class)->validate($ast))->toBeArray();
 });

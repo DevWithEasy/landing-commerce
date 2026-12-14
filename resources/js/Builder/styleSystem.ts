@@ -273,6 +273,12 @@ export interface ElementStyleOption {
  * the same keys are emitted by both React and the published Blade renderers.
  */
 export const BLOCK_ELEMENT_STYLE_OPTIONS: Record<BlockType, ElementStyleOption[]> = {
+    ImageTextBlock: [
+        { key: 'image', label: 'Image' },
+        { key: 'title', label: 'Heading' },
+        { key: 'description', label: 'Description' },
+        { key: 'button', label: 'Button' },
+    ],
     HeroBlock: [
         { key: 'badge', label: 'Badge' },
         { key: 'title', label: 'Headline' },

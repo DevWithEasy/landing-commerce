@@ -23,6 +23,8 @@ class AiEditableBlocks
             'buttonSize', 'buttonWidth', 'buttonBgColor', 'buttonTextColor', 'buttonBorderRadius',
             'imageUrl', 'imagePosition',
         ],
+        'ProductsBlock' => ['title', 'subtitle', 'orderButtonText', 'loadMoreText', 'accentColor', 'columns', 'tabletColumns', 'mobileColumns'],
+        'FloatingChatBlock' => ['buttonLabel', 'greetingTitle', 'greetingSubtitle', 'primaryColor', 'callLabel', 'whatsappLabel', 'messengerLabel', 'telegramLabel', 'emailLabel'],
         'ProductSelectorBlock' => ['badgeText', 'orderButtonText', 'displayMode'],
         'CodCheckoutBlock' => [
             'buttonText', 'headerTitle', 'headerSubtitle', 'headerBadgeText', 'headerAlign',
@@ -53,6 +55,7 @@ class AiEditableBlocks
         'GridBlock' => ['columns', 'tabletColumns', 'mobileColumns', 'columnGap', 'rowGap', 'alignItems', 'justifyItems'],
         'HeadingBlock' => ['text', 'tag', 'align', 'color', 'fontSize', 'fontWeight'],
         'TextBlock' => ['content', 'align', 'color', 'fontSize', 'lineHeight'],
+        'ImageTextBlock' => ['title', 'description', 'imageUrl', 'altText', 'imagePosition', 'mobileImagePosition', 'buttonText', 'buttonTarget', 'buttonBgColor', 'buttonTextColor'],
         'ImageBlock' => ['imageUrl', 'altText', 'caption', 'aspectRatio', 'linkUrl', 'align'],
         'ButtonBlock' => [
             'text', 'subText', 'target', 'variant', 'gradientEndColor', 'icon', 'iconPosition',
@@ -102,6 +105,7 @@ class AiEditableBlocks
     ];
 
     private const ENUM_PROPS = [
+        'mobileImagePosition' => ['first', 'last'],
         'tag' => ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
         'align' => ['left', 'center', 'right', 'justify'],
         'headlineAlign' => ['left', 'center', 'right'],
@@ -184,6 +188,7 @@ class AiEditableBlocks
 
         $requiredContentByType = [
             'HeroBlock' => ['headline'],
+            'ImageTextBlock' => ['title'],
             'HeadingBlock' => ['text'],
             'ButtonBlock' => ['text'],
             'TextBlock' => ['content'],
@@ -227,7 +232,8 @@ class AiEditableBlocks
                 } elseif (isset(self::INTEGER_PROP_BOUNDS[$name])) {
                     $blockProps[$name] = ['type' => 'integer'];
                 } elseif (isset(self::ENUM_PROPS[$name])) {
-                    $blockProps[$name] = ['type' => 'string', 'enum' => self::ENUM_PROPS[$name]];
+                    $enumValues = $type === 'ImageTextBlock' && $name === 'imagePosition' ? ['left', 'right'] : self::ENUM_PROPS[$name];
+                    $blockProps[$name] = ['type' => 'string', 'enum' => $enumValues];
                 } else {
                     $blockProps[$name] = ['type' => 'string'];
                 }
@@ -417,7 +423,7 @@ class AiEditableBlocks
                     $normalizedEnum = strtolower(trim($value));
                     if ($normalizedEnum === '') {
                         unset($props[$key]);
-                    } elseif (! in_array($normalizedEnum, self::ENUM_PROPS[$key], true)) {
+                    } elseif (! in_array($normalizedEnum, $type === 'ImageTextBlock' && $key === 'imagePosition' ? ['left', 'right'] : self::ENUM_PROPS[$key], true)) {
                         $this->lastFailedBlockType = $type;
                         if ($key === 'align' || $key === 'headlineAlign' || $key === 'headerAlign') {
                             throw new AiResponseValidationException('Invalid alignment.');
@@ -454,6 +460,7 @@ class AiEditableBlocks
                 'pillBgColor' => 'backgroundColor', 'leftAccentColor' => 'color', 'rightAccentColor' => 'color',
                 'bgColor' => 'backgroundColor', 'borderColor' => 'borderColor',
                 'callButtonBgColor' => 'backgroundColor', 'whatsappButtonBgColor' => 'backgroundColor',
+                'primaryColor' => 'color',
                 'color' => 'color', 'fontSize' => 'fontSize', 'fontWeight' => 'fontWeight',
                 'lineHeight' => 'lineHeight', 'backgroundColor' => 'backgroundColor',
                 'borderRadius' => 'borderRadius', 'direction' => 'flexDirection', 'wrap' => 'flexWrap',
@@ -500,6 +507,7 @@ class AiEditableBlocks
 
             $required = match ($type) {
                 'HeroBlock' => 'headline',
+                'ImageTextBlock' => 'title',
                 'HeadingBlock', 'ButtonBlock' => 'text',
                 'TextBlock' => 'content',
                 'BenefitsGridBlock', 'FaqBlock', 'AccordionBlock', 'IconListBlock' => 'title',
@@ -593,6 +601,7 @@ class AiEditableBlocks
     {
         $defaults = BlockRegistry::getDefaultProps($type);
         return match ($type) {
+            'FloatingChatBlock' => array_replace($defaults, ['showCall' => false, 'showWhatsApp' => false, 'showMessenger' => false, 'phoneNumber' => '', 'whatsappNumber' => '', 'messengerUsername' => '']),
             'HeroBlock' => array_replace($defaults, ['subheadline' => '', 'badgeText' => '', 'ctaText' => 'Order now']),
             'ProductSelectorBlock' => array_replace($defaults, ['showDiscountBadge' => false, 'badgeText' => '']),
             'CodCheckoutBlock' => array_replace($defaults, ['showDiscountBadge' => false, 'showTrustBadges' => false, 'showHeaderBadge' => false, 'headerTitle' => 'Place your order', 'headerSubtitle' => '', 'trustText1' => '', 'trustText2' => '']),
