@@ -438,4 +438,16 @@ export const BLOCK_ELEMENT_STYLE_OPTIONS: Record<BlockType, ElementStyleOption[]
         { key: 'price', label: 'Bundle price' },
         { key: 'button', label: 'Order button' },
     ],
+    ProductsBlock: [
+        { key: 'section', label: 'Section' },
+        { key: 'title', label: 'Section title' },
+        { key: 'grid', label: 'Product grid' },
+        { key: 'card', label: 'Product card' },
+        { key: 'button', label: 'Order button' },
+    ],
+    FloatingChatBlock: [
+        { key: 'trigger', label: 'Floating button' },
+        { key: 'panel', label: 'Chat popover' },
+        { key: 'item', label: 'Channel link' },
+    ],
 };

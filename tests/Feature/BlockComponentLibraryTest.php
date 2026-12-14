@@ -23,12 +23,12 @@ beforeEach(function () {
     ]);
 });
 
-test('block registry returns all 31 approved blocks with complete schema definitions', function () {
+test('block registry returns all 33 approved blocks with complete schema definitions', function () {
     $blocks = BlockRegistry::APPROVED_BLOCKS;
-    expect($blocks)->toHaveCount(31);
+    expect($blocks)->toHaveCount(33);
 
     $definitions = BlockRegistry::getAllBlockDefinitions();
-    expect($definitions)->toHaveCount(31);
+    expect($definitions)->toHaveCount(33);
 
     foreach ($blocks as $blockType) {
         expect(BlockRegistry::isApproved($blockType))->toBeTrue();
@@ -1193,4 +1193,304 @@ test('offer bundle block renders combo cards, highlighted tier, features, and sa
         ->toContain('ফ্রি ডেলিভারি')
         ->toContain('href="#"')
         ->not->toContain('javascript:alert');
+});
+
+test('button block renders linked product data attribute without inline onclick handlers', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'btn-linked-1',
+        'type' => 'ButtonBlock',
+        'props' => [
+            'text' => 'এই প্রোডাক্ট অর্ডার করুন',
+            'target' => '#cod-checkout',
+            'productId' => 42,
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('এই প্রোডাক্ট অর্ডার করুন')
+        ->toContain('data-lc-order-product-id="42"')
+        ->not->toContain('onclick=');
+});
+
+test('cod checkout block supports starting without predefined products while hydrating page product catalog', function () {
+    $product = \App\Modules\Catalog\Models\Product::create([
+        'title' => 'Water Filter Jumbo 20 Inch',
+        'slug' => 'water-filter-jumbo-20',
+        'regular_price' => 4500.00,
+        'sale_price' => 3500.00,
+        'has_variants' => true,
+        'status' => 'active',
+    ]);
+    $variant = \App\Modules\Catalog\Models\ProductVariant::create([
+        'product_id' => $product->id,
+        'name' => 'Standard',
+        'sku' => 'WF-JUMBO-20',
+        'regular_price' => 4500.00,
+        'sale_price' => 3500.00,
+        'stock_quantity' => 25,
+    ]);
+
+    $html = $this->renderer->renderAst([
+        'version' => 1,
+        'blocks' => [
+            [
+                'id' => 'btn-order-1',
+                'type' => 'ButtonBlock',
+                'props' => [
+                    'text' => 'অর্ডার করুন',
+                    'target' => '#cod-checkout',
+                    'productId' => $product->id,
+                ],
+            ],
+            [
+                'id' => 'cod-empty-1',
+                'type' => 'CodCheckoutBlock',
+                'props' => [
+                    'usePredefinedProducts' => false,
+                    'emptyProductMessage' => 'প্রোডাক্ট বাছাই করতে উপরে অর্ডার বাটনে ক্লিক করুন।',
+                ],
+            ],
+        ],
+    ], ['product' => $product]);
+
+    expect($html)
+        ->toContain('data-lc-order-product-id="'.$product->id.'"')
+        ->toContain('id="cod-page-products-catalog"')
+        ->toContain('Water Filter Jumbo 20 Inch')
+        ->toContain('"variant_id":'.$variant->id)
+        ->toContain('প্রোডাক্ট বাছাই করতে উপরে অর্ডার বাটনে ক্লিক করুন।')
+        ->not->toContain('name="items[0][variant_id]"');
+});
+
+test('cod checkout block renders all customizable section, summary, payment, and privacy texts', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'cod-custom-copy-1',
+        'type' => 'CodCheckoutBlock',
+        'props' => [
+            'usePredefinedProducts' => false,
+            'billingTitle' => 'ক্রেতার তথ্য',
+            'orderSummaryTitle' => 'আপনার অর্ডার সামারি',
+            'summaryProductLabel' => 'পণ্য',
+            'summarySubtotalLabel' => 'সাবটোটাল',
+            'summaryShipmentLabel' => 'ডেলিভারি চার্জ',
+            'summaryTotalLabel' => 'সর্বমোট',
+            'paymentTitle' => 'ক্যাশ অন ডেলিভারি',
+            'paymentDescription' => 'পণ্য হাতে পেয়ে টাকা পরিশোধ করুন।',
+            'privacyNoticeText' => 'আপনার তথ্য সম্পূর্ণ নিরাপদ রাখা হবে।',
+            'emptyProductMessage' => 'কোনো পণ্য সিলেক্ট করা হয়নি।',
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('ক্রেতার তথ্য')
+        ->toContain('আপনার অর্ডার সামারি')
+        ->toContain('পণ্য')
+        ->toContain('সাবটোটাল')
+        ->toContain('ডেলিভারি চার্জ')
+        ->toContain('সর্বমোট')
+        ->toContain('ক্যাশ অন ডেলিভারি')
+        ->toContain('পণ্য হাতে পেয়ে টাকা পরিশোধ করুন।')
+        ->toContain('আপনার তথ্য সম্পূর্ণ নিরাপদ রাখা হবে।')
+        ->toContain('কোনো পণ্য সিলেক্ট করা হয়নি।');
+});
+
+test('products block filters by categories, manual slugs/ids, limit, order, and hydrates checkout catalog', function () {
+    $catTop = \App\Modules\Catalog\Models\Category::create([
+        'name' => 'টপ সেলস আইটেম',
+        'slug' => 'top-sales',
+        'is_active' => true,
+    ]);
+    $catOther = \App\Modules\Catalog\Models\Category::create([
+        'name' => 'অন্যান্য',
+        'slug' => 'others',
+        'is_active' => true,
+    ]);
+
+    $prodA = \App\Modules\Catalog\Models\Product::create([
+        'title' => 'Alpha Hoodie',
+        'slug' => 'alpha-hoodie',
+        'regular_price' => 2000.00,
+        'sale_price' => 1500.00,
+        'has_variants' => false,
+        'status' => 'active',
+    ]);
+    $prodB = \App\Modules\Catalog\Models\Product::create([
+        'title' => 'Beta Jacket',
+        'slug' => 'beta-jacket',
+        'regular_price' => 3000.00,
+        'sale_price' => 2500.00,
+        'has_variants' => false,
+        'status' => 'active',
+    ]);
+    $prodC = \App\Modules\Catalog\Models\Product::create([
+        'title' => 'Gamma Cap',
+        'slug' => 'gamma-cap',
+        'regular_price' => 800.00,
+        'sale_price' => null,
+        'has_variants' => false,
+        'status' => 'active',
+    ]);
+
+    $prodA->categories()->attach($catTop->id);
+    $prodB->categories()->attach($catTop->id);
+    $prodC->categories()->attach($catOther->id);
+
+    $html = $this->renderer->renderAst([
+        'version' => 1,
+        'blocks' => [
+            [
+                'id' => 'products-cat-1',
+                'type' => 'ProductsBlock',
+                'props' => [
+                    'title' => 'টপ সেলস প্রোডাক্টস',
+                    'source' => 'categories',
+                    'categoryIds' => [$catTop->id],
+                    'limit' => 1,
+                    'orderBy' => 'name',
+                    'order' => 'asc',
+                    'orderButtonText' => 'এখনই অর্ডার',
+                ],
+            ],
+            [
+                'id' => 'cod-from-products-1',
+                'type' => 'CodCheckoutBlock',
+                'props' => [
+                    'usePredefinedProducts' => false,
+                ],
+            ],
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('টপ সেলস প্রোডাক্টস')
+        ->toContain('Alpha Hoodie')
+        ->toContain('Beta Jacket')
+        ->not->toContain('Gamma Cap')
+        ->toContain('data-lc-order-product-id="'.$prodA->id.'"')
+        ->toContain('data-lc-products-load-more="products-cat-1"')
+        ->toContain('id="cod-page-products-catalog"');
+
+    $manualHtml = $this->renderer->renderBlock([
+        'id' => 'products-manual-1',
+        'type' => 'ProductsBlock',
+        'props' => [
+            'source' => 'categories',
+            'manualQuery' => 'gamma-cap, '.$prodA->id,
+            'orderBy' => 'price',
+            'order' => 'asc',
+        ],
+    ]);
+
+    expect($manualHtml)
+        ->toContain('Gamma Cap')
+        ->toContain('Alpha Hoodie')
+        ->not->toContain('Beta Jacket')
+        ->not->toContain('onclick=');
+});
+
+test('products block renders category filter tabs and quick-select metadata for multi-variant and combo products', function () {
+    $cat = \App\Modules\Catalog\Models\Category::create([
+        'name' => 'ফ্যাশন কম্বো',
+        'slug' => 'fashion-combo',
+        'is_active' => true,
+    ]);
+
+    $multiProd = \App\Modules\Catalog\Models\Product::create([
+        'title' => 'Premium Polo Shirt',
+        'slug' => 'premium-polo-shirt',
+        'regular_price' => 1200.00,
+        'sale_price' => 950.00,
+        'has_variants' => true,
+        'status' => 'active',
+    ]);
+    \App\Modules\Catalog\Models\ProductVariant::create([
+        'product_id' => $multiProd->id,
+        'name' => 'Medium - Navy',
+        'sku' => 'POLO-M-NAVY',
+        'regular_price' => 1200.00,
+        'sale_price' => 950.00,
+        'stock_quantity' => 10,
+    ]);
+    \App\Modules\Catalog\Models\ProductVariant::create([
+        'product_id' => $multiProd->id,
+        'name' => 'Large - Black',
+        'sku' => 'POLO-L-BLK',
+        'regular_price' => 1200.00,
+        'sale_price' => 950.00,
+        'stock_quantity' => 10,
+    ]);
+    $multiProd->categories()->attach($cat->id);
+
+    $html = $this->renderer->renderAst([
+        'version' => 1,
+        'blocks' => [
+            [
+                'id' => 'products-tabs-1',
+                'type' => 'ProductsBlock',
+                'props' => [
+                    'source' => 'all',
+                    'showCategoryTabs' => true,
+                    'allCategoryTabLabel' => 'সব আইটেম',
+                ],
+            ],
+            [
+                'id' => 'cod-cart-mode-1',
+                'type' => 'CodCheckoutBlock',
+                'props' => [
+                    'usePredefinedProducts' => false,
+                    'selectionMode' => 'multiple',
+                ],
+            ],
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('data-lc-products-tabs="products-tabs-1"')
+        ->toContain('সব আইটেম')
+        ->toContain('ফ্যাশন কম্বো')
+        ->toContain('data-lc-products-quick-select="'.$multiProd->id.'"')
+        ->toContain('data-lc-products-quick-meta="products-tabs-1"')
+        ->toContain('Medium - Navy')
+        ->toContain('Large - Black')
+        ->toContain('cod-summary-qty-inc')
+        ->toContain('cod-summary-item-remove')
+        ->toContain("checkoutSelectionMode = 'multiple'");
+});
+
+test('floating chat block renders sanitized call, whatsapp, messenger, telegram, and email channels without inline onclick', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'chaty-1',
+        'type' => 'FloatingChatBlock',
+        'props' => [
+            'position' => 'bottom-right',
+            'buttonLabel' => 'কথা বলুন',
+            'greetingTitle' => 'সাহায্য লাগবে?',
+            'showCall' => true,
+            'phoneNumber' => '+8801711223344',
+            'callLabel' => 'কল করুন',
+            'showWhatsApp' => true,
+            'whatsappNumber' => '8801711223344',
+            'whatsappMessage' => 'Hello!',
+            'whatsappLabel' => 'WhatsApp',
+            'showMessenger' => true,
+            'messengerUsername' => 'mybrandbd',
+            'messengerLabel' => 'Messenger',
+            'showTelegram' => true,
+            'telegramUsername' => 'mybrandtg',
+            'telegramLabel' => 'Telegram',
+            'showEmail' => true,
+            'emailAddress' => 'help@mybrand.com',
+            'emailLabel' => 'Email',
+        ],
+    ]);
+
+    expect($html)
+        ->toContain('data-lc-chaty="chaty-1"')
+        ->toContain('tel:+8801711223344')
+        ->toContain('https://wa.me/8801711223344?text=Hello%21')
+        ->toContain('https://m.me/mybrandbd')
+        ->toContain('https://t.me/mybrandtg')
+        ->toContain('mailto:help@mybrand.com')
+        ->toContain('কথা বলুন')
+        ->not->toContain('onclick=');
 });

@@ -29,9 +29,13 @@
         'gift' => '<svg class="w-3.5 h-3.5 shrink-0 opacity-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" /></svg>',
         default => '',
     };
+    $baseStyle = 'background-color: ' . e($bgColor) . '; color: ' . e($textColor) . ';';
+    $mergedStyleAttribute = $styleAttribute !== ''
+        ? preg_replace('/^style="/', 'style="' . $baseStyle . ' ', $styleAttribute, 1)
+        : 'style="' . $baseStyle . '"';
 @endphp
 
-<div {!! $styleAttribute !!} class="lc-block-root w-full py-2.5 px-4 transition-colors" style="background-color: {{ e($bgColor) }}; color: {{ e($textColor) }};">
+<div {!! $mergedStyleAttribute !!} class="lc-block-root w-full py-2.5 px-4 transition-colors">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center gap-x-2.5 gap-y-1 {{ $alignClass }}" style="font-size: {{ e($fontSize) }};">
         @if($badgeText !== '')
             <span data-lc-el="badge" style="background-color: {{ e($badgeBg) }}; color: {{ e($badgeTextColor) }};" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider shrink-0">

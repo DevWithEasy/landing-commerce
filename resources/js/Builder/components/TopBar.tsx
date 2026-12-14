@@ -4,6 +4,7 @@ import {
     CheckCircle2,
     ExternalLink,
     History,
+    LayoutTemplate,
     Loader2,
     Monitor,
     Redo2,
@@ -23,6 +24,7 @@ export interface TopBarProps {
     saveError: string | null;
     onSave: () => void;
     onOpenRevisions?: () => void;
+    onOpenTemplates?: () => void;
     onOpenAi: () => void;
 }
 
@@ -33,6 +35,7 @@ export function TopBar({
     saveError,
     onSave,
     onOpenRevisions,
+    onOpenTemplates,
     onOpenAi,
 }: TopBarProps) {
     const { viewport, setViewport, undo, redo, canUndo, canRedo } = useBuilderStore();
@@ -175,6 +178,18 @@ export function TopBar({
                     >
                         <History className="w-4 h-4 mr-1.5 text-gray-500" />
                         <span>Revisions ({landingPage.revisions?.length ?? 0})</span>
+                    </button>
+                )}
+
+                {onOpenTemplates && (
+                    <button
+                        type="button"
+                        onClick={onOpenTemplates}
+                        className="inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+                        title="Insert a ready-made high-converting BD COD page template"
+                    >
+                        <LayoutTemplate className="w-4 h-4 sm:mr-1.5 text-primary-600" />
+                        <span className="hidden sm:inline">Templates</span>
                     </button>
                 )}
 

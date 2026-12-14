@@ -56,9 +56,15 @@ export function CodCheckoutBlock({
     const [comboSizeMap, setComboSizeMap] = useState<Record<number, string>>({});
     const [comboColorModal, setComboColorModal] = useState<{ product: Product; slotIndex: number } | null>(null);
 
-    const productIds = resolveBlockProductIds(props.productIds, props.productId);
+    const usePredefinedProducts = props.usePredefinedProducts !== false;
+    const productIds = usePredefinedProducts
+        ? resolveBlockProductIds(props.productIds, props.productId)
+        : [];
 
     const [selectedProductIds, setSelectedProductIds] = useState<number[]>(() => {
+        if (!usePredefinedProducts || props.defaultSelection === 'none') {
+            return [];
+        }
         if (props.defaultSelection === 'all') {
             return productIds;
         }
@@ -69,14 +75,16 @@ export function CodCheckoutBlock({
     });
 
     useEffect(() => {
-        if (props.defaultSelection === 'all') {
+        if (!usePredefinedProducts || props.defaultSelection === 'none') {
+            setSelectedProductIds([]);
+        } else if (props.defaultSelection === 'all') {
             setSelectedProductIds(productIds);
         } else if (props.defaultSelection === 'specific' && props.defaultSelectedId) {
             setSelectedProductIds([props.defaultSelectedId]);
         } else {
             setSelectedProductIds(productIds.length > 0 ? [productIds[0]] : []);
         }
-    }, [props.defaultSelection, props.defaultSelectedId, JSON.stringify(productIds)]);
+    }, [usePredefinedProducts, props.defaultSelection, props.defaultSelectedId, JSON.stringify(productIds)]);
 
     // Combo Helpers (backed by shared commerceComboHelpers)
     const getSlotsForProduct = (prod: Product): Array<ComboColorOption | null> =>
@@ -505,6 +513,23 @@ export function CodCheckoutBlock({
         props.headerSubtitle || 'Pay in cash only after receiving and inspecting your parcel.';
     const trustText1 = props.trustText1 || '১০০% ক্যাশ অন ডেলিভারি';
     const trustText2 = props.trustText2 || 'প্রোডাক্ট দেখে মূল্য পরিশোধ';
+    const productsSectionTitle = props.productsSectionTitle || 'Your Products';
+    const productsSectionHintSingle = props.productsSectionHintSingle || 'Select Product';
+    const productsSectionHintMultiple = props.productsSectionHintMultiple || 'Multiple Selection';
+    const billingTitle = props.billingTitle || 'Billing details';
+    const orderSummaryTitle = props.orderSummaryTitle || 'Your order';
+    const summaryProductLabel = props.summaryProductLabel || 'Product';
+    const summarySubtotalLabel = props.summarySubtotalLabel || 'Subtotal';
+    const summaryShipmentLabel = props.summaryShipmentLabel || 'Shipment';
+    const summaryTotalLabel = props.summaryTotalLabel || 'Total';
+    const paymentTitle = props.paymentTitle || 'Cash on delivery';
+    const paymentDescription = props.paymentDescription || 'Pay with cash upon delivery.';
+    const privacyNoticeText =
+        props.privacyNoticeText ??
+        'Your personal data will be used to process your order, support your experience throughout this website, and for other purposes described in our privacy policy.';
+    const emptyProductMessage =
+        props.emptyProductMessage ||
+        'অর্ডার করতে উপরে থেকে একটি প্রোডাক্ট সিলেক্ট করুন অথবা অর্ডার বাটনে ক্লিক করুন।';
     const productBadges = props.productBadges || {};
     const showRequiredMark = props.showRequiredMark !== false;
 
@@ -761,11 +786,11 @@ export function CodCheckoutBlock({
                                         fontWeight: 700,
                                     }}
                                 >
-                                    <span>Your Products</span>
+                                    <span>{productsSectionTitle}</span>
                                     <span className="text-xs font-semibold" style={{ color: accentColor }}>
                                         {props.selectionMode === 'multiple'
-                                            ? 'Multiple Selection'
-                                            : 'Select Product'}
+                                            ? productsSectionHintMultiple
+                                            : productsSectionHintSingle}
                                     </span>
                                 </div>
                                 <div
@@ -1087,7 +1112,7 @@ export function CodCheckoutBlock({
                                 } space-y-4`}
                             >
                                 <h3 className="text-base font-bold text-slate-900">
-                                    Billing details
+                                    {billingTitle}
                                 </h3>
 
                                 {/* 1. Customer Name */}
@@ -1253,15 +1278,15 @@ export function CodCheckoutBlock({
                                 } space-y-4`}
                             >
                                 <h3 className="text-base font-bold text-slate-900">
-                                    Your order
+                                    {orderSummaryTitle}
                                 </h3>
 
                                 {/* Live Summary */}
                                 {props.showSummary !== false && (
                                     <div style={summaryStyle} data-lc-el="summary">
                                         <div className="flex justify-between pb-2 border-b border-slate-200 font-bold text-slate-700">
-                                            <span>Product</span>
-                                            <span>Subtotal</span>
+                                            <span>{summaryProductLabel}</span>
+                                            <span>{summarySubtotalLabel}</span>
                                         </div>
 
                                         {selectedOrderItems.length > 0 ? (
@@ -1292,30 +1317,68 @@ export function CodCheckoutBlock({
                                                                 )}
                                                             </div>
                                                         </div>
-                                                        <div className="shrink-0 flex items-center gap-3">
-                                                            <span className="text-slate-500">
-                                                                × {item.qty}
-                                                            </span>
+                                                        <div className="shrink-0 flex items-center gap-2">
+                                                            <div className="inline-flex items-center rounded-md border border-slate-200 bg-white">
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={isEditor}
+                                                                    onClick={() => updateQty(item.pid, -1)}
+                                                                    aria-label="Decrease quantity"
+                                                                    className="px-1.5 py-0.5 text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                                                                >
+                                                                    <Minus className="h-3 w-3" />
+                                                                </button>
+                                                                <span className="px-1.5 text-[11px] font-bold text-slate-800">
+                                                                    {item.qty}
+                                                                </span>
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={isEditor}
+                                                                    onClick={() => updateQty(item.pid, 1)}
+                                                                    aria-label="Increase quantity"
+                                                                    className="px-1.5 py-0.5 text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                                                                >
+                                                                    <Plus className="h-3 w-3" />
+                                                                </button>
+                                                            </div>
                                                             <span
-                                                                className="font-bold"
+                                                                className="font-bold min-w-[54px] text-right"
                                                                 style={summaryValueStyle}
                                                             >
                                                                 ৳{item.lineTotal.toLocaleString()}
                                                             </span>
+                                                            <button
+                                                                type="button"
+                                                                disabled={isEditor}
+                                                                onClick={() =>
+                                                                    setSelectedProductIds((prev) =>
+                                                                        prev.filter((id) => id !== item.pid)
+                                                                    )
+                                                                }
+                                                                aria-label="Remove item"
+                                                                title="Remove"
+                                                                className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                                                            >
+                                                                <X className="h-3.5 w-3.5" />
+                                                            </button>
                                                         </div>
                                                     </div>
                                                 ))}
                                             </div>
-                                        ) : null}
+                                        ) : (
+                                            <div className="py-3 border-b border-slate-200 text-xs text-slate-500 text-center">
+                                                {emptyProductMessage}
+                                            </div>
+                                        )}
 
                                         <div className="flex justify-between">
-                                            <span>Subtotal</span>
+                                            <span>{summarySubtotalLabel}</span>
                                             <span className="font-bold" style={summaryValueStyle}>
                                                 ৳{itemsSubtotal.toLocaleString()}
                                             </span>
                                         </div>
                                         <div className="flex justify-between">
-                                            <span>Shipment</span>
+                                            <span>{summaryShipmentLabel}</span>
                                             <span className="font-bold" style={{ color: accentColor }}>
                                                 ৳{shippingFee.toLocaleString()}
                                             </span>
@@ -1328,7 +1391,7 @@ export function CodCheckoutBlock({
                                                     '#e2e8f0',
                                             }}
                                         >
-                                            <span>Total</span>
+                                            <span>{summaryTotalLabel}</span>
                                             <span className="font-black" style={summaryTotalStyle}>
                                                 ৳{grandTotal.toLocaleString()}
                                             </span>
@@ -1339,18 +1402,18 @@ export function CodCheckoutBlock({
                                 {/* Payment Method Box */}
                                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
                                     <div className="text-sm font-bold text-slate-800">
-                                        Cash on delivery
+                                        {paymentTitle}
                                     </div>
                                     <div className="rounded-lg bg-slate-200/70 px-3.5 py-2.5 text-xs text-slate-600">
-                                        Pay with cash upon delivery.
+                                        {paymentDescription}
                                     </div>
                                 </div>
 
-                                <p className="text-[11px] leading-relaxed text-slate-500">
-                                    Your personal data will be used to process your order, support your
-                                    experience throughout this website, and for other purposes described in
-                                    our privacy policy.
-                                </p>
+                                {privacyNoticeText && (
+                                    <p className="text-[11px] leading-relaxed text-slate-500">
+                                        {privacyNoticeText}
+                                    </p>
+                                )}
 
                                 {/* Submit Button */}
                                 <div>

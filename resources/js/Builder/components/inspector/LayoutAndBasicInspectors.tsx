@@ -9,6 +9,7 @@ import {
     Type,
 } from 'lucide-react';
 import { DEVICE_LABELS } from '../../styleSystem';
+import { useBuilderStore } from '../../stores/useBuilderStore';
 import { MediaField } from '../MediaPickerModal';
 import {
     AlignmentControl,
@@ -439,6 +440,8 @@ export function ButtonBlockInspector({
     props: p,
     onChange,
 }: BlockInspectorProps<ButtonBlockProps>) {
+    const availableProducts = useBuilderStore((state) => state.availableProducts);
+
     return (
         <div className="space-y-2">
             <ControlSection title="Button Content & Action" icon={MousePointerClick} defaultOpen>
@@ -480,6 +483,26 @@ export function ButtonBlockInspector({
                         onChange={(value) => onChange('iconPosition', value)}
                     />
                 </ControlGrid>
+
+                <SelectControl
+                    label="Link to Product (Auto-select in Checkout)"
+                    value={String(p.productId || 0)}
+                    hint="When clicked, automatically selects this product in the Checkout block and scrolls there."
+                    options={[
+                        { label: '-- None (Normal Link) --', value: '0' },
+                        ...availableProducts.map((prod) => ({
+                            label: `${prod.title} (#${prod.id})`,
+                            value: String(prod.id),
+                        })),
+                    ]}
+                    onChange={(value) => {
+                        const pid = Number(value);
+                        onChange('productId', pid);
+                        if (pid > 0 && (!p.target || p.target.trim() === '')) {
+                            onChange('target', '#cod-checkout');
+                        }
+                    }}
+                />
 
                 <TextControl
                     label="Link / Target"

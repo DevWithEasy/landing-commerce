@@ -453,6 +453,23 @@ class SettingsService
     }
 
     /**
+     * Resolve the default primary color for newly added Page Builder widgets and new landing pages.
+     *
+     * Uses the active Storefront Colors CTA token (`storefront.colors.cta`, defaulting to `#f96d16`)
+     * so builder widgets always match the live storefront theme instead of stale legacy palette values.
+     */
+    public function resolveBuilderPrimaryColor(): string
+    {
+        $storefrontColors = $this->getStorefrontColors();
+        $cta = strtolower($storefrontColors['cta'] ?? self::STOREFRONT_COLOR_DEFAULTS['cta']);
+        if (preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $cta) === 1) {
+            return $cta;
+        }
+
+        return self::STOREFRONT_COLOR_DEFAULTS['cta'];
+    }
+
+    /**
      * Get the default fallback hero configuration (shown when no active sliders exist).
      *
      * @return array<string, string>

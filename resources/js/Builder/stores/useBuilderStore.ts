@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Product } from '@/types';
-import type { Block, BlockProps, BlockStyles, PageAst } from '@/types/builder';
+import type { Block, BlockProps, BlockStyles, BuilderCategorySummary, PageAst } from '@/types/builder';
 
 export type ViewportMode = 'desktop' | 'tablet' | 'mobile';
 
@@ -245,6 +245,8 @@ export interface BuilderState {
     setSelectedBlockId: (id: string | null) => void;
     setViewport: (viewport: ViewportMode) => void;
     setAvailableProducts: (products: Product[]) => void;
+    availableCategories: BuilderCategorySummary[];
+    setAvailableCategories: (categories: BuilderCategorySummary[]) => void;
 
     // Block manipulations
     addBlock: (block: Block, parentId?: string | null, index?: number) => void;
@@ -286,10 +288,13 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
     selectedBlockId: null,
     viewport: 'desktop',
     availableProducts: [],
+    availableCategories: [],
     history: [DEFAULT_AST],
     historyIndex: 0,
 
     setAvailableProducts: (products: Product[]) => set({ availableProducts: products }),
+    setAvailableCategories: (categories: BuilderCategorySummary[]) =>
+        set({ availableCategories: categories }),
 
     setAst: (ast: PageAst) => {
         set({

@@ -19,6 +19,7 @@ import { AiGenerateModal } from '@/Builder/components/AiGenerateModal';
 import { Canvas } from '@/Builder/components/Canvas';
 import { LeftSidebar } from '@/Builder/components/LeftSidebar';
 import { RevisionsDrawer } from '@/Builder/components/RevisionsDrawer';
+import { TemplatesModal } from '@/Builder/components/TemplatesModal';
 import { TopBar } from '@/Builder/components/TopBar';
 import {
     findBlockInTree,
@@ -32,12 +33,14 @@ export default function Editor({
     initialAst,
     blockDefinitions,
     products,
+    categories = [],
     ai = { configured: false, enabled: false, model: null },
 }: BuilderEditorProps) {
     const {
         ast,
         setAst,
         setAvailableProducts,
+        setAvailableCategories,
         addBlock,
         addBlocks,
         moveBlock,
@@ -54,6 +57,7 @@ export default function Editor({
     const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
     const [saveError, setSaveError] = useState<string | null>(null);
     const [isRevisionsOpen, setIsRevisionsOpen] = useState(false);
+    const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
     const [isAiOpen, setIsAiOpen] = useState(false);
     const [targetContainerId, setTargetContainerId] = useState<string | null>(null);
     const [paletteDragType, setPaletteDragType] = useState<BlockType | null>(null);
@@ -116,7 +120,10 @@ export default function Editor({
         if (products) {
             setAvailableProducts(products as unknown as import('@/types').Product[]);
         }
-    }, [initialAst, products, setAst, setAvailableProducts]);
+        if (categories) {
+            setAvailableCategories(categories);
+        }
+    }, [initialAst, products, categories, setAst, setAvailableProducts, setAvailableCategories]);
 
     // Handle saving current AST to backend revision endpoint
     const handleSave = useCallback(async () => {
@@ -504,6 +511,18 @@ export default function Editor({
         setIsAiOpen(false);
     };
 
+    const handleApplyTemplate = (templateBlocks: Block[], mode: 'replace' | 'append') => {
+        if (mode === 'replace') {
+            setAst({
+                ...ast,
+                blocks: templateBlocks,
+            });
+        } else {
+            addBlocks(templateBlocks, null);
+        }
+        setIsTemplatesOpen(false);
+    };
+
     return (
         <>
             <Head title={`Builder - ${landingPage.title}`} />
@@ -517,6 +536,7 @@ export default function Editor({
                     saveError={saveError}
                     onSave={handleSave}
                     onOpenRevisions={() => setIsRevisionsOpen(true)}
+                    onOpenTemplates={() => setIsTemplatesOpen(true)}
                     onOpenAi={() => setIsAiOpen(true)}
                 />
 
@@ -587,6 +607,14 @@ export default function Editor({
                             localStorage.setItem(`lc_preview_reload_${landingPage.id}`, String(Date.now()));
                         } catch (_) {}
                     }}
+                />
+
+                <TemplatesModal
+                    isOpen={isTemplatesOpen}
+                    onClose={() => setIsTemplatesOpen(false)}
+                    blockDefinitions={blockDefinitions}
+                    defaultProductId={landingPage.product_id || (products[0]?.id ?? 0)}
+                    onApplyTemplate={handleApplyTemplate}
                 />
 
                 <AiGenerateModal

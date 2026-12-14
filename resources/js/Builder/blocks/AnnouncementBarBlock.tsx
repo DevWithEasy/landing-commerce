@@ -51,8 +51,9 @@ export function AnnouncementBarBlock({
     const badgeText = props.badgeTextColor || '#ffffff';
 
     const inlineStyles: CSSProperties = {
-        backgroundColor: styles.backgroundColor || (styles.background ? 'transparent' : bgColor),
-        background: styles.background,
+        ...(styles.background
+            ? { background: styles.background }
+            : { backgroundColor: styles.backgroundColor || bgColor }),
         color: styles.color || textColor,
         paddingTop: styles.paddingTop,
         paddingBottom: styles.paddingBottom,

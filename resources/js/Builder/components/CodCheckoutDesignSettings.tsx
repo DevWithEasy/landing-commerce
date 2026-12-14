@@ -148,6 +148,82 @@ const SECTIONS: CheckoutSection[] = [
                 label: 'Trust Text 2',
                 placeholder: 'প্রোডাক্ট দেখে মূল্য পরিশোধ',
             },
+            {
+                key: 'productsSectionTitle',
+                label: 'Products Section Heading',
+                placeholder: 'Your Products',
+            },
+            {
+                key: 'productsSectionHintSingle',
+                label: 'Single Select Hint',
+                placeholder: 'Select Product',
+                width: 'half',
+            },
+            {
+                key: 'productsSectionHintMultiple',
+                label: 'Multi Select Hint',
+                placeholder: 'Multiple Selection',
+                width: 'half',
+            },
+            {
+                key: 'billingTitle',
+                label: 'Billing Column Heading',
+                placeholder: 'Billing details',
+                width: 'half',
+            },
+            {
+                key: 'orderSummaryTitle',
+                label: 'Order Summary Heading',
+                placeholder: 'Your order',
+                width: 'half',
+            },
+            {
+                key: 'summaryProductLabel',
+                label: 'Summary Product Label',
+                placeholder: 'Product',
+                width: 'half',
+            },
+            {
+                key: 'summarySubtotalLabel',
+                label: 'Summary Subtotal Label',
+                placeholder: 'Subtotal',
+                width: 'half',
+            },
+            {
+                key: 'summaryShipmentLabel',
+                label: 'Summary Shipment Label',
+                placeholder: 'Shipment',
+                width: 'half',
+            },
+            {
+                key: 'summaryTotalLabel',
+                label: 'Summary Total Label',
+                placeholder: 'Total',
+                width: 'half',
+            },
+            {
+                key: 'paymentTitle',
+                label: 'Payment Method Title',
+                placeholder: 'Cash on delivery',
+            },
+            {
+                key: 'paymentDescription',
+                label: 'Payment Method Description',
+                placeholder: 'Pay with cash upon delivery.',
+            },
+            {
+                key: 'privacyNoticeText',
+                label: 'Privacy Notice Text',
+                kind: 'textarea',
+                placeholder:
+                    'Your personal data will be used to process your order, support your experience throughout this website, and for other purposes described in our privacy policy.',
+            },
+            {
+                key: 'emptyProductMessage',
+                label: 'Empty Product Prompt',
+                kind: 'textarea',
+                placeholder: 'অর্ডার করতে উপরে থেকে একটি প্রোডাক্ট সিলেক্ট করুন অথবা অর্ডার বাটনে ক্লিক করুন।',
+            },
         ],
     },
     {

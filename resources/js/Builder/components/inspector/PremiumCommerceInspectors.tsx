@@ -8,6 +8,7 @@ import type {
     DividerBlockProps,
     FeatureBadgeItem,
     FeatureBadgeListBlockProps,
+    FloatingChatBlockProps,
     GuaranteeBannerBlockProps,
     GuaranteeHighlightItem,
     OfferBundleBlockProps,
@@ -1723,6 +1724,270 @@ export function OfferBundleBlockInspector({
                         </div>
                     </div>
                 ))}
+            </div>
+        </div>
+    );
+}
+
+
+export function FloatingChatBlockInspector({
+    props,
+    onChange,
+}: {
+    props: FloatingChatBlockProps;
+    onChange: (key: string, value: unknown) => void;
+}) {
+    return (
+        <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Position</label>
+                    <select
+                        value={props.position || 'bottom-right'}
+                        onChange={(e) => onChange('position', e.target.value)}
+                        className={inputClass}
+                    >
+                        <option value="bottom-right">Bottom Right</option>
+                        <option value="bottom-left">Bottom Left</option>
+                    </select>
+                </div>
+                <div>
+                    <label className={labelClass}>Trigger Color</label>
+                    <div className="flex items-center gap-1.5">
+                        <input
+                            type="color"
+                            value={props.primaryColor || '#f96d16'}
+                            onChange={(e) => onChange('primaryColor', e.target.value)}
+                            className="h-7 w-7 cursor-pointer rounded border border-slate-200 p-0.5"
+                        />
+                        <input
+                            type="text"
+                            value={props.primaryColor || ''}
+                            onChange={(e) => onChange('primaryColor', e.target.value)}
+                            placeholder="#f96d16"
+                            className={inputClass}
+                        />
+                    </div>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+                <div>
+                    <label className={labelClass}>Button Pill Text</label>
+                    <input
+                        type="text"
+                        value={props.buttonLabel ?? ''}
+                        onChange={(e) => onChange('buttonLabel', e.target.value)}
+                        placeholder="কথা বলুন"
+                        className={inputClass}
+                    />
+                </div>
+                <div>
+                    <label className={labelClass}>Greeting Title</label>
+                    <input
+                        type="text"
+                        value={props.greetingTitle ?? ''}
+                        onChange={(e) => onChange('greetingTitle', e.target.value)}
+                        placeholder="সাহায্য প্রয়োজন?"
+                        className={inputClass}
+                    />
+                </div>
+            </div>
+
+            <div>
+                <label className={labelClass}>Greeting Subtitle</label>
+                <input
+                    type="text"
+                    value={props.greetingSubtitle ?? ''}
+                    onChange={(e) => onChange('greetingSubtitle', e.target.value)}
+                    placeholder="যেকোনো মাধ্যমে সরাসরি যোগাযোগ করুন"
+                    className={inputClass}
+                />
+            </div>
+
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-2">
+                <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                    <input
+                        type="checkbox"
+                        checked={props.pulseAnimation !== false}
+                        onChange={(e) => onChange('pulseAnimation', e.target.checked)}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-primary-600"
+                    />
+                    <span>Pulse Ring</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                    <input
+                        type="checkbox"
+                        checked={Boolean(props.defaultOpen)}
+                        onChange={(e) => onChange('defaultOpen', e.target.checked)}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-primary-600"
+                    />
+                    <span>Open by Default</span>
+                </label>
+            </div>
+
+            {/* Channel 1: Phone Call */}
+            <div className="space-y-1.5 rounded-lg border border-slate-200 p-2.5">
+                <label className="flex items-center justify-between text-xs font-bold text-slate-800 cursor-pointer">
+                    <span>Phone Call</span>
+                    <input
+                        type="checkbox"
+                        checked={props.showCall !== false}
+                        onChange={(e) => onChange('showCall', e.target.checked)}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-primary-600"
+                    />
+                </label>
+                {props.showCall !== false && (
+                    <div className="grid grid-cols-2 gap-1.5 pt-1">
+                        <input
+                            type="text"
+                            value={props.phoneNumber || ''}
+                            onChange={(e) => onChange('phoneNumber', e.target.value)}
+                            placeholder="+8801700000000"
+                            className={inputClass}
+                        />
+                        <input
+                            type="text"
+                            value={props.callLabel || ''}
+                            onChange={(e) => onChange('callLabel', e.target.value)}
+                            placeholder="সরাসরি কল করুন"
+                            className={inputClass}
+                        />
+                    </div>
+                )}
+            </div>
+
+            {/* Channel 2: WhatsApp */}
+            <div className="space-y-1.5 rounded-lg border border-slate-200 p-2.5">
+                <label className="flex items-center justify-between text-xs font-bold text-emerald-700 cursor-pointer">
+                    <span>WhatsApp</span>
+                    <input
+                        type="checkbox"
+                        checked={props.showWhatsApp !== false}
+                        onChange={(e) => onChange('showWhatsApp', e.target.checked)}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-primary-600"
+                    />
+                </label>
+                {props.showWhatsApp !== false && (
+                    <div className="space-y-1.5 pt-1">
+                        <div className="grid grid-cols-2 gap-1.5">
+                            <input
+                                type="text"
+                                value={props.whatsappNumber || ''}
+                                onChange={(e) => onChange('whatsappNumber', e.target.value)}
+                                placeholder="8801700000000"
+                                className={inputClass}
+                            />
+                            <input
+                                type="text"
+                                value={props.whatsappLabel || ''}
+                                onChange={(e) => onChange('whatsappLabel', e.target.value)}
+                                placeholder="WhatsApp মেসেজ"
+                                className={inputClass}
+                            />
+                        </div>
+                        <input
+                            type="text"
+                            value={props.whatsappMessage || ''}
+                            onChange={(e) => onChange('whatsappMessage', e.target.value)}
+                            placeholder="Pre-filled WhatsApp message..."
+                            className={inputClass}
+                        />
+                    </div>
+                )}
+            </div>
+
+            {/* Channel 3: Facebook Messenger */}
+            <div className="space-y-1.5 rounded-lg border border-slate-200 p-2.5">
+                <label className="flex items-center justify-between text-xs font-bold text-blue-600 cursor-pointer">
+                    <span>Facebook Messenger</span>
+                    <input
+                        type="checkbox"
+                        checked={props.showMessenger !== false}
+                        onChange={(e) => onChange('showMessenger', e.target.checked)}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-primary-600"
+                    />
+                </label>
+                {props.showMessenger !== false && (
+                    <div className="grid grid-cols-2 gap-1.5 pt-1">
+                        <input
+                            type="text"
+                            value={props.messengerUsername || ''}
+                            onChange={(e) => onChange('messengerUsername', e.target.value)}
+                            placeholder="page username or m.me/..."
+                            className={inputClass}
+                        />
+                        <input
+                            type="text"
+                            value={props.messengerLabel || ''}
+                            onChange={(e) => onChange('messengerLabel', e.target.value)}
+                            placeholder="Messenger চ্যাট"
+                            className={inputClass}
+                        />
+                    </div>
+                )}
+            </div>
+
+            {/* Channel 4: Telegram */}
+            <div className="space-y-1.5 rounded-lg border border-slate-200 p-2.5">
+                <label className="flex items-center justify-between text-xs font-bold text-sky-600 cursor-pointer">
+                    <span>Telegram</span>
+                    <input
+                        type="checkbox"
+                        checked={Boolean(props.showTelegram)}
+                        onChange={(e) => onChange('showTelegram', e.target.checked)}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-primary-600"
+                    />
+                </label>
+                {props.showTelegram && (
+                    <div className="grid grid-cols-2 gap-1.5 pt-1">
+                        <input
+                            type="text"
+                            value={props.telegramUsername || ''}
+                            onChange={(e) => onChange('telegramUsername', e.target.value)}
+                            placeholder="username (no @)"
+                            className={inputClass}
+                        />
+                        <input
+                            type="text"
+                            value={props.telegramLabel || ''}
+                            onChange={(e) => onChange('telegramLabel', e.target.value)}
+                            placeholder="Telegram চ্যাট"
+                            className={inputClass}
+                        />
+                    </div>
+                )}
+            </div>
+
+            {/* Channel 5: Email */}
+            <div className="space-y-1.5 rounded-lg border border-slate-200 p-2.5">
+                <label className="flex items-center justify-between text-xs font-bold text-slate-700 cursor-pointer">
+                    <span>Email</span>
+                    <input
+                        type="checkbox"
+                        checked={Boolean(props.showEmail)}
+                        onChange={(e) => onChange('showEmail', e.target.checked)}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-primary-600"
+                    />
+                </label>
+                {props.showEmail && (
+                    <div className="grid grid-cols-2 gap-1.5 pt-1">
+                        <input
+                            type="email"
+                            value={props.emailAddress || ''}
+                            onChange={(e) => onChange('emailAddress', e.target.value)}
+                            placeholder="support@store.com"
+                            className={inputClass}
+                        />
+                        <input
+                            type="text"
+                            value={props.emailLabel || ''}
+                            onChange={(e) => onChange('emailLabel', e.target.value)}
+                            placeholder="ইমেইল করুন"
+                            className={inputClass}
+                        />
+                    </div>
+                )}
             </div>
         </div>
     );

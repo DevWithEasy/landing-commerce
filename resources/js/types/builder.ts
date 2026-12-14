@@ -10,6 +10,7 @@ export type ViewportMode = 'desktop' | 'tablet' | 'mobile';
 export type BlockType =
     | 'HeroBlock'
     | 'ProductSelectorBlock'
+    | 'ProductsBlock'
     | 'CodCheckoutBlock'
     | 'BenefitsGridBlock'
     | 'ReviewsBlock'
@@ -38,7 +39,8 @@ export type BlockType =
     | 'WhatsAppCallCtaBlock'
     | 'StatsCounterBlock'
     | 'BeforeAfterBlock'
-    | 'OfferBundleBlock';
+    | 'OfferBundleBlock'
+    | 'FloatingChatBlock';
 
 export type DeviceMode = 'desktop' | 'tablet' | 'mobile';
 
@@ -217,7 +219,7 @@ export interface ProductSelectorBlockProps {
     productId?: number;
     productIds?: number[];
     selectionMode?: 'single' | 'multiple';
-    defaultSelection?: 'first' | 'all' | 'specific';
+    defaultSelection?: 'first' | 'all' | 'specific' | 'none';
     defaultSelectedId?: number;
     showDescription?: boolean;
     showPrice?: boolean;
@@ -228,11 +230,42 @@ export interface ProductSelectorBlockProps {
     displayMode?: 'grid' | 'carousel';
 }
 
+export interface ProductsBlockProps {
+    title?: string;
+    subtitle?: string;
+    source?: 'all' | 'categories' | 'manual' | 'on_sale' | 'latest';
+    categoryIds?: number[];
+    manualQuery?: string;
+    productIds?: number[];
+    limit?: number;
+    orderBy?: 'name' | 'date' | 'price' | 'id';
+    order?: 'asc' | 'desc';
+    columns?: 2 | 3 | 4;
+    tabletColumns?: 2 | 3;
+    mobileColumns?: 1 | 2;
+    showPrice?: boolean;
+    showDiscountBadge?: boolean;
+    showDescription?: boolean;
+    showCategoryTabs?: boolean;
+    allCategoryTabLabel?: string;
+    orderButtonText?: string;
+    loadMoreText?: string;
+    accentColor?: string;
+}
+
+export interface BuilderCategorySummary {
+    id: number;
+    name: string;
+    slug: string;
+    products_count?: number;
+}
+
 export interface CodCheckoutBlockProps {
+    usePredefinedProducts?: boolean;
     productId?: number;
     productIds?: number[];
     selectionMode?: 'single' | 'multiple';
-    defaultSelection?: 'first' | 'all' | 'specific';
+    defaultSelection?: 'first' | 'all' | 'specific' | 'none';
     defaultSelectedId?: number;
     showDiscountBadge?: boolean;
     badgeText?: string;
@@ -267,6 +300,19 @@ export interface CodCheckoutBlockProps {
     showRequiredMark?: boolean;
     trustText1?: string;
     trustText2?: string;
+    productsSectionTitle?: string;
+    productsSectionHintSingle?: string;
+    productsSectionHintMultiple?: string;
+    billingTitle?: string;
+    orderSummaryTitle?: string;
+    summaryProductLabel?: string;
+    summarySubtotalLabel?: string;
+    summaryShipmentLabel?: string;
+    summaryTotalLabel?: string;
+    paymentTitle?: string;
+    paymentDescription?: string;
+    privacyNoticeText?: string;
+    emptyProductMessage?: string;
 
     // ---------------------------------------------------------------------
     // Typography & layout
@@ -636,6 +682,7 @@ export interface ButtonBlockProps {
     text: string;
     subText?: string;
     target?: string;
+    productId?: number;
     variant?: 'solid' | 'outline' | 'gradient';
     gradientEndColor?: string;
     icon?: 'none' | 'arrow' | 'cart' | 'phone' | 'whatsapp' | 'sparkles';
@@ -870,6 +917,34 @@ export interface OfferBundleBlockProps {
     bundles: OfferBundleItem[];
 }
 
+export interface FloatingChatBlockProps {
+    position?: 'bottom-right' | 'bottom-left';
+    offsetBottom?: string;
+    offsetSide?: string;
+    buttonLabel?: string;
+    greetingTitle?: string;
+    greetingSubtitle?: string;
+    primaryColor?: string;
+    pulseAnimation?: boolean;
+    defaultOpen?: boolean;
+    showCall?: boolean;
+    phoneNumber?: string;
+    callLabel?: string;
+    showWhatsApp?: boolean;
+    whatsappNumber?: string;
+    whatsappMessage?: string;
+    whatsappLabel?: string;
+    showMessenger?: boolean;
+    messengerUsername?: string;
+    messengerLabel?: string;
+    showTelegram?: boolean;
+    telegramUsername?: string;
+    telegramLabel?: string;
+    showEmail?: boolean;
+    emailAddress?: string;
+    emailLabel?: string;
+}
+
 export type BlockProps =
     | HeroBlockProps
     | ProductSelectorBlockProps
@@ -902,6 +977,8 @@ export type BlockProps =
     | StatsCounterBlockProps
     | BeforeAfterBlockProps
     | OfferBundleBlockProps
+    | ProductsBlockProps
+    | FloatingChatBlockProps
     | Record<string, unknown>;
 
 export interface Block<TProps = BlockProps> {
@@ -983,5 +1060,6 @@ export interface BuilderEditorProps {
         regular_price: string | number;
         sale_price: string | number | null;
     }>;
+    categories?: BuilderCategorySummary[];
     ai: BuilderAiConfig;
 }

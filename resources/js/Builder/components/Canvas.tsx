@@ -144,7 +144,8 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer }: CanvasProps)
         mobile: 'shadow-xl ring-4 ring-slate-800',
     }[viewport];
 
-    const canvasStyle: CSSProperties = {
+    const canvasStyle: CSSProperties & Record<string, string | number | undefined> = {
+        '--primary-color': settings.primaryColor || '#16a34a',
         fontFamily: pageFontFamily,
         backgroundColor: pageBgColor,
         containerType: 'inline-size',

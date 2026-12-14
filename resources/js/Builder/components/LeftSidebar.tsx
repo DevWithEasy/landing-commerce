@@ -1,5 +1,6 @@
 import {
     AlignLeft,
+    BarChart3,
     Box,
     CheckCircle2,
     ChevronDown,
@@ -9,7 +10,6 @@ import {
     Code,
     Columns2,
     FileText,
-    GripVertical,
     Heading,
     HelpCircle,
     Image as ImageIcon,
@@ -17,8 +17,13 @@ import {
     LayoutGrid,
     Layers,
     ListChecks,
+    ListOrdered,
+    Megaphone,
+    MessageCircle,
+    Minus,
     MousePointerClick,
     Package,
+    Phone,
     Plus,
     Quote,
     Search,
@@ -26,6 +31,7 @@ import {
     ShieldCheck,
     ShoppingBag,
     Sparkles,
+    SplitSquareHorizontal,
     Square,
     Star,
     Tag,
@@ -69,6 +75,13 @@ const ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
     Tag,
     CheckCircle2,
     Columns2,
+    Megaphone,
+    MessageCircle,
+    Minus,
+    ListOrdered,
+    Phone,
+    BarChart3,
+    SplitSquareHorizontal,
 };
 
 function countAllBlocks(blocks: Block[]): number {
@@ -282,10 +295,9 @@ export function LeftSidebar({
                         </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto p-3 space-y-4">
-                        <p className="rounded-lg bg-primary-50/70 px-2.5 py-2 text-[10px] font-medium leading-snug text-primary-800">
-                            Drag a block onto the canvas to place it exactly where you want, or
-                            click to insert it after the selected block.
+                    <div className="flex-1 overflow-y-auto p-2.5 space-y-3">
+                        <p className="rounded-md bg-primary-50/70 px-2 py-1.5 text-[10px] font-medium leading-snug text-primary-800">
+                            Drag onto canvas or click to insert.
                         </p>
                         {orderedCategories.length === 0 ? (
                             <div className="text-center py-8 text-xs text-gray-400">
@@ -297,7 +309,7 @@ export function LeftSidebar({
                                     <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
                                         {category}
                                     </span>
-                                    <div className="grid grid-cols-1 gap-1">
+                                    <div className="grid grid-cols-3 gap-1.5">
                                         {defs.map((def) => (
                                             <PaletteItem
                                                 key={def.type}
@@ -419,17 +431,14 @@ function PaletteItem({ definition, targetContainerId, onAddBlock }: PaletteItemP
             }}
             onClick={handleClick}
             title={`${definition.name} - ${definition.description}\nDrag onto the canvas or click to insert.`}
-            className={`group relative flex min-h-[36px] w-full cursor-grab flex-row items-center gap-2 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-left transition hover:border-primary-400 hover:bg-primary-50/40 hover:shadow-xs active:cursor-grabbing ${
+            className={`group relative flex min-h-[64px] w-full cursor-grab flex-col items-center justify-center gap-1.5 rounded border border-slate-200 bg-white px-1.5 py-2 text-center transition-all hover:border-primary-400 hover:shadow-sm active:cursor-grabbing ${
                 isDragging ? 'opacity-40' : ''
             }`}
         >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-gray-100 text-gray-600 transition group-hover:bg-primary-100 group-hover:text-primary-700">
-                <IconComponent className="h-3.5 w-3.5" />
-            </span>
-            <span className="min-w-0 flex-1 truncate text-[10.5px] font-bold leading-tight text-gray-800 transition group-hover:text-primary-700">
+            <IconComponent className="h-5 w-5 shrink-0 stroke-[1.5] text-slate-600 transition-colors group-hover:text-primary-600" />
+            <span className="line-clamp-2 text-[10px] font-medium leading-tight text-slate-700 transition-colors group-hover:text-primary-700">
                 {definition.name}
             </span>
-            <GripVertical className="h-3 w-3 shrink-0 text-gray-300 opacity-0 transition group-hover:opacity-100" />
         </button>
     );
 }

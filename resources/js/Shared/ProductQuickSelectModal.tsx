@@ -13,11 +13,26 @@ import {
 import type { Product } from '@/types';
 import { SafeImage } from './SafeImage';
 
+export interface QuickSelectCheckoutPayload {
+    productId: number;
+    variantId: number;
+    price: number;
+    title: string;
+    image: string;
+    quantity: number;
+    comboSlots?: Array<ComboColorOption | null>;
+    comboSize?: string;
+    comboSummary?: string;
+}
+
 export interface ProductQuickSelectModalProps {
     product: Product;
     isOpen: boolean;
     onClose: () => void;
-    onAdded: (cartData: unknown) => void;
+    onAdded?: (cartData: unknown) => void;
+    onSelectForCheckout?: (payload: QuickSelectCheckoutPayload) => void;
+    ctaLabel?: string;
+    accentColor?: string;
 }
 
 function formatBdt(amount: number | string): string {
@@ -33,6 +48,9 @@ export function ProductQuickSelectModal({
     isOpen,
     onClose,
     onAdded,
+    onSelectForCheckout,
+    ctaLabel,
+    accentColor,
 }: ProductQuickSelectModalProps) {
     const isCombo = isComboProduct(product);
     const packSize = getComboPackSize(product);
@@ -160,6 +178,28 @@ export function ProductQuickSelectModal({
             ? formatComboSummary(product, comboSlots, selectedSize)
             : null;
 
+        if (onSelectForCheckout) {
+            onSelectForCheckout({
+                productId: product.id,
+                variantId: activeVariant?.id ?? 0,
+                price: effectivePrice,
+                title:
+                    product.title +
+                    (!isCombo && activeVariant?.name ? ` (${activeVariant.name})` : ''),
+                image: previewImage,
+                quantity,
+                ...(isCombo
+                    ? {
+                          comboSlots,
+                          comboSize: selectedSize,
+                          comboSummary: comboSummary || undefined,
+                      }
+                    : {}),
+            });
+            onClose();
+            return;
+        }
+
         setIsSubmitting(true);
         const csrfToken = document
             .querySelector('meta[name="csrf-token"]')
@@ -187,7 +227,7 @@ export function ProductQuickSelectModal({
                 return;
             }
 
-            onAdded(data.cart);
+            onAdded?.(data.cart);
             onClose();
         } catch {
             setErrorMsg('নেটওয়ার্ক সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
@@ -477,13 +517,18 @@ export function ProductQuickSelectModal({
                         type="button"
                         disabled={isSubmitting}
                         onClick={handleConfirmAddToCart}
-                        className="flex-1 h-10 px-4 rounded-xl bg-cta hover:bg-cta-hover text-cta-text font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+                        style={accentColor ? { backgroundColor: accentColor } : undefined}
+                        className={`flex-1 h-10 px-4 rounded-xl ${
+                            accentColor
+                                ? 'text-white hover:opacity-95'
+                                : 'bg-cta hover:bg-cta-hover text-cta-text'
+                        } font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60`}
                     >
                         <ShoppingCart className="w-4 h-4 shrink-0" />
                         <span className="truncate">
                             {isSubmitting
                                 ? 'যোগ করা হচ্ছে...'
-                                : `কার্টে যোগ করুন — ${formatBdt(effectivePrice * quantity)}`}
+                                : `${ctaLabel || 'কার্টে যোগ করুন'} — ${formatBdt(effectivePrice * quantity)}`}
                         </span>
                     </button>
                 </div>

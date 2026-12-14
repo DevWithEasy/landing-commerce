@@ -19,6 +19,7 @@ class BlockRendererService
     public const BLOCK_VIEW_MAP = [
         'HeroBlock' => 'builder.blocks.hero',
         'ProductSelectorBlock' => 'builder.blocks.product-selector',
+        'ProductsBlock' => 'builder.blocks.products',
         'CodCheckoutBlock' => 'builder.blocks.cod-checkout',
         'BenefitsGridBlock' => 'builder.blocks.benefits-grid',
         'ReviewsBlock' => 'builder.blocks.reviews',
@@ -48,6 +49,7 @@ class BlockRendererService
         'StatsCounterBlock' => 'builder.blocks.stats-counter',
         'BeforeAfterBlock' => 'builder.blocks.before-after',
         'OfferBundleBlock' => 'builder.blocks.offer-bundle',
+        'FloatingChatBlock' => 'builder.blocks.floating-chat',
     ];
 
     /**
@@ -59,6 +61,34 @@ class BlockRendererService
     public function renderAst(array $ast, array $context = []): string
     {
         $blocks = $ast['blocks'] ?? [];
+
+        // Collect all product IDs referenced anywhere in the AST (ProductSelector, Products, Button, CodCheckout)
+        // so CodCheckoutBlock can dynamically accept products from Order buttons even when no
+        // predefined product is preloaded on the checkout block itself.
+        $referencedProductIds = $this->collectReferencedProductIds($blocks);
+        if (! empty($context['product']) && $context['product'] instanceof Product) {
+            $referencedProductIds[] = (int) $context['product']->id;
+        }
+        $referencedProductIds = array_values(array_unique(array_filter($referencedProductIds)));
+
+        if (! isset($context['pageProducts'])) {
+            $context['pageProducts'] = $referencedProductIds !== []
+                ? Product::with(['variants.images', 'images', 'primaryImage'])
+                    ->whereIn('id', $referencedProductIds)
+                    ->get()
+                    ->keyBy('id')
+                : collect();
+        }
+
+        if (! isset($context['themePrimaryColor'])) {
+            $astPrimary = is_string($ast['settings']['primaryColor'] ?? null)
+                ? trim((string) $ast['settings']['primaryColor'])
+                : '';
+            $context['themePrimaryColor'] = preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $astPrimary) === 1
+                ? strtolower($astPrimary)
+                : app(\App\Modules\Settings\Services\SettingsService::class)->resolveBuilderPrimaryColor();
+        }
+
         $html = '';
 
         foreach ($blocks as $block) {
@@ -66,6 +96,138 @@ class BlockRendererService
         }
 
         return $html;
+    }
+
+    /**
+     * Recursively collect all product IDs referenced by blocks in the AST.
+     *
+     * @param  array<int, mixed>  $blocks
+     * @return list<int>
+     */
+    private function collectReferencedProductIds(array $blocks): array
+    {
+        $ids = [];
+
+        foreach ($blocks as $block) {
+            if (! is_array($block)) {
+                continue;
+            }
+
+            $props = is_array($block['props'] ?? null) ? $block['props'] : [];
+
+            if (! empty($props['productId'])) {
+                $pid = (int) $props['productId'];
+                if ($pid > 0) {
+                    $ids[] = $pid;
+                }
+            }
+
+            if (! empty($props['productIds']) && is_array($props['productIds'])) {
+                foreach ($props['productIds'] as $rawId) {
+                    $pid = (int) $rawId;
+                    if ($pid > 0) {
+                        $ids[] = $pid;
+                    }
+                }
+            }
+
+            if (($block['type'] ?? '') === 'ProductsBlock') {
+                $matchedIds = $this->resolveProductsBlockQuery($props)->pluck('id')->map(fn ($id) => (int) $id)->all();
+                $ids = array_merge($ids, $matchedIds);
+            }
+
+            if (! empty($block['children']) && is_array($block['children'])) {
+                $ids = array_merge($ids, $this->collectReferencedProductIds($block['children']));
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * Resolve active products matching a ProductsBlock source & query configuration.
+     *
+     * @param  array<string, mixed>  $props
+     * @return \Illuminate\Support\Collection<int, Product>
+     */
+    public function resolveProductsBlockQuery(array $props): \Illuminate\Support\Collection
+    {
+        $source = in_array($props['source'] ?? '', ['all', 'categories', 'manual', 'on_sale', 'latest'], true)
+            ? (string) $props['source']
+            : 'all';
+        $orderBy = in_array($props['orderBy'] ?? '', ['name', 'date', 'price', 'id'], true)
+            ? (string) $props['orderBy']
+            : 'name';
+        $order = strtolower((string) ($props['order'] ?? 'asc')) === 'desc' ? 'desc' : 'asc';
+
+        $query = Product::query()
+            ->where('status', 'active')
+            ->with(['variants.images', 'images', 'primaryImage', 'categories:id,name,slug']);
+
+        // Parse optional manual IDs / slugs override
+        $rawManual = trim((string) ($props['manualQuery'] ?? ''));
+        $manualIds = [];
+        $manualSlugs = [];
+        if ($rawManual !== '') {
+            foreach (explode(',', $rawManual) as $token) {
+                $clean = trim($token);
+                if ($clean === '') {
+                    continue;
+                }
+                if (ctype_digit($clean)) {
+                    $manualIds[] = (int) $clean;
+                } else {
+                    $manualSlugs[] = $clean;
+                }
+            }
+        }
+
+        $selectedIds = ! empty($props['productIds']) && is_array($props['productIds'])
+            ? array_values(array_filter(array_map('intval', $props['productIds'])))
+            : [];
+
+        if ($manualIds !== [] || $manualSlugs !== []) {
+            $query->where(function ($q) use ($manualIds, $manualSlugs) {
+                if ($manualIds !== []) {
+                    $q->whereIn('id', $manualIds);
+                }
+                if ($manualSlugs !== []) {
+                    $method = $manualIds !== [] ? 'orWhereIn' : 'whereIn';
+                    $q->{$method}('slug', $manualSlugs);
+                }
+            });
+        } elseif ($source === 'categories') {
+            $categoryIds = ! empty($props['categoryIds']) && is_array($props['categoryIds'])
+                ? array_values(array_filter(array_map('intval', $props['categoryIds'])))
+                : [];
+            if ($categoryIds === []) {
+                return collect();
+            }
+            $query->whereHas('categories', function ($q) use ($categoryIds) {
+                $q->whereIn('categories.id', $categoryIds);
+            });
+        } elseif ($source === 'manual') {
+            if ($selectedIds === []) {
+                return collect();
+            }
+            $query->whereIn('id', $selectedIds);
+        } elseif ($source === 'on_sale') {
+            $query->whereNotNull('sale_price')
+                ->whereColumn('sale_price', '<', 'regular_price');
+        }
+
+        if ($source === 'latest' && empty($props['orderBy'])) {
+            $query->orderBy('created_at', 'desc');
+        } else {
+            match ($orderBy) {
+                'date' => $query->orderBy('created_at', $order),
+                'price' => $query->orderByRaw('COALESCE(sale_price, regular_price) '.($order === 'desc' ? 'DESC' : 'ASC')),
+                'id' => $query->orderBy('id', $order),
+                default => $query->orderBy('title', $order),
+            };
+        }
+
+        return $query->get();
     }
 
     /**
@@ -88,7 +250,10 @@ class BlockRendererService
             return '';
         }
 
-        $defaultProps = BlockRegistry::getDefaultProps($type);
+        $themePrimaryColor = is_string($context['themePrimaryColor'] ?? null)
+            ? (string) $context['themePrimaryColor']
+            : null;
+        $defaultProps = BlockRegistry::getDefaultProps($type, $themePrimaryColor);
         $blockProps = $block['props'] ?? [];
 
         // Legacy testimonial ASTs stored a single quote/author on the block
@@ -158,7 +323,12 @@ class BlockRendererService
         // Preload product(s) for product-dependent blocks if needed
         $product = null;
         $products = collect();
-        if (in_array($type, ['ProductSelectorBlock', 'CodCheckoutBlock'], true)) {
+        $usePredefinedProducts = $type !== 'CodCheckoutBlock' || (bool) ($props['usePredefinedProducts'] ?? true);
+
+        if ($type === 'ProductsBlock') {
+            $products = $this->resolveProductsBlockQuery($props);
+            $product = $products->first();
+        } elseif (in_array($type, ['ProductSelectorBlock', 'CodCheckoutBlock'], true) && $usePredefinedProducts) {
             $rawProductIds = ! empty($props['productIds']) && is_array($props['productIds'])
                 ? $props['productIds']
                 : (! empty($props['productId']) ? [$props['productId']] : []);
@@ -202,6 +372,7 @@ class BlockRendererService
             'childrenHtml' => $childrenHtml,
             'product' => $product,
             'products' => $products,
+            'pageProducts' => $context['pageProducts'] ?? collect(),
             'selectionMode' => $props['selectionMode'] ?? 'single',
             'shippingMethods' => $shippingMethods,
             'context' => $context,

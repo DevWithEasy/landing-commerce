@@ -14,6 +14,7 @@ import type {
     DividerBlockProps,
     FaqBlockProps,
     FeatureBadgeListBlockProps,
+    FloatingChatBlockProps,
     GridBlockProps,
     GuaranteeBannerBlockProps,
     HeadingBlockProps,
@@ -25,6 +26,7 @@ import type {
     OfferBundleBlockProps,
     PriceBoxBlockProps,
     ProductSelectorBlockProps,
+    ProductsBlockProps,
     ReviewsBlockProps,
     StatsCounterBlockProps,
     StepsTimelineBlockProps,
@@ -47,6 +49,7 @@ import { CountdownTimerBlock } from './CountdownTimerBlock';
 import { DividerBlock } from './DividerBlock';
 import { FaqBlock } from './FaqBlock';
 import { FeatureBadgeListBlock } from './FeatureBadgeListBlock';
+import { FloatingChatBlock } from './FloatingChatBlock';
 import { GridBlock } from './GridBlock';
 import { GuaranteeBannerBlock } from './GuaranteeBannerBlock';
 import { HeadingBlock } from './HeadingBlock';
@@ -58,6 +61,7 @@ import { ImageCarouselBlock } from './ImageCarouselBlock';
 import { OfferBundleBlock } from './OfferBundleBlock';
 import { PriceBoxBlock } from './PriceBoxBlock';
 import { ProductSelectorBlock } from './ProductSelectorBlock';
+import { ProductsBlock } from './ProductsBlock';
 import { ReviewsBlock } from './ReviewsBlock';
 import { StatsCounterBlock } from './StatsCounterBlock';
 import { StepsTimelineBlock } from './StepsTimelineBlock';
@@ -80,6 +84,7 @@ export interface BlockComponentProps<T = BlockProps> {
 export const BLOCK_COMPONENTS = {
     HeroBlock,
     ProductSelectorBlock,
+    ProductsBlock,
     CodCheckoutBlock,
     BenefitsGridBlock,
     ReviewsBlock,
@@ -109,6 +114,7 @@ export const BLOCK_COMPONENTS = {
     StatsCounterBlock,
     BeforeAfterBlock,
     OfferBundleBlock,
+    FloatingChatBlock,
 } as const;
 
 /**
@@ -201,6 +207,15 @@ export function renderAstBlock(
                 <ProductSelectorBlock
                     key={block.id}
                     props={block.props as unknown as ProductSelectorBlockProps}
+                    styles={block.styles}
+                    isEditor={isEditor}
+                />
+            );
+        case 'ProductsBlock':
+            return (
+                <ProductsBlock
+                    key={block.id}
+                    props={block.props as unknown as ProductsBlockProps}
                     styles={block.styles}
                     isEditor={isEditor}
                 />
@@ -412,6 +427,15 @@ export function renderAstBlock(
                     isEditor={isEditor}
                 />
             );
+        case 'FloatingChatBlock':
+            return (
+                <FloatingChatBlock
+                    key={block.id}
+                    props={block.props as unknown as FloatingChatBlockProps}
+                    styles={block.styles}
+                    isEditor={isEditor}
+                />
+            );
         default:
             return null;
     }
@@ -441,6 +465,7 @@ export {
     OfferBundleBlock,
     PriceBoxBlock,
     ProductSelectorBlock,
+    ProductsBlock,
     ReviewsBlock,
     StatsCounterBlock,
     StepsTimelineBlock,
@@ -449,5 +474,6 @@ export {
     TextBlock,
     VideoBlock,
     WhatsAppCallCtaBlock,
+    FloatingChatBlock,
 };
 

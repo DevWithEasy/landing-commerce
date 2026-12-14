@@ -86,7 +86,26 @@ export function ButtonBlock({ props, styles = {}, isEditor = false }: ButtonBloc
 
     const iconNode = renderButtonIcon(props.icon);
     const iconPosition = props.iconPosition || (props.icon === 'arrow' ? 'right' : 'left');
+    const linkedProductId = Number(props.productId || 0);
     const href = sanitizeHref(props.target, '#cod-checkout');
+
+    const handleProductOrderClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+        if (isEditor || linkedProductId <= 0) return;
+
+        window.dispatchEvent(
+            new CustomEvent('landing-selection-updated', {
+                detail: { productId: linkedProductId },
+            })
+        );
+
+        if (href.startsWith('#')) {
+            const targetEl = document.getElementById(href.slice(1)) || document.getElementById('cod-checkout');
+            if (targetEl) {
+                e.preventDefault();
+                targetEl.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+    };
 
     const innerContent = (
         <span className="inline-flex flex-col items-center justify-center leading-tight">
@@ -114,7 +133,14 @@ export function ButtonBlock({ props, styles = {}, isEditor = false }: ButtonBloc
                     {innerContent}
                 </button>
             ) : (
-                <a href={href} style={btnStyle} data-lc-el="button" className={commonClasses}>
+                <a
+                    href={href}
+                    style={btnStyle}
+                    data-lc-el="button"
+                    data-lc-order-product-id={linkedProductId > 0 ? linkedProductId : undefined}
+                    onClick={handleProductOrderClick}
+                    className={commonClasses}
+                >
                     {innerContent}
                 </a>
             )}

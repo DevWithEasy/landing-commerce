@@ -15,6 +15,7 @@ import {
 import {
     CodCheckoutBlockInspector,
     ProductSelectorBlockInspector,
+    ProductsBlockInspector,
 } from './inspector/CommerceInspectors';
 import {
     AccordionBlockInspector,
@@ -39,6 +40,7 @@ import {
     ComparisonTableBlockInspector,
     DividerBlockInspector,
     FeatureBadgeListBlockInspector,
+    FloatingChatBlockInspector,
     GuaranteeBannerBlockInspector,
     OfferBundleBlockInspector,
     PriceBoxBlockInspector,
@@ -76,6 +78,7 @@ import type {
     DividerBlockProps,
     FaqBlockProps,
     FeatureBadgeListBlockProps,
+    FloatingChatBlockProps,
     GridBlockProps,
     GuaranteeBannerBlockProps,
     HeadingBlockProps,
@@ -87,6 +90,7 @@ import type {
     OfferBundleBlockProps,
     PriceBoxBlockProps,
     ProductSelectorBlockProps,
+    ProductsBlockProps,
     ReviewsBlockProps,
     StatsCounterBlockProps,
     StepsTimelineBlockProps,
@@ -543,6 +547,15 @@ function BlockPropsForm({ block, products, viewport, onChange }: BlockPropsFormP
                 />
             );
 
+        case 'ProductsBlock':
+            return (
+                <ProductsBlockInspector
+                    props={props as unknown as ProductsBlockProps}
+                    products={products}
+                    onChange={onChange}
+                />
+            );
+
         case 'CodCheckoutBlock':
             return (
                 <CodCheckoutBlockInspector
@@ -806,6 +819,14 @@ function BlockPropsForm({ block, products, viewport, onChange }: BlockPropsFormP
             return (
                 <OfferBundleBlockInspector
                     props={props as unknown as OfferBundleBlockProps}
+                    onChange={onChange}
+                />
+            );
+
+        case 'FloatingChatBlock':
+            return (
+                <FloatingChatBlockInspector
+                    props={props as unknown as FloatingChatBlockProps}
                     onChange={onChange}
                 />
             );
