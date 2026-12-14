@@ -230,3 +230,15 @@ test('builder widget default primary colors fall back to storefront default cta 
             ->where('blockDefinitions.HeroBlock.defaultProps.buttonBgColor', '#f96d16')
         );
 });
+
+test('checkout color defaults derive tints and focus ring from the storefront primary', function () {
+    $props = \App\Modules\PageBuilder\Services\BlockRegistry::getDefaultProps('CodCheckoutBlock', '#e11d48');
+    expect($props['accentColor'])->toBe('#e11d48')
+        ->and($props['buttonBgColor'])->toBe('#e11d48')
+        ->and($props['inputFocusRingColor'])->toBe('rgba(225, 29, 72, 0.18)')
+        ->and($props['productCardSelectedBgColor'])->toBe('#fdedf0')
+        ->and($props['shippingBgColor'])->toBe('#fdedf0');
+
+    $short = \App\Modules\PageBuilder\Services\BlockRegistry::getDefaultProps('CodCheckoutBlock', '#f00');
+    expect($short['inputFocusRingColor'])->toBe('rgba(255, 0, 0, 0.18)');
+});

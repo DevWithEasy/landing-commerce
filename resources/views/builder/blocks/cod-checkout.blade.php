@@ -487,6 +487,13 @@
         background-color: var(--cod-btn-hover, #047857) !important;
     }
 
+    #cod-checkout .cod-combo-size-btn.cod-size-active {
+        background-color: var(--cod-accent) !important;
+        border-color: var(--cod-accent) !important;
+        color: #fff !important;
+    }
+    #cod-checkout .cod-shipping-option:hover { border-color: var(--cod-accent); }
+
     #cod-checkout .cod-product-card {
         transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
     }
@@ -748,7 +755,7 @@
                                                     <span class="text-[10px] font-bold text-slate-600 mr-1">সাইজ (Size):</span>
                                                     @foreach ($pComboSizes as $szIdx => $szVal)
                                                         <button type="button"
-                                                            class="cod-combo-size-btn px-2.5 py-1 rounded-md text-[10px] font-bold border transition cursor-pointer {{ $szIdx === 0 ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-500' }}"
+                                                            class="cod-combo-size-btn px-2.5 py-1 rounded-md text-[10px] font-bold border transition cursor-pointer {{ $szIdx === 0 ? 'cod-size-active' : 'bg-white border-slate-200 text-slate-700' }}"
                                                             data-product-id="{{ $pItem->id }}"
                                                             data-size="{{ e($szVal) }}">
                                                             {{ $szVal }}
@@ -843,7 +850,7 @@
                                     <span class="text-xs font-bold text-slate-700 mr-1">কমন সাইজ (Size):</span>
                                     @foreach ($sComboSizes as $szIdx => $szVal)
                                         <button type="button"
-                                            class="cod-combo-size-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer {{ $szIdx === 0 ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-500' }}"
+                                            class="cod-combo-size-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer {{ $szIdx === 0 ? 'cod-size-active' : 'bg-white border-slate-200 text-slate-700' }}"
                                             data-product-id="{{ $standaloneComboProd->id }}"
                                             data-size="{{ e($szVal) }}">
                                             {{ $szVal }}
@@ -966,7 +973,7 @@
                                             $zoneDistrict = 'Chattogram';
                                         }
                                     @endphp
-                                    <label class="cod-shipping-option flex w-full min-w-0 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 transition hover:border-emerald-500">
+                                    <label class="cod-shipping-option flex w-full min-w-0 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 transition">
                                         <span class="flex min-w-0 items-center gap-2.5">
                                             <input type="radio" name="shipping_method_id"
                                                 class="cod-shipping-radio h-4 w-4 shrink-0"
@@ -1249,10 +1256,10 @@
                     container.querySelectorAll('.cod-combo-size-btn').forEach(function(szBtn) {
                         var szVal = szBtn.getAttribute('data-size') || '';
                         if (st.selectedSize === szVal) {
-                            szBtn.classList.add('bg-emerald-600', 'border-emerald-600', 'text-white');
+                            szBtn.classList.add('cod-size-active');
                             szBtn.classList.remove('bg-white', 'border-slate-200', 'text-slate-700');
                         } else {
-                            szBtn.classList.remove('bg-emerald-600', 'border-emerald-600', 'text-white');
+                            szBtn.classList.remove('cod-size-active');
                             szBtn.classList.add('bg-white', 'border-slate-200', 'text-slate-700');
                         }
                     });

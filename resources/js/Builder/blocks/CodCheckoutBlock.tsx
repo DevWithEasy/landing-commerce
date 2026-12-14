@@ -463,7 +463,7 @@ export function CodCheckoutBlock({
         backgroundColor:
             safeCheckoutCss(props.buttonBgColor) ||
             safeCheckoutCss(styles.buttonBgColor) ||
-            '#059669',
+            accentColor,
         color:
             safeCheckoutCss(props.buttonTextColor) ||
             safeCheckoutCss(styles.buttonTextColor) ||
@@ -725,10 +725,11 @@ export function CodCheckoutBlock({
                                         e.stopPropagation();
                                         setComboSizeMap((prev) => ({ ...prev, [prod.id]: sz }));
                                     }}
+                                    style={isSizeSelected ? { backgroundColor: accentColor, borderColor: accentColor } : undefined}
                                     className={`px-2.5 py-1 rounded-md text-[10px] font-bold border transition cursor-pointer ${
                                         isSizeSelected
-                                            ? 'bg-emerald-600 border-emerald-600 text-white'
-                                            : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-500'
+                                            ? 'text-white'
+                                            : 'bg-white border-slate-200 text-slate-700'
                                     }`}
                                 >
                                     {sz}
@@ -1395,7 +1396,7 @@ export function CodCheckoutBlock({
                                             }
                                         }}
                                         className={`cod-submit-btn flex w-full items-center justify-center space-x-2 transition ${
-                                            hasIncompleteComboSelection || selectedProductIds.length === 0
+                                            !isEditor && (hasIncompleteComboSelection || selectedProductIds.length === 0)
                                                 ? 'cursor-not-allowed opacity-50'
                                                 : 'cursor-pointer'
                                         } ${hasIncompleteComboSelection ? '' : buttonPulseClass}`}
@@ -1600,10 +1601,11 @@ export function CodCheckoutBlock({
                                                                         [modalProd.id]: sz,
                                                                     }))
                                                                 }
+                                                                style={isSelected ? { backgroundColor: accentColor, borderColor: accentColor } : undefined}
                                                                 className={`min-w-[40px] px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer flex items-center gap-1 ${
                                                                     isSelected
-                                                                        ? 'bg-emerald-600 border-emerald-600 text-white'
-                                                                        : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-500'
+                                                                        ? 'text-white'
+                                                                        : 'bg-white border-slate-200 text-slate-700'
                                                                 }`}
                                                             >
                                                                 {isSelected && <Check className="w-3 h-3" />}

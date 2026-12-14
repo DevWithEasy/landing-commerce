@@ -94,6 +94,16 @@ class BlockRegistry
         $primary = $themePrimary ?? '#16a34a';
         $primaryDeep = $themePrimary ?? '#059669';
         $primaryLight = $themePrimary ?? '#10b981';
+        $hex = ltrim($themePrimary ?? '#10b981', '#');
+        if (strlen($hex) === 3) {
+            $hex = $hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2];
+        }
+        $rgb = array_map('hexdec', str_split($hex, 2));
+        $tint = sprintf('#%02x%02x%02x', ...array_map(
+            static fn ($channel) => (int) round(255 * 0.92 + $channel * 0.08),
+            $rgb
+        ));
+        $focusRing = sprintf('rgba(%d, %d, %d, 0.18)', ...$rgb);
 
         return match ($blockType) {
             'HeroBlock' => [
@@ -231,8 +241,8 @@ class BlockRegistry
                 'headerBorderColor' => '#f1f5f9',
                 'headerBorderWidth' => '1px',
                 'bodyPaddingTop' => '24px',
-                'badgeBgColor' => '#d1fae5',
-                'badgeTextColor' => '#065f46',
+                'badgeBgColor' => $tint,
+                'badgeTextColor' => $primaryDeep,
                 'badgeBorderRadius' => '9999px',
                 'badgeFontSize' => '11px',
                 'badgeFontWeight' => '700',
@@ -286,7 +296,7 @@ class BlockRegistry
                 'inputIconColor' => '#94a3b8',
                 'inputPlaceholderColor' => '#94a3b8',
                 'inputFocusColor' => $primaryLight,
-                'inputFocusRingColor' => 'rgba(16, 185, 129, 0.18)',
+                'inputFocusRingColor' => $focusRing,
                 'inputFocusRingWidth' => '3px',
 
                 // Product cards
@@ -296,7 +306,7 @@ class BlockRegistry
                 'productPanelPadding' => '12px',
                 'productPanelTitleColor' => '#334155',
                 'productCardBgColor' => '#ffffff',
-                'productCardSelectedBgColor' => '#ecfdf5',
+                'productCardSelectedBgColor' => $tint,
                 'productCardBorderColor' => '#e2e8f0',
                 'productCardSelectedBorderColor' => $primaryLight,
                 'productCardBorderWidth' => '1px',
@@ -329,7 +339,7 @@ class BlockRegistry
                 'variantFontSize' => '10px',
 
                 // Shipping select
-                'shippingBgColor' => '#ecfdf5',
+                'shippingBgColor' => $tint,
                 'shippingTextColor' => '#0f172a',
                 'shippingBorderColor' => $primaryLight,
                 'shippingBorderWidth' => '2px',
@@ -363,7 +373,7 @@ class BlockRegistry
                 'buttonPaddingX' => '24px',
                 'buttonFontSize' => '16px',
                 'buttonFontWeight' => '800',
-                'buttonShadow' => '0 20px 25px -5px rgb(5 150 105 / 0.3)',
+                'buttonShadow' => sprintf('0 20px 25px -5px rgba(%d, %d, %d, 0.3)', ...$rgb),
                 'buttonWidth' => 'full',
                 'buttonTextTransform' => 'none',
                 'buttonLetterSpacing' => '0px',
