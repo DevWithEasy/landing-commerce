@@ -217,6 +217,8 @@ class BlockRegistry
                 'emptyProductMessage' => 'অর্ডার করতে উপরে থেকে একটি প্রোডাক্ট সিলেক্ট করুন অথবা অর্ডার বাটনে ক্লিক করুন।',
 
                 // Typography & layout
+                'checkoutLayout' => 'two-column',
+                'shippingLayout' => 'one-column',
                 'fontFamily' => '',
                 'accentColor' => $primaryDeep,
                 'containerMaxWidth' => '1280px',

@@ -1100,7 +1100,7 @@ export function CodCheckoutBlock({
                         {/* Bottom 2-Column Layout on PC (Mobile/Tablet stays single-column) */}
                         <div
                             className={`grid grid-cols-1 ${
-                                isEditor && viewport !== 'desktop'
+                                props.checkoutLayout === 'one-column' || (isEditor && viewport !== 'desktop')
                                     ? 'gap-6'
                                     : '@min-[1024px]:grid-cols-12 gap-6 @min-[1024px]:gap-8'
                             } items-start`}
@@ -1108,7 +1108,7 @@ export function CodCheckoutBlock({
                             {/* Left Column: Billing Details & Shipping */}
                             <div
                                 className={`${
-                                    isEditor && viewport !== 'desktop' ? '' : '@min-[1024px]:col-span-6'
+                                    props.checkoutLayout === 'one-column' || (isEditor && viewport !== 'desktop') ? '' : '@min-[1024px]:col-span-6'
                                 } space-y-4`}
                             >
                                 <h3 className="text-base font-bold text-slate-900">
@@ -1193,7 +1193,7 @@ export function CodCheckoutBlock({
                                     <h3 className="text-base font-bold text-slate-900 mb-2.5">
                                         {shippingLabel}
                                     </h3>
-                                    <div className="space-y-2">
+                                    <div className={`grid gap-2 ${props.shippingLayout === 'two-column' ? 'grid-cols-2' : 'grid-cols-1'}`}>
                                         <button
                                             type="button"
                                             onClick={() => setSelectedShipping('inside')}
@@ -1207,11 +1207,11 @@ export function CodCheckoutBlock({
                                                           borderWidth: '1px',
                                                       }
                                             }
-                                            className="flex w-full items-center justify-between text-left transition"
+                                            className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 text-left transition"
                                         >
-                                            <span className="flex items-center gap-2.5">
+                                            <span className="flex min-w-0 items-center gap-2.5">
                                                 <span
-                                                    className="h-4 w-4 rounded-full border-2 flex items-center justify-center"
+                                                    className="h-4 w-4 shrink-0 rounded-full border-2 flex items-center justify-center"
                                                     style={{
                                                         borderColor:
                                                             selectedShipping === 'inside'
@@ -1244,11 +1244,11 @@ export function CodCheckoutBlock({
                                                           borderWidth: '1px',
                                                       }
                                             }
-                                            className="flex w-full items-center justify-between text-left transition"
+                                            className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 text-left transition"
                                         >
-                                            <span className="flex items-center gap-2.5">
+                                            <span className="flex min-w-0 items-center gap-2.5">
                                                 <span
-                                                    className="h-4 w-4 rounded-full border-2 flex items-center justify-center"
+                                                    className="h-4 w-4 shrink-0 rounded-full border-2 flex items-center justify-center"
                                                     style={{
                                                         borderColor:
                                                             selectedShipping === 'outside'
@@ -1274,7 +1274,7 @@ export function CodCheckoutBlock({
                             {/* Right Column: Your Order Summary, Payment Method & Submit */}
                             <div
                                 className={`${
-                                    isEditor && viewport !== 'desktop' ? '' : '@min-[1024px]:col-span-6'
+                                    props.checkoutLayout === 'one-column' || (isEditor && viewport !== 'desktop') ? '' : '@min-[1024px]:col-span-6'
                                 } space-y-4`}
                             >
                                 <h3 className="text-base font-bold text-slate-900">

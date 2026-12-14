@@ -1494,3 +1494,27 @@ test('floating chat block renders sanitized call, whatsapp, messenger, telegram,
         ->toContain('কথা বলুন')
         ->not->toContain('onclick=');
 });
+
+test('checkout and delivery layouts are independent and preserve old defaults', function () {
+    $render = fn (array $props): string => $this->renderer->renderBlock([
+        'id' => 'cod-layout',
+        'type' => 'CodCheckoutBlock',
+        'props' => array_merge(['productId' => $this->product->id], $props),
+    ]);
+
+    $old = $render([]);
+    expect($old)->toContain('grid grid-cols-1 lg:grid-cols-12 gap-6')
+        ->toContain('grid gap-2 grid-cols-1')
+        ->toContain('name="shipping_method_id"');
+
+    $stacked = $render(['checkoutLayout' => 'one-column', 'shippingLayout' => 'two-column']);
+    expect($stacked)->not->toContain('lg:grid-cols-12')
+        ->not->toContain('lg:col-span-6')
+        ->toContain('grid gap-2 grid-cols-2')
+        ->toContain('name="shipping_method_id"')
+        ->toContain('data-rate=');
+
+    $sideBySide = $render(['checkoutLayout' => 'two-column', 'shippingLayout' => 'two-column']);
+    expect($sideBySide)->toContain('lg:grid-cols-12')
+        ->toContain('grid gap-2 grid-cols-2');
+});

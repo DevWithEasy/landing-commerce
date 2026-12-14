@@ -317,6 +317,8 @@ export interface CodCheckoutBlockProps {
     // ---------------------------------------------------------------------
     // Typography & layout
     // ---------------------------------------------------------------------
+    checkoutLayout?: 'one-column' | 'two-column';
+    shippingLayout?: 'one-column' | 'two-column';
     fontFamily?: string;
     accentColor?: string;
     containerMaxWidth?: string;

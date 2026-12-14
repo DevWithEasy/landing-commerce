@@ -905,9 +905,9 @@
                 </div>
 
                 {{-- Bottom 2-Column Layout on PC (Mobile remains single-column) --}}
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+                <div class="grid grid-cols-1 {{ ($props['checkoutLayout'] ?? 'two-column') === 'one-column' ? '' : 'lg:grid-cols-12' }} gap-6 lg:gap-8 items-start">
                     {{-- Left Column: Billing details & Shipping --}}
-                    <div class="lg:col-span-6 space-y-4">
+                    <div class="{{ ($props['checkoutLayout'] ?? 'two-column') === 'one-column' ? '' : 'lg:col-span-6' }} space-y-4">
                         <h3 class="text-base font-bold text-slate-900">
                             {{ $billingTitle }}
                         </h3>
@@ -953,7 +953,7 @@
                                     <span style="color: {{ e($requiredMarkColor) }};">*</span>
                                 @endif
                             </h3>
-                            <div class="space-y-2">
+                            <div class="grid gap-2 {{ ($props['shippingLayout'] ?? 'one-column') === 'two-column' ? 'grid-cols-2' : 'grid-cols-1' }}">
                                 @foreach ($activeMethods as $sMethod)
                                     @php
                                         $sRate = (float) ($sMethod->rate ?? 70.0);
@@ -967,10 +967,10 @@
                                             $zoneDistrict = 'Chattogram';
                                         }
                                     @endphp
-                                    <label class="cod-shipping-option flex w-full cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 transition hover:border-emerald-500">
-                                        <span class="flex items-center gap-2.5">
+                                    <label class="cod-shipping-option flex w-full min-w-0 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 transition hover:border-emerald-500">
+                                        <span class="flex min-w-0 items-center gap-2.5">
                                             <input type="radio" name="shipping_method_id"
-                                                class="cod-shipping-radio h-4 w-4"
+                                                class="cod-shipping-radio h-4 w-4 shrink-0"
                                                 style="accent-color: {{ e($accentColor) }};"
                                                 value="{{ $sMethod->id }}"
                                                 data-rate="{{ $sRate }}"
@@ -991,7 +991,7 @@
                     </div>
 
                     {{-- Right Column: Your order, Payment Method & Submit --}}
-                    <div class="lg:col-span-6 space-y-4">
+                    <div class="{{ ($props['checkoutLayout'] ?? 'two-column') === 'one-column' ? '' : 'lg:col-span-6' }} space-y-4">
                         <h3 class="text-base font-bold text-slate-900">
                             {{ $orderSummaryTitle }}
                         </h3>

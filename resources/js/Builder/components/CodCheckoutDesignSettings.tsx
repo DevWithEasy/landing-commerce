@@ -234,6 +234,22 @@ const SECTIONS: CheckoutSection[] = [
         icon: Box,
         fields: [
             {
+                key: 'checkoutLayout', label: 'Checkout Columns', kind: 'select', fallback: 'two-column',
+                options: [
+                    { label: 'Two columns', value: 'two-column' },
+                    { label: 'One column', value: 'one-column' },
+                ],
+                hint: 'Two columns stack on smaller screens.',
+            },
+            {
+                key: 'shippingLayout', label: 'Delivery Options Layout', kind: 'select', fallback: 'one-column',
+                options: [
+                    { label: 'One per row', value: 'one-column' },
+                    { label: 'Two per row', value: 'two-column' },
+                ],
+                hint: 'Changes the arrangement only; delivery rates remain unchanged.',
+            },
+            {
                 key: 'fontFamily',
                 label: 'Font Family',
                 placeholder: "e.g. 'Hind Siliguri', sans-serif",
@@ -1511,7 +1527,7 @@ export function CodCheckoutDesignSettings({
                 return (
                     <SelectControl
                         label={field.label}
-                        value={value}
+                        value={value || field.fallback || ''}
                         options={field.options || []}
                         onChange={(next) => onChange(field.key, next)}
                         hint={field.hint}
