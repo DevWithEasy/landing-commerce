@@ -13,6 +13,7 @@ import {
     Zap,
 } from 'lucide-react';
 import { useState } from 'react';
+import { BackgroundControls } from './BackgroundControls';
 import type { BlockStyles, BlockType, ViewportMode } from '@/types';
 import {
     BLOCK_ELEMENT_STYLE_OPTIONS,
@@ -38,26 +39,8 @@ export interface BlockStylesFormProps {
     onBatchChange?: (updates: Partial<BlockStyles>) => void;
 }
 
-const BACKGROUND_SWATCHES = [
-    '#ffffff',
-    '#f8fafc',
-    '#f3f4f6',
-    '#fffbeb',
-    '#ecfdf5',
-    '#fff1f2',
-    '#0f172a',
-];
 const TEXT_SWATCHES = ['#0f172a', '#475569', '#ffffff', '#059669', '#e11d48', '#d97706'];
 const BUTTON_SWATCHES = ['#059669', '#16a34a', '#2563eb', '#4f46e5', '#dc2626', '#0f172a'];
-
-const GRADIENT_PRESETS = [
-    { name: 'None', gradient: '' },
-    { name: 'Slate Dark', gradient: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)' },
-    { name: 'Emerald', gradient: 'linear-gradient(135deg, #065f46 0%, #022c22 100%)' },
-    { name: 'Sunset', gradient: 'linear-gradient(135deg, #fff1f2 0%, #fef3c7 100%)' },
-    { name: 'Cool Ice', gradient: 'linear-gradient(135deg, #f0fdfa 0%, #e0f2fe 100%)' },
-    { name: 'Midnight', gradient: 'linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%)' },
-];
 
 const SHADOW_PRESETS = [
     { id: 'none', label: 'None', val: 'none' },
@@ -103,50 +86,12 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
     return (
         <div className="space-y-2">
             <ControlSection
-                title="Background & Colors"
+                title="Background"
                 icon={Palette}
-                description="Solid fill, gradient and text color"
+                description="Set a solid color or a two-color gradient for the selected device."
                 defaultOpen
             >
-                <ColorControl
-                    label="Solid Background"
-                    value={styles.backgroundColor || ''}
-                    fallback="#ffffff"
-                    presets={BACKGROUND_SWATCHES}
-                    onChange={(value) => batch({ backgroundColor: value, background: '' })}
-                />
-
-                <div>
-                    <span className="mb-1 block text-[10px] font-semibold text-gray-600">
-                        Gradient Presets
-                    </span>
-                    <div className="grid grid-cols-3 gap-1">
-                        {GRADIENT_PRESETS.map((preset) => {
-                            const active = (styles.background || '') === preset.gradient;
-                            return (
-                                <button
-                                    key={preset.name}
-                                    type="button"
-                                    onClick={() =>
-                                        batch({
-                                            background: preset.gradient,
-                                            backgroundColor: preset.gradient
-                                                ? 'transparent'
-                                                : '#ffffff',
-                                        })
-                                    }
-                                    className={`h-7 truncate rounded-md border px-1 text-[9.5px] font-medium transition ${
-                                        active
-                                            ? 'border-primary-600 bg-primary-50 font-bold text-primary-900 ring-1 ring-primary-500'
-                                            : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
-                                    }`}
-                                >
-                                    {preset.name}
-                                </button>
-                            );
-                        })}
-                    </div>
-                </div>
+                <BackgroundControls styles={styles} onChange={batch} />
 
                 <ColorControl
                     label="Text Color"

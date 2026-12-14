@@ -121,3 +121,25 @@ test('wrapped text blocks receive scoped tablet and mobile styles without affect
             ->toContain('@media (max-width: 767px) { '.$scope.' { font-size: 20px !important; } }');
     }
 });
+
+test('editable background gradients render on the selected device without losing the desktop color', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'gradient-responsive',
+        'type' => 'ContainerBlock',
+        'props' => [],
+        'styles' => [
+            'background' => '#ffffff',
+            'backgroundColor' => '#ffffff',
+            'responsive' => [
+                'mobile' => [
+                    'background' => 'linear-gradient(135deg, #ecfdf5 0%, #065f46 100%)',
+                    'backgroundColor' => 'transparent',
+                ],
+            ],
+        ],
+    ]);
+
+    expect($html)->toContain('background: #ffffff')
+        ->toContain('@media (max-width: 767px)')
+        ->toContain('background: linear-gradient(135deg, #ecfdf5 0%, #065f46 100%)');
+});
