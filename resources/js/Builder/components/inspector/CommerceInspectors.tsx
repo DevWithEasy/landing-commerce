@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import type { CodCheckoutBlockProps, ProductSelectorBlockProps, ProductsBlockProps } from '@/types';
@@ -749,6 +750,10 @@ export function CodCheckoutBlockInspector({
     onChange,
 }: CommerceInspectorProps<CodCheckoutBlockProps>) {
     const usePredefined = props.usePredefinedProducts !== false;
+    const pageProps = usePage().props;
+    const page = pageProps.landingPage as { id?: number } | undefined;
+    const user = (pageProps.auth as { user?: { role?: string } } | undefined)?.user;
+    const usesBlockDefaults = pageProps.checkoutUsesBlockDefaults === true;
 
     return (
         <div className="space-y-3">
@@ -789,7 +794,13 @@ export function CodCheckoutBlockInspector({
                 />
             )}
 
+            <ControlSection title="Checkout Fields" defaultOpen>
+                <p className="text-xs leading-relaxed text-slate-600">Manage global or page-specific fields, required options and their order. Saved settings apply immediately; reload the builder to update this preview.</p>
+                {user?.role === 'super_admin' ? <a href={`/admin/checkout-fields?page=${page?.id ?? ''}`} target="_blank" rel="noreferrer" className="inline-block rounded-md bg-primary-600 px-3 py-2 text-xs font-semibold text-white">Manage checkout fields</a> : <p className="text-xs text-slate-500">A super admin can manage checkout fields.</p>}
+            </ControlSection>
+
             <ControlSection title="Form Fields & Labels" defaultOpen>
+                {usesBlockDefaults ? <>
                 <ControlGrid columns={2}>
                     <TextControl
                         label="Name Label"
@@ -834,6 +845,8 @@ export function CodCheckoutBlockInspector({
                         onChange={(val) => onChange('addressPlaceholder', val)}
                     />
                 </ControlGrid>
+
+                </> : <p className="text-xs text-slate-500">Field labels and placeholders are managed in Checkout Fields.</p>}
 
                 <TextControl
                     label="Shipping Dropdown Label"

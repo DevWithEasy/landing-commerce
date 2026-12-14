@@ -102,6 +102,7 @@ class OrderController extends Controller
         Gate::authorize('view', $order);
 
         $order->load(['items', 'histories.user']);
+        $order->makeVisible('checkout_field_snapshot');
         $timeline = $order->getTimeline();
 
         if ($request->wantsJson() || $request->ajax()) {

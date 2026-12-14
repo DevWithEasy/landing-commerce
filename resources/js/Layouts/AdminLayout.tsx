@@ -18,6 +18,7 @@ import {
     Settings,
     Shield,
     ShoppingCart,
+    SlidersHorizontal,
     Store,
     Truck,
     X,
@@ -140,6 +141,12 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                       href: '/admin/tracking',
                       icon: Activity,
                       current: window.location.pathname.startsWith('/admin/tracking'),
+                  },
+                  {
+                      name: 'Checkout Fields',
+                      href: '/admin/checkout-fields',
+                      icon: SlidersHorizontal,
+                      current: pathname.startsWith('/admin/checkout-fields'),
                   },
                   {
                       name: 'Settings & Integrations',

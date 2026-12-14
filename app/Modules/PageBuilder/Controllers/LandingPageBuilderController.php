@@ -75,6 +75,8 @@ class LandingPageBuilderController extends Controller
             ->get(['id', 'name', 'slug']);
 
         return Inertia::render('Admin/Builder/Editor', [
+            'checkoutFields' => app(\App\Modules\Checkout\Services\CheckoutFields::class)->forPage($landingPage),
+            'checkoutUsesBlockDefaults' => app(\App\Modules\Checkout\Services\CheckoutFields::class)->usesBlockDefaults($landingPage),
             'landingPage' => $landingPage,
             'initialAst' => $initialAst,
             'blockDefinitions' => BlockRegistry::getAllBlockDefinitions($themePrimaryColor),

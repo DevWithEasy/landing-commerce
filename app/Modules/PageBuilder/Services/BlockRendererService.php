@@ -363,6 +363,15 @@ class BlockRendererService
             }
         }
 
+        $checkoutFieldService = app(\App\Modules\Checkout\Services\CheckoutFields::class);
+        $checkoutFields = $type === 'CodCheckoutBlock' ? $checkoutFieldService->forPage($context['landingPage'] ?? null) : [];
+        if ($type === 'CodCheckoutBlock' && $checkoutFieldService->usesBlockDefaults($context['landingPage'] ?? null)) {
+            $checkoutFields = $checkoutFieldService->withBlockDefaults($checkoutFields, $props);
+        }
+        $checkoutToken = $type === 'CodCheckoutBlock'
+            ? \App\Modules\Checkout\Support\CheckoutFormToken::issue($checkoutFields, isset($context['landingPage']) ? (int) $context['landingPage']->id : null, isset($context['landingPage']) ? hash('sha256', $blockId) : null)
+            : null;
+
         $renderedBlock = View::make($viewName, [
             'id' => $blockId,
             'props' => $props,
@@ -375,6 +384,8 @@ class BlockRendererService
             'pageProducts' => $context['pageProducts'] ?? collect(),
             'selectionMode' => $props['selectionMode'] ?? 'single',
             'shippingMethods' => $shippingMethods,
+            'checkoutFields' => $checkoutFields,
+            'checkoutToken' => $checkoutToken,
             'context' => $context,
             'renderer' => $this,
         ])->render();

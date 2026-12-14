@@ -35,3 +35,11 @@ test('values must conform to server defined fields and allowed choices', functio
     expect(fn () => CheckoutFieldDefinitions::validateValues($fields, ['size' => 'Small', 'unknown' => 'value']))->toThrow(ValidationException::class);
     expect(fn () => CheckoutFieldDefinitions::validateValues($fields, []))->toThrow(ValidationException::class);
 });
+
+test('different dropdowns may reuse choices but each dropdown must not repeat an option', function () {
+    $first = ['id' => 'size_one', 'type' => 'select', 'label' => 'First size', 'required' => false, 'options' => ['Small', 'Large']];
+    $second = ['id' => 'size_two', 'type' => 'select', 'label' => 'Second size', 'required' => false, 'options' => ['Small', 'Large']];
+    expect(CheckoutFieldDefinitions::validate([...CheckoutFieldDefinitions::defaults(), $first, $second]))->toHaveCount(5);
+    $second['options'] = ['Small', 'Small'];
+    expect(fn () => CheckoutFieldDefinitions::validate([...CheckoutFieldDefinitions::defaults(), $first, $second]))->toThrow(ValidationException::class);
+});

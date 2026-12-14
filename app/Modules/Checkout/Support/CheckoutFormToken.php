@@ -32,7 +32,7 @@ final class CheckoutFormToken
             'landing_page_id' => $landingPageId,
             'block_id' => $blockId,
             'fields' => $fields,
-        ], JSON_THROW_ON_ERROR));
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
     }
 
     /**

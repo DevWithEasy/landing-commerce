@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import {
     Check,
     CheckCircle2,
@@ -15,7 +16,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { SafeImage } from '@/Shared/SafeImage';
 import { resolveBlockStyles } from '../styleSystem';
 import { useBuilderStore } from '../stores/useBuilderStore';
-import type { Product } from '@/types';
+import type { CheckoutField, Product } from '@/types';
 import type { BlockStyles, CodCheckoutBlockProps } from '@/types/builder';
 import {
     COD_CHECKOUT_STATIC_CSS,
@@ -47,6 +48,9 @@ export function CodCheckoutBlock({
     isEditor = false,
 }: CodCheckoutBlockComponentProps) {
     const availableProducts = useBuilderStore((state) => state.availableProducts);
+    const pageData = usePage().props;
+    const pageFields = pageData.checkoutFields as CheckoutField[] | undefined;
+    const useBlockDefaults = pageData.checkoutUsesBlockDefaults === true;
     const viewport = useBuilderStore((state) => state.viewport);
     const styles = resolveBlockStyles(rawStyles, viewport);
     const [selectedVariantMap, setSelectedVariantMap] = useState<Record<number, number>>({});
@@ -505,6 +509,11 @@ export function CodCheckoutBlock({
     const phonePlaceholder = props.phonePlaceholder || '01XXXXXXXXX (১১ ডিজিট)';
     const addressLabel = props.addressLabel || 'সম্পূর্ণ ডেলিভারি ঠিকানা (Full Address)';
     const addressPlaceholder = props.addressPlaceholder || 'বাসা/হোল্ডিং নং, রোড নং, এলাকা, থানা ও জেলা...';
+    const checkoutFields: CheckoutField[] = pageFields ?? [
+        { id: 'name', type: 'builtin', label: nameLabel, placeholder: namePlaceholder, required: true },
+        { id: 'address', type: 'builtin', label: addressLabel, placeholder: addressPlaceholder, required: true },
+        { id: 'phone', type: 'builtin', label: phoneLabel, placeholder: phonePlaceholder, required: true },
+    ];
     const shippingLabel = props.shippingLabel || 'শিপিং মেথড (Shipping Method)';
     const buttonText = props.buttonText || 'অর্ডার কনফার্ম করুন — ক্যাশ অন ডেলিভারি';
     const headerBadgeText = props.headerBadgeText || 'Fast & Secure Checkout';
@@ -1115,78 +1124,33 @@ export function CodCheckoutBlock({
                                     {billingTitle}
                                 </h3>
 
-                                {/* 1. Customer Name */}
-                                <div>
-                                    <label style={labelStyle} data-lc-el="label">
-                                        {nameLabel}{' '}
-                                        {showRequiredMark && (
-                                            <span style={{ color: requiredMarkColor }}>*</span>
-                                        )}
-                                    </label>
-                                    <div className="relative">
-                                        <User
-                                            className="absolute left-3 top-3 h-4 w-4"
-                                            style={inputIconStyle}
-                                        />
-                                        <input
-                                            type="text"
-                                            disabled={isEditor}
-                                            placeholder={namePlaceholder}
-                                            data-lc-el="input"
-                                            style={inputStyle}
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* 2. Detailed Address */}
-                                <div>
-                                    <label style={labelStyle} data-lc-el="label">
-                                        {addressLabel}{' '}
-                                        {showRequiredMark && (
-                                            <span style={{ color: requiredMarkColor }}>*</span>
-                                        )}
-                                    </label>
-                                    <div className="relative">
-                                        <MapPin
-                                            className="absolute left-3 top-3 h-4 w-4"
-                                            style={inputIconStyle}
-                                        />
-                                        <textarea
-                                            rows={2}
-                                            disabled={isEditor}
-                                            placeholder={addressPlaceholder}
-                                            data-lc-el="input"
-                                            style={{
-                                                ...inputStyle,
-                                                paddingTop: '8px',
-                                                paddingBottom: '8px',
-                                            }}
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* 3. Customer Phone */}
-                                <div>
-                                    <label style={labelStyle} data-lc-el="label">
-                                        {phoneLabel}{' '}
-                                        {showRequiredMark && (
-                                            <span style={{ color: requiredMarkColor }}>*</span>
-                                        )}
-                                    </label>
-                                    <div className="relative">
-                                        <Phone
-                                            className="absolute left-3 top-3 h-4 w-4"
-                                            style={inputIconStyle}
-                                        />
-                                        <input
-                                            type="tel"
-                                            disabled={isEditor}
-                                            placeholder={phonePlaceholder}
-                                            data-lc-el="input"
-                                            style={{ ...inputStyle, fontFamily: 'monospace' }}
-                                        />
-                                    </div>
-                                </div>
+                                {checkoutFields.map((field) => {
+                                    const builtins = {
+                                        name: { label: nameLabel, placeholder: namePlaceholder, Icon: User },
+                                        phone: { label: phoneLabel, placeholder: phonePlaceholder, Icon: Phone },
+                                        address: { label: addressLabel, placeholder: addressPlaceholder, Icon: MapPin },
+                                    };
+                                    const builtin = builtins[field.id as keyof typeof builtins] as (typeof builtins)[keyof typeof builtins] | undefined;
+                                    const label = useBlockDefaults && builtin ? builtin.label : (field.label || builtin?.label || field.id);
+                                    const placeholder = useBlockDefaults && builtin ? builtin.placeholder : (field.placeholder || '');
+                                    const Icon = builtin?.Icon;
+                                    const fieldInputStyle = Icon ? inputStyle : { ...inputStyle, paddingLeft: inputHorizontalPadding };
+                                    return <div key={field.id}>
+                                        {field.type === 'checkbox' ? (
+                                            <label className="flex items-center gap-2 text-sm" style={labelStyle}>
+                                                <input type="checkbox" disabled={isEditor} /> {label} {field.required && showRequiredMark && '*'}
+                                            </label>
+                                        ) : <>
+                                            <label style={labelStyle} data-lc-el="label">{label} {field.required && showRequiredMark && <span style={{ color: requiredMarkColor }}>*</span>}</label>
+                                            <div className="relative">
+                                                {Icon && <Icon className="absolute left-3 top-3 h-4 w-4" style={inputIconStyle} />}
+                                                {field.type === 'select' ? <select disabled={isEditor} data-lc-el="input" style={fieldInputStyle}><option>{placeholder || 'Select an option'}</option>{field.options?.map((option) => <option key={option}>{option}</option>)}</select>
+                                                    : field.type === 'textarea' || field.id === 'address' ? <textarea rows={2} disabled={isEditor} placeholder={placeholder} data-lc-el="input" style={fieldInputStyle} />
+                                                    : <input type={field.id === 'phone' ? 'tel' : 'text'} disabled={isEditor} placeholder={placeholder} data-lc-el="input" style={fieldInputStyle} />}
+                                            </div>
+                                        </>}
+                                    </div>;
+                                })}
 
                                 {/* 4. Shipping Method */}
                                 <div className="pt-2">

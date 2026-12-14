@@ -81,6 +81,10 @@ final class CheckoutFieldDefinitions
             throw ValidationException::withMessages($errors);
         }
 
+        if (strlen(json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)) > 16000) {
+            throw ValidationException::withMessages(['fields' => 'The combined field configuration is too large.']);
+        }
+
         return array_values($data);
     }
 
@@ -99,8 +103,10 @@ final class CheckoutFieldDefinitions
         $custom = array_values(array_filter($definitions, fn (array $field): bool => $field['type'] !== 'builtin'));
         $keys = array_column($custom, 'id');
         $rules = ['values' => ['present', 'array', 'max:20']];
+        $attributes = [];
         foreach ($custom as $field) {
             $key = 'values.'.$field['id'];
+            $attributes[$key] = $field['label'];
             $required = (bool) $field['required'];
             if ($field['type'] === 'checkbox') {
                 $rules[$key] = [$required ? 'accepted' : 'nullable', 'boolean'];
@@ -114,7 +120,7 @@ final class CheckoutFieldDefinitions
         if (! is_array($values) || array_diff(array_keys($values), $keys) !== []) {
             throw ValidationException::withMessages(['values' => 'The submitted checkout fields are invalid.']);
         }
-        $valid = Validator::make(['values' => $values], $rules)->validate()['values'];
+        $valid = Validator::make(['values' => $values], $rules, [], $attributes)->validate()['values'];
         return array_map(static function (array $field) use ($valid): array {
             $value = $valid[$field['id']] ?? null;
             if ($field['type'] === 'checkbox') {

@@ -1322,6 +1322,15 @@ export default function Index({
                                     </div>
                                 </div>
 
+                                {detailOrder.checkout_field_snapshot && detailOrder.checkout_field_snapshot.length > 0 && (
+                                    <div className="rounded-xl border border-slate-200 bg-white p-3.5 text-xs">
+                                        <h3 className="mb-2 font-semibold uppercase tracking-wider text-slate-500">Checkout details</h3>
+                                        <dl className="space-y-2">{detailOrder.checkout_field_snapshot.map((field) => (
+                                            <div key={field.id} className="flex flex-wrap justify-between gap-2"><dt className="text-slate-500">{field.label}</dt><dd className="whitespace-pre-wrap break-words font-medium text-slate-900">{typeof field.value === 'boolean' ? (field.value ? 'Yes' : 'No') : (field.value || '—')}</dd></div>
+                                        ))}</dl>
+                                    </div>
+                                )}
+
                                 {/* Customer Notes if present */}
                                 {detailOrder.notes && (
                                     <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900">

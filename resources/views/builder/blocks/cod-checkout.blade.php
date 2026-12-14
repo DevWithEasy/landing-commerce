@@ -536,6 +536,7 @@
             <form id="landing-cod-form" method="POST" action="{{ route('checkout.cod.store') }}"
                 {!! $bodyStyle !!}>
                 @csrf
+                <input type="hidden" name="checkout_form" value="{{ $checkoutToken }}" />
                 <input type="hidden" name="idempotency_key" id="cod_idempotency_key"
                     value="{{ Str::uuid()->toString() }}" />
                 <input type="hidden" name="district" id="cod_district" value="Dhaka" />
@@ -912,38 +913,36 @@
                             {{ $billingTitle }}
                         </h3>
 
-                        <div>
-                            <label {!! $labelStyle !!} data-lc-el="label">
-                                {{ $nameLabel }}
-                                @if ($showRequiredMark)
-                                    <span style="color: {{ e($requiredMarkColor) }};">*</span>
+                        @foreach ($checkoutFields as $field)
+                            @php
+                                $fieldId = $field['id'];
+                                $isBuiltin = $field['type'] === 'builtin';
+                                $inputName = $isBuiltin ? match ($fieldId) { 'name' => 'customer_name', 'phone' => 'customer_phone', default => 'delivery_address' } : 'custom_fields['.$fieldId.']';
+                                $htmlId = 'cod-field-'.$fieldId;
+                            @endphp
+                            <div>
+                                @if ($field['type'] === 'checkbox')
+                                    <label for="{{ $htmlId }}" class="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                                        <input id="{{ $htmlId }}" type="checkbox" name="{{ $inputName }}" value="1" @if ($field['required']) required @endif />
+                                        <span>{{ $field['label'] }} @if ($field['required'] && $showRequiredMark)<span style="color: {{ e($requiredMarkColor) }};">*</span>@endif</span>
+                                    </label>
+                                @else
+                                    <label for="{{ $htmlId }}" {!! $labelStyle !!} data-lc-el="label">{{ $field['label'] }}
+                                        @if ($field['required'] && $showRequiredMark)<span style="color: {{ e($requiredMarkColor) }};">*</span>@endif
+                                    </label>
+                                    @if ($field['type'] === 'textarea' || $fieldId === 'address')
+                                        <textarea id="{{ $htmlId }}" name="{{ $inputName }}" rows="2" maxlength="2000" placeholder="{{ $field['placeholder'] ?? '' }}" data-lc-el="input" {!! $inputStyle !!} @if ($field['required']) required @endif></textarea>
+                                    @elseif ($field['type'] === 'select')
+                                        <select id="{{ $htmlId }}" name="{{ $inputName }}" data-lc-el="input" {!! $inputStyle !!} @if ($field['required']) required @endif>
+                                            <option value="">{{ $field['placeholder'] ?? 'Select an option' }}</option>
+                                            @foreach ($field['options'] as $option)<option value="{{ $option }}">{{ $option }}</option>@endforeach
+                                        </select>
+                                    @else
+                                        <input id="{{ $htmlId }}" type="{{ $fieldId === 'phone' ? 'tel' : 'text' }}" name="{{ $inputName }}" maxlength="255" placeholder="{{ $field['placeholder'] ?? '' }}" data-lc-el="input" {!! $inputStyle !!} @if ($field['required']) required @endif @if ($fieldId === 'phone') pattern="01[3-9][0-9]{8}" @endif />
+                                    @endif
                                 @endif
-                            </label>
-                            <input type="text" name="customer_name" required data-lc-el="input"
-                                placeholder="{{ $namePlaceholder }}" {!! $inputStyle !!} />
-                        </div>
-
-                        <div>
-                            <label {!! $labelStyle !!} data-lc-el="label">
-                                {{ $addressLabel }}
-                                @if ($showRequiredMark)
-                                    <span style="color: {{ e($requiredMarkColor) }};">*</span>
-                                @endif
-                            </label>
-                            <textarea name="delivery_address" required rows="2" data-lc-el="input"
-                                placeholder="{{ $addressPlaceholder }}" {!! $inputStyle !!}></textarea>
-                        </div>
-
-                        <div>
-                            <label {!! $labelStyle !!} data-lc-el="label">
-                                {{ $phoneLabel }}
-                                @if ($showRequiredMark)
-                                    <span style="color: {{ e($requiredMarkColor) }};">*</span>
-                                @endif
-                            </label>
-                            <input type="tel" name="customer_phone" required placeholder="{{ $phonePlaceholder }}"
-                                pattern="01[3-9][0-9]{8}" data-lc-el="input" {!! $inputStyle !!} />
-                        </div>
+                            </div>
+                        @endforeach
 
                         {{-- Shipping Method Radio Cards --}}
                         <div class="pt-2">

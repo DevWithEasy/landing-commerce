@@ -6,6 +6,7 @@ use App\Modules\Catalog\Controllers\CategoryController;
 use App\Modules\Catalog\Controllers\ProductController;
 use App\Modules\Catalog\Controllers\ProductImageController;
 use App\Modules\Catalog\Controllers\SliderController;
+use App\Modules\Checkout\Controllers\CheckoutFieldSettingsController;
 use App\Modules\Dashboard\Controllers\DashboardController;
 use App\Modules\Media\Controllers\MediaController;
 use App\Modules\Orders\Controllers\OrderController;
@@ -31,6 +32,8 @@ Route::middleware(['web'])->group(function () {
 
 Route::middleware(['web', 'auth:web'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('checkout-fields', [CheckoutFieldSettingsController::class, 'index'])->name('checkout-fields.index');
+    Route::post('checkout-fields', [CheckoutFieldSettingsController::class, 'update'])->name('checkout-fields.update');
 
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
 

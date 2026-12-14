@@ -295,6 +295,7 @@ export interface Order {
     courier_tracking_id?: string | null;
     courier_tracking_url?: string | null;
     notes: string | null;
+    checkout_field_snapshot?: Array<{ id: string; label: string; type: string; value: string | boolean | null }> | null;
     idempotency_key: string;
     created_at: string;
     updated_at: string;
@@ -332,7 +333,18 @@ export interface OrderTimelineNode {
     created_at_human: string | null;
 }
 
+export interface CheckoutField {
+    id: string;
+    type: 'builtin' | 'text' | 'textarea' | 'select' | 'checkbox';
+    label: string;
+    required: boolean;
+    placeholder?: string | null;
+    options?: string[];
+}
+
 export interface CheckoutShowProps extends SharedProps {
+    checkoutFields: CheckoutField[];
+    checkoutFormToken: string;
     mode?: 'cart' | 'direct';
     cart?: CartSummary | null;
     product: Product;
