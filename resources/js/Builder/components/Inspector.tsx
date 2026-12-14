@@ -55,7 +55,7 @@ import {
     StickyBarBlockInspector,
     TestimonialBlockInspector,
 } from './inspector/SocialAndMarketingInspectors';
-import { ResponsiveDeviceBar } from './controls';
+import { ControlAccordion, ControlSection, ResponsiveDeviceBar } from './controls';
 import { findBlockInTree, useBuilderStore } from '../stores/useBuilderStore';
 import {
     DEVICE_LABELS,
@@ -117,6 +117,14 @@ function applyStylePatch(
         writable[key] = value;
     });
 }
+
+// These content forms are flat rather than composed of ControlSection groups.
+const FLAT_CONTENT_BLOCKS = new Set<BlockType>([
+    'HtmlBlock', 'PriceBoxBlock', 'FeatureBadgeListBlock', 'ComparisonTableBlock',
+    'AnnouncementBarBlock', 'DividerBlock', 'StepsTimelineBlock', 'GuaranteeBannerBlock',
+    'WhatsAppCallCtaBlock', 'StatsCounterBlock', 'BeforeAfterBlock', 'OfferBundleBlock',
+    'FloatingChatBlock',
+]);
 
 export interface InspectorProps {
     blockDefinitions: Record<BlockType, BlockDefinition>;
@@ -366,7 +374,7 @@ export function Inspector({
             )}
 
             {/* Elementor-Style 3-Tab Header: Content | Style | Advanced */}
-            <div role="tablist" aria-label="Block settings" className="grid shrink-0 grid-cols-3 border-b border-slate-200 bg-slate-50">
+            <div role="tablist" aria-label="Block settings" className="grid shrink-0 grid-cols-3 border-b border-slate-200 bg-white">
                 <button
                     type="button"
                     role="tab"
@@ -374,7 +382,7 @@ export function Inspector({
                     onClick={() => setActiveTab('content')}
                     className={`py-2.5 text-[11px] font-bold border-b-2 flex flex-col items-center justify-center gap-1 transition ${
                         activeTab === 'content'
-                            ? 'border-primary-600 bg-white text-primary-700 shadow-[0_-1px_0_inset_currentColor]'
+                            ? 'border-slate-900 bg-white text-slate-900'
                             : 'border-transparent text-gray-500 hover:text-gray-900 hover:bg-gray-100/60'
                     }`}
                 >
@@ -388,7 +396,7 @@ export function Inspector({
                     onClick={() => setActiveTab('style')}
                     className={`py-2.5 text-[11px] font-bold border-b-2 flex flex-col items-center justify-center gap-1 transition ${
                         activeTab === 'style'
-                            ? 'border-primary-600 bg-white text-primary-700 shadow-[0_-1px_0_inset_currentColor]'
+                            ? 'border-slate-900 bg-white text-slate-900'
                             : 'border-transparent text-gray-500 hover:text-gray-900 hover:bg-gray-100/60'
                     }`}
                 >
@@ -402,7 +410,7 @@ export function Inspector({
                     onClick={() => setActiveTab('advanced')}
                     className={`py-2.5 text-[11px] font-bold border-b-2 flex flex-col items-center justify-center gap-1 transition ${
                         activeTab === 'advanced'
-                            ? 'border-primary-600 bg-white text-primary-700 shadow-[0_-1px_0_inset_currentColor]'
+                            ? 'border-slate-900 bg-white text-slate-900'
                             : 'border-transparent text-gray-500 hover:text-gray-900 hover:bg-gray-100/60'
                     }`}
                 >
@@ -412,19 +420,22 @@ export function Inspector({
             </div>
 
             {/* Inspector Body */}
-            <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/70 p-3" role="tabpanel">
+            <div className="flex-1 space-y-3 overflow-y-auto bg-white p-3" role="tabpanel">
                 {activeTab === 'content' && (
                     <div className="space-y-3">
                         <ResponsiveDeviceBar viewport={viewport} onChange={setViewport} label="Preview" />
                         <p className="rounded-md border border-slate-200 bg-white px-3 py-2 text-[11px] leading-relaxed text-slate-600">
                             Most content settings apply to every device. For device-specific appearance, use Style or Advanced; device-labelled controls apply to the selected view.
                         </p>
-                        <BlockPropsForm
-                            block={selectedBlock}
-                            products={products}
-                            viewport={viewport}
-                            onChange={handlePropChange}
-                        />
+                        <ControlAccordion key={`${selectedBlock.id}-content`}>
+                            {FLAT_CONTENT_BLOCKS.has(selectedBlock.type) ? (
+                                <ControlSection title="Content" defaultOpen>
+                                    <BlockPropsForm block={selectedBlock} products={products} viewport={viewport} onChange={handlePropChange} />
+                                </ControlSection>
+                            ) : (
+                                <BlockPropsForm block={selectedBlock} products={products} viewport={viewport} onChange={handlePropChange} />
+                            )}
+                        </ControlAccordion>
                     </div>
                 )}
 
@@ -451,27 +462,29 @@ export function Inspector({
                                 </button>
                             </div>
                         )}
-                        {selectedBlock.type === 'CodCheckoutBlock' && (
-                            <CodCheckoutDesignSettings
-                                mode="styles"
-                                props={selectedBlock.props as unknown as CodCheckoutBlockProps}
-                                onChange={handlePropChange}
+                        <ControlAccordion key={`${selectedBlock.id}-style`}>
+                            {selectedBlock.type === 'CodCheckoutBlock' && (
+                                <CodCheckoutDesignSettings
+                                    mode="styles"
+                                    props={selectedBlock.props as unknown as CodCheckoutBlockProps}
+                                    onChange={handlePropChange}
+                                />
+                            )}
+                            <BlockStylesForm
+                                key={`${selectedBlock.id}-${viewport}`}
+                                styles={styles}
+                                onChange={handleStyleChange}
+                                onBatchChange={handleBatchStyleChange}
                             />
-                        )}
-                        <BlockStylesForm
-                            key={`${selectedBlock.id}-${viewport}`}
-                            styles={styles}
-                            onChange={handleStyleChange}
-                            onBatchChange={handleBatchStyleChange}
-                        />
-                        <ElementStylesPanel
-                            key={`${selectedBlock.id}-${selectedBlock.type}-${viewport}`}
-                            blockType={selectedBlock.type}
-                            styles={rawStyles}
-                            viewport={viewport}
-                            onChange={handleElementStyleChange}
-                            onBatchChange={handleElementBatchStyleChange}
-                        />
+                            <ElementStylesPanel
+                                key={`${selectedBlock.id}-${selectedBlock.type}-${viewport}`}
+                                blockType={selectedBlock.type}
+                                styles={rawStyles}
+                                viewport={viewport}
+                                onChange={handleElementStyleChange}
+                                onBatchChange={handleElementBatchStyleChange}
+                            />
+                        </ControlAccordion>
                         {viewport !== 'desktop' && hasElementOverrides && (
                             <button type="button" onClick={resetElementDevice}
                                 className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
@@ -504,12 +517,14 @@ export function Inspector({
                                 </button>
                             </div>
                         )}
-                        <BlockAdvancedForm
-                            key={`${selectedBlock.id}-${viewport}`}
-                            styles={styles}
-                            onChange={handleStyleChange}
-                            onBatchChange={handleBatchStyleChange}
-                        />
+                        <ControlAccordion key={`${selectedBlock.id}-advanced`}>
+                            <BlockAdvancedForm
+                                key={`${selectedBlock.id}-${viewport}`}
+                                styles={styles}
+                                onChange={handleStyleChange}
+                                onBatchChange={handleBatchStyleChange}
+                            />
+                        </ControlAccordion>
                     </div>
                 )}
             </div>

@@ -4,6 +4,7 @@ import {
     AlignLeft,
     AlignRight,
     ChevronDown,
+    ChevronRight,
     ChevronUp,
     Info,
     Link2,
@@ -14,7 +15,7 @@ import {
     Tablet,
     type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { formatSpacingValue, spacingInputValue, spacingUnit } from './spacing';
 
 /* -------------------------------------------------------------------------
@@ -484,6 +485,37 @@ export function AlignmentControl({ label, value = 'left', onChange }: AlignmentC
     );
 }
 
+interface ControlAccordionContextValue {
+    openId: string | null;
+    register: (id: string) => () => void;
+    toggle: (id: string) => void;
+}
+
+const ControlAccordionContext = createContext<ControlAccordionContextValue | null>(null);
+
+/** A separate group is used for each tab and for sections nested inside a section. */
+export function ControlAccordion({ children }: { children: ReactNode }) {
+    const [openId, setOpenId] = useState<string | null>(null);
+    const sections = useRef<string[]>([]);
+    const register = useCallback((id: string) => {
+        sections.current.push(id);
+        setOpenId((current) => current ?? sections.current[0] ?? null);
+        return () => {
+            sections.current = sections.current.filter((section) => section !== id);
+            setOpenId((current) => current === id ? (sections.current[0] ?? null) : current);
+        };
+    }, []);
+    const toggle = useCallback((id: string) => {
+        setOpenId((current) => current === id ? null : id);
+    }, []);
+
+    return (
+        <ControlAccordionContext.Provider value={{ openId, register, toggle }}>
+            {children}
+        </ControlAccordionContext.Provider>
+    );
+}
+
 export interface ControlSectionProps {
     title: string;
     icon?: LucideIcon;
@@ -495,52 +527,42 @@ export interface ControlSectionProps {
 
 export function ControlSection({
     title,
-    icon: Icon,
     description,
     defaultOpen = false,
     children,
     action,
 }: ControlSectionProps) {
-    const [isOpen, setIsOpen] = useState(defaultOpen);
+    const [localOpen, setLocalOpen] = useState(defaultOpen);
     const contentId = useId();
+    const accordion = useContext(ControlAccordionContext);
+    const register = accordion?.register;
+    useEffect(() => register?.(contentId), [register, contentId]);
+    const isOpen = accordion ? accordion.openId === contentId : localOpen;
 
     return (
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-200 bg-white">
             <div className="flex items-center">
                 <button
                     type="button"
-                    onClick={() => setIsOpen((current) => !current)}
+                    onClick={() => accordion ? accordion.toggle(contentId) : setLocalOpen((current) => !current)}
                     aria-expanded={isOpen}
                     aria-controls={contentId}
-                    className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 px-3 py-3 text-left transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-600"
+                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-3 py-3.5 text-left text-[12px] font-semibold text-slate-900 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-600"
                 >
-                    <span className="flex min-w-0 items-center space-x-2">
-                        {Icon && <Icon className="h-3.5 w-3.5 shrink-0 text-gray-500" />}
-                        <span className="min-w-0">
-                            <span className="block truncate text-[11.5px] font-bold text-gray-800">
-                                {title}
-                            </span>
-                            {description && isOpen && (
-                                <span className="mt-0.5 block truncate text-[9.5px] font-normal text-gray-400">
-                                    {description}
-                                </span>
-                            )}
-                        </span>
-                    </span>
-                    {isOpen ? (
-                        <ChevronUp className="h-3.5 w-3.5 shrink-0 text-gray-500" />
-                    ) : (
-                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-gray-500" />
-                    )}
+                    <ChevronRight aria-hidden="true" className={`h-3 w-3 shrink-0 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
+                    <span className="min-w-0 flex-1">{title}</span>
                 </button>
                 {action && <div className="pr-2">{action}</div>}
             </div>
 
-            {isOpen && (
-                <div id={contentId} className="space-y-3 border-t border-slate-100 px-3 pb-4 pt-3">
-                    {children}
-                </div>
-            )}
+            <div id={contentId} hidden={!isOpen}>
+                {isOpen && (
+                    <div className="space-y-3 px-3 pb-4 pt-1">
+                        {description && <p className="text-[10px] leading-relaxed text-slate-500">{description}</p>}
+                        <ControlAccordion>{children}</ControlAccordion>
+                    </div>
+                )}
+            </div>
         </div>
     );
 }
