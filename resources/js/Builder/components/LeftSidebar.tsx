@@ -46,6 +46,7 @@ import { useEffect, useRef, useState } from 'react';
 import { findBlockInTree, useBuilderStore } from '../stores/useBuilderStore';
 import type { Block, BlockDefinition, BlockType } from '@/types';
 import { Inspector } from './Inspector';
+import { SECTION_PRESETS, type SectionPresetId } from '../presets/sectionPresets';
 import { PageSettingsInspector } from './PageSettingsInspector';
 
 // Map icon strings to Lucide icon components safely
@@ -98,6 +99,7 @@ export interface LeftSidebarProps {
         sale_price: string | number | null;
     }>;
     onAddBlock: (blockType: BlockType, targetParentId?: string | null) => void;
+    onAddSection: (id: SectionPresetId) => void;
     width?: number;
     targetContainerId?: string | null;
     onClearTargetContainer?: () => void;
@@ -109,6 +111,7 @@ export function LeftSidebar({
     blockDefinitions,
     products,
     onAddBlock,
+    onAddSection,
     width,
     targetContainerId,
     onClearTargetContainer,
@@ -299,7 +302,18 @@ export function LeftSidebar({
                         <p className="rounded-md bg-primary-50/70 px-2 py-1.5 text-[10px] font-medium leading-snug text-primary-800">
                             Drag onto canvas or click to insert.
                         </p>
-                        {orderedCategories.length === 0 ? (
+                        {SECTION_PRESETS.some((preset) => `${preset.name} ${preset.label}`.toLowerCase().includes(normalizedSearch)) && (
+                            <div className="space-y-1.5">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Ready sections · তৈরি সেকশন</span>
+                                <p className="text-[10px] text-slate-500">Click or drag to add a section. Edit each item inside it.</p>
+                                <div className="grid grid-cols-2 gap-1.5">
+                                    {SECTION_PRESETS.filter((preset) => `${preset.name} ${preset.label}`.toLowerCase().includes(normalizedSearch)).map((preset) => (
+                                        <SectionPresetItem key={preset.id} preset={preset} onAdd={onAddSection} />
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                        {orderedCategories.length === 0 && !SECTION_PRESETS.some((preset) => `${preset.name} ${preset.label}`.toLowerCase().includes(normalizedSearch)) ? (
                             <div className="text-center py-8 text-xs text-gray-400">
                                 No widgets match "{widgetSearch}".
                             </div>
@@ -387,6 +401,27 @@ export function LeftSidebar({
                 />
             )}
         </aside>
+    );
+}
+
+function SectionPresetItem({ preset, onAdd }: { preset: (typeof SECTION_PRESETS)[number]; onAdd: (id: SectionPresetId) => void }) {
+    const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+        id: `section_${preset.id}`, data: { source: 'section-preset', presetId: preset.id },
+    });
+    const pointerStart = useRef<{ x: number; y: number } | null>(null);
+    return (
+        <button ref={setNodeRef} type="button" {...attributes} {...listeners}
+            onPointerDownCapture={(event) => { pointerStart.current = { x: event.clientX, y: event.clientY }; }}
+            onClick={(event) => {
+                const start = pointerStart.current;
+                pointerStart.current = null;
+                if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) return;
+                onAdd(preset.id);
+            }}
+            className={`min-h-14 rounded border border-slate-200 bg-white p-2 text-left text-xs hover:border-primary-400 cursor-grab ${isDragging ? 'opacity-40' : ''}`}>
+            <span className="block font-semibold">{preset.label}</span>
+            <span className="block text-[10px] text-slate-500">{preset.name}</span>
+        </button>
     );
 }
 

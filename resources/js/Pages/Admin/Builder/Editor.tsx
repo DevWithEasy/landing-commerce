@@ -1,3 +1,4 @@
+import { buildSectionPreset, SECTION_PRESETS, type SectionPresetId } from '@/Builder/presets/sectionPresets';
 import {
     DndContext,
     DragOverlay,
@@ -60,6 +61,7 @@ export default function Editor({
     const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
     const [isAiOpen, setIsAiOpen] = useState(false);
     const [targetContainerId, setTargetContainerId] = useState<string | null>(null);
+    const [sectionDragId, setSectionDragId] = useState<SectionPresetId | null>(null);
     const [paletteDragType, setPaletteDragType] = useState<BlockType | null>(null);
 
     // Draggable left panel width with localStorage persistence
@@ -257,14 +259,16 @@ export default function Editor({
     // Handle drag start so palette drags show a floating preview.
     const handleDragStart = (event: DragStartEvent) => {
         const data = event.active.data.current as
-            { source?: string; blockType?: BlockType } | undefined;
+            { source?: string; blockType?: BlockType; presetId?: SectionPresetId } | undefined;
 
+        if (data?.source === 'section-preset' && data.presetId) setSectionDragId(data.presetId);
         if (data?.source === 'palette' && data.blockType) {
             setPaletteDragType(data.blockType);
         }
     };
 
     const handleDragCancel = () => {
+        setSectionDragId(null);
         setPaletteDragType(null);
     };
 
@@ -322,20 +326,42 @@ export default function Editor({
         setSelectedBlockId(newBlock.id);
     };
 
+    // Ready sections are inserted at page level so their nested blocks stay within AST depth limits.
+    const insertSection = (id: SectionPresetId, index?: number) => {
+        const block = buildSectionPreset(id, blockDefinitions);
+        addBlock(block, null, index);
+        setSelectedBlockId(block.id);
+    };
+    const rootIndexFor = (id: string) => ast.blocks.findIndex((root) =>
+        root.id === id || !!findBlockInTree(root.children ?? [], id)
+    );
+    const handleAddSection = (id: SectionPresetId) => {
+        const index = selectedBlockId ? rootIndexFor(selectedBlockId) : -1;
+        insertSection(id, index < 0 ? undefined : index + 1);
+    };
+
     // Handle drag end reordering, cross-container moving and palette drops.
     const handleDragEnd = (event: DragEndEvent) => {
         const { active, over } = event;
         const activeData = active.data.current as
-            { source?: string; blockType?: BlockType } | undefined;
+            { source?: string; blockType?: BlockType; presetId?: SectionPresetId } | undefined;
         const paletteType = activeData?.source === 'palette' ? activeData.blockType : null;
 
         setPaletteDragType(null);
+        setSectionDragId(null);
 
         if (!over) {
             return;
         }
 
         const overId = String(over.id);
+
+        if (activeData?.source === 'section-preset' && activeData.presetId) {
+            const targetId = overId.startsWith('container_drop_') ? overId.replace('container_drop_', '') : overId;
+            const index = rootIndexFor(targetId);
+            insertSection(activeData.presetId, index < 0 ? ast.blocks.length : index + (isDropAfter(event) ? 1 : 0));
+            return;
+        }
 
         // Palette block dropped somewhere on the canvas.
         if (paletteType) {
@@ -554,6 +580,7 @@ export default function Editor({
                             blockDefinitions={blockDefinitions}
                             products={products}
                             onAddBlock={handleAddBlock}
+                            onAddSection={handleAddSection}
                             targetContainerId={targetContainerId}
                             onClearTargetContainer={() => setTargetContainerId(null)}
                         />
@@ -577,7 +604,9 @@ export default function Editor({
                     </div>
 
                     <DragOverlay dropAnimation={null}>
-                        {paletteDragType && blockDefinitions[paletteDragType] ? (
+                        {sectionDragId ? (
+                            <div className="rounded-xl border-2 border-primary-400 bg-white px-3 py-2 text-xs font-bold shadow-xl">{SECTION_PRESETS.find((preset) => preset.id === sectionDragId)?.label}</div>
+                        ) : paletteDragType && blockDefinitions[paletteDragType] ? (
                             <div className="flex items-center gap-2 rounded-xl border-2 border-primary-400 bg-white px-3 py-2 text-xs font-extrabold text-primary-800 shadow-2xl">
                                 <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary-50 text-primary-700">
                                     <Plus className="h-3.5 w-3.5" />
