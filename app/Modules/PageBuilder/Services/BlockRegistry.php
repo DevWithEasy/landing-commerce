@@ -36,6 +36,7 @@ class BlockRegistry
         'SizeGuideBlock',
         'BusinessContactBlock',
         'FooterBlock',
+        'ImageGalleryBlock',
         'ButtonBlock',
         'IconListBlock',
         'ImageCarouselBlock',
@@ -619,6 +620,11 @@ class BlockRegistry
                 'color' => '#475569',
                 'fontSize' => '16px',
                 'lineHeight' => '1.6',
+            ],
+            'ImageGalleryBlock' => [
+                'title' => 'ছবির গ্যালারি', 'description' => '', 'galleryImages' => [],
+                'desktopColumns' => '3', 'tabletColumns' => '2', 'mobileColumns' => '1',
+                'imageRatio' => 'square', 'imageFit' => 'cover', 'galleryGap' => '16',
             ],
             'FooterBlock' => [
                 'brandName' => '', 'brandDescription' => '', 'contactHeading' => 'যোগাযোগ',
@@ -1219,6 +1225,10 @@ class BlockRegistry
                 'description' => 'Paragraph text block for descriptions, bullet features, and specifications.',
                 'category' => 'Basic',
                 'icon' => 'FileText',
+            ],
+            'ImageGalleryBlock' => [
+                'name' => 'Image Gallery', 'description' => 'Responsive image grid with editable images, alt text and captions.',
+                'category' => 'Media', 'icon' => 'Images',
             ],
             'FooterBlock' => [
                 'name' => 'Footer', 'description' => 'Editable brand, contact information and policy or navigation link groups.',

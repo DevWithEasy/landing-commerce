@@ -11,6 +11,7 @@ import { ProductSpecificationsInspector } from './inspector/ProductSpecification
 import { SizeGuideInspector } from './inspector/SizeGuideInspector';
 import { BusinessContactInspector } from './inspector/BusinessContactInspector';
 import { FooterInspector } from './inspector/FooterInspector';
+import { ImageGalleryInspector } from './inspector/ImageGalleryInspector';
 import { CodCheckoutDesignSettings } from './CodCheckoutDesignSettings';
 import {
     BlockAdvancedForm,
@@ -79,6 +80,7 @@ import type {
     ButtonBlockProps,
     BusinessContactBlockProps,
     FooterBlockProps,
+    ImageGalleryBlockProps,
     CodCheckoutBlockProps,
     ComparisonTableBlockProps,
     ContainerBlockProps,
@@ -702,6 +704,8 @@ function BlockPropsForm({ block, products, viewport, onChange }: BlockPropsFormP
                 />
             );
 
+        case 'ImageGalleryBlock':
+            return <ImageGalleryInspector props={props as unknown as ImageGalleryBlockProps} onChange={onChange} />;
         case 'FooterBlock':
             return <FooterInspector props={props as unknown as FooterBlockProps} onChange={onChange} />;
         case 'BusinessContactBlock':

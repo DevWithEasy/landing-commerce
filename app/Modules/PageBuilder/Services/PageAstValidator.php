@@ -280,6 +280,29 @@ class PageAstValidator
             return;
         }
 
+        if ($blockType === 'ImageGalleryBlock') {
+            foreach (['title' => 120, 'description' => 1000] as $field => $limit) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $limit)) $errors["{$prefix}.props.{$field}"] = ['Invalid text length.'];
+            }
+            foreach (['desktopColumns' => ['1', '2', '3', '4', '5', '6'], 'tabletColumns' => ['1', '2', '3', '4'], 'mobileColumns' => ['1', '2'], 'imageRatio' => ['square', 'landscape', 'portrait', 'wide'], 'imageFit' => ['cover', 'contain'], 'galleryGap' => ['0', '8', '16', '24', '32']] as $field => $allowed) {
+                if (isset($props[$field]) && ! in_array($props[$field], $allowed, true)) $errors["{$prefix}.props.{$field}"] = ['Invalid gallery option.'];
+            }
+            if (isset($props['galleryImages'])) {
+                $images = $props['galleryImages']; $ids = [];
+                if (! is_array($images) || ! array_is_list($images) || count($images) > 24) {
+                    $errors["{$prefix}.props.galleryImages"] = ['Gallery must be a list of at most 24 images.'];
+                } else foreach ($images as $i => $image) {
+                    $path = "{$prefix}.props.galleryImages.{$i}";
+                    if (! is_array($image) || array_diff(array_keys($image), ['id', 'imageUrl', 'altText', 'caption', 'visible']) || ! is_string($image['id'] ?? null) || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $image['id']) || ! is_string($image['imageUrl'] ?? null) || (trim($image['imageUrl']) !== '' && BusinessContactLinks::galleryImage($image['imageUrl']) === '') || ! is_string($image['altText'] ?? null) || mb_strlen($image['altText']) > 200 || ! is_string($image['caption'] ?? null) || mb_strlen($image['caption']) > 300 || ! is_bool($image['visible'] ?? null)) {
+                        $errors[$path] = ['Invalid gallery image.']; continue;
+                    }
+                    if (isset($ids[$image['id']])) $errors[$path] = ['Image IDs must be unique.'];
+                    $ids[$image['id']] = true;
+                    foreach (['altText', 'caption', 'imageUrl'] as $key) $this->assertSafeString($image[$key], "{$path}.{$key}", $errors);
+                }
+            }
+        }
+
         if ($blockType === 'FooterBlock') {
             foreach (['brandName' => 120, 'brandDescription' => 1000, 'contactHeading' => 120, 'address' => 500, 'copyright' => 500] as $field => $limit) {
                 if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $limit)) $errors["{$prefix}.props.{$field}"] = ['Invalid text length.'];
@@ -491,6 +514,11 @@ class PageAstValidator
 
             // These fields are rendered as escaped plain text, never as URLs.
             // Do not interpret ordinary headings such as "Payment: cash" as URI schemes.
+            if ($blockType === 'ImageGalleryBlock' && $key === 'galleryImages') continue; // Bounded validation above.
+            if ($blockType === 'ImageGalleryBlock' && in_array($key, ['title', 'description'], true) && is_string($value)) {
+                $this->assertSafeString($value, $propPath, $errors);
+                continue;
+            }
             if ($blockType === 'FooterBlock' && $key === 'groups') continue; // Validated above with bounded traversal.
             if ($blockType === 'FooterBlock' && in_array($key, ['brandName', 'brandDescription', 'contactHeading', 'address', 'copyright'], true) && is_string($value)) {
                 $this->assertSafeString($value, $propPath, $errors);

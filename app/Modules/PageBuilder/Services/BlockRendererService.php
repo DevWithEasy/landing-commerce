@@ -40,6 +40,7 @@ class BlockRendererService
         'SizeGuideBlock' => 'builder.blocks.size-guide',
         'BusinessContactBlock' => 'builder.blocks.business-contact',
         'FooterBlock' => 'builder.blocks.footer',
+        'ImageGalleryBlock' => 'builder.blocks.image-gallery',
         'ButtonBlock' => 'builder.blocks.button',
         'IconListBlock' => 'builder.blocks.icon-list',
         'ImageCarouselBlock' => 'builder.blocks.image-carousel',

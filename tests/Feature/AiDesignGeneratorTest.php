@@ -985,3 +985,15 @@ it('generates an editable footer without inventing business or policy details', 
         ->assertJsonPath('blocks.0.props.email', '')
         ->assertJsonPath('blocks.0.props.groups', []);
 });
+
+it('generates an editable image gallery without inventing image URLs', function () {
+    aiTestConfigure();
+    Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => [[
+        'type' => 'ImageGalleryBlock', 'props' => ['title' => 'Gallery'],
+    ]]]), 200)]);
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'Create a product page', 'mode' => 'blocks',
+    ])->assertOk()->assertJsonPath('blocks.0.type', 'ImageGalleryBlock')
+        ->assertJsonPath('blocks.0.props.title', 'Gallery')
+        ->assertJsonPath('blocks.0.props.galleryImages', []);
+});

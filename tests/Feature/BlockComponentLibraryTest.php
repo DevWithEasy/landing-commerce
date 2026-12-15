@@ -23,12 +23,12 @@ beforeEach(function () {
     ]);
 });
 
-test('block registry returns all 39 approved blocks with complete schema definitions', function () {
+test('block registry returns all 40 approved blocks with complete schema definitions', function () {
     $blocks = BlockRegistry::APPROVED_BLOCKS;
-    expect($blocks)->toHaveCount(39);
+    expect($blocks)->toHaveCount(40);
 
     $definitions = BlockRegistry::getAllBlockDefinitions();
-    expect($definitions)->toHaveCount(39);
+    expect($definitions)->toHaveCount(40);
 
     foreach ($blocks as $blockType) {
         expect(BlockRegistry::isApproved($blockType))->toBeTrue();
@@ -1748,4 +1748,48 @@ test('footer escapes text and rejects unsafe destinations without validation', f
         'groups' => [['title' => 'Danger', 'links' => [['label' => 'Bad', 'url' => 'javascript:alert(1)'], ['label' => '<img src=x>', 'url' => '/safe']]]],
     ]]);
     expect($html)->toContain('&lt;script&gt;', '&lt;img src=x&gt;', 'href="/safe"')->not->toContain('<script>', '<img src=x>', 'href="javascript:', 'href="tel:', 'red;display:none');
+});
+
+test('image gallery renders ordered images with captions, alt text and responsive layouts', function () {
+    $html = $this->renderer->renderBlock(['id' => 'gallery', 'type' => 'ImageGalleryBlock', 'styles' => [], 'props' => [
+        'title' => 'Gallery', 'description' => 'Product photos', 'desktopColumns' => '4', 'tabletColumns' => '3', 'mobileColumns' => '2', 'imageRatio' => 'portrait', 'imageFit' => 'contain', 'galleryGap' => '24',
+        'galleryImages' => [
+            ['id' => 'a', 'imageUrl' => '/media/a.jpg', 'altText' => 'Front view', 'caption' => 'Front', 'visible' => true],
+            ['id' => 'b', 'imageUrl' => 'https://example.com/b.jpg', 'altText' => 'Side view', 'caption' => '', 'visible' => true],
+            ['id' => 'c', 'imageUrl' => '/media/hidden.jpg', 'altText' => 'Hidden', 'caption' => '', 'visible' => false],
+        ],
+    ]]);
+    expect($html)->toContain('Gallery', 'Product photos', 'src="/media/a.jpg"', 'alt="Front view"', '>Front</figcaption>', '--gallery-mobile: 2; --gallery-tablet: 3; --gallery-desktop: 4; --gallery-gap: 24px', 'aspect-ratio: 3 / 4; object-fit: contain')
+        ->not->toContain('/media/hidden.jpg');
+    expect(strpos($html, '/media/a.jpg'))->toBeLessThan(strpos($html, 'https://example.com/b.jpg'));
+});
+
+test('image gallery AST validates image lists, destinations and device options', function () {
+    $validator = app(\App\Modules\PageBuilder\Services\PageAstValidator::class);
+    $props = BlockRegistry::getDefaultProps('ImageGalleryBlock');
+    $props['galleryImages'] = [['id' => 'a', 'imageUrl' => '/media/a.jpg', 'altText' => 'Front', 'caption' => 'Details', 'visible' => true]];
+    $ast = ['version' => 1, 'blocks' => [['id' => 'gallery', 'type' => 'ImageGalleryBlock', 'props' => $props, 'styles' => []]]];
+    expect($validator->validate($ast))->toBeArray();
+    foreach (['#image', '//evil.com/a.jpg', '/\\evil.com', 'javascript:alert(1)', 'https://example.com:99999/x'] as $url) {
+        $bad = $ast; $bad['blocks'][0]['props']['galleryImages'][0]['imageUrl'] = $url;
+        expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+    }
+    $bad = $ast; $bad['blocks'][0]['props']['galleryImages'][] = $props['galleryImages'][0];
+    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $bad = $ast; $bad['blocks'][0]['props']['galleryImages'] = array_fill(0, 25, $props['galleryImages'][0]);
+    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $bad = $ast; $bad['blocks'][0]['props']['tabletColumns'] = '99';
+    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $bad = $ast; $bad['blocks'][0]['props']['galleryImages'][0]['altText'] = '<script>alert(1)</script>';
+    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+});
+
+test('image gallery escapes text and ignores unsafe image destinations without validation', function () {
+    $html = $this->renderer->renderBlock(['id' => 'gallery-unsafe', 'type' => 'ImageGalleryBlock', 'props' => [
+        'title' => '<script>bad</script>', 'imageRatio' => 'red;display:none', 'galleryImages' => [
+            ['imageUrl' => 'javascript:alert(1)', 'altText' => 'Bad'],
+            ['imageUrl' => '/safe.jpg', 'altText' => '<img src=x>', 'caption' => '<script>oops</script>'],
+        ],
+    ]]);
+    expect($html)->toContain('&lt;script&gt;', '&lt;img src=x&gt;', 'src="/safe.jpg"')->not->toContain('<script>', '<img src=x>', 'src="javascript:', 'red;display:none');
 });

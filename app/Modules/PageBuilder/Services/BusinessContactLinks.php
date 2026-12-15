@@ -47,4 +47,11 @@ class BusinessContactLinks
         return self::web($value);
     }
 
+    public static function galleryImage(mixed $value): string
+    {
+        $url = self::navigation($value);
+
+        return str_starts_with($url, '#') ? '' : $url;
+    }
+
 }

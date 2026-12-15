@@ -273,6 +273,10 @@ export interface ElementStyleOption {
  * the same keys are emitted by both React and the published Blade renderers.
  */
 export const BLOCK_ELEMENT_STYLE_OPTIONS: Record<BlockType, ElementStyleOption[]> = {
+    ImageGalleryBlock: [
+        { key: 'title', label: 'Gallery heading' }, { key: 'description', label: 'Gallery description' },
+        { key: 'item', label: 'Image card' }, { key: 'image', label: 'Image' }, { key: 'caption', label: 'Image caption' },
+    ],
     FooterBlock: [
         { key: 'brand', label: 'Brand name' }, { key: 'description', label: 'Brand description' },
         { key: 'heading', label: 'Group heading' }, { key: 'contact', label: 'Contact details' },
