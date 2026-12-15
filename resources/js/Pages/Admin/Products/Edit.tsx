@@ -333,6 +333,7 @@ export default function Edit({
 
                         <div className="sm:col-span-2">
                             <RichTextEditor
+                                language={language}
                                 label={bn ? "বিবরণ" : "Description"}
                                 placeholder={bn ? "পণ্যের বৈশিষ্ট্য, উপাদান, বিবরণ ও ওয়ারেন্টির তথ্য লিখুন..." : "Write key marketing highlights, materials, specifications, and warranty info..."}
                                 value={data.description}
