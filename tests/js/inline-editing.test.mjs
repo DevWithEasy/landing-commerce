@@ -5,8 +5,8 @@ import React, { act } from 'react';
 import { JSDOM } from 'jsdom';
 import { resolve } from 'node:path';
 const output = new URL('../../node_modules/.cache/inline-editing-test.mjs', import.meta.url);
-await build({ stdin: { contents: `export { Canvas } from './resources/js/Builder/components/Canvas'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore';`, resolveDir: resolve('.'), sourcefile: 'inline-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
-const { Canvas, useBuilderStore } = await import(output.href);
+await build({ stdin: { contents: `export { Canvas } from './resources/js/Builder/components/Canvas'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore';`, resolveDir: resolve('.'), sourcefile: 'inline-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
+const { Canvas, useBuilderStore, setAdminLanguage } = await import(output.href);
 const { DndContext } = await import('@dnd-kit/core');
 const h = React.createElement;
 
@@ -101,6 +101,20 @@ test('responsive preview keeps per-device widths and zoom across device switches
         await act(async () => useBuilderStore.getState().setViewport('mobile'));
         assert.equal(document.querySelector('[data-lc-device]').getAttribute('data-lc-preview-width'), '420');
         assert.equal([...document.querySelectorAll('button')].find(el => el.textContent === '100%').getAttribute('aria-pressed'), 'true');
-        assert.ok(document.body.textContent.includes('মোবাইল পরীক্ষা করুন'));
-    } finally { await act(async () => root.unmount()); dom.window.close(); }
+        assert.ok(document.body.textContent.includes('Check mobile'));
+        const snapshot = JSON.stringify(useBuilderStore.getState().ast);
+        await act(async () => [...document.querySelectorAll('button')].find(el => el.textContent === 'Check mobile').click());
+        assert.match(document.body.textContent, /No obvious issues found/);
+        await act(async () => setAdminLanguage('bn'));
+        assert.match(document.body.textContent, /মোবাইল প্রিভিউ/); assert.match(document.body.textContent, /কোনো স্পষ্ট সমস্যা পাওয়া যায়নি/);
+        assert.ok(document.querySelector('[aria-label="প্রিভিউর প্রস্থ রিসেট করুন"]')); assert.equal(document.querySelector('label[for="preview-width"]').textContent, 'প্রস্থ');
+        assert.equal(document.querySelector('[data-lc-device]').getAttribute('data-lc-preview-width'), '420');
+        assert.equal([...document.querySelectorAll('button')].find(el => el.textContent === '100%').getAttribute('aria-pressed'), 'true');
+        await act(async () => [...document.querySelectorAll('button')].find(el => el.textContent === 'প্রকৃত ভিউ').click());
+        assert.ok([...document.querySelectorAll('button')].find(el => el.textContent === 'প্রকৃত ভিউ বন্ধ করুন').getAttribute('aria-pressed') === 'true');
+        await act(async () => setAdminLanguage('en'));
+        assert.equal([...document.querySelectorAll('button')].find(el => el.textContent === 'Exit Real View').getAttribute('aria-pressed'), 'true');
+        assert.equal(document.querySelector('[data-lc-device]').getAttribute('data-lc-preview-width'), '420');
+        assert.equal(JSON.stringify(useBuilderStore.getState().ast), snapshot);
+    } finally { await act(async () => { setAdminLanguage('en'); root.unmount(); }); dom.window.close(); }
 });

@@ -203,9 +203,9 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplate
                 </div>
             )}
             <div className="sticky top-0 z-40 mx-auto mb-5 flex w-fit max-w-full flex-wrap items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 text-xs text-slate-600 shadow-sm" onClick={(event) => event.stopPropagation()}>
-                <span className="font-bold text-slate-800">{DEVICE_LABELS[viewport]} preview</span>
+                <span className="font-bold text-slate-800">{bn ? ({ desktop: 'ডেস্কটপ', tablet: 'ট্যাবলেট', mobile: 'মোবাইল' }[viewport]) : DEVICE_LABELS[viewport]} {bn ? 'প্রিভিউ' : 'preview'}</span>
                 <span className="h-4 w-px bg-slate-200" aria-hidden="true" />
-                <label htmlFor="preview-width" className="font-medium">Width</label>
+                <label htmlFor="preview-width" className="font-medium">{bn ? 'প্রস্থ' : 'Width'}</label>
                 <div className="flex items-center overflow-hidden rounded-md border border-slate-300 bg-white focus-within:border-primary-500">
                     <input id="preview-width" type="number" inputMode="numeric"
                         min={PREVIEW_WIDTH_LIMITS[viewport].min} max={PREVIEW_WIDTH_LIMITS[viewport].max}
@@ -215,13 +215,13 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplate
                     <span className="pr-2 text-[10px] text-slate-400">px</span>
                 </div>
                 <button type="button" onClick={() => { setPreviewWidths((current) => ({ ...current, [viewport]: DEVICE_DESIGN_WIDTHS[viewport] })); setWidthDraft(String(DEVICE_DESIGN_WIDTHS[viewport])); }}
-                    title="Reset preview width" aria-label="Reset preview width" className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"><RotateCcw className="h-3.5 w-3.5" /></button>
+                    title={bn ? 'প্রিভিউর প্রস্থ রিসেট করুন' : 'Reset preview width'} aria-label={bn ? 'প্রিভিউর প্রস্থ রিসেট করুন' : 'Reset preview width'} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"><RotateCcw className="h-3.5 w-3.5" /></button>
                 <span className="h-4 w-px bg-slate-200" aria-hidden="true" />
-                <div className="inline-flex rounded-md bg-slate-100 p-0.5" aria-label="Preview zoom">
-                    <button type="button" onClick={() => setFitPreview(true)} aria-pressed={fitPreview} className={`rounded px-2 py-1 font-semibold ${fitPreview ? 'bg-white text-primary-700 shadow-sm' : 'text-slate-500'}`}>Fit</button>
+                <div className="inline-flex rounded-md bg-slate-100 p-0.5" aria-label={bn ? 'প্রিভিউ জুম' : 'Preview zoom'}>
+                    <button type="button" onClick={() => setFitPreview(true)} aria-pressed={fitPreview} className={`rounded px-2 py-1 font-semibold ${fitPreview ? 'bg-white text-primary-700 shadow-sm' : 'text-slate-500'}`}>{bn ? 'ফিট' : 'Fit'}</button>
                     <button type="button" onClick={() => setFitPreview(false)} aria-pressed={!fitPreview} className={`rounded px-2 py-1 font-semibold ${!fitPreview ? 'bg-white text-primary-700 shadow-sm' : 'text-slate-500'}`}>100%</button>
                 </div>
-                <span className="text-[10px] text-slate-400" aria-live="polite">{Math.round(scale * 100)}% zoom</span>
+                <span className="text-[10px] text-slate-400" aria-live="polite">{Math.round(scale * 100)}% {bn ? 'জুম' : 'zoom'}</span>
                 <span className="h-4 w-px bg-slate-200" aria-hidden="true" />
                 <button
                     type="button"
@@ -233,7 +233,7 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplate
                         }
                     }}
                     aria-pressed={cleanView}
-                    title={cleanView ? 'Show editor outlines and handles' : 'Hide editor outlines for real live view'}
+                    title={cleanView ? (bn ? 'এডিটরের বর্ডার ও হ্যান্ডেল দেখান' : 'Show editor outlines and handles') : (bn ? 'প্রকৃত ভিউ দেখতে এডিটরের বর্ডার লুকান' : 'Hide editor outlines for real live view')}
                     className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold transition-colors ${
                         cleanView
                             ? 'bg-emerald-600 text-white shadow-sm'
@@ -241,15 +241,15 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplate
                     }`}
                 >
                     {cleanView ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                    <span>{cleanView ? 'Exit Real View' : 'Real View'}</span>
+                    <span>{cleanView ? (bn ? 'প্রকৃত ভিউ বন্ধ করুন' : 'Exit Real View') : (bn ? 'প্রকৃত ভিউ' : 'Real View')}</span>
                 </button>
             </div>
             {viewport === 'mobile' && !cleanView && (
                 <div className="mx-auto mb-4 max-w-2xl rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950" onClick={event => event.stopPropagation()}>
-                    <div className="flex flex-wrap items-center justify-between gap-2"><span>Mobile preview: ছোট CTA বা পেজের বাইরে চলে যাওয়া অংশ পরীক্ষা করুন।</span><button type="button" className="rounded border border-amber-500 bg-white px-2 py-1 font-bold" onClick={() => setMobileWarnings(surfaceRef.current ? inspectMobilePreview(surfaceRef.current, scale) : [])}>মোবাইল পরীক্ষা করুন</button></div>
+                    <div className="flex flex-wrap items-center justify-between gap-2"><span>{bn ? 'মোবাইল প্রিভিউ: ছোট CTA বা পেজের বাইরে চলে যাওয়া অংশ পরীক্ষা করুন।' : 'Mobile preview: check for small CTAs or content extending beyond the page.'}</span><button type="button" className="rounded border border-amber-500 bg-white px-2 py-1 font-bold" onClick={() => setMobileWarnings(surfaceRef.current ? inspectMobilePreview(surfaceRef.current, scale) : [])}>{bn ? 'মোবাইল পরীক্ষা করুন' : 'Check mobile'}</button></div>
                     {mobileWarnings && <div role="status" className="mt-2 space-y-1">
-                        {mobileWarnings.length === 0 ? <p>পরীক্ষিত CTA বা অংশে কোনো স্পষ্ট সমস্যা পাওয়া যায়নি।</p> : mobileWarnings.map(warning => <button type="button" key={`${warning.blockId}-${warning.kind}`} onClick={() => { setSelectedBlockId(warning.blockId); const wrapper = [...(surfaceRef.current?.querySelectorAll<HTMLElement>('[data-lc-block-id]') || [])].find(el => el.dataset.lcBlockId === warning.blockId); wrapper?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); }} className="block text-left font-semibold underline">{warning.kind === 'small-cta' ? 'CTA ৪৪ × ৪৪ px-এর ছোট হতে পারে' : 'অংশ পেজের বাইরে যেতে পারে'} · Block {warning.blockId}</button>)}
-                        <p className="text-[10px]">এটি বর্তমান preview-এর আনুমানিক মাপ, সব সমস্যা ধরা পড়ে না। বাস্তব মোবাইল ও প্রকাশিত পেজেও যাচাই করুন।</p>
+                        {mobileWarnings.length === 0 ? <p>{bn ? 'পরীক্ষিত CTA বা অংশে কোনো স্পষ্ট সমস্যা পাওয়া যায়নি।' : 'No obvious issues found in the checked CTAs or content.'}</p> : mobileWarnings.map(warning => <button type="button" key={`${warning.blockId}-${warning.kind}`} onClick={() => { setSelectedBlockId(warning.blockId); const wrapper = [...(surfaceRef.current?.querySelectorAll<HTMLElement>('[data-lc-block-id]') || [])].find(el => el.dataset.lcBlockId === warning.blockId); wrapper?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); }} className="block text-left font-semibold underline">{warning.kind === 'small-cta' ? (bn ? 'CTA ৪৪ × ৪৪ px-এর ছোট হতে পারে' : 'CTA may be smaller than 44 × 44 px') : (bn ? 'অংশ পেজের বাইরে যেতে পারে' : 'Content may extend beyond the page')} · {bn ? 'ব্লক' : 'Block'} {warning.blockId}</button>)}
+                        <p className="text-[10px]">{bn ? 'এটি বর্তমান প্রিভিউর আনুমানিক মাপ, সব সমস্যা ধরা পড়ে না। বাস্তব মোবাইল ও প্রকাশিত পেজেও যাচাই করুন।' : 'These are approximate measurements of the current preview and may not catch every issue. Also check on a real mobile device and the published page.'}</p>
                     </div>}
                 </div>
             )}
