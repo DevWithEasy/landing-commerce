@@ -115,9 +115,9 @@ test('palette provides persistent step-by-step guidance and named navigation con
     const dom = setup(); const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root'));
     try {
         await act(async () => root.render(h(DndContext, null, h(LeftSidebar, { blockDefinitions: {}, products: [], onAddBlock() {}, onAddSection() {} }))));
-        assert.ok(document.querySelector('[aria-label="ব্লক ও সেকশন"]')); assert.ok(document.querySelector('[aria-label="পেজ সেটিংস"]')); assert.match(document.querySelector('details').textContent, /শুধু সংরক্ষণ করলে পেজ প্রকাশ হয় না/);
+        assert.ok(document.querySelector('[aria-label="Blocks and sections"]')); assert.ok(document.querySelector('[aria-label="Page settings"]')); assert.match(document.querySelector('details').textContent, /Saving alone does not publish/);
         await act(async () => document.querySelector('summary').click()); assert.ok(document.querySelector('details').open);
-        await act(async () => document.querySelector('[aria-label="পেজ সেটিংস"]').click()); assert.equal(document.querySelector('[aria-label="পেজ সেটিংস"]').getAttribute('aria-pressed'), 'true');
+        await act(async () => document.querySelector('[aria-label="Page settings"]').click()); assert.equal(document.querySelector('[aria-label="Page settings"]').getAttribute('aria-pressed'), 'true');
     } finally { await act(async () => root.unmount()); dom.window.close(); }
 });
 

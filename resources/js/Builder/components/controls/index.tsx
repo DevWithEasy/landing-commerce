@@ -1,3 +1,4 @@
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import {
     AlignCenter,
     AlignJustify,
@@ -255,6 +256,7 @@ export function ColorControl({
     hint,
     presets = [],
 }: ColorControlProps) {
+    const bn = useAdminLanguage() === 'bn';
     const pickerValue = /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
 
     return (
@@ -279,11 +281,11 @@ export function ColorControl({
                     value={value}
                     onChange={(event) => onChange(event.target.value)}
                     placeholder={fallback}
-                    aria-label={`${label} value`}
+                    aria-label={bn ? `${label}-এর মান` : `${label} value`}
                     className="h-7 min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-2 font-mono text-[10.5px] text-gray-800 outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
                 />
                 <button type="button" onClick={() => onChange('')} disabled={!value}
-                    aria-label={`Reset ${label}`} title="Reset to default or inherited value"
+                    aria-label={bn ? `${label} রিসেট করুন` : `Reset ${label}`} title={bn ? 'ডিফল্ট বা উত্তরাধিকারসূত্রে পাওয়া মানে ফেরান' : 'Reset to default or inherited value'}
                     className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-gray-200 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:opacity-40">
                     <RotateCcw className="h-3 w-3" />
                 </button>
@@ -645,20 +647,21 @@ export function ResponsiveDeviceBar({
     onChange,
     label = 'Editing for',
 }: ResponsiveDeviceBarProps) {
+    const bn = useAdminLanguage() === 'bn';
     const devices: Array<{
         id: 'desktop' | 'tablet' | 'mobile';
         label: string;
         icon: LucideIcon;
     }> = [
-        { id: 'desktop', label: 'Desktop', icon: Monitor },
-        { id: 'tablet', label: 'Tablet', icon: Tablet },
-        { id: 'mobile', label: 'Mobile', icon: Smartphone },
+        { id: 'desktop', label: bn ? 'ডেস্কটপ' : 'Desktop', icon: Monitor },
+        { id: 'tablet', label: bn ? 'ট্যাবলেট' : 'Tablet', icon: Tablet },
+        { id: 'mobile', label: bn ? 'মোবাইল' : 'Mobile', icon: Smartphone },
     ];
 
     return (
         <div className="flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-1.5">
-            <span className="text-[11px] font-semibold text-slate-700" title={viewport === 'desktop' ? 'Base styles' : viewport === 'tablet' ? 'Inherits desktop styles' : 'Inherits tablet, then desktop styles'}>
-                {label}: <span className="capitalize">{viewport}</span>
+            <span className="text-[11px] font-semibold text-slate-700" title={viewport === 'desktop' ? (bn ? 'মূল স্টাইল' : 'Base styles') : viewport === 'tablet' ? (bn ? 'ডেস্কটপের স্টাইল পায়' : 'Inherits desktop styles') : (bn ? 'ট্যাবলেট, তারপর ডেস্কটপের স্টাইল পায়' : 'Inherits tablet, then desktop styles')}>
+                {label}: <span className="capitalize">{devices.find(device => device.id === viewport)?.label}</span>
             </span>
             <div className="flex shrink-0 items-center gap-0.5 rounded-md bg-slate-100 p-0.5">
                 {devices.map((device) => {
@@ -669,8 +672,8 @@ export function ResponsiveDeviceBar({
                             key={device.id}
                             type="button"
                             onClick={() => onChange(device.id)}
-                            title={`${device.label} view`}
-                            aria-label={`${device.label} view`}
+                            title={bn ? `${device.label} ভিউ` : `${device.label} view`}
+                            aria-label={bn ? `${device.label} ভিউ` : `${device.label} view`}
                             aria-pressed={active}
                             className={`flex h-6 w-6 items-center justify-center rounded transition ${
                                 active

@@ -8,8 +8,8 @@ const dom = new JSDOM('<!doctype html><div id="root"></div>');
 globalThis.window = dom.window; globalThis.document = dom.window.document; globalThis.HTMLElement = dom.window.HTMLElement; globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 dom.window.performance.getEntriesByType = () => [];
 const out = new URL('../../node_modules/.cache/preset-sidebar-test.mjs', import.meta.url);
-await build({ stdin: { contents: `export { LeftSidebar } from './resources/js/Builder/components/LeftSidebar'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore';`, resolveDir: resolve('.'), sourcefile: 'entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: out.pathname });
-const { LeftSidebar, useBuilderStore } = await import(out.href); const { DndContext } = await import('@dnd-kit/core'); const h = React.createElement;
+await build({ stdin: { contents: `export { LeftSidebar } from './resources/js/Builder/components/LeftSidebar'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore';`, resolveDir: resolve('.'), sourcefile: 'entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: out.pathname });
+const { LeftSidebar, useBuilderStore, setAdminLanguage } = await import(out.href); const { DndContext } = await import('@dnd-kit/core'); const h = React.createElement;
 const definitions = Object.fromEntries(['ContainerBlock','HeadingBlock','DividerBlock','ImageTextBlock','DeliveryPaymentBlock','ProductSpecificationsBlock','SizeGuideBlock','BusinessContactBlock','FooterBlock','ImageGalleryBlock','DeliveryReturnPolicyBlock'].map(type => [type, { type, defaultProps: {}, defaultStyles: {} }]));
 test('ready sections match Basic block cards and remain searchable and clickable', async () => {
     const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root'));
@@ -17,18 +17,38 @@ test('ready sections match Basic block cards and remain searchable and clickable
     useBuilderStore.getState().setAst({ version: 1, blocks: [] }); const added = [];
     try {
         await act(async () => root.render(h(DndContext, {}, h(LeftSidebar, { blockDefinitions: complete, products: [], onAddBlock: () => {}, onAddSection: id => added.push(id) }))));
-        const heading = [...document.querySelectorAll('span')].find(el => el.textContent === 'Ready sections · তৈরি সেকশন');
+        const heading = [...document.querySelectorAll('span')].find(el => el.textContent === 'Ready sections');
         const group = heading.parentElement; const ready = group.querySelector('button');
         const basic = [...document.querySelectorAll('button')].find(el => el.textContent.trim() === 'ContainerBlock');
         assert.ok(ready && basic); assert.equal(ready.parentElement.className, basic.parentElement.className); assert.match(ready.parentElement.className, /grid-cols-3/);
         assert.equal(ready.className, basic.className); assert.ok(ready.querySelector('svg')); assert.equal(ready.querySelector('svg').getAttribute('aria-hidden'), 'true');
-        assert.match(ready.getAttribute('aria-label'), /ছবি ও বর্ণনা/); assert.match(ready.title, /Native block: ImageTextBlock/);
+        assert.match(ready.getAttribute('aria-label'), /Image \+ Text/); assert.match(ready.title, /product features/);
         assert.doesNotMatch(ready.textContent, /Native block/); await act(async () => ready.click()); assert.deepEqual(added, ['image-text']);
-        const input = document.querySelector('[aria-label="Search blocks or sections"]'); assert.ok(input);
+        await act(async () => setAdminLanguage('bn'));
+        assert.match(ready.getAttribute('aria-label'), /ছবি ও বর্ণনা/);
+        assert.ok(document.querySelector('[aria-label="ব্লক ও সেকশন"]'));
+        assert.ok([...document.querySelectorAll('button')].some(el => el.textContent.trim() === 'কনটেইনার'));
+        const input = document.querySelector('[aria-label="ব্লক বা সেকশন খুঁজুন"]'); assert.ok(input);
         const setValue = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set;
         await act(async () => { setValue.call(input, 'ফেরত'); input.dispatchEvent(new dom.window.Event('input', { bubbles: true })); });
         assert.match(document.body.textContent, /ডেলিভারি ও রিটার্ন নীতি/); assert.doesNotMatch(document.body.textContent, /ছবির গ্যালারি/);
         await act(async () => { setValue.call(input, 'no-such-section'); input.dispatchEvent(new dom.window.Event('input', { bubbles: true })); });
-        assert.match(document.body.textContent, /কোনো block বা section পাওয়া যায়নি/);
-    } finally { await act(async () => root.unmount()); dom.window.close(); delete globalThis.window; delete globalThis.document; delete globalThis.HTMLElement; delete globalThis.IS_REACT_ACT_ENVIRONMENT; }
+        assert.match(document.body.textContent, /কোনো ব্লক বা সেকশন পাওয়া যায়নি/);
+        await act(async () => { setValue.call(input, 'কনটেইনার'); input.dispatchEvent(new dom.window.Event('input', { bubbles: true })); });
+        assert.ok([...document.querySelectorAll('button')].some(el => el.textContent.trim() === 'কনটেইনার'));
+        await act(async () => setAdminLanguage('en'));
+        assert.equal(document.querySelector('[aria-label="Search blocks or sections"]').value, 'কনটেইনার');
+        assert.ok([...document.querySelectorAll('button')].some(el => el.textContent.trim() === 'ContainerBlock'));
+        const ast = { version: 1, blocks: [{ id: 'root-container', type: 'ContainerBlock', props: {}, styles: {}, children: [{ id: 'child', type: 'HeadingBlock', props: { text: 'Merchant data' }, styles: {} }] }] };
+        await act(async () => useBuilderStore.getState().setAst(ast));
+        await act(async () => document.querySelector('[aria-label="Navigator (2)"]').click());
+        const expand = () => document.querySelector('[aria-label="Collapse ContainerBlock"]'); assert.ok(expand());
+        await act(async () => expand().click()); assert.ok(document.querySelector('[aria-label="Expand ContainerBlock"]'));
+        await act(async () => setAdminLanguage('bn'));
+        assert.ok(document.querySelector('[aria-label="কনটেইনার প্রসারিত করুন"]'));
+        assert.deepEqual(useBuilderStore.getState().ast, ast);
+        await act(async () => document.querySelector('[aria-label="কনটেইনার প্রসারিত করুন"]').click());
+        assert.ok(document.querySelector('[aria-label="শিরোনাম নির্বাচন করুন, স্তর 2"]'));
+        assert.deepEqual(useBuilderStore.getState().ast, ast);
+    } finally { await act(async () => { setAdminLanguage('en'); root.unmount(); }); dom.window.close(); delete globalThis.window; delete globalThis.document; delete globalThis.HTMLElement; delete globalThis.IS_REACT_ACT_ENVIRONMENT; }
 });

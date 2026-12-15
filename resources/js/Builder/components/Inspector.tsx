@@ -1,3 +1,5 @@
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
+import { blockLabel, categoryLabel } from '../blockLabels';
 import {
     AlignLeft,
     Palette,
@@ -163,6 +165,7 @@ export function Inspector({
     width,
     embedded = false,
 }: InspectorProps) {
+    const bn = useAdminLanguage() === 'bn';
     const {
         ast,
         viewport,
@@ -356,18 +359,18 @@ export function Inspector({
     };
 
     const deviceTools = <details className="rounded-md border border-slate-200 bg-white">
-        <summary className="cursor-pointer px-2.5 py-2 text-[11px] font-semibold text-slate-600 hover:text-slate-900">Device options</summary>
+        <summary className="cursor-pointer px-2.5 py-2 text-[11px] font-semibold text-slate-600 hover:text-slate-900">{bn ? 'ডিভাইস অপশন' : 'Device options'}</summary>
         <div className="space-y-1.5 border-t border-slate-100 p-2">
             <ResponsiveWorkflow styles={rawStyles} viewport={viewport} onChange={(next) => setBlockStyles(selectedBlock.id, next)} />
             {viewport !== 'desktop' && <div className="grid grid-cols-2 gap-1.5">
                 <button type="button" onClick={resetActiveDevice} disabled={!hasDeviceOverrides}
-                    aria-label={`Reset ${DEVICE_LABELS[viewport]} block`}
-                    title={`Reset only ${DEVICE_LABELS[viewport]} block overrides`}
-                    className="rounded border border-slate-300 px-1.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">Reset block</button>
+                    aria-label={bn ? `${viewport === 'mobile' ? 'মোবাইল' : 'ট্যাবলেট'} ব্লক রিসেট করুন` : `Reset ${DEVICE_LABELS[viewport]} block`}
+                    title={bn ? 'শুধু এই ডিভাইসের ব্লক ওভাররাইড রিসেট করুন' : `Reset only ${DEVICE_LABELS[viewport]} block overrides`}
+                    className="rounded border border-slate-300 px-1.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">{bn ? 'ব্লক রিসেট' : 'Reset block'}</button>
                 <button type="button" onClick={resetElementDevice} disabled={!hasElementOverrides}
-                    aria-label={`Reset ${DEVICE_LABELS[viewport]} elements`}
-                    title={`Reset only ${DEVICE_LABELS[viewport]} inner element overrides`}
-                    className="rounded border border-slate-300 px-1.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">Reset elements</button>
+                    aria-label={bn ? `${viewport === 'mobile' ? 'মোবাইল' : 'ট্যাবলেট'} এলিমেন্ট রিসেট করুন` : `Reset ${DEVICE_LABELS[viewport]} elements`}
+                    title={bn ? 'শুধু এই ডিভাইসের ভেতরের এলিমেন্ট ওভাররাইড রিসেট করুন' : `Reset only ${DEVICE_LABELS[viewport]} inner element overrides`}
+                    className="rounded border border-slate-300 px-1.5 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">{bn ? 'এলিমেন্ট রিসেট' : 'Reset elements'}</button>
             </div>}
         </div>
     </details>;
@@ -389,14 +392,14 @@ export function Inspector({
                     <div>
                         <div className="flex items-center space-x-1.5">
                             <span className="text-xs font-bold text-gray-900 truncate max-w-[180px]">
-                                {def?.name || selectedBlock.type}
+                                {blockLabel(selectedBlock.type, def?.name || selectedBlock.type, bn)}
                             </span>
                             <span className="text-[10px] font-mono text-gray-400">
                                 #{selectedBlock.id.slice(-4)}
                             </span>
                         </div>
                         <span className="text-[11px] text-gray-500 block">
-                            {def?.category || 'Block Properties'}
+                            {def?.category ? categoryLabel(def.category, bn) : (bn ? 'ব্লকের বৈশিষ্ট্য' : 'Block Properties')}
                         </span>
                     </div>
 
@@ -405,16 +408,16 @@ export function Inspector({
                             type="button"
                             onClick={() => setShowPageSettings(true)}
                             className="px-2 py-1 rounded-md text-[11px] font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 flex items-center space-x-1 transition-colors"
-                            title="Page Settings"
+                            title={bn ? 'পেজ সেটিংস' : 'Page Settings'}
                         >
                             <Palette className="w-3.5 h-3.5" />
-                            <span>Page Settings</span>
+                            <span>{bn ? 'পেজ সেটিংস' : 'Page Settings'}</span>
                         </button>
                         <button
                             type="button"
                             onClick={() => setSelectedBlockId(null)}
                             className="p-1 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-200/50"
-                            title="Close Inspector"
+                            title={bn ? 'ইন্সপেক্টর বন্ধ করুন' : 'Close Inspector'} aria-label={bn ? 'ইন্সপেক্টর বন্ধ করুন' : 'Close Inspector'}
                         >
                             <X className="w-4 h-4" />
                         </button>
@@ -423,7 +426,7 @@ export function Inspector({
             )}
 
             {/* Elementor-Style 3-Tab Header: Content | Style | Advanced */}
-            <div role="tablist" aria-label="Block settings" onKeyDown={navigateTabs} className="grid shrink-0 grid-cols-3 border-b border-slate-200 bg-white">
+            <div role="tablist" aria-label={bn ? 'ব্লক সেটিংস' : 'Block settings'} onKeyDown={navigateTabs} className="grid shrink-0 grid-cols-3 border-b border-slate-200 bg-white">
                 <button
                     type="button"
                     role="tab"
@@ -439,7 +442,7 @@ export function Inspector({
                     }`}
                 >
                     <AlignLeft className="w-3.5 h-3.5" />
-                    <span>Content</span>
+                    <span>{bn ? 'কনটেন্ট' : 'Content'}</span>
                 </button>
                 <button
                     type="button"
@@ -456,7 +459,7 @@ export function Inspector({
                     }`}
                 >
                     <Palette className="w-3.5 h-3.5" />
-                    <span>Style</span>
+                    <span>{bn ? 'স্টাইল' : 'Style'}</span>
                 </button>
                 <button
                     type="button"
@@ -473,7 +476,7 @@ export function Inspector({
                     }`}
                 >
                     <SlidersHorizontal className="w-3.5 h-3.5" />
-                    <span>Advanced</span>
+                    <span>{bn ? 'অ্যাডভান্সড' : 'Advanced'}</span>
                 </button>
             </div>
 
@@ -481,22 +484,22 @@ export function Inspector({
             <div className="flex-1 space-y-3 overflow-y-auto bg-white p-3" role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${activeTab}`}>
                 {activeTab === 'content' && (
                     <div className="space-y-3">
-                        <ResponsiveDeviceBar viewport={viewport} onChange={setViewport} label="Preview" />
+                        <ResponsiveDeviceBar viewport={viewport} onChange={setViewport} label={bn ? 'প্রিভিউ' : 'Preview'} />
                         <p className="rounded-md border border-slate-200 bg-white px-3 py-2 text-[11px] leading-relaxed text-slate-600">
-                            Content-এ লেখা ও ছবি বদলান—সাধারণত সব ডিভাইসে একই থাকে। আলাদা ডিভাইসের রং, আকার ও spacing বদলাতে Style বা Advanced ব্যবহার করুন। ডিভাইসের নাম দেখানো Content controls শুধু সেই view-তে প্রযোজ্য।
+                            {bn ? 'কনটেন্টে লেখা ও ছবি বদলান—সাধারণত সব ডিভাইসে একই থাকে। আলাদা ডিভাইসের রং, আকার ও spacing বদলাতে স্টাইল বা অ্যাডভান্সড ব্যবহার করুন। ডিভাইসের নাম দেখানো কনটেন্ট controls শুধু সেই view-তে প্রযোজ্য।' : 'Edit text and images in Content; they are usually shared across devices. Use Style or Advanced for device-specific colors, sizes and spacing. Content controls labeled with a device apply only to that view.'}
                         </p>
                         <ControlAccordion key={`${selectedBlock.id}-content`}>
                             {hasQuickContent(selectedBlock.type) ? (
                                 <>
-                                    <ControlSection title="সহজ কনটেন্ট · Basic content" defaultOpen>
+                                    <ControlSection title={bn ? 'সহজ কনটেন্ট' : 'Basic content'} defaultOpen>
                                         <QuickContentControls block={selectedBlock} onChange={handlePropChange} />
                                     </ControlSection>
-                                    <ControlSection title="সব কনটেন্ট ও বিস্তারিত · All controls">
+                                    <ControlSection title={bn ? 'সব কনটেন্ট ও বিস্তারিত' : 'All controls'}>
                                         <BlockPropsForm block={selectedBlock} products={products} viewport={viewport} onChange={handlePropChange} />
                                     </ControlSection>
                                 </>
                             ) : FLAT_CONTENT_BLOCKS.has(selectedBlock.type) ? (
-                                <ControlSection title="Content · কনটেন্ট" defaultOpen>
+                                <ControlSection title={bn ? 'কনটেন্ট' : 'Content'} defaultOpen>
                                     <BlockPropsForm block={selectedBlock} products={products} viewport={viewport} onChange={handlePropChange} />
                                 </ControlSection>
                             ) : (
@@ -511,7 +514,7 @@ export function Inspector({
                         <ResponsiveDeviceBar
                             viewport={viewport}
                             onChange={setViewport}
-                            label="Style for"
+                            label={bn ? 'যার স্টাইল' : 'Style for'}
                         />
                         {deviceTools}
                         <ControlAccordion key={`${selectedBlock.id}-style`}>
@@ -545,7 +548,7 @@ export function Inspector({
                         <ResponsiveDeviceBar
                             viewport={viewport}
                             onChange={setViewport}
-                            label="Layout for"
+                            label={bn ? 'যার লেআউট' : 'Layout for'}
                         />
                         {deviceTools}
                         <ControlAccordion key={`${selectedBlock.id}-advanced`}>

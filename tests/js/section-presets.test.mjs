@@ -85,7 +85,7 @@ test('preset palette supports click and keyboard and suppresses the click after 
     const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root')); const added = [];
     try {
         await act(async () => root.render(h(DndContext, {}, h(SectionPresetItem, { preset: SECTION_PRESETS[0], onAdd: id => added.push(id) }))));
-        const button = document.querySelector('button'); assert.match(button.textContent, /ছবি ও বর্ণনা/); assert.match(button.title, /ImageTextBlock/);
+        const button = document.querySelector('button'); assert.match(button.textContent, /Image \+ Text/); assert.match(button.title, /product features/);
         await act(async () => button.click()); assert.deepEqual(added, ['image-text']);
         await act(async () => { button.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true, clientX: 5, clientY: 5, button: 0 })); button.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, clientX: 40, clientY: 40, detail: 1 })); });
         assert.equal(added.length, 1);

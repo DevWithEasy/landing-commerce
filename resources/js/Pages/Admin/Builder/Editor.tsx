@@ -29,6 +29,7 @@ import { TopBar } from '@/Builder/components/TopBar';
 import { PublishChecklist } from '@/Builder/components/PublishChecklist';
 import { buildPublishChecklist } from '@/Builder/publishChecklist';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
+import { blockLabel } from '@/Builder/blockLabels';
 import {
     findBlockInTree,
     findParentInTree,
@@ -577,13 +578,13 @@ export default function Editor({
 
                     <DragOverlay dropAnimation={null}>
                         {sectionDragId ? (
-                            <div className="rounded-xl border-2 border-primary-400 bg-white px-3 py-2 text-xs font-bold shadow-xl">{SECTION_PRESETS.find((preset) => preset.id === sectionDragId)?.label}</div>
+                            <div className="rounded-xl border-2 border-primary-400 bg-white px-3 py-2 text-xs font-bold shadow-xl">{(() => { const preset = SECTION_PRESETS.find(item => item.id === sectionDragId); return bn ? preset?.label : preset?.name; })()}</div>
                         ) : paletteDragType && blockDefinitions[paletteDragType] ? (
                             <div className="flex items-center gap-2 rounded-xl border-2 border-primary-400 bg-white px-3 py-2 text-xs font-extrabold text-primary-800 shadow-2xl">
                                 <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary-50 text-primary-700">
                                     <Plus className="h-3.5 w-3.5" />
                                 </span>
-                                {blockDefinitions[paletteDragType].name}
+                                {blockLabel(paletteDragType, blockDefinitions[paletteDragType].name, bn)}
                             </div>
                         ) : null}
                     </DragOverlay>

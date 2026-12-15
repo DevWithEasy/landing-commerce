@@ -5,8 +5,8 @@ import React, { act } from 'react';
 import { JSDOM } from 'jsdom';
 import { resolve } from 'node:path';
 const output = new URL('../../node_modules/.cache/inspector-quick-controls-test.mjs', import.meta.url);
-await build({ stdin: { contents: `export { Inspector } from './resources/js/Builder/components/Inspector'; export { CodCheckoutDesignSettings } from './resources/js/Builder/components/CodCheckoutDesignSettings'; export { ControlAccordion } from './resources/js/Builder/components/controls'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore';`, resolveDir: resolve('.'), sourcefile: 'inspector-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
-const { Inspector, CodCheckoutDesignSettings, ControlAccordion, useBuilderStore } = await import(output.href); const h = React.createElement;
+await build({ stdin: { contents: `export { Inspector } from './resources/js/Builder/components/Inspector'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage'; export { CodCheckoutDesignSettings } from './resources/js/Builder/components/CodCheckoutDesignSettings'; export { ControlAccordion } from './resources/js/Builder/components/controls'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore';`, resolveDir: resolve('.'), sourcefile: 'inspector-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
+const { Inspector, setAdminLanguage, CodCheckoutDesignSettings, ControlAccordion, useBuilderStore } = await import(output.href); const h = React.createElement;
 
 function setup(type, props, styles = {}) {
     const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'https://example.test' });
@@ -25,15 +25,20 @@ test('flat content offers essential fields first and retains every detailed cont
     const dom = setup('PriceBoxBlock', { salePrice: '1200', regularPrice: '1500', discountBadge: '20%', salePriceColor: '#112233', layout: 'card' });
     const root = await render();
     try {
-        assert.equal(button('সহজ কনটেন্ট · Basic content').getAttribute('aria-expanded'), 'true');
-        assert.equal(button('সব কনটেন্ট ও বিস্তারিত · All controls').getAttribute('aria-expanded'), 'false');
-        assert.equal(document.querySelector('[aria-label="বিক্রয় মূল্য · Sale price"]').value, '1200');
-        const input = document.querySelector('[aria-label="বিক্রয় মূল্য · Sale price"]');
+        assert.equal(button('Basic content').getAttribute('aria-expanded'), 'true');
+        assert.equal(button('All controls').getAttribute('aria-expanded'), 'false');
+        assert.equal(document.querySelector('[aria-label="Sale price"]').value, '1200');
+        const input = document.querySelector('[aria-label="Sale price"]');
         await act(async () => { reactChange(input, '990'); });
         assert.equal(useBuilderStore.getState().ast.blocks[0].props.salePrice, '990');
+        await act(async () => setAdminLanguage('bn'));
+        assert.equal(document.querySelector('[aria-label="বিক্রয় মূল্য"]').value, '990');
+        assert.equal(tab('কনটেন্ট').getAttribute('aria-selected'), 'true'); assert.equal(button('সহজ কনটেন্ট').getAttribute('aria-expanded'), 'true');
+        assert.equal(useBuilderStore.getState().ast.blocks[0].props.regularPrice, '1500');
+        await act(async () => setAdminLanguage('en'));
         assert.equal(useBuilderStore.getState().ast.blocks[0].props.salePriceColor, '#112233');
-        await act(async () => button('সব কনটেন্ট ও বিস্তারিত · All controls').click());
-        assert.equal(button('সহজ কনটেন্ট · Basic content').getAttribute('aria-expanded'), 'false');
+        await act(async () => button('All controls').click());
+        assert.equal(button('Basic content').getAttribute('aria-expanded'), 'false');
         assert.ok(document.querySelector('input[value="#112233"]'));
         await act(async () => useBuilderStore.getState().undo());
         assert.equal(useBuilderStore.getState().ast.blocks[0].props.salePrice, '1200');
@@ -67,11 +72,11 @@ test('style and advanced essentials retain detailed controls, device overrides a
 test('checkout layout stays in Content and untouched flat forms remain reachable', async () => {
     const dom = setup('FeatureBadgeListBlock', { items: [{ id: '1', text: 'Original badge' }] }); const root = await render();
     try {
-        assert.equal(button('সহজ কনটেন্ট · Basic content').getAttribute('aria-expanded'), 'true');
+        assert.equal(button('Basic content').getAttribute('aria-expanded'), 'true');
         assert.ok(document.querySelector('input[value="Original badge"]'));
-        await act(async () => button('বৈশিষ্ট্য যোগ করুন').click());
+        await act(async () => button('Add feature').click());
         assert.equal(useBuilderStore.getState().ast.blocks[0].props.items.length, 2);
-        await act(async () => button('সব কনটেন্ট ও বিস্তারিত · All controls').click());
+        await act(async () => button('All controls').click());
         assert.ok(document.querySelector('input[value="Original badge"]'));
         await act(async () => root.render(h(ControlAccordion, null, h(CodCheckoutDesignSettings, { mode: 'content', props: { checkoutLayout: 'two-column', shippingLayout: 'list' }, onChange() {} }))));
         const layoutSection = [...document.querySelectorAll('button')].find(el => el.textContent.includes('Checkout Layout'));
@@ -97,15 +102,15 @@ test('background controls preserve existing gradient until explicitly changed', 
 test('before/after images and contact validation are accessible without losing other content', async () => {
     const dom = setup('BeforeAfterBlock', { title: 'Result', beforeImageUrl: '/before.jpg', afterImageUrl: '/after.jpg', initialPosition: 65 }); const root = await render();
     try {
-        assert.ok(document.body.textContent.includes('আগের ছবি · Before'));
-        assert.ok(document.body.textContent.includes('পরের ছবি · After'));
+        assert.ok(document.body.textContent.includes('Before image'));
+        assert.ok(document.body.textContent.includes('After image'));
         assert.ok(document.querySelector('input[value="/before.jpg"]'));
-        await act(async () => button('সব কনটেন্ট ও বিস্তারিত · All controls').click());
+        await act(async () => button('All controls').click());
         assert.equal(useBuilderStore.getState().ast.blocks[0].props.initialPosition, 65);
         await act(async () => useBuilderStore.getState().setAst({ version: 1, settings: {}, blocks: [{ id: 'contact', type: 'WhatsAppCallCtaBlock', props: { headline: 'Help', phoneNumber: 'abc', whatsappNumber: '01700000000' }, styles: {} }] }));
         await act(async () => useBuilderStore.getState().setSelectedBlockId('contact'));
         assert.equal(document.querySelectorAll('[role=alert]').length, 2);
-        assert.ok(document.body.textContent.includes('শুরুতে ০ নয়'));
+        assert.ok(document.body.textContent.includes('do not start with 0'));
     } finally { await act(async () => root.unmount()); dom.window.close(); }
 });
 
