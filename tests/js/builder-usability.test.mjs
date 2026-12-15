@@ -1,0 +1,86 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+import React, { act } from 'react';
+import { JSDOM } from 'jsdom';
+import { resolve } from 'node:path';
+const output = new URL('../../node_modules/.cache/builder-usability-test.mjs', import.meta.url);
+await build({ stdin: { contents: `export { TopBar } from './resources/js/Builder/components/TopBar'; export { AiGenerateModal } from './resources/js/Builder/components/AiGenerateModal'; export { RevisionsDrawer } from './resources/js/Builder/components/RevisionsDrawer'; export { LeftSidebar } from './resources/js/Builder/components/LeftSidebar'; export { DndContext } from '@dnd-kit/core';`, resolveDir: resolve('.'), sourcefile: 'usability-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
+const { TopBar, AiGenerateModal, RevisionsDrawer, LeftSidebar, DndContext } = await import(output.href);
+const h = React.createElement;
+function setup() {
+    const dom = new JSDOM('<!doctype html><button id="opener">Open</button><div id="root"></div>', { url: 'https://example.test' });
+    Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, HTMLInputElement: dom.window.HTMLInputElement, Element: dom.window.Element, Node: dom.window.Node, IS_REACT_ACT_ENVIRONMENT: true });
+    return dom;
+}
+const page = { id: 1, title: 'দোকান', slug: 'shop', status: 'draft', revisions: [] };
+const key = (dom, value, shiftKey = false) => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: value, shiftKey, bubbles: true, cancelable: true }));
+
+test('toolbar distinguishes draft, live and unsaved state; actions and feedback have accessible names', async () => {
+    const dom = setup(); const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root')); let saved = 0;
+    const props = { landingPage: page, isSaving: false, saveSuccess: null, saveError: 'সংরক্ষণ করা যায়নি', onSave: () => saved++, onOpenAi() {}, onOpenTemplates() {}, onOpenRevisions() {}, onOpenPublish() {}, savedRevisionNumber: 3, hasUnpublishedDraft: true };
+    try {
+        await act(async () => root.render(h(TopBar, props)));
+        assert.match(document.querySelector('header').textContent, /খসড়া #3 প্রকাশিত নয়/);
+        assert.equal(document.querySelector('[role=alert]').textContent, 'সংরক্ষণ করা যায়নি');
+        assert.ok(document.querySelector('[aria-label="পূর্বাবস্থায় ফেরান (Undo)"]')); assert.ok(document.querySelector('[aria-label="প্রস্তুত পেজ (Templates)"]')); assert.ok(document.querySelector('[aria-label="AI দিয়ে ডিজাইন তৈরি করুন"]'));
+        const preview = document.querySelector('a[href="/p/shop?preview=1"]'); assert.match(preview.title, /সংরক্ষিত খসড়া/); assert.equal(preview.target, '_blank');
+        await act(async () => [...document.querySelectorAll('button')].find(el => el.textContent.includes('খসড়া সংরক্ষণ')).click()); assert.equal(saved, 1);
+        await act(async () => root.render(h(TopBar, { ...props, hasUnsavedChanges: true, saveError: null, saveSuccess: 'সংরক্ষিত' })));
+        assert.match(document.querySelector('header').textContent, /সংরক্ষণ বাকি/); assert.equal(document.querySelector('[role=status]').textContent, 'সংরক্ষিত');
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
+test('AI dialog traps keyboard focus, restores it on close and keeps both design modes', async () => {
+    const dom = setup(); const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root')); let closed = 0;
+    const props = { isOpen: true, onClose: () => closed++, onInsert() {}, landingPageId: 1, aiConfig: { configured: false, enabled: false, model: null } };
+    try {
+        const opener = document.getElementById('opener'); opener.focus(); await act(async () => root.render(h(AiGenerateModal, props)));
+        const dialog = document.querySelector('[role=dialog]'); assert.equal(dialog.getAttribute('aria-modal'), 'true'); assert.equal(document.activeElement.getAttribute('aria-label'), 'AI ডিজাইনার বন্ধ করুন');
+        assert.ok(dialog.querySelector('input[value=html]')); assert.ok(dialog.querySelector('input[value=blocks]')); assert.match(dialog.textContent, /API key প্রয়োজন/);
+        await act(async () => key(dom, 'Tab', true)); assert.ok(dialog.contains(document.activeElement)); assert.notEqual(document.activeElement.getAttribute('aria-label'), 'AI ডিজাইনার বন্ধ করুন');
+        await act(async () => key(dom, 'Tab')); assert.equal(document.activeElement.getAttribute('aria-label'), 'AI ডিজাইনার বন্ধ করুন');
+        await act(async () => key(dom, 'Escape')); assert.equal(closed, 1);
+        await act(async () => root.render(h(AiGenerateModal, { ...props, isOpen: false }))); assert.equal(document.activeElement, opener);
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
+test('revision drawer exposes focus-managed dialog and warns before replacing unsaved work', async () => {
+    const dom = setup(); const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root')); let closed = 0; let confirmMessage = '';
+    dom.window.confirm = message => { confirmMessage = message; return false; };
+    const revision = { id: 4, revision_number: 2, created_at: '2026-01-01', ast_content: { version: 1, blocks: [] } };
+    const props = { isOpen: true, landingPage: { ...page, revisions: [revision] }, onClose: () => closed++ };
+    try {
+        const opener = document.getElementById('opener'); opener.focus(); await act(async () => root.render(h(RevisionsDrawer, props)));
+        const dialog = document.querySelector('[role=dialog]'); assert.ok(dialog); assert.equal(document.activeElement.getAttribute('aria-label'), 'পূর্বের খসড়া বন্ধ করুন');
+        await act(async () => [...dialog.querySelectorAll('button')].find(el => el.textContent.includes('পেজে আনুন')).click()); assert.match(confirmMessage, /অসংরক্ষিত পরিবর্তন/); assert.equal(closed, 0);
+        await act(async () => key(dom, 'Tab', true)); assert.match(document.activeElement.textContent, /পেজে আনুন/);
+        await act(async () => key(dom, 'Escape')); assert.equal(closed, 1);
+        await act(async () => root.render(h(RevisionsDrawer, { ...props, isOpen: false }))); assert.equal(document.activeElement, opener);
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
+test('palette provides persistent step-by-step guidance and named navigation controls', async () => {
+    const dom = setup(); const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root'));
+    try {
+        await act(async () => root.render(h(DndContext, null, h(LeftSidebar, { blockDefinitions: {}, products: [], onAddBlock() {}, onAddSection() {} }))));
+        assert.ok(document.querySelector('[aria-label="ব্লক ও সেকশন"]')); assert.ok(document.querySelector('[aria-label="পেজ সেটিংস"]')); assert.match(document.querySelector('details').textContent, /শুধু সংরক্ষণ করলে পেজ প্রকাশ হয় না/);
+        await act(async () => document.querySelector('summary').click()); assert.ok(document.querySelector('details').open);
+        await act(async () => document.querySelector('[aria-label="পেজ সেটিংস"]').click()); assert.equal(document.querySelector('[aria-label="পেজ সেটিংস"]').getAttribute('aria-pressed'), 'true');
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
+test('Escape cancels an in-flight AI request without inserting anything', async () => {
+    const dom = setup(); const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root')); let closed = 0, inserted = 0, signal;
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (_url, options) => { signal = options.signal; return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(Object.assign(new Error('cancelled'), { name: 'AbortError' })))); };
+    try {
+        await act(async () => root.render(h(AiGenerateModal, { isOpen: true, onClose: () => closed++, onInsert: () => inserted++, landingPageId: 1, aiConfig: { configured: true, enabled: true, model: null } })));
+        const prompt = document.getElementById('ai-design-prompt');
+        await act(async () => prompt[Object.keys(prompt).find(key => key.startsWith('__reactProps$'))].onChange({ target: { value: 'একটি নতুন পেজ তৈরি করুন' } }));
+        await act(async () => [...document.querySelectorAll('button')].find(button => button.textContent.includes('ডিজাইন তৈরি করুন')).click());
+        assert.ok(signal); assert.equal(signal.aborted, false);
+        await act(async () => key(dom, 'Escape'));
+        assert.equal(signal.aborted, true); assert.equal(closed, 1); assert.equal(inserted, 0);
+    } finally { globalThis.fetch = originalFetch; await act(async () => root.unmount()); dom.window.close(); }
+});

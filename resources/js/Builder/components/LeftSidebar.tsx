@@ -191,14 +191,14 @@ export function LeftSidebar({
     return (
         <aside
             style={{ width: width ? `${width}px` : undefined }}
-            className="w-80 sm:w-88 shrink-0 bg-white border-r border-gray-200 flex flex-col h-[calc(100vh-4rem)] select-none transition-[width] duration-75"
+            className="w-80 sm:w-88 max-w-full shrink-0 bg-white border-r border-gray-200 flex flex-col h-full min-h-0 select-none transition-[width] duration-75"
         >
             {/* Elementor-Style Unified Left Panel Header */}
             <div className="flex items-center justify-between border-b border-gray-200 bg-slate-900 text-white px-2.5 py-2 shrink-0">
                 <button
                     type="button"
                     onClick={() => setPanelMode('palette')}
-                    title="Elements / Widgets"
+                    title="ব্লক ও সেকশন" aria-label="ব্লক ও সেকশন" aria-pressed={panelMode === 'palette'}
                     className={`p-1.5 rounded-md transition-colors ${
                         panelMode === 'palette'
                             ? 'bg-white/15 text-white'
@@ -220,7 +220,7 @@ export function LeftSidebar({
                         onClick={() =>
                             setPanelMode(panelMode === 'layers' ? 'palette' : 'layers')
                         }
-                        title={`Navigator (${totalCount})`}
+                        title={`ব্লকের তালিকা (${totalCount})`} aria-label={`ব্লকের তালিকা (${totalCount})`} aria-pressed={panelMode === 'layers'}
                         className={`p-1.5 rounded-md transition-colors ${
                             panelMode === 'layers'
                                 ? 'bg-white/15 text-white'
@@ -240,7 +240,7 @@ export function LeftSidebar({
                                     : 'page_settings'
                             )
                         }
-                        title="Page Settings"
+                        title="পেজ সেটিংস" aria-label="পেজ সেটিংস" aria-pressed={panelMode === 'page_settings'}
                         className={`p-1.5 rounded-md transition-colors ${
                             panelMode === 'page_settings'
                                 ? 'bg-white/15 text-white'
@@ -256,7 +256,7 @@ export function LeftSidebar({
                                 setSelectedBlockId(null);
                                 setPanelMode('palette');
                             }}
-                            title="Deselect Widget"
+                            title="নির্বাচন বাতিল" aria-label="ব্লকের নির্বাচন বাতিল"
                             className="p-1.5 rounded-md text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
                         >
                             <X className="w-4 h-4" />
@@ -311,7 +311,7 @@ export function LeftSidebar({
                                     type="button"
                                     onClick={() => setWidgetSearch('')}
                                     className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                                    title="Clear search"
+                                    title="অনুসন্ধান মুছুন" aria-label="অনুসন্ধান মুছুন"
                                 >
                                     <X className="w-3.5 h-3.5" />
                                 </button>
@@ -321,8 +321,17 @@ export function LeftSidebar({
 
                     <div className="flex-1 overflow-y-auto p-2.5 space-y-3">
                         <p className="rounded-md bg-primary-50/70 px-2 py-1.5 text-[10px] font-medium leading-snug text-primary-800">
-                            Drag onto canvas or click to insert.
+                            ব্লক বা section যোগ করতে ক্লিক করুন, অথবা পেজে টেনে আনুন। ব্লক নির্বাচন করলে তার লেখা ও ডিজাইন বদলাতে পারবেন।
                         </p>
+                        <details className="rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-700">
+                            <summary className="cursor-pointer font-bold">পেজ তৈরির সহজ নির্দেশনা</summary>
+                            <ol className="mt-2 list-decimal space-y-1 pl-4 leading-relaxed">
+                                <li>Template, AI বা খালি পেজ বেছে নিন। এখানে ক্লিক করে block যোগ করতে পারেন।</li>
+                                <li>পেজে block নির্বাচন করে বাম পাশ থেকে লেখা, ছবি, রং ও লিংক বদলান। ছোট পর্দায় উপরের “ব্লক ও সেটিংস” ও “পেজ দেখুন” দিয়ে পাল্টান।</li>
+                                <li>খসড়া সংরক্ষণ করুন। উপরের Desktop, Tablet ও Mobile দিয়ে ডিজাইন দেখুন; আলাদা প্রিভিউতে সর্বশেষ সংরক্ষিত খসড়া দেখায়।</li>
+                                <li>প্রকাশের চেকলিস্ট দেখুন, নিজের তথ্য যাচাই করে নিশ্চিত করে প্রকাশ করুন। শুধু সংরক্ষণ করলে পেজ প্রকাশ হয় না।</li>
+                            </ol>
+                        </details>
                         {matchingPresets.length > 0 && (
                             <div className="space-y-1.5">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Ready sections · তৈরি সেকশন</span>

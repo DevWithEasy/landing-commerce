@@ -93,7 +93,7 @@ export function TemplatesModal({
                         </div>
                         <div>
                             <h2 id="templates-title" className="text-base font-extrabold text-slate-900">
-                                Ready BD COD Page Templates
+                                ব্যবসার জন্য তৈরি পেজ
                             </h2>
                             <p className="text-xs text-slate-500">
                                 Template-এর লেখা, অফার ও শর্ত নিজের ব্যবসার তথ্য দিয়ে যাচাই করুন। পেজ সেটিংস অপরিবর্তিত থাকবে।
@@ -169,7 +169,7 @@ export function TemplatesModal({
                                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary-600 px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-primary-700 cursor-pointer"
                                 >
                                     <Replace className="h-3.5 w-3.5" />
-                                    <span>{hasCanvasContent ? 'Replace Canvas' : 'Use Template'}</span>
+                                    <span>{hasCanvasContent ? 'Replace Canvas · আগের পেজ বদলান' : 'Use Template · এটি ব্যবহার করুন'}</span>
                                 </button>
                                 <button
                                     type="button"
@@ -177,7 +177,7 @@ export function TemplatesModal({
                                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
                                 >
                                     <Plus className="h-3.5 w-3.5" />
-                                    <span>{hasCanvasContent ? 'Append Below' : 'Add to Canvas'}</span>
+                                    <span>{hasCanvasContent ? 'Append Below · নিচে যোগ করুন' : 'Add to Canvas · পেজে যোগ করুন'}</span>
                                 </button>
                             </div>
                         </div>

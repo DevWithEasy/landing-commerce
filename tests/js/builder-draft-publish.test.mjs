@@ -24,12 +24,15 @@ test('builder saves a draft then explicitly publishes its saved revision', async
     const find = text => [...document.querySelectorAll('button')].find(el => el.textContent.trim() === text);
     try {
         await act(async () => root.render(React.createElement(Editor, { landingPage: page, initialAst, blockDefinitions: {}, products: [] })));
+        assert.equal(find('পেজ দেখুন').getAttribute('aria-pressed'), 'true');
+        await act(async () => find('ব্লক ও সেটিংস').click()); assert.equal(find('ব্লক ও সেটিংস').getAttribute('aria-pressed'), 'true');
+        await act(async () => find('পেজ দেখুন').click()); assert.equal(find('পেজ দেখুন').getAttribute('aria-pressed'), 'true');
         await act(async () => useBuilderStore.getState().updateBlockProps('t', { content: 'Changed' }));
         await act(async () => find('প্রকাশের চেকলিস্ট').click()); assert.equal(find('নিশ্চিত করে প্রকাশ করুন').disabled, true);
         await act(async () => find('ফিরে যান').click());
-        await act(async () => find('Save Draft').click());
+        await act(async () => find('খসড়া সংরক্ষণ').click());
         assert.equal(requests.length, 1); assert.equal(requests[0].body.base_revision_id, 11); assert.equal(requests[0].body.ast.blocks[0].props.content, 'Changed');
-        assert.ok(document.body.textContent.includes('Draft #2 not live')); assert.equal(page.published_revision_id, 11);
+        assert.ok(document.body.textContent.includes('খসড়া #2 প্রকাশিত নয়')); assert.equal(page.published_revision_id, 11);
         await act(async () => find('প্রকাশের চেকলিস্ট').click()); assert.equal(find('নিশ্চিত করে প্রকাশ করুন').disabled, false);
         await act(async () => find('নিশ্চিত করে প্রকাশ করুন').click());
         assert.equal(requests[1].url, '/admin/landing-pages/3/publish'); assert.deepEqual(requests[1].body, { revision_id: 12 });

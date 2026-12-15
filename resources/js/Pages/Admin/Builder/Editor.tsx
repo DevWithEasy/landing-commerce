@@ -101,6 +101,7 @@ export default function Editor({
     });
 
     const [isResizingLeft, setIsResizingLeft] = useState(false);
+    const [smallScreenPane, setSmallScreenPane] = useState<'panel' | 'canvas'>('canvas');
 
     // Mouse drag handler for resizing left panel
     const startResizingLeft = (e: React.MouseEvent) => {
@@ -196,9 +197,9 @@ export default function Editor({
             if (!response.ok) {
                 if (data.errors) {
                     const firstMsg = Object.values(data.errors).flat()[0];
-                    setSaveError(firstMsg || 'Validation failed. Please verify block inputs.');
+                    setSaveError(firstMsg ? `সংরক্ষণ করা যায়নি: ${firstMsg}` : 'সংরক্ষণ করা যায়নি। ব্লকের তথ্য যাচাই করুন।');
                 } else {
-                    setSaveError(data.message || 'Failed to save revision.');
+                    setSaveError(data.message ? `সংরক্ষণ করা যায়নি: ${data.message}` : 'সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।');
                 }
                 return;
             }
@@ -217,7 +218,7 @@ export default function Editor({
                 setPageState(current => ({ ...current, revisions: [newRev, ...(current.revisions || [])] }));
             }
 
-            setSaveSuccess(data.message || 'Revision saved successfully.');
+            setSaveSuccess('খসড়া সংরক্ষিত হয়েছে; এখনো প্রকাশ করা হয়নি।');
             setTimeout(() => setSaveSuccess(null), 3500);
 
             // Auto-reload open live preview tabs
@@ -232,7 +233,7 @@ export default function Editor({
                 localStorage.setItem(`lc_preview_reload_${landingPage.id}`, String(Date.now()));
             } catch { /* Preview reload is best effort. */ }
         } catch {
-            setSaveError('Network error while saving. Please check your connection.');
+            setSaveError('সংরক্ষণ করা যায়নি। ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করুন।');
         } finally {
             saveGuard.current = false;
             setIsSaving(false);
@@ -254,7 +255,7 @@ export default function Editor({
             setPageState(current => ({ ...current, status: 'published', published_revision_id: data.published_revision_id ?? savedRevision.id }));
             setChecklistOpen(false);
             setSaveSuccess(data.message || 'প্রকাশ হয়েছে।');
-        } catch { setPublishError('Network error; প্রকাশ হয়েছে কি না যাচাই করে আবার চেষ্টা করুন।'); }
+        } catch { setPublishError('সংযোগ বিচ্ছিন্ন হয়েছে। পেজটি প্রকাশ হয়েছে কি না যাচাই করে আবার চেষ্টা করুন।'); }
         finally { setPublishing(false); }
     };
 
@@ -523,7 +524,13 @@ export default function Editor({
                     onDragEnd={handleDragEnd}
                     onDragCancel={handleDragCancel}
                 >
-                    <div className="flex-1 flex overflow-hidden relative">
+                    <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
+                        <div className="flex shrink-0 gap-2 border-b border-slate-200 bg-white px-3 py-2 md:hidden" aria-label="ছোট পর্দায় কর্মক্ষেত্র">
+                            <button type="button" aria-pressed={smallScreenPane === 'panel'} onClick={() => setSmallScreenPane('panel')} className="rounded border border-slate-300 px-3 py-1 text-xs font-bold aria-pressed:bg-primary-700 aria-pressed:text-white">ব্লক ও সেটিংস</button>
+                            <button type="button" aria-pressed={smallScreenPane === 'canvas'} onClick={() => setSmallScreenPane('canvas')} className="rounded border border-slate-300 px-3 py-1 text-xs font-bold aria-pressed:bg-primary-700 aria-pressed:text-white">পেজ দেখুন</button>
+                        </div>
+                        <div className="flex min-h-0 flex-1 overflow-hidden">
+                        <div className={`${smallScreenPane === 'panel' ? 'flex' : 'hidden'} w-full min-w-0 md:flex md:w-auto`}>
                         <LeftSidebar
                             width={leftWidth}
                             blockDefinitions={blockDefinitions}
@@ -538,27 +545,32 @@ export default function Editor({
                             onClearSectionAnchor={() => setSectionAnchorId(null)}
                         />
 
+                        </div>
                         {/* Left Panel Resize Handle (Mouse Drag) */}
                         <div
                             onMouseDown={startResizingLeft}
                             title="Drag to resize panel (মাউস দিয়ে টেনে প্রস্থ পরিবর্তন করুন)"
-                            className="w-1.5 hover:w-2 bg-transparent hover:bg-primary-500/30 active:bg-primary-600 transition-all cursor-col-resize flex items-center justify-center relative select-none z-20 shrink-0 group"
+                            className="hidden md:flex w-1.5 hover:w-2 bg-transparent hover:bg-primary-500/30 active:bg-primary-600 transition-all cursor-col-resize items-center justify-center relative select-none z-20 shrink-0 group"
                         >
                             <div className="w-0.5 h-8 bg-gray-300 group-hover:bg-primary-600 rounded-full transition-colors" />
                         </div>
 
+                        <div className={`${smallScreenPane === 'canvas' ? 'flex' : 'hidden'} min-w-0 flex-1 md:flex`}>
                         {loadedAst === initialAst && <Canvas
                             blockDefinitions={blockDefinitions}
                             onOpenTemplates={() => setIsTemplatesOpen(true)}
                             onOpenAi={() => setIsAiOpen(true)}
-                            onAddSectionNear={(id) => { setSectionAnchorId(id); setTargetContainerId(null); setPaletteRequest((count) => count + 1); }}
+                            onAddSectionNear={(id) => { setSmallScreenPane('panel'); setSectionAnchorId(id); setTargetContainerId(null); setPaletteRequest((count) => count + 1); }}
                             onAddBlockToContainer={(containerId) => {
+                                setSmallScreenPane('panel');
                                 setSelectedBlockId(containerId);
                                 setTargetContainerId(containerId);
                                 setSectionAnchorId(null);
                                 setPaletteRequest((count) => count + 1);
                             }}
                         />}
+                        </div>
+                        </div>
                     </div>
 
                     <DragOverlay dropAnimation={null}>
@@ -586,7 +598,7 @@ export default function Editor({
                     }}
                 />
 
-                {checklistOpen && <PublishChecklist issues={issues} dirty={dirty} revisionNumber={savedRevision?.revision_number ?? null} isPublishing={publishing} error={publishError} onClose={closeChecklist} onPublish={handlePublish} onReviewMobile={() => { setViewport('mobile'); setChecklistOpen(false); }} onSelectBlock={(id) => { setSelectedBlockId(id); setChecklistOpen(false); requestAnimationFrame(() => { const element = [...document.querySelectorAll<HTMLElement>('[data-lc-block-id]')].find(node => node.dataset.lcBlockId === id); element?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); }); }} />}
+                {checklistOpen && <PublishChecklist issues={issues} dirty={dirty} revisionNumber={savedRevision?.revision_number ?? null} isPublishing={publishing} error={publishError} onClose={closeChecklist} onPublish={handlePublish} onReviewMobile={() => { setSmallScreenPane('canvas'); setViewport('mobile'); setChecklistOpen(false); }} onSelectBlock={(id) => { setSelectedBlockId(id); setSmallScreenPane('panel'); setChecklistOpen(false); requestAnimationFrame(() => { const element = [...document.querySelectorAll<HTMLElement>('[data-lc-block-id]')].find(node => node.dataset.lcBlockId === id); element?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); }); }} />}
 
                 <TemplatesModal
                     isOpen={isTemplatesOpen}

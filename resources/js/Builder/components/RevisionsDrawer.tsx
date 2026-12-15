@@ -7,7 +7,7 @@ import {
     User,
     X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useBuilderStore } from '../stores/useBuilderStore';
 import type { LandingPageData, LandingPageRevisionSummary } from '@/types';
 
@@ -26,6 +26,28 @@ export function RevisionsDrawer({
 }: RevisionsDrawerProps) {
     const { setAst } = useBuilderStore();
     const [restoreError, setRestoreError] = useState<string | null>(null);
+    const dialog = useRef<HTMLElement>(null);
+    const close = useRef<HTMLButtonElement>(null);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
+    useEffect(() => {
+        if (!isOpen) return;
+        setRestoreError(null);
+        const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        close.current?.focus();
+        const key = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') { event.preventDefault(); onCloseRef.current(); return; }
+            if (event.key !== 'Tab' || !dialog.current) return;
+            const controls = [...dialog.current.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), [tabindex]:not([tabindex="-1"])')];
+            if (!controls.length) return;
+            const index = controls.indexOf(document.activeElement as HTMLElement);
+            if (event.shiftKey && index <= 0) { event.preventDefault(); controls[controls.length - 1].focus(); }
+            else if (!event.shiftKey && (index < 0 || index === controls.length - 1)) { event.preventDefault(); controls[0].focus(); }
+        };
+        document.addEventListener('keydown', key);
+        return () => { document.removeEventListener('keydown', key); if (previous?.isConnected) previous.focus(); };
+    }, [isOpen]);
+
 
     if (!isOpen) return null;
 
@@ -35,19 +57,19 @@ export function RevisionsDrawer({
     // Handle 1: Quick restore directly into builder canvas
     const handleRestoreToCanvas = (rev: LandingPageRevisionSummary) => {
         if (!rev.ast_content) {
-            setRestoreError('Selected revision has no content.');
+            setRestoreError('এই খসড়ায় কোনো তথ্য নেই।');
             return;
         }
 
         if (
             window.confirm(
-                `Restore Revision #${rev.revision_number} to canvas? Any unsaved edits will be replaced.`
+                `খসড়া #${rev.revision_number} পেজে আনবেন? বর্তমান অসংরক্ষিত পরিবর্তন প্রতিস্থাপিত হবে।`
             )
         ) {
             setAst(rev.ast_content);
             if (onRestored) {
                 onRestored(
-                    `Revision #${rev.revision_number} loaded into canvas. Save as draft, then review before publishing.`
+                    `খসড়া #${rev.revision_number} পেজে আনা হয়েছে। খসড়া সংরক্ষণ করে যাচাইয়ের পর প্রকাশ করুন।`
                 );
             }
             onClose();
@@ -63,7 +85,7 @@ export function RevisionsDrawer({
             />
 
             <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-                <aside className="w-screen max-w-md bg-white shadow-2xl flex flex-col">
+                <aside ref={dialog} role="dialog" aria-modal="true" aria-labelledby="revision-title" className="w-screen max-w-md bg-white shadow-2xl flex flex-col">
                     {/* Drawer Header */}
                     <div className="p-4 sm:p-5 border-b border-gray-200 flex items-center justify-between bg-gray-50/80">
                         <div className="flex items-center space-x-2">
@@ -71,17 +93,19 @@ export function RevisionsDrawer({
                                 <History className="w-4 h-4" />
                             </div>
                             <div>
-                                <h3 className="text-sm font-bold text-gray-900">
-                                    Revision History
+                                <h3 id="revision-title" className="text-sm font-bold text-gray-900">
+                                    পূর্বের খসড়া
                                 </h3>
                                 <p className="text-[11px] text-gray-500">
-                                    {revisions.length} saved {revisions.length === 1 ? 'version' : 'versions'} for this landing page
+                                    {revisions.length}টি সংরক্ষিত সংস্করণ
                                 </p>
                             </div>
                         </div>
 
                         <button
                             type="button"
+                            ref={close}
+                            aria-label="পূর্বের খসড়া বন্ধ করুন"
                             onClick={onClose}
                             className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition"
                         >
@@ -91,7 +115,7 @@ export function RevisionsDrawer({
 
                     {/* Error Notice */}
                     {restoreError && (
-                        <div className="p-3 bg-rose-50 border-b border-rose-200 text-xs text-rose-700 font-medium">
+                        <div role="alert" className="p-3 bg-rose-50 border-b border-rose-200 text-xs text-rose-700 font-medium">
                             {restoreError}
                         </div>
                     )}
@@ -101,7 +125,7 @@ export function RevisionsDrawer({
                         {revisions.length === 0 ? (
                             <div className="text-center py-12 text-gray-400 text-xs">
                                 <Clock className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-                                <p>No revision snapshots found.</p>
+                                <p>এখনো কোনো খসড়া সংরক্ষণ করা হয়নি। পেজে কাজ করে খসড়া সংরক্ষণ করুন।</p>
                             </div>
                         ) : (
                             revisions.map((rev) => {
@@ -130,12 +154,12 @@ export function RevisionsDrawer({
                                         <div className="flex items-center justify-between mb-2">
                                             <div className="flex items-center space-x-2">
                                                 <span className="font-extrabold text-sm text-gray-900">
-                                                    Revision #{rev.revision_number}
+                                                    খসড়া #{rev.revision_number}
                                                 </span>
                                                 {isCurrentLive && (
                                                     <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
                                                         <CheckCircle2 className="w-3 h-3 mr-1" />
-                                                        Active Live
+                                                        বর্তমানে প্রকাশিত
                                                     </span>
                                                 )}
                                             </div>
@@ -163,10 +187,10 @@ export function RevisionsDrawer({
                                                 type="button"
                                                 onClick={() => handleRestoreToCanvas(rev)}
                                                 className="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition cursor-pointer"
-                                                title="Preview / load this revision into canvas"
+                                                title="এই খসড়া পেজে আনুন"
                                             >
                                                 <RotateCcw className="w-3.5 h-3.5 mr-1" />
-                                                <span>Restore to Canvas</span>
+                                                <span>পেজে আনুন</span>
                                             </button>
 
                                         </div>

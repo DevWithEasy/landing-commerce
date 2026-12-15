@@ -54,6 +54,37 @@ export function AiGenerateModal({
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const abortRef = useRef<AbortController | null>(null);
     const requestIdRef = useRef(0);
+    const dialogRef = useRef<HTMLDivElement>(null);
+    const closeRef = useRef<HTMLButtonElement>(null);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        closeRef.current?.focus();
+        const key = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                requestIdRef.current += 1;
+                abortRef.current?.abort();
+                abortRef.current = null;
+                setIsGenerating(false);
+                onCloseRef.current();
+                return;
+            }
+            if (event.key !== 'Tab' || !dialogRef.current) return;
+            const controls = [...dialogRef.current.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])')]
+                .filter(element => !element.closest('[hidden]') && element.getAttribute('aria-hidden') !== 'true' && !(element instanceof HTMLInputElement && element.type === 'hidden'));
+            if (!controls.length) return;
+            const index = controls.indexOf(document.activeElement as HTMLElement);
+            if (event.shiftKey && index <= 0) { event.preventDefault(); controls[controls.length - 1].focus(); }
+            else if (!event.shiftKey && (index < 0 || index === controls.length - 1)) { event.preventDefault(); controls[0].focus(); }
+        };
+        document.addEventListener('keydown', key);
+        return () => { document.removeEventListener('keydown', key); if (previous?.isConnected) previous.focus(); };
+    }, [isOpen]);
+
 
     useEffect(() => {
         if (!referenceFile) {
@@ -71,11 +102,11 @@ export function AiGenerateModal({
         if (!file) return;
         const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
         if (!allowedTypes.includes(file.type)) {
-            setError('Only JPEG, PNG, and WebP reference images are supported.');
+            setError('শুধু JPEG, PNG বা WebP ছবি ব্যবহার করুন।');
             return;
         }
         if (file.size > 4 * 1024 * 1024) {
-            setError('Reference image must be 4 MB or smaller.');
+            setError('ছবির আকার সর্বোচ্চ ৪ MB হতে হবে।');
             return;
         }
         setError(null);
@@ -169,17 +200,17 @@ export function AiGenerateModal({
         const cleanPrompt = promptText.trim();
 
         if (!aiConfig.configured) {
-            setError('No Gemini API key is configured. Add your key in Admin Settings first.');
+            setError('প্রথমে AI Settings-এ Gemini API key যোগ করুন।');
             return;
         }
 
         if (!aiConfig.enabled) {
-            setError('AI generation is disabled. Enable it in Admin Settings first.');
+            setError('প্রথমে AI Settings-এ AI generation চালু করুন।');
             return;
         }
 
         if (cleanPrompt.length < 5) {
-            setError('Please describe the design you want in a little more detail.');
+            setError('কেমন ডিজাইন চান অন্তত ৫টি অক্ষরে লিখুন।');
             return;
         }
 
@@ -255,7 +286,7 @@ export function AiGenerateModal({
             }
 
             if (!Array.isArray(data.blocks) || data.blocks.length === 0) {
-                setError('Gemini returned an empty design. Please try a different prompt.');
+                setError('কোনো ডিজাইন পাওয়া যায়নি। অন্যভাবে লিখে আবার চেষ্টা করুন।');
                 return;
             }
 
@@ -263,7 +294,7 @@ export function AiGenerateModal({
         } catch (caught) {
             if (caught instanceof DOMException && caught.name === 'AbortError') return;
             if (requestIdRef.current !== requestId) return;
-            setError('Network error while generating the design. Please check your connection.');
+            setError('ডিজাইন তৈরি করা যায়নি। ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করুন।');
         } finally {
             if (requestIdRef.current === requestId) {
                 setIsGenerating(false);
@@ -279,6 +310,7 @@ export function AiGenerateModal({
 
     return (
         <div
+            ref={dialogRef}
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 sm:p-6"
             role="dialog"
             aria-modal="true"
@@ -295,15 +327,17 @@ export function AiGenerateModal({
                         </div>
                         <div>
                             <h2 id="ai-designer-title" className="text-sm font-bold text-gray-900">
-                                Generate with AI
+                                AI দিয়ে ডিজাইন তৈরি
                             </h2>
                             <p className="text-xs text-gray-500">
-                                Choose HTML/CSS or editable builder blocks · Preview before adding
+                                HTML/CSS বা আলাদাভাবে সম্পাদনাযোগ্য block বেছে নিন · যোগ করার আগে দেখুন
                             </p>
                         </div>
                     </div>
                     <button
                         type="button"
+                        ref={closeRef}
+                        aria-label="AI ডিজাইনার বন্ধ করুন"
                         onClick={handleClose}
                         className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
                         title="Close AI designer"
@@ -318,16 +352,15 @@ export function AiGenerateModal({
                             <div className="flex items-start space-x-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                                 <div>
-                                    <p className="font-semibold">Gemini API key required</p>
+                                    <p className="font-semibold">Gemini API key প্রয়োজন</p>
                                     <p className="mt-0.5 leading-relaxed">
-                                        Add your own Google AI Studio key in AI Settings. Existing
-                                        pages and blocks will not be changed.
+                                        AI Settings-এ আপনার Google AI Studio key যোগ করুন। এতে পুরোনো পেজ বা block বদলাবে না।
                                     </p>
                                     <a
                                         href="/admin/settings"
                                         className="mt-1.5 inline-flex items-center font-semibold text-amber-800 underline"
                                     >
-                                        Open AI Settings
+                                        AI Settings খুলুন
                                         <ExternalLink className="ml-1 h-3 w-3" />
                                     </a>
                                 </div>
@@ -338,15 +371,15 @@ export function AiGenerateModal({
                             <div className="flex items-start space-x-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                                 <div>
-                                    <p className="font-semibold">AI generation is disabled</p>
+                                    <p className="font-semibold">AI generation বন্ধ আছে</p>
                                     <p className="mt-0.5 leading-relaxed">
-                                        Enable AI generation in AI Settings to use this feature.
+                                        ব্যবহার করতে AI Settings-এ AI generation চালু করুন।
                                     </p>
                                     <a
                                         href="/admin/settings"
                                         className="mt-1.5 inline-flex items-center font-semibold text-amber-800 underline"
                                     >
-                                        Open AI Settings
+                                        AI Settings খুলুন
                                         <ExternalLink className="ml-1 h-3 w-3" />
                                     </a>
                                 </div>
@@ -354,11 +387,11 @@ export function AiGenerateModal({
                         )}
 
                         <fieldset disabled={isGenerating}>
-                            <legend className="mb-2 text-xs font-semibold text-gray-700">Design format</legend>
+                            <legend className="mb-2 text-xs font-semibold text-gray-700">ডিজাইনের ধরন</legend>
                             <div className="grid grid-cols-2 gap-2">
                                 {([
-                                    ['html', 'HTML + CSS', 'One custom code block'],
-                                    ['blocks', 'Editable blocks', 'Edit each section visually'],
+                                    ['html', 'HTML + CSS', 'একটি কাস্টম কোড ব্লক'],
+                                    ['blocks', 'Editable blocks', 'প্রতিটি অংশ আলাদাভাবে সম্পাদনা করুন'],
                                 ] as const).map(([value, label, description]) => (
                                     <label key={value} className={`cursor-pointer rounded-xl border p-3 ${mode === value ? 'border-violet-500 bg-violet-50' : 'border-gray-200 bg-white'}`}>
                                         <input type="radio" name="ai-design-mode" value={value} checked={mode === value}
@@ -375,7 +408,7 @@ export function AiGenerateModal({
                                 htmlFor="ai-design-prompt"
                                 className="mb-1.5 block text-xs font-semibold text-gray-700"
                             >
-                                Describe the design
+                                কেমন ডিজাইন চান লিখুন
                             </label>
                             <textarea
                                 id="ai-design-prompt"
@@ -388,7 +421,7 @@ export function AiGenerateModal({
                                 className="w-full resize-y rounded-xl border border-gray-300 px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-primary-500 focus:ring-primary-500"
                             />
                             <div className="mt-1 flex items-center justify-between text-[11px] text-gray-400">
-                                <span>Plain design instructions · Paste screenshot with Ctrl+V</span>
+                                <span>পণ্যের তথ্য ও ডিজাইনের নির্দেশনা লিখুন · Ctrl+V দিয়ে ছবি যোগ করা যায়</span>
                                 <span>{prompt.length}/2000</span>
                             </div>
                         </div>
@@ -399,8 +432,8 @@ export function AiGenerateModal({
                                     htmlFor="ai-reference-image"
                                     className="block text-xs font-semibold text-gray-700"
                                 >
-                                    Reference Design Image{' '}
-                                    <span className="font-normal text-gray-400">(optional)</span>
+                                    নমুনা ডিজাইনের ছবি{' '}
+                                    <span className="font-normal text-gray-400">(ঐচ্ছিক)</span>
                                 </label>
                                 {referenceFile && (
                                     <button
@@ -423,7 +456,7 @@ export function AiGenerateModal({
                                 onChange={(event) => {
                                     attachReferenceImage(event.target.files?.[0]);
                                 }}
-                                className="sr-only"
+                                className="sr-only focus:not-sr-only focus:block focus:rounded focus:ring-2 focus:ring-violet-600"
                             />
                             {referencePreviewUrl ? (
                                 <div className="flex items-center gap-3 rounded-xl border border-violet-200 bg-violet-50/50 p-2.5">
@@ -453,7 +486,8 @@ export function AiGenerateModal({
                             ) : (
                                 <div
                                     role="button"
-                                    tabIndex={0}
+                                    tabIndex={isGenerating ? -1 : 0}
+                                    aria-disabled={isGenerating}
                                     onClick={() => !isGenerating && fileInputRef.current?.click()}
                                     onKeyDown={(event) => {
                                         if (
@@ -482,11 +516,10 @@ export function AiGenerateModal({
                                     </div>
                                     <div className="text-left">
                                         <p className="text-xs font-semibold text-gray-700">
-                                            Upload, drop, or paste (Ctrl+V) a reference screenshot
+                                            নমুনা ছবি বেছে নিন, টেনে আনুন বা Ctrl+V চাপুন
                                         </p>
                                         <p className="text-[11px] text-gray-400">
-                                            PNG, JPG, or WebP up to 4 MB · Works with HTML+CSS &amp;
-                                            Editable blocks
+                                            PNG, JPG বা WebP, সর্বোচ্চ ৪ MB · উভয় ডিজাইন ধরনে ব্যবহারযোগ্য
                                         </p>
                                     </div>
                                 </div>
@@ -494,7 +527,7 @@ export function AiGenerateModal({
                         </div>
 
                         {error && (
-                            <div className="flex items-start space-x-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                            <div role="alert" className="flex items-start space-x-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
                                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                                 <span className="leading-relaxed">{error}</span>
                             </div>
@@ -536,7 +569,7 @@ export function AiGenerateModal({
                                     ) : (
                                         <>
                                             <Sparkles className="mr-1.5 h-4 w-4" />
-                                            Generate design
+                                            ডিজাইন তৈরি করুন
                                         </>
                                     )}
                                 </button>
@@ -549,7 +582,7 @@ export function AiGenerateModal({
                                     className="inline-flex items-center justify-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     <Plus className="mr-1.5 h-4 w-4" />
-                                    Add to Canvas
+                                    পেজে যোগ করুন
                                 </button>
                             )}
                         </div>
@@ -564,7 +597,7 @@ export function AiGenerateModal({
                     <div className="min-h-[320px] bg-slate-100 p-4 sm:p-5">
                         <div className="mb-3 flex items-center justify-between">
                             <h3 className="text-xs font-bold uppercase tracking-wide text-gray-500">
-                                Preview
+                                প্রিভিউ
                             </h3>
                             {blocks.length > 0 && (
                                 <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
@@ -584,11 +617,10 @@ export function AiGenerateModal({
                             <div className="flex min-h-[280px] flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-white/70 p-8 text-center">
                                 <Sparkles className="mb-2 h-8 w-8 text-violet-300" />
                                 <p className="text-xs font-semibold text-gray-600">
-                                    Your generated design will appear here
+                                    তৈরি ডিজাইন এখানে দেখা যাবে
                                 </p>
                                 <p className="mt-1 max-w-xs text-[11px] leading-relaxed text-gray-400">
-                                    Nothing is added to the canvas until you review the preview and
-                                    click Add to Canvas.
+                                    প্রিভিউ দেখে পেজে যোগ না করা পর্যন্ত বিদ্যমান পেজ বদলাবে না।
                                 </p>
                             </div>
                         )}

@@ -55,9 +55,9 @@ export function TopBar({
     ];
 
     return (
-        <header className="h-16 bg-white border-b border-gray-200 px-4 sm:px-6 flex items-center justify-between z-30 select-none shadow-xs">
+        <header className="h-16 shrink-0 overflow-x-auto bg-white border-b border-gray-200 px-4 sm:px-6 flex items-center justify-between gap-4 z-30 select-none shadow-xs">
             {/* Left: Back Link & Page Metadata */}
-            <div className="flex items-center space-x-3 sm:space-x-4">
+            <div className="flex shrink-0 items-center space-x-3 sm:space-x-4">
                 <Link
                     href="/admin/landing-pages"
                     className="inline-flex items-center text-xs font-semibold text-gray-500 hover:text-gray-900 transition p-1.5 rounded-lg hover:bg-gray-100"
@@ -77,28 +77,28 @@ export function TopBar({
                         <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium uppercase tracking-wide ${
                             landingPage.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-700'
                         }`}>
-                            {landingPage.status}
+                            {landingPage.status === 'published' ? 'প্রকাশিত' : landingPage.status === 'draft' ? 'খসড়া' : landingPage.status}
                         </span>
                     </div>
                     <div className="flex items-center space-x-2 text-[11px] text-gray-400 -mt-0.5">
                         <span>Slug: /p/{landingPage.slug}</span>
-                        <span className="font-semibold text-amber-700">{hasUnsavedChanges ? 'Unsaved changes' : hasUnpublishedDraft ? `Draft #${savedRevisionNumber} not live` : savedRevisionNumber ? `Saved #${savedRevisionNumber}` : 'Not saved'}</span>
+                        <span className="font-semibold text-amber-700">{hasUnsavedChanges ? 'সংরক্ষণ বাকি' : hasUnpublishedDraft ? `খসড়া #${savedRevisionNumber} প্রকাশিত নয়` : savedRevisionNumber ? `সংরক্ষিত #${savedRevisionNumber}` : 'সংরক্ষণ করা হয়নি'}</span>
                         <a
                             href={`/p/${landingPage.slug}?preview=1`}
                             target="_blank"
                             rel="noreferrer"
                             className="inline-flex items-center text-primary-600 hover:text-primary-700 hover:underline font-medium ml-1"
-                            title="Open preview in new tab"
+                            title="সংরক্ষিত খসড়ার প্রিভিউ নতুন ট্যাবে খুলুন; আগে পরিবর্তন সংরক্ষণ করুন"
                         >
                             <ExternalLink className="w-3 h-3 mr-0.5" />
-                            <span>Preview</span>
+                            <span>সংরক্ষিত প্রিভিউ ↗</span>
                         </a>
                     </div>
                 </div>
             </div>
 
             {/* Center: Viewport Switcher & History Actions */}
-            <div className="flex items-center space-x-1 sm:space-x-3">
+            <div className="flex shrink-0 items-center space-x-1 sm:space-x-3">
                 {/* Undo / Redo */}
                 <div className="flex items-center bg-gray-100 p-0.5 rounded-lg">
                     <button
@@ -110,7 +110,7 @@ export function TopBar({
                                 ? 'text-gray-700 hover:bg-white hover:shadow-xs cursor-pointer'
                                 : 'text-gray-300 cursor-not-allowed'
                         }`}
-                        title="Undo (Ctrl+Z)"
+                        title="পূর্বাবস্থায় ফেরান (Ctrl+Z)" aria-label="পূর্বাবস্থায় ফেরান (Undo)"
                     >
                         <Undo2 className="w-4 h-4" />
                     </button>
@@ -123,7 +123,7 @@ export function TopBar({
                                 ? 'text-gray-700 hover:bg-white hover:shadow-xs cursor-pointer'
                                 : 'text-gray-300 cursor-not-allowed'
                         }`}
-                        title="Redo (Ctrl+Y)"
+                        title="আবার প্রয়োগ করুন (Ctrl+Y)" aria-label="আবার প্রয়োগ করুন (Redo)"
                     >
                         <Redo2 className="w-4 h-4" />
                     </button>
@@ -161,9 +161,9 @@ export function TopBar({
             </div>
 
             {/* Right: Feedback & Save Action */}
-            <div className="flex items-center space-x-3">
+            <div className="flex shrink-0 items-center space-x-3">
                 {saveSuccess && (
-                    <div className="hidden sm:inline-flex items-center text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
+                    <div role="status" className="inline-flex items-center text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
                         <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
                         <span>{saveSuccess}</span>
                     </div>
@@ -171,7 +171,7 @@ export function TopBar({
 
                 {saveError && (
                     <div
-                        className="hidden sm:inline-flex items-center text-xs font-semibold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-md border border-rose-200 max-w-[200px] truncate"
+                        role="alert" className="inline-flex items-center text-xs font-semibold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-md border border-rose-200 max-w-[200px] truncate"
                         title={saveError}
                     >
                         <span>{saveError}</span>
@@ -183,10 +183,10 @@ export function TopBar({
                         type="button"
                         onClick={onOpenRevisions}
                         className="inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition cursor-pointer"
-                        title="View revision history and restore snapshots"
+                        title="পূর্বের খসড়া দেখুন ও ফিরিয়ে আনুন"
                     >
                         <History className="w-4 h-4 mr-1.5 text-gray-500" />
-                        <span>Revisions ({landingPage.revisions?.length ?? 0})</span>
+                        <span>পূর্বের খসড়া ({landingPage.revisions?.length ?? 0})</span>
                     </button>
                 )}
 
@@ -195,10 +195,10 @@ export function TopBar({
                         type="button"
                         onClick={onOpenTemplates}
                         className="inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
-                        title="Insert a ready-made high-converting BD COD page template"
+                        title="প্রস্তুত পেজ বেছে নিন" aria-label="প্রস্তুত পেজ (Templates)"
                     >
                         <LayoutTemplate className="w-4 h-4 sm:mr-1.5 text-primary-600" />
-                        <span className="hidden sm:inline">Templates</span>
+                        <span className="hidden sm:inline">টেমপ্লেট</span>
                     </button>
                 )}
 
@@ -206,10 +206,10 @@ export function TopBar({
                     type="button"
                     onClick={onOpenAi}
                     className="inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-bold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 shadow-sm transition cursor-pointer"
-                    title="Generate an editable design with your own Gemini API key"
+                    title="AI দিয়ে ডিজাইন তৈরি করুন" aria-label="AI দিয়ে ডিজাইন তৈরি করুন"
                 >
                     <Sparkles className="w-4 h-4 sm:mr-1.5" />
-                    <span className="hidden sm:inline">Generate with AI</span>
+                    <span className="hidden sm:inline">AI ডিজাইন</span>
                 </button>
 
                 {onOpenPublish && <button type="button" onClick={onOpenPublish} disabled={isSaving} className="rounded-lg border border-primary-700 bg-white px-3 py-2 text-xs font-bold text-primary-700 disabled:opacity-50">প্রকাশের চেকলিস্ট</button>}
@@ -222,12 +222,12 @@ export function TopBar({
                     {isSaving ? (
                         <>
                             <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
-                            <span>Saving...</span>
+                            <span>সংরক্ষণ হচ্ছে…</span>
                         </>
                     ) : (
                         <>
                             <Save className="w-4 h-4 mr-1.5" />
-                            <span>Save Draft</span>
+                            <span>খসড়া সংরক্ষণ</span>
                         </>
                     )}
                 </button>
