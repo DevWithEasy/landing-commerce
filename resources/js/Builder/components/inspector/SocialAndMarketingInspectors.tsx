@@ -77,7 +77,7 @@ export function ReviewsBlockInspector({
                 <TextControl
                     label={t("Section Title")}
                     value={p.title || ''}
-                    placeholder="Verified Customer Reviews"
+                    placeholder={t("Verified Customer Reviews")}
                     onChange={(value) => onChange('title', value)}
                 />
             </ControlSection>
@@ -139,7 +139,7 @@ export function ReviewsBlockInspector({
             </ControlSection>
 
             <ControlSection
-                title={`Reviews (${items.length})`}
+                title={`${t('Reviews')} (${items.length})`}
                 icon={Star}
                 defaultOpen
                 action={
@@ -149,7 +149,7 @@ export function ReviewsBlockInspector({
                         className="inline-flex items-center gap-0.5 rounded bg-primary-50 px-2 py-0.5 text-[10px] font-bold text-primary-700 hover:bg-primary-100"
                     >
                         <Plus className="h-3 w-3" />
-                        <span>Add</span>
+                        <span>{t('Add')}</span>
                     </button>
                 }
             >
@@ -161,7 +161,7 @@ export function ReviewsBlockInspector({
                         >
                             <div className="flex items-center justify-between">
                                 <span className="text-[10px] font-bold text-gray-400">
-                                    Review #{idx + 1}
+                                    {t('Review')} #{idx + 1}
                                 </span>
                                 <button
                                     type="button"
@@ -175,14 +175,14 @@ export function ReviewsBlockInspector({
                             <ControlGrid>
                                 <TextControl
                                     value={rev.authorName}
-                                    placeholder="Name"
+                                    placeholder={t("Name")}
                                     onChange={(value) =>
                                         handleUpdateReview(idx, 'authorName', value)
                                     }
                                 />
                                 <TextControl
                                     value={rev.location || ''}
-                                    placeholder="City/District"
+                                    placeholder={t("City/District")}
                                     onChange={(value) =>
                                         handleUpdateReview(idx, 'location', value)
                                     }
@@ -191,7 +191,7 @@ export function ReviewsBlockInspector({
                             <TextareaControl
                                 rows={2}
                                 value={rev.comment}
-                                placeholder="Review comment"
+                                placeholder={t("Review comment")}
                                 onChange={(value) => handleUpdateReview(idx, 'comment', value)}
                             />
                         </div>
@@ -234,7 +234,7 @@ export function TestimonialBlockInspector({
     return (
         <div className="space-y-2">
             <ControlSection
-                title={`Testimonials (${items.length})`}
+                title={`${t('Testimonials')} (${items.length})`}
                 icon={Quote}
                 defaultOpen
                 action={
@@ -244,7 +244,7 @@ export function TestimonialBlockInspector({
                         className="inline-flex items-center gap-0.5 rounded bg-primary-50 px-2 py-0.5 text-[10px] font-bold text-primary-700 hover:bg-primary-100"
                     >
                         <Plus className="h-3 w-3" />
-                        <span>Add</span>
+                        <span>{t('Add')}</span>
                     </button>
                 }
             >
@@ -256,7 +256,7 @@ export function TestimonialBlockInspector({
                         >
                             <div className="flex items-center justify-between">
                                 <span className="text-[10px] font-bold text-gray-400">
-                                    Testimonial #{index + 1}
+                                    {t('Testimonial')} #{index + 1}
                                 </span>
                                 <button
                                     type="button"
@@ -265,8 +265,8 @@ export function TestimonialBlockInspector({
                                     className="text-gray-400 transition hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30"
                                     title={
                                         items.length <= 1
-                                            ? 'At least one testimonial is required'
-                                            : 'Remove testimonial'
+                                            ? t('At least one testimonial is required')
+                                            : t('Remove testimonial')
                                     }
                                 >
                                     <Trash2 className="h-3 w-3" />
@@ -276,7 +276,7 @@ export function TestimonialBlockInspector({
                             <TextareaControl
                                 label={t("Quote")}
                                 value={item.quote || ''}
-                                placeholder="Share what the customer said..."
+                                placeholder={t("Share what the customer said...")}
                                 rows={3}
                                 onChange={(value) => handleUpdateItem(index, 'quote', value)}
                             />
@@ -292,7 +292,7 @@ export function TestimonialBlockInspector({
                                 <TextControl
                                     label={t("Role / Label")}
                                     value={item.authorRole || ''}
-                                    placeholder="Verified Customer"
+                                    placeholder={t("Verified Customer")}
                                     onChange={(value) =>
                                         handleUpdateItem(index, 'authorRole', value)
                                     }
@@ -570,7 +570,7 @@ export function CountdownTimerBlockInspector({
                 ) : (
                     <div>
                         <span className="mb-0.5 block text-[10px] font-semibold text-gray-600">
-                            Target End Date & Time
+                            {t('Target End Date & Time')}
                         </span>
                         <input
                             type="datetime-local"
@@ -596,14 +596,14 @@ export function CountdownTimerBlockInspector({
                 <TextControl
                     label={t("Headline")}
                     value={p.headline || ''}
-                    placeholder="Limited Time Offer Ends In:"
+                    placeholder={t("Limited Time Offer Ends In:")}
                     onChange={(value) => onChange('headline', value)}
                 />
 
                 <TextControl
                     label={t("Urgency Note")}
                     value={p.urgencyText || ''}
-                    placeholder="Hurry! Only a few items left at this price."
+                    placeholder={t("Hurry! Only a few items left at this price.")}
                     onChange={(value) => onChange('urgencyText', value)}
                 />
 
@@ -621,7 +621,7 @@ export function CountdownTimerBlockInspector({
                     <TextControl
                         label={t("Expiration Message")}
                         value={p.expiryMessage || ''}
-                        placeholder="Offer has expired."
+                        placeholder={t("Offer has expired.")}
                         onChange={(value) => onChange('expiryMessage', value)}
                     />
                 )}
@@ -683,7 +683,7 @@ export function CountdownTimerBlockInspector({
                 </ControlGrid>
             </ControlSection>
 
-            <ControlSection title="Theme & Colors" icon={Palette}>
+            <ControlSection title={t('Theme & Colors')} icon={Palette}>
                 <div className="flex flex-wrap gap-1.5 mb-2">
                     {COUNTDOWN_THEME_PRESETS.map((preset) => (
                         <button

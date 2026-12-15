@@ -57,7 +57,7 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                     label={t("Text Content")}
                     value={p.headline || ''}
                     rows={2}
-                    placeholder="Main hero headline..."
+                    placeholder={t("Main hero headline...")}
                     onChange={(value) => onChange('headline', value)}
                 />
 
@@ -109,7 +109,7 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                     label={t("Text Content")}
                     value={p.subheadline || ''}
                     rows={2}
-                    placeholder="Supporting hero description..."
+                    placeholder={t("Supporting hero description...")}
                     onChange={(value) => onChange('subheadline', value)}
                 />
 
@@ -140,7 +140,7 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                 <TextControl
                     label={t("Badge Text")}
                     value={p.badgeText || ''}
-                    placeholder="e.g. Limited Stock Offer"
+                    placeholder={t("e.g. Limited Stock Offer")}
                     onChange={(value) => onChange('badgeText', value)}
                 />
 
@@ -165,7 +165,7 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                     <TextControl
                         label={t("Button Text")}
                         value={p.ctaText || ''}
-                        placeholder="Order Now"
+                        placeholder={t("Order Now")}
                         onChange={(value) => onChange('ctaText', value)}
                     />
                     <SelectControl
@@ -229,7 +229,7 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                         <TextControl
                             label={t("Secondary Button")}
                             value={p.secondaryCtaText || ''}
-                            placeholder="e.g. ভিডিও দেখুন"
+                            placeholder={t("Watch video")}
                             onChange={(value) => onChange('secondaryCtaText', value)}
                         />
                     </ControlGrid>
@@ -251,7 +251,7 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                 <TextControl
                     label={t("Trust Micro-Note (Under CTA)")}
                     value={p.trustNote || ''}
-                    placeholder="e.g. সারাদেশে ফ্রি ডেলিভারি • হাতে পেয়ে মূল্য পরিশোধ"
+                    placeholder={t("Free delivery • Pay on delivery")}
                     onChange={(value) => onChange('trustNote', value)}
                 />
             </ControlSection>
@@ -339,7 +339,7 @@ export function BenefitsGridBlockInspector({
                 <TextControl
                     label={t("Section Title")}
                     value={p.title || ''}
-                    placeholder="Why Choose Us?"
+                    placeholder={t("Why Choose Us?")}
                     onChange={(value) => onChange('title', value)}
                 />
                 <ControlGrid>
@@ -491,7 +491,7 @@ export function BenefitsGridBlockInspector({
                         >
                             <div className="flex items-center justify-between">
                                 <span className="text-[10px] font-bold text-gray-400">
-                                    Card #{idx + 1}
+                                    {t('Card')} #{idx + 1}
                                 </span>
                                 <button
                                     type="button"
@@ -513,13 +513,13 @@ export function BenefitsGridBlockInspector({
                             />
                             <TextControl
                                 value={item.title}
-                                placeholder="Title"
+                                placeholder={t("Title")}
                                 onChange={(value) => handleUpdateItem(idx, 'title', value)}
                             />
                             <TextareaControl
                                 rows={2}
                                 value={item.description}
-                                placeholder="Description"
+                                placeholder={t("Description")}
                                 onChange={(value) => handleUpdateItem(idx, 'description', value)}
                             />
                         </div>
@@ -567,7 +567,7 @@ export function IconListBlockInspector({
                     label={t("Section Title")}
                     rows={2}
                     value={p.title || ''}
-                    placeholder="Title"
+                    placeholder={t("Title")}
                     onChange={(value) => onChange('title', value)}
                 />
 
@@ -627,7 +627,7 @@ export function IconListBlockInspector({
                         >
                             <div className="flex items-center justify-between">
                                 <span className="text-[10px] font-bold text-gray-400">
-                                    Item #{idx + 1}
+                                    {t('Item')} #{idx + 1}
                                 </span>
                                 <button
                                     type="button"
@@ -641,7 +641,7 @@ export function IconListBlockInspector({
                             <TextareaControl
                                 rows={2}
                                 value={item.text}
-                                placeholder="List item text"
+                                placeholder={t("List item text")}
                                 onChange={(value) => handleUpdateItem(idx, 'text', value)}
                             />
                         </div>
@@ -693,7 +693,7 @@ export function AccordionBlockInspector({
                 <TextControl
                     label={t("Section Title")}
                     value={p.title || ''}
-                    placeholder="Title"
+                    placeholder={t("Title")}
                     onChange={(value) => onChange('title', value)}
                 />
             </ControlSection>
@@ -721,7 +721,7 @@ export function AccordionBlockInspector({
                         >
                             <div className="flex items-center justify-between">
                                 <span className="text-[10px] font-bold text-gray-400">
-                                    Item #{idx + 1}
+                                    {t('Item')} #{idx + 1}
                                 </span>
                                 <button
                                     type="button"
@@ -734,13 +734,13 @@ export function AccordionBlockInspector({
                             </div>
                             <TextControl
                                 value={item.title}
-                                placeholder="Accordion item title"
+                                placeholder={t("Accordion item title")}
                                 onChange={(value) => handleUpdateAccordionItem(idx, 'title', value)}
                             />
                             <TextareaControl
                                 rows={2}
                                 value={item.content}
-                                placeholder="Accordion item content"
+                                placeholder={t("Accordion item content")}
                                 onChange={(value) =>
                                     handleUpdateAccordionItem(idx, 'content', value)
                                 }
@@ -787,7 +787,7 @@ export function FaqBlockInspector({ props: p, onChange }: BlockInspectorProps<Fa
                 <TextControl
                     label={t("Section Title")}
                     value={p.title || ''}
-                    placeholder="Frequently Asked Questions"
+                    placeholder={t("Frequently Asked Questions")}
                     onChange={(value) => onChange('title', value)}
                 />
             </ControlSection>
@@ -815,7 +815,7 @@ export function FaqBlockInspector({ props: p, onChange }: BlockInspectorProps<Fa
                         >
                             <div className="flex items-center justify-between">
                                 <span className="text-[10px] font-bold text-gray-400">
-                                    Q#{idx + 1}
+                                    {bn ? 'প্রশ্ন' : 'Q'}#{idx + 1}
                                 </span>
                                 <button
                                     type="button"
@@ -828,13 +828,13 @@ export function FaqBlockInspector({ props: p, onChange }: BlockInspectorProps<Fa
                             </div>
                             <TextControl
                                 value={item.question}
-                                placeholder="Question"
+                                placeholder={t("Question")}
                                 onChange={(value) => handleUpdateFaq(idx, 'question', value)}
                             />
                             <TextareaControl
                                 rows={2}
                                 value={item.answer}
-                                placeholder="Answer"
+                                placeholder={t("Answer")}
                                 onChange={(value) => handleUpdateFaq(idx, 'answer', value)}
                             />
                         </div>
@@ -895,7 +895,7 @@ export function VideoBlockInspector({ props: p, onChange }: BlockInspectorProps<
                     <TextControl
                         label={t("Caption (Optional)")}
                         value={p.caption || ''}
-                        placeholder="Watch how it works..."
+                        placeholder={t("Watch how it works...")}
                         onChange={(value) => onChange('caption', value)}
                     />
                 </ControlGrid>
@@ -959,12 +959,12 @@ export function ImageCarouselBlockInspector({
                 <TextControl
                     label={t("Section Title (Optional)")}
                     value={p.title || ''}
-                    placeholder="Product Gallery"
+                    placeholder={t("Product Gallery")}
                     onChange={(value) => onChange('title', value)}
                 />
 
                 <SliderControl
-                    label={`Items Per View (${DEVICE_LABELS[viewport]})`}
+                    label={bn ? `প্রতি ভিউতে আইটেম (${DEVICE_LABELS[viewport]})` : `Items Per View (${DEVICE_LABELS[viewport]})`}
                     value={String(activeItemsValue)}
                     unit={null}
                     min={1}
@@ -1085,7 +1085,7 @@ export function ImageCarouselBlockInspector({
                         >
                             <div className="flex items-center justify-between">
                                 <span className="text-[10px] font-bold text-gray-400">
-                                    Slide #{idx + 1}
+                                    {bn ? 'স্লাইড' : 'Slide'} #{idx + 1}
                                 </span>
                                 <button
                                     type="button"
@@ -1105,7 +1105,7 @@ export function ImageCarouselBlockInspector({
                             />
                             <TextControl
                                 value={image.altText || ''}
-                                placeholder="Alt text (SEO / accessibility)"
+                                placeholder={t("Alt text (SEO / accessibility)")}
                                 onChange={(value) => handleUpdateImage(idx, 'altText', value)}
                             />
                         </div>

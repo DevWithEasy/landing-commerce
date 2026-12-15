@@ -2,7 +2,7 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirro
 import { css } from '@codemirror/lang-css';
 import { html } from '@codemirror/lang-html';
 import { HighlightStyle, bracketMatching, indentOnInput, syntaxHighlighting } from '@codemirror/language';
-import { EditorState, type Extension } from '@codemirror/state';
+import { Compartment, EditorState, type Extension } from '@codemirror/state';
 import {
     EditorView,
     crosshairCursor,
@@ -99,6 +99,8 @@ function languageExtension(language: CodeEditorLanguage): Extension {
 export function CodeEditor({ value, onChange, language, ariaLabel, placeholder: placeholderText = '' }: CodeEditorProps) {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const viewRef = useRef<EditorView | null>(null);
+    const ariaCompartment = useRef(new Compartment());
+    const placeholderCompartment = useRef(new Compartment());
     const onChangeRef = useRef(onChange);
     const valueRef = useRef(value);
     const lastEmittedValueRef = useRef(value);
@@ -138,10 +140,10 @@ export function CodeEditor({ value, onChange, language, ariaLabel, placeholder: 
                 languageExtension(language),
                 syntaxHighlighting(highlightStyle),
                 EditorView.lineWrapping,
-                EditorView.contentAttributes.of({
+                ariaCompartment.current.of(EditorView.contentAttributes.of({
                     'aria-label': ariaLabel,
                     spellcheck: 'false',
-                }),
+                })),
                 EditorView.updateListener.of((update) => {
                     if (!update.docChanged) {
                         return;
@@ -151,7 +153,7 @@ export function CodeEditor({ value, onChange, language, ariaLabel, placeholder: 
                     lastEmittedValueRef.current = nextValue;
                     onChangeRef.current(nextValue);
                 }),
-                placeholder(placeholderText),
+                placeholderCompartment.current.of(placeholder(placeholderText)),
                 editorTheme,
             ],
         });
@@ -163,7 +165,18 @@ export function CodeEditor({ value, onChange, language, ariaLabel, placeholder: 
             view.destroy();
             viewRef.current = null;
         };
-    }, [ariaLabel, language, placeholderText]);
+    // Language changes require a new parser; labels are reconfigured separately to preserve undo and selection.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [language]);
+
+    useEffect(() => {
+        const view = viewRef.current;
+        if (!view) return;
+        view.dispatch({ effects: [
+            ariaCompartment.current.reconfigure(EditorView.contentAttributes.of({ 'aria-label': ariaLabel, spellcheck: 'false' })),
+            placeholderCompartment.current.reconfigure(placeholder(placeholderText)),
+        ] });
+    }, [ariaLabel, placeholderText, language]);
 
     useEffect(() => {
         const view = viewRef.current;

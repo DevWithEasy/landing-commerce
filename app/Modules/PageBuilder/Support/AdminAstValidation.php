@@ -123,6 +123,12 @@ final class AdminAstValidation
         if (preg_match("/^Disallowed URL protocol '([a-z0-9+.-]+):'\. Only http, https, tel, mailto, and internal anchors are permitted\.$/", $message, $match)) {
             return "URL protocol '{$match[1]}:' অনুমোদিত নয়। শুধু http, https, tel, mailto ও internal anchor ব্যবহার করুন।";
         }
+        if (preg_match("/^CSS 'position: (fixed|sticky|absolute)' overlays are strictly prohibited on '(.*)'\. Fixed positioning is reserved exclusively for StickyBarBlock\.$/s", $message, $match)) {
+            return "'{$match[2]}'-এ CSS position: {$match[1]} overlay অনুমোদিত নয়। Fixed positioning শুধু StickyBarBlock-এর জন্য সংরক্ষিত।";
+        }
+        if (preg_match("/^z-index value '(.*)' exceeds maximum permitted limit of (\d+) to prevent clickjacking overlays\.$/s", $message, $match)) {
+            return "Clickjacking প্রতিরোধে z-index মান '{$match[1]}' সর্বোচ্চ {$match[2]} হতে পারে।";
+        }
         return $message;
     }
 }

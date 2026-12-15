@@ -576,6 +576,7 @@ interface BlockPropsFormProps {
 }
 
 function BlockPropsForm({ block, products, viewport, onChange }: BlockPropsFormProps) {
+    const bn = useAdminLanguage() === 'bn';
     const props = block.props as Record<string, unknown>;
 
     switch (block.type) {
@@ -904,6 +905,6 @@ function BlockPropsForm({ block, products, viewport, onChange }: BlockPropsFormP
             );
 
         default:
-            return <div className="text-xs text-gray-400">No properties for this block.</div>;
+            return <div className="text-xs text-gray-400">{bn ? 'এই Block-এর কোনো properties নেই।' : 'No properties for this block.'}</div>;
     }
 }

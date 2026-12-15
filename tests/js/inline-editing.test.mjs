@@ -25,6 +25,12 @@ test('nested canvas text editing commits once, supports undo/redo and Escape', a
         let textbox = document.querySelector('[role="textbox"][aria-label="Edit text"]');
         assert.equal(document.activeElement, textbox);
         textbox.textContent = 'New\nparagraph';
+        await act(async () => setAdminLanguage('bn'));
+        assert.equal(document.querySelector('[aria-label="লেখা সম্পাদনা করুন"]'), textbox);
+        assert.equal(textbox.textContent, 'New\nparagraph');
+        assert.equal(useBuilderStore.getState().ast.blocks[0].children[0].props.content, 'Original');
+        await act(async () => setAdminLanguage('en'));
+        assert.equal(document.querySelector('[aria-label="Edit text"]'), textbox);
         await act(async () => textbox.blur());
         assert.equal(useBuilderStore.getState().ast.blocks[0].children[0].props.content, 'New\nparagraph');
         await act(async () => useBuilderStore.getState().undo());
@@ -76,6 +82,12 @@ test('canvas exposes keyboard-operable nesting, nearby section and delete undo c
         const find = text => [...document.querySelectorAll('button')].find(el => el.textContent === text);
         await act(async () => find('+ Add Section').click()); assert.equal(anchor, 'container');
         assert.ok(find('Parent')); assert.ok(find('Move out'));
+        const before = JSON.stringify(useBuilderStore.getState().ast);
+        await act(async () => setAdminLanguage('bn'));
+        assert.ok(find('+ সেকশন যোগ করুন')); assert.ok(find('বাইরে নিন'));
+        assert.ok(document.querySelector('[aria-label="Block মুছুন"]'));
+        assert.equal(JSON.stringify(useBuilderStore.getState().ast), before);
+        await act(async () => setAdminLanguage('en'));
         await act(async () => find('Move out').click()); assert.deepEqual(useBuilderStore.getState().ast.blocks.map(b => b.id), ['container', 'child']);
         const deleteButton = document.querySelector('[aria-label="Delete Block"]'); assert.ok(deleteButton);
         await act(async () => deleteButton.click()); assert.equal(useBuilderStore.getState().ast.blocks.length, 1);

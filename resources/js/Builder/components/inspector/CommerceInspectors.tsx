@@ -73,7 +73,23 @@ const commerceLabels: Record<string, string> = {
   "Shipping Dropdown Label": "শিপিং Dropdown-এর লেবেল",
   "Submit Button Text": "সাবমিট বাটনের লেখা",
   "Filter products...": "পণ্য খুঁজুন...",
-  "Search products...": "পণ্য খুঁজুন..."
+  "Search products...": "পণ্য খুঁজুন...",
+  "e.g. 🔥 Most Popular": "যেমন 🔥 সবচেয়ে জনপ্রিয়",
+  "e.g. 🔥 Hot Deal": "যেমন 🔥 বিশেষ অফার",
+  "e.g. Most Popular": "যেমন সবচেয়ে জনপ্রিয়",
+  "All": "সব",
+  "Order now": "অর্ডার করুন",
+  "Our popular products": "আমাদের জনপ্রিয় প্রোডাক্টসমূহ",
+  "Choose your favorite product and order directly": "পছন্দের পণ্যটি বেছে নিন ও সরাসরি অর্ডার করুন",
+  "Show more": "আরও দেখুন",
+  "All categories": "সবগুলো",
+  "Your name": "আপনার নাম (Your Name)",
+  "Enter your full name...": "আপনার পুরো নাম লিখুন...",
+  "Mobile number": "মোবাইল নাম্বার",
+  "Complete delivery address": "সম্পূর্ণ ডেলিভারি ঠিকানা",
+  "House / road / area...": "বাসা/রোড/এলাকা...",
+  "Shipping method": "শিপিং মেথড (Shipping Method)",
+  "Confirm order — cash on delivery": "অর্ডার কনফার্ম করুন — ক্যাশ অন ডেলিভারি"
 };
 const useCommerceLabels = () => { const bn = useAdminLanguage() === 'bn'; return { bn, t: (text: string) => bn ? (commerceLabels[text] ?? text) : text }; };
 
@@ -351,7 +367,7 @@ function ProductPickerSection({
                 <TextControl
                     label={t("Default Highlight Badge")}
                     value={badgeText || ''}
-                    placeholder="e.g. 🔥 Most Popular"
+                    placeholder={t("e.g. 🔥 Most Popular")}
                     onChange={(val) => onChange('badgeText', val)}
                 />
 
@@ -376,7 +392,7 @@ function ProductPickerSection({
                                         <input
                                             type="text"
                                             value={currentBadge}
-                                            placeholder="e.g. 🔥 Hot Deal"
+                                            placeholder={t("e.g. 🔥 Hot Deal")}
                                             onChange={(e) => {
                                                 const next = {
                                                     ...(productBadges || {}),
@@ -475,13 +491,13 @@ export function ProductSelectorBlockInspector({
                 <TextControl
                     label={t("Order Button Text")}
                     value={props.orderButtonText || ''}
-                    placeholder="অর্ডার করুন"
+                    placeholder={t("Order now")}
                     onChange={(val) => onChange('orderButtonText', val)}
                 />
                 <TextControl
                     label={t("Highlight Badge")}
                     value={props.badgeText || ''}
-                    placeholder="e.g. Most Popular"
+                    placeholder={t("e.g. Most Popular")}
                     onChange={(val) => onChange('badgeText', val)}
                 />
                 <ToggleControl
@@ -695,7 +711,7 @@ export function ProductsBlockInspector({
                         type="number"
                         min={0}
                         max={100}
-                        placeholder="All"
+                        placeholder={t("All")}
                         value={props.limit && props.limit > 0 ? String(props.limit) : ''}
                         onChange={(e) => {
                             const num = parseInt(e.target.value, 10);
@@ -736,13 +752,13 @@ export function ProductsBlockInspector({
                 <TextControl
                     label={t("Section Title (Optional)")}
                     value={props.title || ''}
-                    placeholder="আমাদের জনপ্রিয় প্রোডাক্টসমূহ"
+                    placeholder={t("Our popular products")}
                     onChange={(val) => onChange('title', val)}
                 />
                 <TextControl
                     label={t("Section Subtitle (Optional)")}
                     value={props.subtitle || ''}
-                    placeholder="পছন্দের পণ্যটি বেছে নিন ও সরাসরি অর্ডার করুন"
+                    placeholder={t("Choose your favorite product and order directly")}
                     onChange={(val) => onChange('subtitle', val)}
                 />
                 <div className="grid grid-cols-3 gap-2">
@@ -778,13 +794,13 @@ export function ProductsBlockInspector({
                 <TextControl
                     label={t("Order Button Text")}
                     value={props.orderButtonText || ''}
-                    placeholder="অর্ডার করুন"
+                    placeholder={t("Order now")}
                     onChange={(val) => onChange('orderButtonText', val)}
                 />
                 <TextControl
                     label={t("Load More Button Text")}
                     value={props.loadMoreText || ''}
-                    placeholder="আরও দেখুন"
+                    placeholder={t("Show more")}
                     onChange={(val) => onChange('loadMoreText', val)}
                 />
                 <ColorControl
@@ -818,7 +834,7 @@ export function ProductsBlockInspector({
                     <TextControl
                         label={t("All Categories Tab Label")}
                         value={props.allCategoryTabLabel || ''}
-                        placeholder="সবগুলো"
+                        placeholder={t("All categories")}
                         onChange={(val) => onChange('allCategoryTabLabel', val)}
                     />
                 )}
@@ -889,13 +905,13 @@ export function CodCheckoutBlockInspector({
                     <TextControl
                         label={t("Name Label")}
                         value={props.nameLabel ?? ''}
-                        placeholder="আপনার নাম (Your Name)"
+                        placeholder={t("Your name")}
                         onChange={(val) => onChange('nameLabel', val)}
                     />
                     <TextControl
                         label={t("Name Placeholder")}
                         value={props.namePlaceholder ?? ''}
-                        placeholder="আপনার পুরো নাম লিখুন..."
+                        placeholder={t("Enter your full name...")}
                         onChange={(val) => onChange('namePlaceholder', val)}
                     />
                 </ControlGrid>
@@ -904,7 +920,7 @@ export function CodCheckoutBlockInspector({
                     <TextControl
                         label={t("Phone Label")}
                         value={props.phoneLabel ?? ''}
-                        placeholder="মোবাইল নাম্বার"
+                        placeholder={t("Mobile number")}
                         onChange={(val) => onChange('phoneLabel', val)}
                     />
                     <TextControl
@@ -919,13 +935,13 @@ export function CodCheckoutBlockInspector({
                     <TextControl
                         label={t("Address Label")}
                         value={props.addressLabel ?? ''}
-                        placeholder="সম্পূর্ণ ডেলিভারি ঠিকানা"
+                        placeholder={t("Complete delivery address")}
                         onChange={(val) => onChange('addressLabel', val)}
                     />
                     <TextControl
                         label={t("Address Placeholder")}
                         value={props.addressPlaceholder ?? ''}
-                        placeholder="বাসা/রোড/এলাকা..."
+                        placeholder={t("House / road / area...")}
                         onChange={(val) => onChange('addressPlaceholder', val)}
                     />
                 </ControlGrid>
@@ -935,14 +951,14 @@ export function CodCheckoutBlockInspector({
                 <TextControl
                     label={t("Shipping Dropdown Label")}
                     value={props.shippingLabel ?? ''}
-                    placeholder="শিপিং মেথড (Shipping Method)"
+                    placeholder={t("Shipping method")}
                     onChange={(val) => onChange('shippingLabel', val)}
                 />
 
                 <TextControl
                     label={t("Submit Button Text")}
                     value={props.buttonText || ''}
-                    placeholder="অর্ডার কনফার্ম করুন — ক্যাশ অন ডেলিভারি"
+                    placeholder={t("Confirm order — cash on delivery")}
                     onChange={(val) => onChange('buttonText', val)}
                 />
             </ControlSection>

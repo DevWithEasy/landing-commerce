@@ -100,7 +100,7 @@ export function PriceBoxBlockInspector({
                     rows={2}
                     value={props.offerNote || ''}
                     onChange={(e) => onChange('offerNote', e.target.value)}
-                    placeholder="সারাদেশে সম্পূর্ণ ফ্রি ডেলিভারি!"
+                    placeholder={t("Free delivery nationwide!")}
                     className={inputClass}
                 />
             </div>
@@ -113,9 +113,9 @@ export function PriceBoxBlockInspector({
                         onChange={(e) => onChange('align', e.target.value)}
                         className={inputClass}
                     >
-                        <option value="left">Left</option>
-                        <option value="center">Center</option>
-                        <option value="right">Right</option>
+                        <option value="left">{t("Left")}</option>
+                        <option value="center">{t("Center")}</option>
+                        <option value="right">{t("Right")}</option>
                     </select>
                 </div>
                 <div>
@@ -211,8 +211,8 @@ export function FeatureBadgeListBlockInspector({
                         onChange={(e) => onChange('layout', e.target.value)}
                         className={inputClass}
                     >
-                        <option value="vertical">Vertical List</option>
-                        <option value="horizontal">Horizontal Strip</option>
+                        <option value="vertical">{t("Vertical List")}</option>
+                        <option value="horizontal">{t("Horizontal Strip")}</option>
                         <option value="grid-2">2-Column Grid</option>
                     </select>
                 </div>
@@ -223,10 +223,10 @@ export function FeatureBadgeListBlockInspector({
                         onChange={(e) => onChange('iconType', e.target.value)}
                         className={inputClass}
                     >
-                        <option value="check">Checkmark (✓)</option>
-                        <option value="shield">Shield</option>
-                        <option value="truck">Delivery Truck</option>
-                        <option value="star">Star</option>
+                        <option value="check">{t("Checkmark (✓)")}</option>
+                        <option value="shield">{t("Shield")}</option>
+                        <option value="truck">{t("Delivery Truck")}</option>
+                        <option value="star">{t("Star")}</option>
                         <option value="sparkles">Sparkles</option>
                     </select>
                 </div>
@@ -289,14 +289,14 @@ export function FeatureBadgeListBlockInspector({
             <div className="space-y-2 border-t border-slate-100 pt-2">
                 <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold text-slate-700">
-                        Highlights ({items.length})
+                        {t('Highlights')} ({items.length})
                     </span>
                     <button
                         type="button"
                         onClick={addItem}
                         className="inline-flex items-center gap-1 rounded-md bg-primary-50 px-2 py-1 text-[10px] font-bold text-primary-700 hover:bg-primary-100"
                     >
-                        <Plus className="h-3 w-3" /> Add
+                        <Plus className="h-3 w-3" /> {t('Add')}
                     </button>
                 </div>
                 {items.map((item, idx) => (
@@ -418,14 +418,14 @@ export function ComparisonTableBlockInspector({
             <div className="space-y-2 border-t border-slate-100 pt-2">
                 <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold text-slate-700">
-                        Comparison Rows ({rows.length})
+                        {t('Comparison Rows')} ({rows.length})
                     </span>
                     <button
                         type="button"
                         onClick={addRow}
                         className="inline-flex items-center gap-1 rounded-md bg-primary-50 px-2 py-1 text-[10px] font-bold text-primary-700 hover:bg-primary-100"
                     >
-                        <Plus className="h-3 w-3" /> Add Row
+                        <Plus className="h-3 w-3" /> {t('Add Row')}
                     </button>
                 </div>
                 {rows.map((row, idx) => (
@@ -438,7 +438,7 @@ export function ComparisonTableBlockInspector({
                                 type="text"
                                 value={row.feature}
                                 onChange={(e) => updateRow(idx, 'feature', e.target.value)}
-                                placeholder="Feature"
+                                placeholder={t("Feature")}
                                 className={inputClass}
                             />
                             <button
@@ -455,14 +455,14 @@ export function ComparisonTableBlockInspector({
                                 type="text"
                                 value={row.leftValue}
                                 onChange={(e) => updateRow(idx, 'leftValue', e.target.value)}
-                                placeholder="Our value"
+                                placeholder={t("Our value")}
                                 className={inputClass}
                             />
                             <input
                                 type="text"
                                 value={row.rightValue}
                                 onChange={(e) => updateRow(idx, 'rightValue', e.target.value)}
-                                placeholder="Others value"
+                                placeholder={t("Others value")}
                                 className={inputClass}
                             />
                         </div>
@@ -490,7 +490,7 @@ export function AnnouncementBarBlockInspector({
                         type="text"
                         value={props.badgeText || ''}
                         onChange={(e) => onChange('badgeText', e.target.value)}
-                        placeholder="অফার"
+                        placeholder={t("Offer")}
                         className={inputClass}
                     />
                 </div>
@@ -501,12 +501,12 @@ export function AnnouncementBarBlockInspector({
                         onChange={(e) => onChange('icon', e.target.value)}
                         className={inputClass}
                     >
-                        <option value="none">None</option>
+                        <option value="none">{t("None")}</option>
                         <option value="truck">Truck (Delivery)</option>
                         <option value="sparkles">Sparkles</option>
                         <option value="flame">Flame (Urgent)</option>
-                        <option value="tag">Discount Tag</option>
-                        <option value="gift">Gift</option>
+                        <option value="tag">{t("Discount Tag")}</option>
+                        <option value="gift">{t("Gift")}</option>
                     </select>
                 </div>
             </div>
@@ -517,7 +517,7 @@ export function AnnouncementBarBlockInspector({
                     rows={2}
                     value={props.message || ''}
                     onChange={(e) => onChange('message', e.target.value)}
-                    placeholder="সারাদেশে ফ্রি ডেলিভারি • ২ বছরের ওয়ারেন্টি"
+                    placeholder={t("Free delivery nationwide • 2 year warranty")}
                     className={inputClass}
                 />
             </div>
@@ -553,9 +553,9 @@ export function AnnouncementBarBlockInspector({
                         onChange={(e) => onChange('align', e.target.value)}
                         className={inputClass}
                     >
-                        <option value="left">Left</option>
-                        <option value="center">Center</option>
-                        <option value="right">Right</option>
+                        <option value="left">{t("Left")}</option>
+                        <option value="center">{t("Center")}</option>
+                        <option value="right">{t("Right")}</option>
                     </select>
                 </div>
                 <div>
@@ -649,9 +649,9 @@ export function DividerBlockInspector({
                         onChange={(e) => onChange('align', e.target.value)}
                         className={inputClass}
                     >
-                        <option value="left">Left</option>
-                        <option value="center">Center</option>
-                        <option value="right">Right</option>
+                        <option value="left">{t("Left")}</option>
+                        <option value="center">{t("Center")}</option>
+                        <option value="right">{t("Right")}</option>
                     </select>
                 </div>
             </div>
@@ -735,7 +735,7 @@ export function DividerBlockInspector({
                                 type="text"
                                 value={props.label || ''}
                                 onChange={(e) => onChange('label', e.target.value)}
-                                placeholder="e.g. প্যাকেজ সমূহ"
+                                placeholder={t("e.g. Packages")}
                                 className={inputClass}
                             />
                         </div>
@@ -798,7 +798,7 @@ export function StepsTimelineBlockInspector({
                     type="text"
                     value={props.title || ''}
                     onChange={(e) => onChange('title', e.target.value)}
-                    placeholder="সহজ ৪ ধাপে অর্ডার করুন"
+                    placeholder={t("Order in four easy steps")}
                     className={inputClass}
                 />
             </div>
@@ -809,7 +809,7 @@ export function StepsTimelineBlockInspector({
                     type="text"
                     value={props.subtitle || ''}
                     onChange={(e) => onChange('subtitle', e.target.value)}
-                    placeholder="কোনো অগ্রিম পেমেন্ট ছাড়াই..."
+                    placeholder={t("No advance payment...")}
                     className={inputClass}
                 />
             </div>
@@ -880,7 +880,7 @@ export function StepsTimelineBlockInspector({
             <div className="space-y-2 border-t border-slate-100 pt-2">
                 <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold text-slate-700">
-                        Steps ({steps.length})
+                        {t('Steps')} ({steps.length})
                     </span>
                     <button
                         type="button"
@@ -888,7 +888,8 @@ export function StepsTimelineBlockInspector({
                         className="inline-flex items-center gap-1 rounded bg-primary-50 px-2 py-1 text-[10px] font-bold text-primary-700 hover:bg-primary-100"
                     >
                         <Plus className="h-3 w-3" />
-                        Add Step
+                        {t("Add Step")}
+
                     </button>
                 </div>
 
@@ -899,7 +900,7 @@ export function StepsTimelineBlockInspector({
                     >
                         <div className="flex items-center justify-between">
                             <span className="text-[10px] font-bold text-slate-500">
-                                Step #{idx + 1}
+                                {t('Step')} #{idx + 1}
                             </span>
                             <button
                                 type="button"
@@ -915,14 +916,14 @@ export function StepsTimelineBlockInspector({
                                 type="text"
                                 value={step.badge || ''}
                                 onChange={(e) => updateStep(idx, 'badge', e.target.value)}
-                                placeholder="Badge (e.g. ধাপ ১)"
+                                placeholder={t("Badge (e.g. Step 1)")}
                                 className={inputClass}
                             />
                             <input
                                 type="text"
                                 value={step.title}
                                 onChange={(e) => updateStep(idx, 'title', e.target.value)}
-                                placeholder="Step title"
+                                placeholder={t("Step title")}
                                 className={inputClass}
                             />
                         </div>
@@ -930,7 +931,7 @@ export function StepsTimelineBlockInspector({
                             rows={2}
                             value={step.description}
                             onChange={(e) => updateStep(idx, 'description', e.target.value)}
-                            placeholder="Step description"
+                            placeholder={t("Step description")}
                             className={inputClass}
                         />
                     </div>
@@ -995,9 +996,9 @@ export function GuaranteeBannerBlockInspector({
                     >
                         <option value="shield">Shield Check</option>
                         <option value="award">Warranty Award</option>
-                        <option value="check">Verified Check</option>
-                        <option value="refresh">Easy Return</option>
-                        <option value="truck">Fast Delivery</option>
+                        <option value="check">{t("Verified Check")}</option>
+                        <option value="refresh">{t("Easy Return")}</option>
+                        <option value="truck">{t("Fast Delivery")}</option>
                     </select>
                 </div>
             </div>
@@ -1008,7 +1009,7 @@ export function GuaranteeBannerBlockInspector({
                     type="text"
                     value={props.sealText || ''}
                     onChange={(e) => onChange('sealText', e.target.value)}
-                    placeholder="১০০% গ্যারান্টি"
+                    placeholder={t("100% guarantee")}
                     className={inputClass}
                 />
             </div>
@@ -1021,7 +1022,7 @@ export function GuaranteeBannerBlockInspector({
                             type="text"
                             value={props.headline || ''}
                             onChange={(e) => onChange('headline', e.target.value)}
-                            placeholder="১০০% অরিজিনাল প্রোডাক্ট গ্যারান্টি"
+                            placeholder={t("100% genuine product guarantee")}
                             className={inputClass}
                         />
                     </div>
@@ -1031,7 +1032,7 @@ export function GuaranteeBannerBlockInspector({
                             rows={2}
                             value={props.description || ''}
                             onChange={(e) => onChange('description', e.target.value)}
-                            placeholder="প্রোডাক্ট হাতে পেয়ে চেক করে মূল্য পরিশোধ করুন..."
+                            placeholder={t("Check the product before paying...")}
                             className={inputClass}
                         />
                     </div>
@@ -1080,7 +1081,7 @@ export function GuaranteeBannerBlockInspector({
             <div className="space-y-2 border-t border-slate-100 pt-2">
                 <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold text-slate-700">
-                        Trust Highlights ({highlights.length})
+                        {t('Trust Highlights')} ({highlights.length})
                     </span>
                     <button
                         type="button"
@@ -1088,7 +1089,8 @@ export function GuaranteeBannerBlockInspector({
                         className="inline-flex items-center gap-1 rounded bg-primary-50 px-2 py-1 text-[10px] font-bold text-primary-700 hover:bg-primary-100"
                     >
                         <Plus className="h-3 w-3" />
-                        Add
+                        {t("Add")}
+
                     </button>
                 </div>
 
@@ -1143,7 +1145,7 @@ export function WhatsAppCallCtaBlockInspector({
                     type="text"
                     value={props.headline || ''}
                     onChange={(e) => onChange('headline', e.target.value)}
-                    placeholder="অর্ডার করতে সরাসরি কথা বলুন"
+                    placeholder={t("Talk to us to order")}
                     className={inputClass}
                 />
             </div>
@@ -1155,7 +1157,7 @@ export function WhatsAppCallCtaBlockInspector({
                         rows={2}
                         value={props.subtitle || ''}
                         onChange={(e) => onChange('subtitle', e.target.value)}
-                        placeholder="আমাদের প্রতিনিধি প্রতিদিন আপনার সেবায় নিয়োজিত"
+                        placeholder={t("Our team is here to help every day")}
                         className={inputClass}
                     />
                 </div>
@@ -1179,7 +1181,7 @@ export function WhatsAppCallCtaBlockInspector({
                         type="text"
                         value={props.callButtonLabel || ''}
                         onChange={(e) => onChange('callButtonLabel', e.target.value)}
-                        placeholder="কল করুন"
+                        placeholder={t("Call now")}
                         className={inputClass}
                     />
                 </div>
@@ -1203,7 +1205,7 @@ export function WhatsAppCallCtaBlockInspector({
                         type="text"
                         value={props.whatsappButtonLabel || ''}
                         onChange={(e) => onChange('whatsappButtonLabel', e.target.value)}
-                        placeholder="WhatsApp-এ মেসেজ দিন"
+                        placeholder={t("Send a WhatsApp message")}
                         className={inputClass}
                     />
                 </div>
@@ -1215,7 +1217,7 @@ export function WhatsAppCallCtaBlockInspector({
                     rows={2}
                     value={props.whatsappMessage || ''}
                     onChange={(e) => onChange('whatsappMessage', e.target.value)}
-                    placeholder="আসসালামু আলাইকুম, আমি এই প্রোডাক্টটি অর্ডার করতে চাই।"
+                    placeholder={t("Hello, I would like to order this product.")}
                     className={inputClass}
                 />
             </div>
@@ -1226,7 +1228,7 @@ export function WhatsAppCallCtaBlockInspector({
                     type="text"
                     value={props.availabilityNote || ''}
                     onChange={(e) => onChange('availabilityNote', e.target.value)}
-                    placeholder="সকাল ৯টা – রাত ১১টা (সপ্তাহে ৭ দিন)"
+                    placeholder={t("9 AM to 11 PM, seven days a week")}
                     className={inputClass}
                 />
             </div>
@@ -1310,7 +1312,7 @@ export function StatsCounterBlockInspector({
                     type="text"
                     value={props.title || ''}
                     onChange={(e) => onChange('title', e.target.value)}
-                    placeholder="আমাদের সাফল্যের পরিসংখ্যান"
+                    placeholder={t("Our achievements")}
                     className={inputClass}
                 />
             </div>
@@ -1335,9 +1337,9 @@ export function StatsCounterBlockInspector({
                         onChange={(e) => onChange('columns', Number(e.target.value))}
                         className={inputClass}
                     >
-                        <option value="2">2 Columns</option>
-                        <option value="3">3 Columns</option>
-                        <option value="4">4 Columns</option>
+                        <option value="2">{t("2 Columns")}</option>
+                        <option value="3">{t("3 Columns")}</option>
+                        <option value="4">{t("4 Columns")}</option>
                     </select>
                 </div>
             </div>
@@ -1366,7 +1368,7 @@ export function StatsCounterBlockInspector({
             <div className="space-y-2 border-t border-slate-100 pt-2">
                 <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold text-slate-700">
-                        Metrics ({stats.length})
+                        {t('Metrics')} ({stats.length})
                     </span>
                     <button
                         type="button"
@@ -1374,7 +1376,8 @@ export function StatsCounterBlockInspector({
                         className="inline-flex items-center gap-1 rounded bg-primary-50 px-2 py-1 text-[10px] font-bold text-primary-700 hover:bg-primary-100"
                     >
                         <Plus className="h-3 w-3" />
-                        Add
+                        {t("Add")}
+
                     </button>
                 </div>
 
@@ -1385,7 +1388,7 @@ export function StatsCounterBlockInspector({
                     >
                         <div className="flex items-center justify-between">
                             <span className="text-[10px] font-bold text-slate-500">
-                                Stat #{idx + 1}
+                                {t('Stat')} #{idx + 1}
                             </span>
                             <button
                                 type="button"
@@ -1408,7 +1411,7 @@ export function StatsCounterBlockInspector({
                                 type="text"
                                 value={stat.label}
                                 onChange={(e) => updateStat(idx, 'label', e.target.value)}
-                                placeholder="সন্তুষ্ট ক্রেতা"
+                                placeholder={t("Happy customers")}
                                 className={inputClass}
                             />
                         </div>
@@ -1416,7 +1419,7 @@ export function StatsCounterBlockInspector({
                             type="text"
                             value={stat.sublabel || ''}
                             onChange={(e) => updateStat(idx, 'sublabel', e.target.value)}
-                            placeholder="Optional sub-caption"
+                            placeholder={t("Optional sub-caption")}
                             className={inputClass}
                         />
                     </div>
@@ -1442,7 +1445,7 @@ export function BeforeAfterBlockInspector({
                     type="text"
                     value={props.title || ''}
                     onChange={(e) => onChange('title', e.target.value)}
-                    placeholder="ব্যবহারের আগে ও পরের পার্থক্য"
+                    placeholder={t("See the difference before and after")}
                     className={inputClass}
                 />
             </div>
@@ -1453,7 +1456,7 @@ export function BeforeAfterBlockInspector({
                     type="text"
                     value={props.subtitle || ''}
                     onChange={(e) => onChange('subtitle', e.target.value)}
-                    placeholder="স্লাইডারটি টেনে পার্থক্য দেখুন"
+                    placeholder={t("Drag the slider to compare")}
                     className={inputClass}
                 />
             </div>
@@ -1479,7 +1482,7 @@ export function BeforeAfterBlockInspector({
                         type="text"
                         value={props.beforeLabel || ''}
                         onChange={(e) => onChange('beforeLabel', e.target.value)}
-                        placeholder="আগে"
+                        placeholder={t("Before")}
                         className={inputClass}
                     />
                 </div>
@@ -1489,7 +1492,7 @@ export function BeforeAfterBlockInspector({
                         type="text"
                         value={props.afterLabel || ''}
                         onChange={(e) => onChange('afterLabel', e.target.value)}
-                        placeholder="পরে"
+                        placeholder={t("After")}
                         className={inputClass}
                     />
                 </div>
@@ -1587,7 +1590,7 @@ export function OfferBundleBlockInspector({
                     type="text"
                     value={props.title || ''}
                     onChange={(e) => onChange('title', e.target.value)}
-                    placeholder="আপনার পছন্দের প্যাকেজটি বেছে নিন"
+                    placeholder={t("Choose your preferred package")}
                     className={inputClass}
                 />
             </div>
@@ -1598,7 +1601,7 @@ export function OfferBundleBlockInspector({
                     type="text"
                     value={props.subtitle || ''}
                     onChange={(e) => onChange('subtitle', e.target.value)}
-                    placeholder="কম্বো প্যাকেজে থাকছে সর্বোচ্চ ছাড়"
+                    placeholder={t("Save more with our combo packages")}
                     className={inputClass}
                 />
             </div>
@@ -1636,7 +1639,7 @@ export function OfferBundleBlockInspector({
             <div className="space-y-2 border-t border-slate-100 pt-2">
                 <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold text-slate-700">
-                        Packages ({bundles.length})
+                        {t('Packages')} ({bundles.length})
                     </span>
                     <button
                         type="button"
@@ -1644,7 +1647,8 @@ export function OfferBundleBlockInspector({
                         className="inline-flex items-center gap-1 rounded bg-primary-50 px-2 py-1 text-[10px] font-bold text-primary-700 hover:bg-primary-100"
                     >
                         <Plus className="h-3 w-3" />
-                        Add Pack
+                        {t("Add Pack")}
+
                     </button>
                 </div>
 
@@ -1655,7 +1659,7 @@ export function OfferBundleBlockInspector({
                     >
                         <div className="flex items-center justify-between">
                             <span className="text-[10px] font-bold text-slate-600">
-                                Package #{idx + 1}
+                                {t('Package')} #{idx + 1}
                             </span>
                             <div className="flex items-center gap-2">
                                 <label className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 cursor-pointer">
@@ -1667,7 +1671,8 @@ export function OfferBundleBlockInspector({
                                         }
                                         className="rounded border-slate-300 text-emerald-600"
                                     />
-                                    Best Value
+                                    {t("Best Value")}
+
                                 </label>
                                 <button
                                     type="button"
@@ -1685,14 +1690,14 @@ export function OfferBundleBlockInspector({
                                 type="text"
                                 value={bundle.name}
                                 onChange={(e) => updateBundle(idx, 'name', e.target.value)}
-                                placeholder="Package name"
+                                placeholder={t("Package name")}
                                 className={inputClass}
                             />
                             <input
                                 type="text"
                                 value={bundle.badge || ''}
                                 onChange={(e) => updateBundle(idx, 'badge', e.target.value)}
-                                placeholder="Badge (e.g. জনপ্রিয়)"
+                                placeholder={t("Badge (e.g. Popular)")}
                                 className={inputClass}
                             />
                         </div>
@@ -1726,7 +1731,7 @@ export function OfferBundleBlockInspector({
                             rows={3}
                             value={bundle.featuresText || ''}
                             onChange={(e) => updateBundle(idx, 'featuresText', e.target.value)}
-                            placeholder="One feature per line..."
+                            placeholder={t("One feature per line...")}
                             className={inputClass}
                         />
 
@@ -1766,8 +1771,8 @@ export function FloatingChatBlockInspector({
                         onChange={(e) => onChange('position', e.target.value)}
                         className={inputClass}
                     >
-                        <option value="bottom-right">Bottom Right</option>
-                        <option value="bottom-left">Bottom Left</option>
+                        <option value="bottom-right">{t("Bottom Right")}</option>
+                        <option value="bottom-left">{t("Bottom Left")}</option>
                     </select>
                 </div>
                 <div>
@@ -1797,7 +1802,7 @@ export function FloatingChatBlockInspector({
                         type="text"
                         value={props.buttonLabel ?? ''}
                         onChange={(e) => onChange('buttonLabel', e.target.value)}
-                        placeholder="কথা বলুন"
+                        placeholder={t("Chat with us")}
                         className={inputClass}
                     />
                 </div>
@@ -1807,7 +1812,7 @@ export function FloatingChatBlockInspector({
                         type="text"
                         value={props.greetingTitle ?? ''}
                         onChange={(e) => onChange('greetingTitle', e.target.value)}
-                        placeholder="সাহায্য প্রয়োজন?"
+                        placeholder={t("Need help?")}
                         className={inputClass}
                     />
                 </div>
@@ -1819,7 +1824,7 @@ export function FloatingChatBlockInspector({
                     type="text"
                     value={props.greetingSubtitle ?? ''}
                     onChange={(e) => onChange('greetingSubtitle', e.target.value)}
-                    placeholder="যেকোনো মাধ্যমে সরাসরি যোগাযোগ করুন"
+                    placeholder={t("Contact us using any channel")}
                     className={inputClass}
                 />
             </div>
@@ -1841,14 +1846,14 @@ export function FloatingChatBlockInspector({
                         onChange={(e) => onChange('defaultOpen', e.target.checked)}
                         className="h-3.5 w-3.5 rounded border-slate-300 text-primary-600"
                     />
-                    <span>Open by Default</span>
+                    <span>{t("Open by Default")}</span>
                 </label>
             </div>
 
             {/* Channel 1: Phone Call */}
             <div className="space-y-1.5 rounded-lg border border-slate-200 p-2.5">
                 <label className="flex items-center justify-between text-xs font-bold text-slate-800 cursor-pointer">
-                    <span>Phone Call</span>
+                    <span>{t("Phone Call")}</span>
                     <input
                         type="checkbox"
                         checked={props.showCall !== false}
@@ -1863,14 +1868,14 @@ export function FloatingChatBlockInspector({
                             value={props.phoneNumber || ''}
                             onChange={(e) => onChange('phoneNumber', e.target.value)}
                             placeholder="+8801700000000"
-                            aria-label="ফোন নম্বর"
+                            aria-label={t('Phone Number')}
                             className={inputClass}
                         />
                         <input
                             type="text"
                             value={props.callLabel || ''}
                             onChange={(e) => onChange('callLabel', e.target.value)}
-                            placeholder="সরাসরি কল করুন"
+                            placeholder={t("Call directly")}
                             className={inputClass}
                         />
                         <div className="col-span-2"><ContactNumberHint value={props.phoneNumber} /></div>
@@ -1897,14 +1902,14 @@ export function FloatingChatBlockInspector({
                                 value={props.whatsappNumber || ''}
                                 onChange={(e) => onChange('whatsappNumber', e.target.value)}
                                 placeholder="8801700000000"
-                                aria-label="WhatsApp নম্বর"
+                                aria-label={t('WhatsApp Number')}
                                 className={inputClass}
                             />
                             <input
                                 type="text"
                                 value={props.whatsappLabel || ''}
                                 onChange={(e) => onChange('whatsappLabel', e.target.value)}
-                                placeholder="WhatsApp মেসেজ"
+                                placeholder={t("WhatsApp message")}
                                 className={inputClass}
                             />
                         </div>
@@ -1913,7 +1918,7 @@ export function FloatingChatBlockInspector({
                             type="text"
                             value={props.whatsappMessage || ''}
                             onChange={(e) => onChange('whatsappMessage', e.target.value)}
-                            placeholder="Pre-filled WhatsApp message..."
+                            placeholder={t("Pre-filled WhatsApp message...")}
                             className={inputClass}
                         />
                     </div>
@@ -1937,14 +1942,14 @@ export function FloatingChatBlockInspector({
                             type="text"
                             value={props.messengerUsername || ''}
                             onChange={(e) => onChange('messengerUsername', e.target.value)}
-                            placeholder="page username or m.me/..."
+                            placeholder={t("page username or m.me/...")}
                             className={inputClass}
                         />
                         <input
                             type="text"
                             value={props.messengerLabel || ''}
                             onChange={(e) => onChange('messengerLabel', e.target.value)}
-                            placeholder="Messenger চ্যাট"
+                            placeholder={t("Messenger chat")}
                             className={inputClass}
                         />
                     </div>
@@ -1968,14 +1973,14 @@ export function FloatingChatBlockInspector({
                             type="text"
                             value={props.telegramUsername || ''}
                             onChange={(e) => onChange('telegramUsername', e.target.value)}
-                            placeholder="username (no @)"
+                            placeholder={t("username (no @)")}
                             className={inputClass}
                         />
                         <input
                             type="text"
                             value={props.telegramLabel || ''}
                             onChange={(e) => onChange('telegramLabel', e.target.value)}
-                            placeholder="Telegram চ্যাট"
+                            placeholder={t("Telegram chat")}
                             className={inputClass}
                         />
                     </div>
@@ -2006,7 +2011,7 @@ export function FloatingChatBlockInspector({
                             type="text"
                             value={props.emailLabel || ''}
                             onChange={(e) => onChange('emailLabel', e.target.value)}
-                            placeholder="ইমেইল করুন"
+                            placeholder={t("Email us")}
                             className={inputClass}
                         />
                     </div>

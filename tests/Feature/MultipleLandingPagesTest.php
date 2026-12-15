@@ -722,4 +722,6 @@ test('admin AST errors are localized without changing paths or accepting unsafe 
     expect($en->json('errors')['blocks.0.props.html'][0])->toBe('Unsanitized <script> tags are strictly forbidden in HTML block.');
     expect($page->revisions()->count())->toBe(0);
     expect(\App\Modules\PageBuilder\Support\AdminAstValidation::translate('unknown merchant value'))->toBe('unknown merchant value');
+    expect(\App\Modules\PageBuilder\Support\AdminAstValidation::translate("CSS property 'width' must have a scalar value."))->toContain('width', 'scalar');
+    expect(\App\Modules\PageBuilder\Support\AdminAstValidation::translate("z-index value '99' exceeds maximum permitted limit of 50 to prevent clickjacking overlays."))->toContain('99', '50');
 });
