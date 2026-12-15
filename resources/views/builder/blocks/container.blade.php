@@ -37,12 +37,15 @@
     $alignClass = $alignMap[$alignItems] ?? 'items-stretch';
     $justifyClass = $justifyMap[$justifyContent] ?? 'justify-start';
     $wrapClass = $isWrap ? 'flex-wrap' : '';
-    $mergedStyle = trim('display: flex; flex-direction: '.($isRow ? 'row' : 'column').'; gap: '.$gapCss.'; '.($inlineCss ?? ''));
+    $mergedStyle = 'display: flex; flex-direction: '.($isRow ? 'row' : 'column').'; gap: '.$gapCss.';';
+    // This attribute is generated and escaped by BlockRendererService. Merge it
+    // after layout defaults so base styles match the editor's container root.
+    $baseStyle = preg_match('/^style="([^"]*)"$/', $styleAttribute, $styleMatch) ? $styleMatch[1] : '';
 @endphp
 
 <div
     id="{{ $id }}"
-    style="{{ $mergedStyle }}"
+    style="{{ $mergedStyle }} {!! $baseStyle !!}"
     data-lc-el="container"
     class="lc-block-root lc-container {{ $isRow ? 'lc-row-container' : '' }} w-full max-w-7xl mx-auto px-4 sm:px-6 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 {{ $flexDirClass }} {{ $alignClass }} {{ $justifyClass }} {{ $wrapClass }}"
 >

@@ -1832,3 +1832,46 @@ test('policy renderer hides blank and disabled policies and escapes unsafe conte
     $empty = $this->renderer->renderBlock(['id' => 'policy-empty', 'type' => 'DeliveryReturnPolicyBlock', 'props' => ['deliveryTitle' => 'No details', 'returnTitle' => 'No return details']]);
     expect($empty)->not->toContain('<article', 'No details', 'No return details');
 });
+
+test('ready sections composed of native blocks validate and publish their edited inner content', function () {
+    $validator = app(\App\Modules\PageBuilder\Services\PageAstValidator::class);
+    $cases = [
+        'ImageTextBlock' => [['title' => '', 'imageUrl' => '/media/product.jpg', 'altText' => 'Product', 'description' => 'Actual product detail', 'showButton' => false], 'Actual product detail'],
+        'DeliveryPaymentBlock' => [['title' => '', 'items' => [['id' => 'delivery', 'title' => 'Delivery', 'description' => 'Actual delivery detail', 'visible' => true]]], 'Actual delivery detail'],
+        'ProductSpecificationsBlock' => [['title' => '', 'specRows' => [['id' => 'material', 'label' => 'Material', 'value' => 'Cotton', 'visible' => true]]], 'Cotton'],
+        'SizeGuideBlock' => [['title' => '', 'sizeChart' => ['columns' => [['id' => 'size', 'label' => 'Size']], 'rows' => [['id' => 'row', 'cells' => ['Medium'], 'visible' => true]]]], 'Medium'],
+        'BusinessContactBlock' => [['title' => '', 'businessName' => 'Real Shop'], 'Real Shop'],
+        'FooterBlock' => [['brandName' => 'Footer Brand', 'groups' => [['id' => 'links', 'title' => 'Policies', 'visible' => true, 'links' => [['id' => 'link', 'label' => 'Privacy', 'url' => '/privacy', 'visible' => true]]]]], 'href="/privacy"'],
+        'ImageGalleryBlock' => [['title' => '', 'galleryImages' => [['id' => 'image', 'imageUrl' => '/media/gallery.jpg', 'altText' => 'Product view', 'caption' => 'Front view', 'visible' => true]]], 'alt="Product view"'],
+        'DeliveryReturnPolicyBlock' => [['title' => '', 'deliveryText' => 'Actual delivery policy'], 'Actual delivery policy'],
+    ];
+    foreach ($cases as $type => [$overrides, $expected]) {
+        $leadType = $type === 'FooterBlock' ? 'DividerBlock' : 'HeadingBlock';
+        $leadProps = BlockRegistry::getDefaultProps($leadType);
+        if ($leadType === 'HeadingBlock') $leadProps['text'] = 'Editable heading';
+        else $leadProps = array_replace($leadProps, ['label' => '', 'spacingY' => 8, 'mobileSpacingY' => 8]);
+        $section = [
+            'id' => 'section-'.$type, 'type' => 'ContainerBlock',
+            'props' => array_replace(BlockRegistry::getDefaultProps('ContainerBlock'), ['direction' => 'column', 'gap' => '0px']), 'styles' => ['padding' => '0px'],
+            'children' => [
+                ['id' => 'lead-'.$type, 'type' => $leadType, 'props' => $leadProps, 'styles' => BlockRegistry::getDefaultStyles($leadType)],
+                ['id' => 'content-'.$type, 'type' => $type, 'props' => array_replace(BlockRegistry::getDefaultProps($type), $overrides), 'styles' => BlockRegistry::getDefaultStyles($type)],
+            ],
+        ];
+        $ast = ['version' => 1, 'blocks' => [$section]];
+        expect($validator->validate($ast))->toBeArray();
+        $html = $this->renderer->renderBlock($section);
+        expect($html)->toContain($expected, 'lc-container', 'lc-block-root', 'padding: 0px');
+        if ($leadType === 'HeadingBlock') expect($html)->toContain('Editable heading');
+    }
+});
+
+test('container base styles render safely alongside layout and preserve responsive rules', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'styled-section', 'type' => 'ContainerBlock',
+        'props' => ['direction' => 'column', 'gap' => '0px'],
+        'styles' => ['padding' => '0px', 'backgroundColor' => '#ffeecc', 'borderColor' => 'red;position:fixed', 'responsive' => ['mobile' => ['padding' => '8px']]],
+        'children' => [['id' => 'heading-in-section', 'type' => 'HeadingBlock', 'props' => ['text' => 'Title'], 'styles' => []]],
+    ]);
+    expect($html)->toContain('padding: 0px', 'background-color: #ffeecc', 'padding: 8px !important', 'Title')->not->toContain('red;position:fixed');
+});

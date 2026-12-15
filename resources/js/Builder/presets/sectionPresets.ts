@@ -1,62 +1,56 @@
 import type { Block, BlockDefinition, BlockType } from '@/types/builder';
 
-// Presets are made entirely from existing editable, validated native blocks.
+/** A ready section is a composition of native blocks, not another block type. */
 export const SECTION_PRESETS = [
-    { id: 'image-text', name: 'Image + Text', label: 'ছবি ও বর্ণনা' },
-    { id: 'delivery-payment', name: 'Delivery & Payment', label: 'ডেলিভারি ও পেমেন্ট' },
-    { id: 'specifications', name: 'Product Specifications', label: 'পণ্যের বিবরণ' },
-    { id: 'size-guide', name: 'Size Guide', label: 'সাইজ গাইড' },
-    { id: 'contact', name: 'Contact Information', label: 'যোগাযোগের তথ্য' },
-    { id: 'footer', name: 'Footer', label: 'ফুটার' },
-    { id: 'gallery', name: 'Image Gallery', label: 'ছবির গ্যালারি' },
-    { id: 'policy', name: 'Delivery & Return Policy', label: 'ডেলিভারি ও রিটার্ন নীতি' },
-] as const;
+    { id: 'image-text', name: 'Image + Text', label: 'ছবি ও বর্ণনা', description: 'ছবি, লেখা ও ঐচ্ছিক বাটন দিয়ে পণ্যের বৈশিষ্ট্য সাজান।', keywords: 'image photo feature picture ছবি পণ্য', blockType: 'ImageTextBlock', heading: 'পণ্যের বৈশিষ্ট্য' },
+    { id: 'delivery-payment', name: 'Delivery & Payment', label: 'ডেলিভারি ও পেমেন্ট', description: 'বাস্তব ডেলিভারি এলাকা, সময়, চার্জ ও পেমেন্ট তথ্য লিখুন।', keywords: 'shipping cash cod delivery payment শিপিং পেমেন্ট', blockType: 'DeliveryPaymentBlock', heading: 'ডেলিভারি ও পেমেন্ট' },
+    { id: 'specifications', name: 'Product Specifications', label: 'পণ্যের বিবরণ', description: 'পণ্যের উপাদান, সাইজ ও অন্য বৈশিষ্ট্য টেবিল বা কার্ডে লিখুন।', keywords: 'details specification attributes product detail উপাদান বৈশিষ্ট্য', blockType: 'ProductSpecificationsBlock', heading: 'পণ্যের বিস্তারিত' },
+    { id: 'size-guide', name: 'Size Guide', label: 'সাইজ গাইড', description: 'নিজের মাপের টেবিল, নিয়ম ও ঐচ্ছিক ছবি যোগ করুন।', keywords: 'size chart measurement সাইজ মাপ চার্ট', blockType: 'SizeGuideBlock', heading: 'সাইজ গাইড' },
+    { id: 'contact', name: 'Contact Information', label: 'যোগাযোগের তথ্য', description: 'বাস্তব নাম, ঠিকানা, ফোন, ইমেইল ও সোশ্যাল লিংক দিন।', keywords: 'business contact address phone email যোগাযোগ দোকান ঠিকানা', blockType: 'BusinessContactBlock', heading: 'যোগাযোগ করুন' },
+    { id: 'footer', name: 'Footer', label: 'ফুটার', description: 'ব্র্যান্ড, কপিরাইট, যোগাযোগ ও policy link-এর ফুটার।', keywords: 'footer brand copyright policy ফুটার কপিরাইট', blockType: 'FooterBlock', heading: '' },
+    { id: 'gallery', name: 'Image Gallery', label: 'ছবির গ্যালারি', description: 'একাধিক ছবি ও alt text সহ responsive গ্রিড তৈরি করুন।', keywords: 'gallery images photos pictures গ্যালারি ছবি', blockType: 'ImageGalleryBlock', heading: 'পণ্যের ছবি' },
+    { id: 'policy', name: 'Delivery & Return Policy', label: 'ডেলিভারি ও রিটার্ন নীতি', description: 'নিজস্ব ডেলিভারি ও রিটার্ন শর্ত এবং নিরাপদ policy link দিন।', keywords: 'return refund exchange shipping policy ফেরত রিটার্ন রিফান্ড নীতি', blockType: 'DeliveryReturnPolicyBlock', heading: 'ডেলিভারি ও রিটার্ন নীতি' },
+] as const satisfies ReadonlyArray<{ id: string; name: string; label: string; description: string; keywords: string; blockType: BlockType; heading: string }>;
 
 export type SectionPresetId = (typeof SECTION_PRESETS)[number]['id'];
+export type SectionPreset = (typeof SECTION_PRESETS)[number];
+
+/** Search by either name, description, common synonyms, or the native block type. */
+export function searchSectionPresets(query: string): SectionPreset[] {
+    const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    return SECTION_PRESETS.filter((preset) => {
+        const haystack = `${preset.name} ${preset.label} ${preset.description} ${preset.keywords} ${preset.blockType}`.toLocaleLowerCase();
+        return terms.every(term => haystack.includes(term));
+    });
+}
 
 export function buildSectionPreset(id: SectionPresetId, definitions: Record<BlockType, BlockDefinition>): Block {
+    const preset = SECTION_PRESETS.find((item) => item.id === id);
+    if (!preset) throw new Error(`Unknown section preset: ${id}`);
     const uniqueId = () => typeof globalThis.crypto?.randomUUID === 'function'
         ? globalThis.crypto.randomUUID().replaceAll('-', '')
         : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
-    const make = (type: BlockType, props: Record<string, unknown> = {}, children?: Block[]): Block => ({
-        id: `blk_${uniqueId()}`,
-        type,
-        props: { ...definitions[type].defaultProps, ...props },
-        styles: { ...definitions[type].defaultStyles },
-        ...(children ? { children } : {}),
-    });
-    const heading = (text: string) => make('HeadingBlock', { text });
-    const text = (content: string) => make('TextBlock', { content });
-    const image = (altText: string) => make('ImageBlock', { imageUrl: '', altText, caption: '', linkUrl: '' });
-    const column = (children: Block[]) => make('ContainerBlock', { direction: 'column', gap: '12px' }, children);
-    const section = (children: Block[]) => make('ContainerBlock', { direction: 'column', gap: '12px' }, children);
-    const grid = (children: Block[], columns = 2) => make('GridBlock', { columns, tabletColumns: 2, mobileColumns: 1 }, children);
-    switch (id) {
-        case 'image-text':
-            return section([grid([image('পণ্যের ছবি'), column([
-                heading('পণ্যের বৈশিষ্ট্য লিখুন'),
-                text('আপনার পণ্যের উপকারিতা ও গুরুত্বপূর্ণ তথ্য এখানে লিখুন।'),
-                make('ButtonBlock', { text: 'অর্ডার করুন', target: '#cod-checkout', align: 'left' }),
-            ])])]);
-        case 'delivery-payment':
-            return section([heading('ডেলিভারি ও পেমেন্ট'), grid([
-                column([heading('ডেলিভারি তথ্য'), text('ডেলিভারি এলাকা, সময় ও চার্জ এখানে লিখুন।')]),
-                column([heading('পেমেন্ট তথ্য'), text('গ্রহণযোগ্য পেমেন্ট পদ্ধতি এখানে লিখুন।')]),
-            ])]);
-        case 'specifications':
-            return section([heading('পণ্যের বিবরণ'), text('উপাদান: এখানে লিখুন\nরং: এখানে লিখুন\nআকার / ওজন: এখানে লিখুন\nঅন্যান্য তথ্য: এখানে লিখুন')]);
-        case 'size-guide':
-            return section([heading('সাইজ গাইড'), text('আপনার পণ্যের সঠিক মাপ ও মাপ নেওয়ার নিয়ম এখানে লিখুন।'), image('সাইজ চার্ট')]);
-        case 'contact':
-            return section([heading('যোগাযোগ করুন'), text('দোকানের নাম: এখানে লিখুন\nফোন: এখানে লিখুন\nঠিকানা: এখানে লিখুন\nযোগাযোগের সময়: এখানে লিখুন')]);
-        case 'footer':
-            return section([heading('আপনার ব্যবসার নাম'), text('যোগাযোগ ও প্রয়োজনীয় তথ্য এখানে লিখুন।'), text('কপিরাইট তথ্য এখানে লিখুন।')]);
-        case 'gallery':
-            return section([heading('পণ্যের ছবি'), grid([image('পণ্যের ছবি ১'), image('পণ্যের ছবি ২'), image('পণ্যের ছবি ৩')], 3)]);
-        case 'policy':
-            return section([heading('ডেলিভারি ও রিটার্ন নীতি'), grid([
-                column([heading('ডেলিভারি নীতি'), text('আপনার ডেলিভারি শর্ত এখানে লিখুন।')]),
-                column([heading('রিটার্ন নীতি'), text('আপনার রিটার্ন ও পরিবর্তনের শর্ত এখানে লিখুন।')]),
-            ])]);
-    }
+    // Registry defaults contain nested arrays. Never share them between insertions.
+    const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+    const make = (type: BlockType, props: Record<string, unknown> = {}, children?: Block[]): Block => {
+        const definition = definitions[type];
+        if (!definition) throw new Error(`Missing block definition for section: ${type}`);
+        return {
+            id: `blk_${uniqueId()}`, type,
+            props: { ...copy(definition.defaultProps), ...copy(props) },
+            styles: copy(definition.defaultStyles),
+            ...(children ? { children } : {}),
+        };
+    };
+    const contentProps = preset.id === 'footer' ? {} : { title: '' };
+    // No made-up product details or active order destination are introduced by a preset.
+    const content = make(preset.blockType, preset.id === 'image-text'
+        ? { ...contentProps, description: '', imageUrl: '', altText: '', showButton: false, buttonText: '', buttonTarget: '' }
+        : contentProps);
+    const lead = preset.id === 'footer'
+        ? make('DividerBlock', { label: '', spacingY: 8, mobileSpacingY: 8 })
+        : make('HeadingBlock', { text: preset.heading });
+    const section = make('ContainerBlock', { direction: 'column', gap: '0px' }, [lead, content]);
+    section.styles = { padding: '0px' };
+    return section;
 }

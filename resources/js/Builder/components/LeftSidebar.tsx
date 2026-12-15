@@ -47,7 +47,7 @@ import { useEffect, useRef, useState } from 'react';
 import { findBlockInTree, useBuilderStore } from '../stores/useBuilderStore';
 import type { Block, BlockDefinition, BlockType } from '@/types';
 import { Inspector } from './Inspector';
-import { SECTION_PRESETS, type SectionPresetId } from '../presets/sectionPresets';
+import { searchSectionPresets, type SectionPreset, type SectionPresetId } from '../presets/sectionPresets';
 import { PageSettingsInspector } from './PageSettingsInspector';
 
 // Map icon strings to Lucide icon components safely
@@ -141,6 +141,7 @@ export function LeftSidebar({
 
     // Group available blocks by category (with optional search filter)
     const normalizedSearch = widgetSearch.trim().toLowerCase();
+    const matchingPresets = searchSectionPresets(widgetSearch);
     const categorizedBlocks: Record<string, BlockDefinition[]> = {};
     Object.values(blockDefinitions).forEach((def) => {
         if (
@@ -284,7 +285,8 @@ export function LeftSidebar({
                                 type="text"
                                 value={widgetSearch}
                                 onChange={(e) => setWidgetSearch(e.target.value)}
-                                placeholder="Search widgets..."
+                                placeholder="Search blocks or sections · খুঁজুন"
+                                aria-label="Search blocks or sections"
                                 className="w-full pl-8 pr-7 py-1.5 text-xs bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500"
                             />
                             {widgetSearch && (
@@ -304,20 +306,20 @@ export function LeftSidebar({
                         <p className="rounded-md bg-primary-50/70 px-2 py-1.5 text-[10px] font-medium leading-snug text-primary-800">
                             Drag onto canvas or click to insert.
                         </p>
-                        {SECTION_PRESETS.some((preset) => `${preset.name} ${preset.label}`.toLowerCase().includes(normalizedSearch)) && (
+                        {matchingPresets.length > 0 && (
                             <div className="space-y-1.5">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Ready sections · তৈরি সেকশন</span>
-                                <p className="text-[10px] text-slate-500">Click or drag to add a section. Edit each item inside it.</p>
+                                <p className="text-[10px] leading-relaxed text-slate-500">প্রস্তুত section পেজের মূল স্তরে যোগ হয়। ক্লিক বা drag করুন; আলাদা heading ও native block সম্পাদনা করুন। Footer-এ heading-এর বদলে divider আছে।</p>
                                 <div className="grid grid-cols-2 gap-1.5">
-                                    {SECTION_PRESETS.filter((preset) => `${preset.name} ${preset.label}`.toLowerCase().includes(normalizedSearch)).map((preset) => (
+                                    {matchingPresets.map((preset) => (
                                         <SectionPresetItem key={preset.id} preset={preset} onAdd={onAddSection} />
                                     ))}
                                 </div>
                             </div>
                         )}
-                        {orderedCategories.length === 0 && !SECTION_PRESETS.some((preset) => `${preset.name} ${preset.label}`.toLowerCase().includes(normalizedSearch)) ? (
+                        {orderedCategories.length === 0 && matchingPresets.length === 0 ? (
                             <div className="text-center py-8 text-xs text-gray-400">
-                                No widgets match "{widgetSearch}".
+                                কোনো block বা section পাওয়া যায়নি: "{widgetSearch}"।
                             </div>
                         ) : (
                             orderedCategories.map(([category, defs]) => (
@@ -406,7 +408,7 @@ export function LeftSidebar({
     );
 }
 
-function SectionPresetItem({ preset, onAdd }: { preset: (typeof SECTION_PRESETS)[number]; onAdd: (id: SectionPresetId) => void }) {
+export function SectionPresetItem({ preset, onAdd }: { preset: SectionPreset; onAdd: (id: SectionPresetId) => void }) {
     const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
         id: `section_${preset.id}`, data: { source: 'section-preset', presetId: preset.id },
     });
@@ -417,12 +419,15 @@ function SectionPresetItem({ preset, onAdd }: { preset: (typeof SECTION_PRESETS)
             onClick={(event) => {
                 const start = pointerStart.current;
                 pointerStart.current = null;
-                if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) return;
+                if (event.detail !== 0 && start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) return;
                 onAdd(preset.id);
             }}
+            title={`${preset.name}: ${preset.description} Native block: ${preset.blockType}.`}
             className={`min-h-14 rounded border border-slate-200 bg-white p-2 text-left text-xs hover:border-primary-400 cursor-grab ${isDragging ? 'opacity-40' : ''}`}>
             <span className="block font-semibold">{preset.label}</span>
             <span className="block text-[10px] text-slate-500">{preset.name}</span>
+            <span className="mt-1 block text-[10px] leading-snug text-slate-600">{preset.description}</span>
+            <span className="mt-1 block text-[9px] text-primary-700">Native block + {preset.id === 'footer' ? 'divider' : 'heading'}</span>
         </button>
     );
 }

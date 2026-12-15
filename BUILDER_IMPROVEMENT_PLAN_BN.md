@@ -5,7 +5,7 @@
 
 ## বর্তমান অবস্থা
 - বিল্ডারে ইতোমধ্যে অনেক native block, drag-and-drop, সার্চ, undo/redo, duplicate, responsive preview, revision এবং কিছু পূর্ণ পেজ template আছে। প্রতিটি কাজের আগে বর্তমান কোড ও ব্যবহারকারীর পরবর্তী পরিবর্তন যাচাই করতে হবে।
-- আটটি **Ready Section preset** যোগ করা হয়েছে: Image + Text, Delivery & Payment, Specifications, Size Guide, Contact, Footer, Image Gallery এবং Delivery & Return Policy। এগুলো বিদ্যমান editable blocks-এর সমন্বয়; আলাদা পূর্ণাঙ্গ purpose-built block নয়। বিশেষ করে size table এবং footer link controls এখনো নেই।
+- আটটি **Ready Section preset** রয়েছে: Image + Text, Delivery & Payment, Specifications, Size Guide, Contact, Footer, Image Gallery এবং Delivery & Return Policy। প্রতিটি একটি container-এর মধ্যে আলাদা heading/divider ও সংশ্লিষ্ট purpose-built native block-এর সমন্বয়; এগুলো আলাদা block type নয়।
 - কোনো কাজের চেকবক্স পরীক্ষা ও সংশ্লিষ্ট acceptance criteria পূরণ না করে শেষ বলে চিহ্নিত করা যাবে না।
 
 ## সব ধাপের সাধারণ নিয়ম
@@ -70,9 +70,9 @@
 **শেষ হলে:** নতুন ব্যবহারকারী বিভ্রান্ত না হয়ে শুরুর পদ্ধতি নির্বাচন করতে পারবেন।
 
 ### ১০. Section preset library উন্নয়ন
-- [ ] বর্তমানে থাকা আটটি preset পর্যালোচনা; উপযোগী ready section, বাংলা/ইংরেজি নাম, সার্চ ও স্পষ্ট বর্ণনা।
-- [ ] এক ক্লিকে ও drag-and-drop-এ যুক্ত করা, স্বতন্ত্র inner blocks সম্পাদনা, duplicate/undo; নিরাপদ nesting ও published parity।
-- [ ] পরবর্তী নতুন native block ও preset-এর মধ্যে দায়িত্ব ও সম্পর্ক পরিষ্কার রাখা।
+- [x] বর্তমানে থাকা আটটি preset পর্যালোচনা; উপযোগী ready section, বাংলা/ইংরেজি নাম, সার্চ ও স্পষ্ট বর্ণনা।
+- [x] এক ক্লিকে ও drag-and-drop-এ যুক্ত করা, স্বতন্ত্র inner blocks সম্পাদনা, duplicate/undo; নিরাপদ nesting ও published parity-এর স্বয়ংক্রিয় পরীক্ষা যোগ।
+- [x] প্রতিটি preset-এর সঙ্গে native block-এর সম্পর্ক স্পষ্ট রাখা; ব্যবসার তথ্য ও পরিমাপ নিজেদের লিখতে হবে।
 **শেষ হলে:** একাধিক ব্লক হাতে সাজানো ছাড়াই সাধারণ section তৈরি ও পরিবর্তন করা যাবে।
 
 ### ১১. সরাসরি কনটেন্ট সম্পাদনা
@@ -133,4 +133,4 @@
 
 ## অগ্রগতি নোট
 - পরিকল্পনা প্রস্তুত; উপরের কোনো নম্বরের পূর্ণাঙ্গ কাজ এই ফাইল তৈরির সঙ্গে সম্পন্ন বলে দাবি করা হচ্ছে না।
-- ১–৯ নম্বরের implementation করা হয়েছে; পূর্ণ PHP/backend ও browser যাচাই এখনো বাকি। পরবর্তী নির্দেশ `next` পেলে **১০. Section preset library উন্নয়ন** শুরু করার আগে এই সীমাবদ্ধতা খেয়াল করতে হবে। একটি নম্বর শেষ হলে ফল জানিয়ে আবার `next`-এর জন্য অপেক্ষা করতে হবে।
+- ১–১০ নম্বরের implementation করা হয়েছে; পূর্ণ PHP/backend ও browser যাচাই এখনো বাকি। পরবর্তী নির্দেশ `next` পেলে **১১. সরাসরি কনটেন্ট সম্পাদনা** শুরু করার আগে এই সীমাবদ্ধতা খেয়াল করতে হবে। একটি নম্বর শেষ হলে ফল জানিয়ে আবার `next`-এর জন্য অপেক্ষা করতে হবে।

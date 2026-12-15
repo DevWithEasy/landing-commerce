@@ -1,4 +1,5 @@
 import { applyTemplateChoice } from '@/Builder/applyTemplate';
+import { sectionInsertionIndex } from '@/Builder/presets/sectionInsertion';
 import { buildSectionPreset, SECTION_PRESETS, type SectionPresetId } from '@/Builder/presets/sectionPresets';
 import {
     DndContext,
@@ -336,14 +337,11 @@ export default function Editor({
     const insertSection = (id: SectionPresetId, index?: number) => {
         const block = buildSectionPreset(id, blockDefinitions);
         addBlock(block, null, index);
-        setSelectedBlockId(block.id);
+        // Select the purpose-built content block so its controls open immediately.
+        setSelectedBlockId(block.children?.[block.children.length - 1]?.id ?? block.id);
     };
-    const rootIndexFor = (id: string) => ast.blocks.findIndex((root) =>
-        root.id === id || !!findBlockInTree(root.children ?? [], id)
-    );
     const handleAddSection = (id: SectionPresetId) => {
-        const index = selectedBlockId ? rootIndexFor(selectedBlockId) : -1;
-        insertSection(id, index < 0 ? undefined : index + 1);
+        insertSection(id, sectionInsertionIndex(ast.blocks, selectedBlockId, true));
     };
 
     // Handle drag end reordering, cross-container moving and palette drops.
@@ -363,9 +361,7 @@ export default function Editor({
         const overId = String(over.id);
 
         if (activeData?.source === 'section-preset' && activeData.presetId) {
-            const targetId = overId.startsWith('container_drop_') ? overId.replace('container_drop_', '') : overId;
-            const index = rootIndexFor(targetId);
-            insertSection(activeData.presetId, index < 0 ? ast.blocks.length : index + (isDropAfter(event) ? 1 : 0));
+            insertSection(activeData.presetId, sectionInsertionIndex(ast.blocks, overId, isDropAfter(event)));
             return;
         }
 
