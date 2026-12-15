@@ -76,6 +76,8 @@ trait AdminValidationLanguage
             'remove_variant_images.*' => 'সরানোর ছবির আইডি', 'parent_id' => 'মূল ক্যাটাগরি', 'sort_order' => 'সাজানোর ক্রম',
             'is_active' => 'সক্রিয় অবস্থা', 'image' => 'ছবি', 'image_path' => 'ছবির পথ', 'remove_image' => 'ছবি সরানোর বিকল্প',
             'items' => 'ছবি', 'items.*' => 'নির্বাচিত ছবি', 'attributes' => 'অ্যাট্রিবিউট', 'attributes.*' => 'অ্যাট্রিবিউট',
+            'code' => 'কোড', 'zone_code' => 'ডেলিভারি এলাকা', 'shipping_zone_id' => 'ডেলিভারি এলাকা',
+            'rate' => 'ডেলিভারি ফি', 'delivery_time' => 'আনুমানিক ডেলিভারি সময়', 'is_default' => 'ডিফল্ট অবস্থা',
             'scope' => 'প্রযোজ্য ক্ষেত্র', 'landing_page_id' => 'ল্যান্ডিং পেজ', 'mode' => 'ফিল্ডের উৎস',
             'fields' => 'চেকআউট ফিল্ড', 'fields.*' => 'চেকআউট ফিল্ড', 'fields.*.id' => 'ফিল্ডের আইডি',
             'fields.*.type' => 'ফিল্ডের ধরন', 'fields.*.label' => 'ফিল্ডের লেবেল', 'fields.*.placeholder' => 'ফিল্ডের প্লেসহোল্ডার',
