@@ -1,3 +1,4 @@
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { usePage } from '@inertiajs/react';
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
@@ -12,6 +13,69 @@ import {
     TextControl,
     ToggleControl,
 } from '../controls';
+
+const commerceLabels: Record<string, string> = {
+  "Product Selection": "পণ্য নির্বাচন",
+  "Or pre-select specific product": "অথবা নির্দিষ্ট পণ্য আগে থেকে নির্বাচন",
+  "-- Auto (First Product) --": "-- স্বয়ংক্রিয় (প্রথম পণ্য) --",
+  "Badges & Pricing": "ব্যাজ ও মূল্য",
+  "Show Discount % Badge (e.g. SAVE ৳...)": "ছাড়ের % ব্যাজ দেখান",
+  "Default Highlight Badge": "ডিফল্ট হাইলাইট ব্যাজ",
+  "Featured Product (Single)": "প্রধান পণ্য (একটি)",
+  "Display & Button": "প্রদর্শন ও বাটন",
+  "Order Button Text": "অর্ডার বাটনের লেখা",
+  "Highlight Badge": "হাইলাইট ব্যাজ",
+  "Show Discount % Badge": "ছাড়ের % ব্যাজ দেখান",
+  "Display Product Price": "পণ্যের মূল্য দেখান",
+  "Display Product Description": "পণ্যের বিবরণ দেখান",
+  "Product Source & Query": "পণ্যের উৎস ও অনুসন্ধান",
+  "Source": "উৎস",
+  "All Products": "সব পণ্য",
+  "Categories": "ক্যাটাগরি",
+  "Manual Selection": "নিজে নির্বাচন",
+  "On Sale": "ছাড়ে বিক্রি হচ্ছে",
+  "Latest / New Arrivals": "নতুন পণ্য",
+  "Remove category": "ক্যাটাগরি সরান",
+  "Add category": "ক্যাটাগরি যোগ করুন",
+  "Or manual IDs / slugs (optional)": "অথবা নিজে ID / slug দিন (ঐচ্ছিক)",
+  "Comma-separated product IDs or slugs. Overrides Source when filled.": "পণ্যের ID বা slug কমা দিয়ে আলাদা করুন। পূরণ করলে নির্বাচিত উৎসের পরিবর্তে এগুলো ব্যবহৃত হবে।",
+  "Order by": "সাজানোর ভিত্তি",
+  "Name": "নাম",
+  "Date": "তারিখ",
+  "Price": "মূল্য",
+  "Order": "ক্রম",
+  "Ascending": "ছোট থেকে বড়",
+  "Descending": "বড় থেকে ছোট",
+  "Layout & Display": "Layout ও প্রদর্শন",
+  "Section Title (Optional)": "সেকশনের শিরোনাম (ঐচ্ছিক)",
+  "Section Subtitle (Optional)": "সেকশনের উপশিরোনাম (ঐচ্ছিক)",
+  "Load More Button Text": "আরও দেখানোর বাটনের লেখা",
+  "Show Product Price": "পণ্যের মূল্য দেখান",
+  "Show Short Description": "সংক্ষিপ্ত বিবরণ দেখান",
+  "Show Category Filter Tabs": "ক্যাটাগরি ফিল্টার ট্যাব দেখান",
+  "Adds clickable category tabs above the grid so visitors can filter products live.": "Grid-এর ওপরে ক্যাটাগরি ট্যাব দেখায়, যাতে দর্শক পণ্য ফিল্টার করতে পারেন।",
+  "All Categories Tab Label": "সব ক্যাটাগরি ট্যাবের নাম",
+  "Checkout Product Source": "Checkout-এ পণ্যের উৎস",
+  "Pre-load Product(s) in Checkout": "Checkout-এ আগে থেকে পণ্য লোড করুন",
+  "Turn OFF to keep checkout empty until a customer clicks an Order button (from Products, Product Showcase, or any linked Button).": "বন্ধ রাখলে ক্রেতা Order বাটনে ক্লিক করা পর্যন্ত Checkout খালি থাকবে।",
+  "Order Cart Behavior": "অর্ডার কার্টের আচরণ",
+  "Cart Mode lets customers add multiple different products from Products grid into one order.": "Cart Mode-এ ক্রেতা এক অর্ডারে একাধিক পণ্য যোগ করতে পারেন।",
+  "Single Product (Replace on click)": "একটি পণ্য (ক্লিকে পরিবর্তন)",
+  "Multi-Product Cart Mode (Append items)": "একাধিক পণ্যের Cart Mode (যোগ করুন)",
+  "Checkout Fields": "Checkout Fields",
+  "Form Fields & Labels": "ফর্ম ফিল্ড ও লেবেল",
+  "Name Label": "নামের লেবেল",
+  "Name Placeholder": "নামের Placeholder",
+  "Phone Label": "ফোনের লেবেল",
+  "Phone Placeholder": "ফোনের Placeholder",
+  "Address Label": "ঠিকানার লেবেল",
+  "Address Placeholder": "ঠিকানার Placeholder",
+  "Shipping Dropdown Label": "শিপিং Dropdown-এর লেবেল",
+  "Submit Button Text": "সাবমিট বাটনের লেখা",
+  "Filter products...": "পণ্য খুঁজুন...",
+  "Search products...": "পণ্য খুঁজুন..."
+};
+const useCommerceLabels = () => { const bn = useAdminLanguage() === 'bn'; return { bn, t: (text: string) => bn ? (commerceLabels[text] ?? text) : text }; };
 
 export interface CommerceInspectorProps<TProps> {
     props: TProps;
@@ -46,6 +110,7 @@ function ProductPickerSection({
     onChange,
     allowNoDefaultSelection = false,
 }: ProductPickerSectionProps) {
+    const { bn, t } = useCommerceLabels();
     const [search, setSearch] = useState('');
 
     const selectedIds =
@@ -78,11 +143,12 @@ function ProductPickerSection({
 
     return (
         <div className="space-y-3">
-            <ControlSection title="Product Selection" defaultOpen>
+            <ControlSection title={t("Product Selection")} defaultOpen>
                 {/* Customer Selection Mode Control (Radio vs Checkbox) */}
                 <div>
                     <label className="mb-1.5 block text-[11px] font-semibold text-gray-700">
-                        Customer Selection Mode
+                        {bn ? "ক্রেতার নির্বাচনের ধরন" : "Customer Selection Mode"}
+
                     </label>
                     <div className="grid grid-cols-2 gap-1.5 text-xs">
                         <button
@@ -100,10 +166,12 @@ function ProductPickerSection({
                                         <span className="h-1.5 w-1.5 rounded-full bg-primary-600" />
                                     )}
                                 </span>
-                                Radio Style
+                                {bn ? "Radio Style" : "Radio Style"}
+
                             </span>
                             <span className="mt-0.5 text-[10px] font-normal text-gray-400">
-                                Customer picks 1 item
+                                {bn ? "ক্রেতা একটি পণ্য বেছে নেবেন" : "Customer picks 1 item"}
+
                             </span>
                         </button>
 
@@ -120,10 +188,12 @@ function ProductPickerSection({
                                 <span className="mr-1.5 flex h-3 w-3 items-center justify-center rounded border border-primary-600 text-[10px] leading-none text-primary-600">
                                     {selectionMode === 'multiple' && '✓'}
                                 </span>
-                                Checkbox Style
+                                {bn ? "Checkbox Style" : "Checkbox Style"}
+
                             </span>
                             <span className="mt-0.5 text-[10px] font-normal text-gray-400">
-                                Customer picks multiple
+                                {bn ? "ক্রেতা একাধিক পণ্য বেছে নেবেন" : "Customer picks multiple"}
+
                             </span>
                         </button>
                     </div>
@@ -132,7 +202,8 @@ function ProductPickerSection({
                 {/* Default Pre-Selected State on Page Load */}
                 <div className="space-y-2 border-t border-gray-100 pt-2">
                     <label className="block text-[11px] font-semibold text-gray-700">
-                        Default Selected on Page Load
+                        {bn ? "পেজ খোলার সময় নির্বাচিত" : "Default Selected on Page Load"}
+
                     </label>
                     <div className={`grid ${allowNoDefaultSelection ? 'grid-cols-3' : 'grid-cols-2'} gap-1.5 text-xs`}>
                         <button
@@ -144,7 +215,8 @@ function ProductPickerSection({
                                     : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
                             }`}
                         >
-                            First Item
+                            {bn ? "প্রথম পণ্য" : "First Item"}
+
                         </button>
                         <button
                             type="button"
@@ -155,7 +227,8 @@ function ProductPickerSection({
                                     : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
                             }`}
                         >
-                            All Checked
+                            {bn ? "সব নির্বাচিত" : "All Checked"}
+
                         </button>
                         {allowNoDefaultSelection && (
                             <button
@@ -167,17 +240,18 @@ function ProductPickerSection({
                                         : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
                                 }`}
                             >
-                                None (Empty)
+                                {bn ? "কোনোটিই নয় (খালি)" : "None (Empty)"}
+
                             </button>
                         )}
                     </div>
 
                     {selectedIds.length > 1 && (
                         <SelectControl
-                            label="Or pre-select specific product"
+                            label={t("Or pre-select specific product")}
                             value={String(defaultSelectedId || 0)}
                             options={[
-                                { label: '-- Auto (First Product) --', value: '0' },
+                                { label: t("-- Auto (First Product) --"), value: '0' },
                                 ...products
                                     .filter((p) => selectedIds.includes(p.id))
                                     .map((p) => ({
@@ -198,7 +272,7 @@ function ProductPickerSection({
                 <div className="border-t border-gray-100 pt-2">
                     <div className="mb-1.5 flex items-center justify-between">
                         <label className="block text-[11px] font-semibold text-gray-700">
-                            Products ({selectedIds.length} selected)
+                            {bn ? `পণ্য (${selectedIds.length}টি নির্বাচিত)` : `Products (${selectedIds.length} selected)`}
                         </label>
                         <div className="space-x-2 text-[11px]">
                             <button
@@ -206,7 +280,8 @@ function ProductPickerSection({
                                 onClick={handleSelectAll}
                                 className="font-medium text-primary-600 hover:underline"
                             >
-                                Select All
+                                {bn ? "সব নির্বাচন" : "Select All"}
+
                             </button>
                             <span className="text-gray-300">|</span>
                             <button
@@ -214,7 +289,8 @@ function ProductPickerSection({
                                 onClick={handleClearAll}
                                 className="text-gray-500 hover:underline"
                             >
-                                Clear
+                                {bn ? "মুছুন" : "Clear"}
+
                             </button>
                         </div>
                     </div>
@@ -222,7 +298,7 @@ function ProductPickerSection({
                     {products.length > 5 && (
                         <input
                             type="text"
-                            placeholder="Filter products..."
+                            placeholder={t("Filter products...")}
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             className="mb-2 w-full rounded-lg border border-gray-300 p-1.5 text-xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
@@ -232,7 +308,8 @@ function ProductPickerSection({
                     <div className="max-h-44 space-y-1 overflow-y-auto rounded-xl border border-gray-200 bg-white p-2">
                         {filtered.length === 0 ? (
                             <div className="py-4 text-center text-xs text-gray-400">
-                                No products match search
+                                {bn ? "মিলেছে এমন পণ্য নেই" : "No products match search"}
+
                             </div>
                         ) : (
                             filtered.map((prod) => {
@@ -264,15 +341,15 @@ function ProductPickerSection({
                 </div>
             </ControlSection>
 
-            <ControlSection title="Badges & Pricing" defaultOpen={false}>
+            <ControlSection title={t("Badges & Pricing")} defaultOpen={false}>
                 <ToggleControl
-                    label="Show Discount % Badge (e.g. SAVE ৳...)"
+                    label={t("Show Discount % Badge (e.g. SAVE ৳...)")}
                     checked={showDiscountBadge !== false}
                     onChange={(val) => onChange('showDiscountBadge', val)}
                 />
 
                 <TextControl
-                    label="Default Highlight Badge"
+                    label={t("Default Highlight Badge")}
                     value={badgeText || ''}
                     placeholder="e.g. 🔥 Most Popular"
                     onChange={(val) => onChange('badgeText', val)}
@@ -281,7 +358,8 @@ function ProductPickerSection({
                 {selectedIds.length > 0 && (
                     <div className="space-y-2 border-t border-gray-100 pt-2">
                         <label className="block text-[11px] font-semibold text-gray-700">
-                            Custom Product Badges
+                            {bn ? "নিজস্ব পণ্য ব্যাজ" : "Custom Product Badges"}
+
                         </label>
                         <div className="max-h-36 space-y-1.5 overflow-y-auto pr-1">
                             {selectedIds.map((pid) => {
@@ -324,6 +402,7 @@ export function ProductSelectorBlockInspector({
     products,
     onChange,
 }: CommerceInspectorProps<ProductSelectorBlockProps>) {
+    const { bn, t } = useCommerceLabels();
     const [search, setSearch] = useState('');
     const activeProductId =
         props.productId ||
@@ -341,15 +420,15 @@ export function ProductSelectorBlockInspector({
 
     return (
         <div className="space-y-3">
-            <ControlSection title="Featured Product (Single)" defaultOpen>
+            <ControlSection title={t("Featured Product (Single)")} defaultOpen>
                 <p className="text-[11px] leading-relaxed text-gray-500">
-                    Product Showcase displays one featured product with gallery, variants, and direct checkout order button. Use the <strong>Products</strong> block for multi-product grids.
+                    {bn ? 'Product Showcase একটি পণ্য ছবি, ভ্যারিয়েন্ট ও সরাসরি checkout বাটনসহ দেখায়। একাধিক পণ্যের জন্য Products ব্লক ব্যবহার করুন।' : 'Product Showcase displays one featured product with gallery, variants, and direct checkout order button. Use the Products block for multi-product grids.'}
                 </p>
 
                 {products.length > 5 && (
                     <input
                         type="text"
-                        placeholder="Search products..."
+                        placeholder={t("Search products...")}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         className="w-full rounded-lg border border-gray-300 p-1.5 text-xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
@@ -359,7 +438,8 @@ export function ProductSelectorBlockInspector({
                 <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-gray-200 bg-white p-2">
                     {filtered.length === 0 ? (
                         <div className="py-4 text-center text-xs text-gray-400">
-                            No products match search
+                            {bn ? "মিলেছে এমন পণ্য নেই" : "No products match search"}
+
                         </div>
                     ) : (
                         filtered.map((prod) => {
@@ -391,31 +471,31 @@ export function ProductSelectorBlockInspector({
                 </div>
             </ControlSection>
 
-            <ControlSection title="Display & Button" defaultOpen>
+            <ControlSection title={t("Display & Button")} defaultOpen>
                 <TextControl
-                    label="Order Button Text"
+                    label={t("Order Button Text")}
                     value={props.orderButtonText || ''}
                     placeholder="অর্ডার করুন"
                     onChange={(val) => onChange('orderButtonText', val)}
                 />
                 <TextControl
-                    label="Highlight Badge"
+                    label={t("Highlight Badge")}
                     value={props.badgeText || ''}
                     placeholder="e.g. Most Popular"
                     onChange={(val) => onChange('badgeText', val)}
                 />
                 <ToggleControl
-                    label="Show Discount % Badge"
+                    label={t("Show Discount % Badge")}
                     checked={props.showDiscountBadge !== false}
                     onChange={(val) => onChange('showDiscountBadge', val)}
                 />
                 <ToggleControl
-                    label="Display Product Price"
+                    label={t("Display Product Price")}
                     checked={props.showPrice ?? true}
                     onChange={(val) => onChange('showPrice', val)}
                 />
                 <ToggleControl
-                    label="Display Product Description"
+                    label={t("Display Product Description")}
                     checked={props.showDescription ?? true}
                     onChange={(val) => onChange('showDescription', val)}
                 />
@@ -429,6 +509,7 @@ export function ProductsBlockInspector({
     products,
     onChange,
 }: CommerceInspectorProps<ProductsBlockProps>) {
+    const { bn, t } = useCommerceLabels();
     const availableCategories = useBuilderStore((state) => state.availableCategories);
     const [catMenuOpen, setCatMenuOpen] = useState(false);
     const [manualSearch, setManualSearch] = useState('');
@@ -461,16 +542,16 @@ export function ProductsBlockInspector({
 
     return (
         <div className="space-y-3">
-            <ControlSection title="Product Source & Query" defaultOpen>
+            <ControlSection title={t("Product Source & Query")} defaultOpen>
                 <SelectControl
-                    label="Source"
+                    label={t("Source")}
                     value={source}
                     options={[
-                        { label: 'All Products', value: 'all' },
-                        { label: 'Categories', value: 'categories' },
-                        { label: 'Manual Selection', value: 'manual' },
-                        { label: 'On Sale', value: 'on_sale' },
-                        { label: 'Latest / New Arrivals', value: 'latest' },
+                        { label: t("All Products"), value: 'all' },
+                        { label: t("Categories"), value: 'categories' },
+                        { label: t("Manual Selection"), value: 'manual' },
+                        { label: t("On Sale"), value: 'on_sale' },
+                        { label: t("Latest / New Arrivals"), value: 'latest' },
                     ]}
                     onChange={(val) => onChange('source', val)}
                 />
@@ -478,7 +559,8 @@ export function ProductsBlockInspector({
                 {source === 'categories' && (
                     <div className="space-y-1.5">
                         <label className="block text-[11px] font-semibold text-gray-700">
-                            Select categories
+                            {bn ? "ক্যাটাগরি নির্বাচন করুন" : "Select categories"}
+
                         </label>
                         <div className="relative rounded-lg border border-gray-300 bg-white p-1.5">
                             <div className="flex flex-wrap items-center gap-1.5">
@@ -494,7 +576,7 @@ export function ProductsBlockInspector({
                                                 type="button"
                                                 onClick={() => toggleCategory(cat.id)}
                                                 className="text-slate-300 hover:text-white"
-                                                title="Remove category"
+                                                title={t("Remove category")}
                                             >
                                                 <X className="h-3 w-3" />
                                             </button>
@@ -512,7 +594,7 @@ export function ProductsBlockInspector({
                                     type="button"
                                     onClick={() => setCatMenuOpen((prev) => !prev)}
                                     className="inline-flex h-6 w-6 items-center justify-center rounded bg-slate-700 text-white transition hover:bg-slate-800"
-                                    title="Add category"
+                                    title={t("Add category")}
                                 >
                                     <Plus className="h-3.5 w-3.5" />
                                 </button>
@@ -548,7 +630,7 @@ export function ProductsBlockInspector({
                             )}
                         </div>
                         <p className="text-[10.5px] italic leading-snug text-gray-500">
-                            Choose one or more categories to display matching products.
+                            {bn ? 'মিল আছে এমন পণ্য দেখাতে এক বা একাধিক ক্যাটাগরি নির্বাচন করুন।' : 'Choose one or more categories to display matching products.'}
                         </p>
                     </div>
                 )}
@@ -561,7 +643,7 @@ export function ProductsBlockInspector({
                         {products.length > 5 && (
                             <input
                                 type="text"
-                                placeholder="Filter products..."
+                                placeholder={t("Filter products...")}
                                 value={manualSearch}
                                 onChange={(e) => setManualSearch(e.target.value)}
                                 className="w-full rounded-lg border border-gray-300 p-1.5 text-xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
@@ -597,16 +679,17 @@ export function ProductsBlockInspector({
                 )}
 
                 <TextControl
-                    label="Or manual IDs / slugs (optional)"
+                    label={t("Or manual IDs / slugs (optional)")}
                     value={props.manualQuery || ''}
                     placeholder="e.g. hoodie, 12, 15"
-                    hint="Comma-separated product IDs or slugs. Overrides Source when filled."
+                    hint={t("Comma-separated product IDs or slugs. Overrides Source when filled.")}
                     onChange={(val) => onChange('manualQuery', val)}
                 />
 
                 <div className="space-y-1">
                     <label className="block text-[11px] font-semibold text-gray-700">
-                        Product limit (Per load / page)
+                        {bn ? "পণ্যের সীমা (প্রতি পেজ / লোড)" : "Product limit (Per load / page)"}
+
                     </label>
                     <input
                         type="number"
@@ -621,43 +704,43 @@ export function ProductsBlockInspector({
                         className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs text-gray-800 focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
                     />
                     <p className="text-[10.5px] italic leading-snug text-gray-500">
-                        Leave blank or 0 to show all matching products. Enter a number (e.g. 8) to split into Load More.
+                        {bn ? 'সব পণ্য দেখাতে খালি রাখুন বা 0 দিন। Load More ব্যবহার করতে সংখ্যা দিন (যেমন 8)।' : 'Leave blank or 0 to show all matching products. Enter a number (e.g. 8) to split into Load More.'}
                     </p>
                 </div>
 
                 <ControlGrid columns={2}>
                     <SelectControl
-                        label="Order by"
+                        label={t("Order by")}
                         value={props.orderBy || 'name'}
                         options={[
-                            { label: 'Name', value: 'name' },
-                            { label: 'Date', value: 'date' },
-                            { label: 'Price', value: 'price' },
+                            { label: t("Name"), value: 'name' },
+                            { label: t("Date"), value: 'date' },
+                            { label: t("Price"), value: 'price' },
                             { label: 'ID', value: 'id' },
                         ]}
                         onChange={(val) => onChange('orderBy', val)}
                     />
                     <SelectControl
-                        label="Order"
+                        label={t("Order")}
                         value={props.order || 'asc'}
                         options={[
-                            { label: 'Ascending', value: 'asc' },
-                            { label: 'Descending', value: 'desc' },
+                            { label: t("Ascending"), value: 'asc' },
+                            { label: t("Descending"), value: 'desc' },
                         ]}
                         onChange={(val) => onChange('order', val)}
                     />
                 </ControlGrid>
             </ControlSection>
 
-            <ControlSection title="Layout & Display" defaultOpen={false}>
+            <ControlSection title={t("Layout & Display")} defaultOpen={false}>
                 <TextControl
-                    label="Section Title (Optional)"
+                    label={t("Section Title (Optional)")}
                     value={props.title || ''}
                     placeholder="আমাদের জনপ্রিয় প্রোডাক্টসমূহ"
                     onChange={(val) => onChange('title', val)}
                 />
                 <TextControl
-                    label="Section Subtitle (Optional)"
+                    label={t("Section Subtitle (Optional)")}
                     value={props.subtitle || ''}
                     placeholder="পছন্দের পণ্যটি বেছে নিন ও সরাসরি অর্ডার করুন"
                     onChange={(val) => onChange('subtitle', val)}
@@ -693,13 +776,13 @@ export function ProductsBlockInspector({
                     />
                 </div>
                 <TextControl
-                    label="Order Button Text"
+                    label={t("Order Button Text")}
                     value={props.orderButtonText || ''}
                     placeholder="অর্ডার করুন"
                     onChange={(val) => onChange('orderButtonText', val)}
                 />
                 <TextControl
-                    label="Load More Button Text"
+                    label={t("Load More Button Text")}
                     value={props.loadMoreText || ''}
                     placeholder="আরও দেখুন"
                     onChange={(val) => onChange('loadMoreText', val)}
@@ -711,29 +794,29 @@ export function ProductsBlockInspector({
                     onChange={(val) => onChange('accentColor', val)}
                 />
                 <ToggleControl
-                    label="Show Product Price"
+                    label={t("Show Product Price")}
                     checked={props.showPrice !== false}
                     onChange={(val) => onChange('showPrice', val)}
                 />
                 <ToggleControl
-                    label="Show Discount % Badge"
+                    label={t("Show Discount % Badge")}
                     checked={props.showDiscountBadge !== false}
                     onChange={(val) => onChange('showDiscountBadge', val)}
                 />
                 <ToggleControl
-                    label="Show Short Description"
+                    label={t("Show Short Description")}
                     checked={Boolean(props.showDescription)}
                     onChange={(val) => onChange('showDescription', val)}
                 />
                 <ToggleControl
-                    label="Show Category Filter Tabs"
+                    label={t("Show Category Filter Tabs")}
                     checked={Boolean(props.showCategoryTabs)}
-                    hint="Adds clickable category tabs above the grid so visitors can filter products live."
+                    hint={t("Adds clickable category tabs above the grid so visitors can filter products live.")}
                     onChange={(val) => onChange('showCategoryTabs', val)}
                 />
                 {props.showCategoryTabs && (
                     <TextControl
-                        label="All Categories Tab Label"
+                        label={t("All Categories Tab Label")}
                         value={props.allCategoryTabLabel || ''}
                         placeholder="সবগুলো"
                         onChange={(val) => onChange('allCategoryTabLabel', val)}
@@ -749,6 +832,7 @@ export function CodCheckoutBlockInspector({
     products,
     onChange,
 }: CommerceInspectorProps<CodCheckoutBlockProps>) {
+    const { bn, t } = useCommerceLabels();
     const usePredefined = props.usePredefinedProducts !== false;
     const pageProps = usePage().props;
     const page = pageProps.landingPage as { id?: number } | undefined;
@@ -757,21 +841,21 @@ export function CodCheckoutBlockInspector({
 
     return (
         <div className="space-y-3">
-            <ControlSection title="Checkout Product Source" defaultOpen>
+            <ControlSection title={t("Checkout Product Source")} defaultOpen>
                 <ToggleControl
-                    label="Pre-load Product(s) in Checkout"
+                    label={t("Pre-load Product(s) in Checkout")}
                     checked={usePredefined}
-                    hint="Turn OFF to keep checkout empty until a customer clicks an Order button (from Products, Product Showcase, or any linked Button)."
+                    hint={t("Turn OFF to keep checkout empty until a customer clicks an Order button (from Products, Product Showcase, or any linked Button).")}
                     onChange={(val) => onChange('usePredefinedProducts', val)}
                 />
                 {!usePredefined && (
                     <SelectControl
-                        label="Order Cart Behavior"
+                        label={t("Order Cart Behavior")}
                         value={props.selectionMode || 'single'}
-                        hint="Cart Mode lets customers add multiple different products from Products grid into one order."
+                        hint={t("Cart Mode lets customers add multiple different products from Products grid into one order.")}
                         options={[
-                            { label: 'Single Product (Replace on click)', value: 'single' },
-                            { label: 'Multi-Product Cart Mode (Append items)', value: 'multiple' },
+                            { label: t("Single Product (Replace on click)"), value: 'single' },
+                            { label: t("Multi-Product Cart Mode (Append items)"), value: 'multiple' },
                         ]}
                         onChange={(val) => onChange('selectionMode', val)}
                     />
@@ -794,22 +878,22 @@ export function CodCheckoutBlockInspector({
                 />
             )}
 
-            <ControlSection title="Checkout Fields" defaultOpen>
-                <p className="text-xs leading-relaxed text-slate-600">Manage global or page-specific fields, required options and their order. Saved settings apply immediately; reload the builder to update this preview.</p>
-                {user?.role === 'super_admin' ? <a href={`/admin/checkout-fields?page=${page?.id ?? ''}`} target="_blank" rel="noreferrer" className="inline-block rounded-md bg-primary-600 px-3 py-2 text-xs font-semibold text-white">Manage checkout fields</a> : <p className="text-xs text-slate-500">A super admin can manage checkout fields.</p>}
+            <ControlSection title={t("Checkout Fields")} defaultOpen>
+                <p className="text-xs leading-relaxed text-slate-600">{bn ? 'গ্লোবাল বা পেজভিত্তিক ফিল্ড, আবশ্যকতা ও ক্রম পরিচালনা করুন। সেভের পর সেটিংস কার্যকর হবে; প্রিভিউ আপডেট করতে builder রিলোড করুন।' : 'Manage global or page-specific fields, required options and their order. Saved settings apply immediately; reload the builder to update this preview.'}</p>
+                {user?.role === 'super_admin' ? <a href={`/admin/checkout-fields?page=${page?.id ?? ''}`} target="_blank" rel="noreferrer" className="inline-block rounded-md bg-primary-600 px-3 py-2 text-xs font-semibold text-white">{bn ? 'Checkout Fields পরিচালনা করুন' : 'Manage checkout fields'}</a> : <p className="text-xs text-slate-500">{bn ? 'Super admin Checkout Fields পরিচালনা করতে পারেন।' : 'A super admin can manage checkout fields.'}</p>}
             </ControlSection>
 
-            <ControlSection title="Form Fields & Labels" defaultOpen>
+            <ControlSection title={t("Form Fields & Labels")} defaultOpen>
                 {usesBlockDefaults ? <>
                 <ControlGrid columns={2}>
                     <TextControl
-                        label="Name Label"
+                        label={t("Name Label")}
                         value={props.nameLabel ?? ''}
                         placeholder="আপনার নাম (Your Name)"
                         onChange={(val) => onChange('nameLabel', val)}
                     />
                     <TextControl
-                        label="Name Placeholder"
+                        label={t("Name Placeholder")}
                         value={props.namePlaceholder ?? ''}
                         placeholder="আপনার পুরো নাম লিখুন..."
                         onChange={(val) => onChange('namePlaceholder', val)}
@@ -818,13 +902,13 @@ export function CodCheckoutBlockInspector({
 
                 <ControlGrid columns={2}>
                     <TextControl
-                        label="Phone Label"
+                        label={t("Phone Label")}
                         value={props.phoneLabel ?? ''}
                         placeholder="মোবাইল নাম্বার"
                         onChange={(val) => onChange('phoneLabel', val)}
                     />
                     <TextControl
-                        label="Phone Placeholder"
+                        label={t("Phone Placeholder")}
                         value={props.phonePlaceholder ?? ''}
                         placeholder="01XXXXXXXXX"
                         onChange={(val) => onChange('phonePlaceholder', val)}
@@ -833,30 +917,30 @@ export function CodCheckoutBlockInspector({
 
                 <ControlGrid columns={2}>
                     <TextControl
-                        label="Address Label"
+                        label={t("Address Label")}
                         value={props.addressLabel ?? ''}
                         placeholder="সম্পূর্ণ ডেলিভারি ঠিকানা"
                         onChange={(val) => onChange('addressLabel', val)}
                     />
                     <TextControl
-                        label="Address Placeholder"
+                        label={t("Address Placeholder")}
                         value={props.addressPlaceholder ?? ''}
                         placeholder="বাসা/রোড/এলাকা..."
                         onChange={(val) => onChange('addressPlaceholder', val)}
                     />
                 </ControlGrid>
 
-                </> : <p className="text-xs text-slate-500">Field labels and placeholders are managed in Checkout Fields.</p>}
+                </> : <p className="text-xs text-slate-500">{bn ? 'ফিল্ডের লেবেল ও Placeholder Checkout Fields-এ পরিচালিত হয়।' : 'Field labels and placeholders are managed in Checkout Fields.'}</p>}
 
                 <TextControl
-                    label="Shipping Dropdown Label"
+                    label={t("Shipping Dropdown Label")}
                     value={props.shippingLabel ?? ''}
                     placeholder="শিপিং মেথড (Shipping Method)"
                     onChange={(val) => onChange('shippingLabel', val)}
                 />
 
                 <TextControl
-                    label="Submit Button Text"
+                    label={t("Submit Button Text")}
                     value={props.buttonText || ''}
                     placeholder="অর্ডার কনফার্ম করুন — ক্যাশ অন ডেলিভারি"
                     onChange={(val) => onChange('buttonText', val)}
