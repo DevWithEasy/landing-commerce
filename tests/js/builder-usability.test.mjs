@@ -21,13 +21,36 @@ test('toolbar distinguishes draft, live and unsaved state; actions and feedback 
     const props = { landingPage: page, isSaving: false, saveSuccess: null, saveError: 'সংরক্ষণ করা যায়নি', onSave: () => saved++, onOpenAi() {}, onOpenTemplates() {}, onOpenRevisions() {}, onOpenPublish() {}, savedRevisionNumber: 3, hasUnpublishedDraft: true };
     try {
         await act(async () => root.render(h(TopBar, props)));
-        assert.match(document.querySelector('header').textContent, /খসড়া #3 প্রকাশিত নয়/);
+        assert.match(document.querySelector('header').textContent, /Draft #3 not live/);
         assert.equal(document.querySelector('[role=alert]').textContent, 'সংরক্ষণ করা যায়নি');
-        assert.ok(document.querySelector('[aria-label="পূর্বাবস্থায় ফেরান (Undo)"]')); assert.ok(document.querySelector('[aria-label="প্রস্তুত পেজ (Templates)"]')); assert.ok(document.querySelector('[aria-label="AI দিয়ে ডিজাইন তৈরি করুন"]'));
-        const preview = document.querySelector('a[href="/p/shop?preview=1"]'); assert.match(preview.title, /সংরক্ষিত খসড়া/); assert.equal(preview.target, '_blank');
-        await act(async () => [...document.querySelectorAll('button')].find(el => el.textContent.includes('খসড়া সংরক্ষণ')).click()); assert.equal(saved, 1);
+        assert.ok(document.querySelector('[aria-label="Undo"]')); assert.ok(document.querySelector('[aria-label="Templates"]')); assert.ok(document.querySelector('[aria-label="Generate with AI"]'));
+        const preview = document.querySelector('a[href="/p/shop?preview=1"]'); assert.match(preview.title, /latest saved draft/); assert.equal(preview.target, '_blank');
+        await act(async () => [...document.querySelectorAll('button')].find(el => el.getAttribute('aria-label') === 'Save Draft').click()); assert.equal(saved, 1);
         await act(async () => root.render(h(TopBar, { ...props, hasUnsavedChanges: true, saveError: null, saveSuccess: 'সংরক্ষিত' })));
-        assert.match(document.querySelector('header').textContent, /সংরক্ষণ বাকি/); assert.equal(document.querySelector('[role=status]').textContent, 'সংরক্ষিত');
+        assert.match(document.querySelector('header').textContent, /Unsaved changes/); assert.equal(document.querySelector('[role=status]').textContent, 'সংরক্ষিত');
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
+test('toolbar keeps responsive controls accessible and invokes each action', async () => {
+    const dom = setup(); const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root'));
+    const calls = []; const props = { landingPage: page, isSaving: false, saveSuccess: null, saveError: null,
+        onSave: () => calls.push('save'), onOpenPublish: () => calls.push('publish'), onOpenAi: () => calls.push('ai'),
+        onOpenTemplates: () => calls.push('templates'), onOpenRevisions: () => calls.push('revisions') };
+    try {
+        await act(async () => root.render(h(TopBar, props)));
+        const tools = document.querySelector('[aria-label="Builder tools"]');
+        assert.ok(tools.classList.contains('flex-wrap')); assert.ok(tools.classList.contains('row-start-2'));
+        for (const label of ['Save Draft', 'Publish checklist', 'Generate with AI', 'Templates', 'Revisions (0)']) {
+            await act(async () => document.querySelector(`[aria-label="${label}"]`).click());
+        }
+        assert.deepEqual(calls, ['save', 'publish', 'ai', 'templates', 'revisions']);
+        for (const label of ['Desktop', 'Tablet preview', 'Mobile preview']) {
+            const button = document.querySelector(`[aria-label="${label}"]`);
+            await act(async () => button.click()); assert.equal(button.getAttribute('aria-pressed'), 'true');
+        }
+        await act(async () => root.render(h(TopBar, { ...props, isSaving: true })));
+        assert.equal(document.querySelector('[aria-label="Saving draft"]').disabled, true);
+        assert.equal(document.querySelector('[aria-label="Publish checklist"]').disabled, true);
     } finally { await act(async () => root.unmount()); dom.window.close(); }
 });
 

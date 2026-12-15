@@ -525,9 +525,9 @@ export default function Editor({
                     onDragCancel={handleDragCancel}
                 >
                     <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
-                        <div className="flex shrink-0 gap-2 border-b border-slate-200 bg-white px-3 py-2 md:hidden" aria-label="ছোট পর্দায় কর্মক্ষেত্র">
-                            <button type="button" aria-pressed={smallScreenPane === 'panel'} onClick={() => setSmallScreenPane('panel')} className="rounded border border-slate-300 px-3 py-1 text-xs font-bold aria-pressed:bg-primary-700 aria-pressed:text-white">ব্লক ও সেটিংস</button>
-                            <button type="button" aria-pressed={smallScreenPane === 'canvas'} onClick={() => setSmallScreenPane('canvas')} className="rounded border border-slate-300 px-3 py-1 text-xs font-bold aria-pressed:bg-primary-700 aria-pressed:text-white">পেজ দেখুন</button>
+                        <div className="flex shrink-0 gap-2 border-b border-slate-200 bg-white px-3 py-2 md:hidden" aria-label="Workspace view">
+                            <button type="button" aria-pressed={smallScreenPane === 'panel'} onClick={() => setSmallScreenPane('panel')} className="rounded border border-slate-300 px-3 py-1 text-xs font-bold aria-pressed:bg-primary-700 aria-pressed:text-white">Blocks &amp; Settings</button>
+                            <button type="button" aria-pressed={smallScreenPane === 'canvas'} onClick={() => setSmallScreenPane('canvas')} className="rounded border border-slate-300 px-3 py-1 text-xs font-bold aria-pressed:bg-primary-700 aria-pressed:text-white">Canvas</button>
                         </div>
                         <div className="flex min-h-0 flex-1 overflow-hidden">
                         <div className={`${smallScreenPane === 'panel' ? 'flex' : 'hidden'} w-full min-w-0 md:flex md:w-auto`}>
