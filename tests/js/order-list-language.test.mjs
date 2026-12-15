@@ -84,6 +84,9 @@ test('order list language keeps filters, selection, bulk transitions and delete 
         await act(async () => reactProps(courierDialog.querySelector('form')).onSubmit({ preventDefault() {} }));
         assert.equal(requests.at(-1)[1], '/admin/orders/7/courier/dispatch');
         assert.deepEqual(requests.at(-1)[2], { driver: 'mock', recipient_name: 'New Recipient', recipient_phone: '01700000000', recipient_address: 'Street 12, Feni', cod_amount: '1200', note: 'Fragile parcel', weight: 0.5 });
+        await act(async () => requests.at(-1)[3].onError({}));
+        assert.match(courierDialog.textContent, /Failed to dispatch order to courier/);
+        await switchTo('bn'); assert.match(courierDialog.textContent, /অর্ডার কুরিয়ারে পাঠানো যায়নি/);
         await act(async () => requests.at(-1)[3].onError({ gateway: 'Gateway error unchanged' }));
         await switchTo('bn'); assert.match(courierDialog.textContent, /Gateway error unchanged/);
         await act(async () => document.querySelector('[aria-label="কুরিয়ার ডায়ালগ বন্ধ করুন"]').click());
@@ -99,6 +102,9 @@ test('order list language keeps filters, selection, bulk transitions and delete 
         await act(async () => reactProps(smsDialog.querySelector('form')).onSubmit({ preventDefault() {} }));
         assert.equal(requests.at(-1)[1], '/admin/orders/7/sms/send');
         assert.deepEqual(requests.at(-1)[2], { driver: 'mock', template: 'custom', message: 'Customer message unchanged' });
+        await act(async () => requests.at(-1)[3].onError({}));
+        assert.match(smsDialog.textContent, /Failed to send SMS notification/);
+        await switchTo('bn'); assert.match(smsDialog.textContent, /SMS বিজ্ঞপ্তি পাঠানো যায়নি/);
         await act(async () => requests.at(-1)[3].onError({ gateway: 'SMS error unchanged' }));
         await switchTo('bn'); assert.match(smsDialog.textContent, /SMS error unchanged/);
         await act(async () => document.querySelector('[aria-label="SMS ডায়ালগ বন্ধ করুন"]').click());

@@ -518,3 +518,17 @@ test('deleting a duplicated product preserves shared files and deleting from med
             ->has('media.data', 1)
         );
 });
+
+
+test('media upload and delete flash messages follow the admin language', function () {
+    $admin = makeMediaLibraryUser('super_admin');
+    $this->actingAs($admin)->withUnencryptedCookie('admin_language', 'bn')
+        ->post(route('admin.media.store'), [
+            'images' => [UploadedFile::fake()->image('example.png', 200, 200)],
+        ])->assertSessionHas('success', 'মিডিয়া লাইব্রেরিতে 1টি ছবি আপলোড হয়েছে।');
+
+    $asset = MediaAsset::firstOrFail();
+    $this->actingAs($admin)->withUnencryptedCookie('admin_language', 'bn')
+        ->delete(route('admin.media.destroy'), ['items' => ["library:{$asset->id}"]])
+        ->assertSessionHas('success', '1টি ছবি মুছে ফেলা হয়েছে।');
+});

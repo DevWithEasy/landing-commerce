@@ -127,11 +127,11 @@ export default function Index({
     const [dispatchNote, setDispatchNote] = useState('');
     const [dispatchWeight, setDispatchWeight] = useState<string | number>('0.5');
     const [isDispatching, setIsDispatching] = useState(false);
-    const [dispatchError, setDispatchError] = useState<string | null>(null);
+    const [dispatchError, setDispatchError] = useState<{ message?: string } | null>(null);
     const [isTrackingLoading, setIsTrackingLoading] = useState(false);
     const [trackingFeedback, setTrackingFeedback] = useState<{
         status: string;
-        message: string;
+        message?: string;
         rawStatus?: string;
     } | null>(null);
 
@@ -141,7 +141,7 @@ export default function Index({
     const [selectedSmsTemplate, setSelectedSmsTemplate] = useState('order_confirmed');
     const [smsCustomMessage, setSmsCustomMessage] = useState('');
     const [isSmsSending, setIsSmsSending] = useState(false);
-    const [smsError, setSmsError] = useState<string | null>(null);
+    const [smsError, setSmsError] = useState<{ message?: string } | null>(null);
     const detailRequestId = useRef(0);
     const detailDialog = useAdminDialogFocus(detailOrder !== null, () => closeOrderDetail());
     const dispatchDialog = useAdminDialogFocus(dispatchModalOpen && detailOrder !== null, () => { if (!isDispatching) setDispatchModalOpen(false); });
@@ -311,9 +311,7 @@ export default function Index({
                 },
                 onError: (errors) => {
                     setIsSmsSending(false);
-                    const errorMsg =
-                        Object.values(errors).join(', ') || 'Failed to send SMS notification.';
-                    setSmsError(errorMsg);
+                    setSmsError({ message: Object.values(errors).join(', ') || undefined });
                 },
             }
         );
@@ -346,9 +344,7 @@ export default function Index({
                 },
                 onError: (errors) => {
                     setIsDispatching(false);
-                    const errorMsg =
-                        Object.values(errors).join(', ') || 'Failed to dispatch order to courier.';
-                    setDispatchError(errorMsg);
+                    setDispatchError({ message: Object.values(errors).join(', ') || undefined });
                 },
             }
         );
@@ -371,12 +367,9 @@ export default function Index({
                 },
                 onError: (errors) => {
                     setIsTrackingLoading(false);
-                    const errorMsg =
-                        Object.values(errors).join(', ') ||
-                        'Failed to retrieve live courier tracking.';
                     setTrackingFeedback({
                         status: 'error',
-                        message: errorMsg,
+                        message: Object.values(errors).join(', ') || undefined,
                     });
                 },
             }
@@ -1140,7 +1133,7 @@ export default function Index({
                                             <AlertCircle className="w-4 h-4 text-primary-600 shrink-0 mt-0.5" />
                                             <div>
                                                 <p className="font-semibold">
-                                                    {trackingFeedback.message}
+                                                    {trackingFeedback.message || (bn ? 'কুরিয়ারের বর্তমান tracking তথ্য পাওয়া যায়নি।' : 'Failed to retrieve live courier tracking.')}
                                                 </p>
                                             </div>
                                         </div>
@@ -1597,7 +1590,7 @@ export default function Index({
                             {dispatchError && (
                                 <div className="p-3 mb-4 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg flex items-center space-x-2">
                                     <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
-                                    <span>{dispatchError}</span>
+                                    <span>{dispatchError.message || (bn ? 'অর্ডার কুরিয়ারে পাঠানো যায়নি।' : 'Failed to dispatch order to courier.')}</span>
                                 </div>
                             )}
 
@@ -1838,7 +1831,7 @@ export default function Index({
                             {smsError && (
                                 <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 flex items-start space-x-2">
                                     <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-                                    <span>{smsError}</span>
+                                    <span>{smsError.message || (bn ? 'SMS বিজ্ঞপ্তি পাঠানো যায়নি।' : 'Failed to send SMS notification.')}</span>
                                 </div>
                             )}
 
