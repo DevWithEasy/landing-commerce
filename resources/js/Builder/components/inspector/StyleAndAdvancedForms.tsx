@@ -1030,7 +1030,7 @@ export function ElementStylesPanel({
                     onChange={(value) => set(customProperty, value)}
                 />
                 <p className="text-[9px] leading-relaxed text-gray-400">
-                    Unsafe values (url(), @import, expression(), JavaScript URLs) are rejected.
+                    {bn ? 'অনিরাপদ মান (url(), @import, expression(), JavaScript URL) গ্রহণ করা হয় না।' : 'Unsafe values (url(), @import, expression(), JavaScript URLs) are rejected.'}
                 </p>
             </ControlSection>
         </ControlSection>

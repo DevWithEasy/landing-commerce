@@ -85,19 +85,19 @@ export function ReviewsBlockInspector({
             <ControlSection title="Star Rating Design" icon={Palette} defaultOpen>
                 <ControlGrid>
                     <ColorControl
-                        label="Star Color"
+                        label={t("Star Color")}
                         value={p.starColor || ''}
                         fallback="#f59e0b"
                         onChange={(value) => onChange('starColor', value)}
                     />
                     <ColorControl
-                        label="Empty Star"
+                        label={t("Empty Star")}
                         value={p.starEmptyColor || ''}
                         fallback="#d1d5db"
                         onChange={(value) => onChange('starEmptyColor', value)}
                     />
                     <NumberUnitControl
-                        label="Star Size"
+                        label={t("Star Size")}
                         value={p.starSize ?? '16px'}
                         unit="px"
                         min={8}
@@ -105,11 +105,11 @@ export function ReviewsBlockInspector({
                         onChange={(value) => onChange('starSize', value)}
                     />
                     <SelectControl
-                        label="Star Style"
+                        label={t("Star Style")}
                         value={p.starStyle ?? 'filled'}
                         options={[
-                            { label: 'Filled', value: 'filled' },
-                            { label: 'Outline', value: 'outline' },
+                            { label: t("Filled"), value: 'filled' },
+                            { label: t("Outline"), value: 'outline' },
                         ]}
                         onChange={(value) => onChange('starStyle', value)}
                     />
@@ -131,7 +131,7 @@ export function ReviewsBlockInspector({
                     onChange={(value) => onChange('ratingSummaryText', value)}
                 />
                 <ColorControl
-                    label="Summary Color"
+                    label={t("Summary Color")}
                     value={p.ratingSummaryColor || ''}
                     fallback="#334155"
                     onChange={(value) => onChange('ratingSummaryColor', value)}
@@ -385,16 +385,16 @@ export function TestimonialBlockInspector({
                         value={p.layout ?? 'card'}
                         options={[
                             { label: 'Card', value: 'card' },
-                            { label: 'Minimal', value: 'minimal' },
+                            { label: t("Minimal"), value: 'minimal' },
                         ]}
                         onChange={(value) => onChange('layout', value)}
                     />
                     <SelectControl
-                        label="Star Style"
+                        label={t("Star Style")}
                         value={p.starStyle ?? 'filled'}
                         options={[
-                            { label: 'Filled', value: 'filled' },
-                            { label: 'Outline', value: 'outline' },
+                            { label: t("Filled"), value: 'filled' },
+                            { label: t("Outline"), value: 'outline' },
                         ]}
                         onChange={(value) => onChange('starStyle', value)}
                     />
@@ -405,7 +405,7 @@ export function TestimonialBlockInspector({
                         onChange={(value) => onChange('accentColor', value)}
                     />
                     <ColorControl
-                        label="Star Color"
+                        label={t("Star Color")}
                         value={p.starColor || ''}
                         fallback="#059669"
                         onChange={(value) => onChange('starColor', value)}
@@ -417,19 +417,19 @@ export function TestimonialBlockInspector({
                         onChange={(value) => onChange('cardBgColor', value)}
                     />
                     <ColorControl
-                        label="Quote Color"
+                        label={t("Quote Color")}
                         value={p.quoteColor || ''}
                         fallback="#1e293b"
                         onChange={(value) => onChange('quoteColor', value)}
                     />
                     <ColorControl
-                        label="Author Color"
+                        label={t("Author Color")}
                         value={p.authorColor || ''}
                         fallback="#0f172a"
                         onChange={(value) => onChange('authorColor', value)}
                     />
                     <NumberUnitControl
-                        label="Star Size"
+                        label={t("Star Size")}
                         value={p.starSize ?? '16px'}
                         unit="px"
                         min={8}
@@ -437,7 +437,7 @@ export function TestimonialBlockInspector({
                         onChange={(value) => onChange('starSize', value)}
                     />
                     <NumberUnitControl
-                        label="Quote Font Size"
+                        label={t("Quote Font Size")}
                         value={p.quoteFontSize ?? '20px'}
                         unit="px"
                         min={10}
@@ -445,7 +445,7 @@ export function TestimonialBlockInspector({
                         onChange={(value) => onChange('quoteFontSize', value)}
                     />
                     <NumberUnitControl
-                        label="Avatar Size"
+                        label={t("Avatar Size")}
                         value={p.avatarSize ?? '52px'}
                         unit="px"
                         min={24}
@@ -453,7 +453,7 @@ export function TestimonialBlockInspector({
                         onChange={(value) => onChange('avatarSize', value)}
                     />
                     <NumberUnitControl
-                        label="Card Radius"
+                        label={t("Card Radius")}
                         value={p.cardRadius ?? '20px'}
                         unit="px"
                         min={0}
@@ -461,7 +461,7 @@ export function TestimonialBlockInspector({
                         onChange={(value) => onChange('cardRadius', value)}
                     />
                     <NumberUnitControl
-                        label="Card Padding"
+                        label={t("Card Padding")}
                         value={p.cardPadding ?? '32px'}
                         unit="px"
                         min={0}
@@ -651,8 +651,7 @@ export function CountdownTimerBlockInspector({
                         }}
                         className="flex-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100"
                     >
-                        English (Days/Hrs)
-                    </button>
+                        {t("English (Days/Hrs)")}</button>
                 </div>
 
                 <ControlGrid>
@@ -716,25 +715,25 @@ export function CountdownTimerBlockInspector({
                         onChange={(value) => onChange('accentColor', value)}
                     />
                     <ColorControl
-                        label="Section Bg"
+                        label={t("Section Bg")}
                         value={p.sectionBgColor || ''}
                         fallback="#fff1f2"
                         onChange={(value) => onChange('sectionBgColor', value)}
                     />
                     <ColorControl
-                        label="Box Bg"
+                        label={t("Box Bg")}
                         value={p.boxBgColor || ''}
                         fallback="#ffffff"
                         onChange={(value) => onChange('boxBgColor', value)}
                     />
                     <ColorControl
-                        label="Digit Color"
+                        label={t("Digit Color")}
                         value={p.boxTextColor || ''}
                         fallback="#e11d48"
                         onChange={(value) => onChange('boxTextColor', value)}
                     />
                     <ColorControl
-                        label="Label Color"
+                        label={t("Label Color")}
                         value={p.labelColor || ''}
                         fallback="#9f1239"
                         onChange={(value) => onChange('labelColor', value)}

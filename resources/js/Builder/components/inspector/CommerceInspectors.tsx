@@ -15,6 +15,9 @@ import {
 } from '../controls';
 
 const commerceLabels: Record<string, string> = {
+  "Desktop Cols": "Desktop Columns",
+  "Tablet Cols": "Tablet Columns",
+  "Mobile Cols": "Mobile Columns",
   "Product Selection": "পণ্য নির্বাচন",
   "Or pre-select specific product": "অথবা নির্দিষ্ট পণ্য আগে থেকে নির্বাচন",
   "-- Auto (First Product) --": "-- স্বয়ংক্রিয় (প্রথম পণ্য) --",
@@ -621,8 +624,8 @@ export function ProductsBlockInspector({
                                     {unselectedCategories.length === 0 ? (
                                         <div className="px-2 py-1.5 text-[11px] text-gray-400">
                                             {availableCategories.length === 0
-                                                ? 'No active categories found'
-                                                : 'All categories selected'}
+                                                ? (bn ? 'সক্রিয় ক্যাটাগরি পাওয়া যায়নি' : 'No active categories found')
+                                                : (bn ? 'সব ক্যাটাগরি নির্বাচিত' : 'All categories selected')}
                                         </div>
                                     ) : (
                                         unselectedCategories.map((cat) => (
@@ -654,7 +657,7 @@ export function ProductsBlockInspector({
                 {source === 'manual' && (
                     <div className="space-y-1.5">
                         <label className="block text-[11px] font-semibold text-gray-700">
-                            Pick products ({selectedProductIds.length} selected)
+                            {bn ? `পণ্য বাছুন (${selectedProductIds.length}টি নির্বাচিত)` : `Pick products (${selectedProductIds.length} selected)`}
                         </label>
                         {products.length > 5 && (
                             <input
@@ -763,7 +766,7 @@ export function ProductsBlockInspector({
                 />
                 <div className="grid grid-cols-3 gap-2">
                     <SelectControl
-                        label="Desktop Cols"
+                        label={t("Desktop Cols")}
                         value={String(props.columns || 4)}
                         options={[
                             { label: '2', value: '2' },
@@ -773,7 +776,7 @@ export function ProductsBlockInspector({
                         onChange={(val) => onChange('columns', Number(val))}
                     />
                     <SelectControl
-                        label="Tablet Cols"
+                        label={t("Tablet Cols")}
                         value={String(props.tabletColumns || 2)}
                         options={[
                             { label: '2', value: '2' },
@@ -782,7 +785,7 @@ export function ProductsBlockInspector({
                         onChange={(val) => onChange('tabletColumns', Number(val))}
                     />
                     <SelectControl
-                        label="Mobile Cols"
+                        label={t("Mobile Cols")}
                         value={String(props.mobileColumns || 2)}
                         options={[
                             { label: '1', value: '1' },

@@ -87,9 +87,9 @@ export function PriceBoxBlockInspector({
                         onChange={(e) => onChange('layout', e.target.value)}
                         className={inputClass}
                     >
-                        <option value="inline">Inline Row</option>
-                        <option value="card">Highlight Card</option>
-                        <option value="stacked">Stacked</option>
+                        <option value="inline">{t("Inline Row")}</option>
+                        <option value="card">{t("Highlight Card")}</option>
+                        <option value="stacked">{t("Stacked")}</option>
                     </select>
                 </div>
             </div>
@@ -119,7 +119,7 @@ export function PriceBoxBlockInspector({
                     </select>
                 </div>
                 <div>
-                    <label className={labelClass}>Sale Price Size</label>
+                    <label className={labelClass}>{t("Sale Price Size")}</label>
                     <input
                         type="text"
                         value={props.salePriceFontSize || '36px'}
@@ -132,7 +132,7 @@ export function PriceBoxBlockInspector({
 
             <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
                 <div>
-                    <label className={labelClass}>Sale Price Color</label>
+                    <label className={labelClass}>{t("Sale Price Color")}</label>
                     <input
                         type="color"
                         value={props.salePriceColor || '#dc2626'}
@@ -141,7 +141,7 @@ export function PriceBoxBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Regular Price Color</label>
+                    <label className={labelClass}>{t("Regular Price Color")}</label>
                     <input
                         type="color"
                         value={props.regularPriceColor || '#64748b'}
@@ -150,7 +150,7 @@ export function PriceBoxBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Badge Background</label>
+                    <label className={labelClass}>{t("Badge Background")}</label>
                     <input
                         type="color"
                         value={props.badgeBgColor || '#16a34a'}
@@ -159,7 +159,7 @@ export function PriceBoxBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Badge Text Color</label>
+                    <label className={labelClass}>{t("Badge Text Color")}</label>
                     <input
                         type="color"
                         value={props.badgeTextColor || '#ffffff'}
@@ -213,7 +213,7 @@ export function FeatureBadgeListBlockInspector({
                     >
                         <option value="vertical">{t("Vertical List")}</option>
                         <option value="horizontal">{t("Horizontal Strip")}</option>
-                        <option value="grid-2">2-Column Grid</option>
+                        <option value="grid-2">{t("2-Column Grid")}</option>
                     </select>
                 </div>
                 <div>
@@ -227,22 +227,22 @@ export function FeatureBadgeListBlockInspector({
                         <option value="shield">{t("Shield")}</option>
                         <option value="truck">{t("Delivery Truck")}</option>
                         <option value="star">{t("Star")}</option>
-                        <option value="sparkles">Sparkles</option>
+                        <option value="sparkles">{t("Sparkles")}</option>
                     </select>
                 </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
                 <div>
-                    <label className={labelClass}>Pill Style</label>
+                    <label className={labelClass}>{t("Pill Style")}</label>
                     <select
                         value={props.pillStyle || 'none'}
                         onChange={(e) => onChange('pillStyle', e.target.value)}
                         className={inputClass}
                     >
-                        <option value="none">Clean Inline</option>
-                        <option value="soft">Soft Pill</option>
-                        <option value="bordered">Bordered Badge</option>
+                        <option value="none">{t("Clean Inline")}</option>
+                        <option value="soft">{t("Soft Pill")}</option>
+                        <option value="bordered">{t("Bordered Badge")}</option>
                     </select>
                 </div>
                 <div>
@@ -396,7 +396,7 @@ export function ComparisonTableBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Our Accent</label>
+                    <label className={labelClass}>{t("Our Accent")}</label>
                     <input
                         type="color"
                         value={props.leftAccentColor || '#16a34a'}
@@ -405,7 +405,7 @@ export function ComparisonTableBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Others Accent</label>
+                    <label className={labelClass}>{t("Others Accent")}</label>
                     <input
                         type="color"
                         value={props.rightAccentColor || '#64748b'}
@@ -502,9 +502,9 @@ export function AnnouncementBarBlockInspector({
                         className={inputClass}
                     >
                         <option value="none">{t("None")}</option>
-                        <option value="truck">Truck (Delivery)</option>
-                        <option value="sparkles">Sparkles</option>
-                        <option value="flame">Flame (Urgent)</option>
+                        <option value="truck">{t("Truck (Delivery)")}</option>
+                        <option value="sparkles">{t("Sparkles")}</option>
+                        <option value="flame">{t("Flame (Urgent)")}</option>
                         <option value="tag">{t("Discount Tag")}</option>
                         <option value="gift">{t("Gift")}</option>
                     </select>
@@ -565,10 +565,10 @@ export function AnnouncementBarBlockInspector({
                         onChange={(e) => onChange('fontSize', e.target.value)}
                         className={inputClass}
                     >
-                        <option value="12px">12px (Compact)</option>
-                        <option value="13px">13px (Default)</option>
-                        <option value="14px">14px (Medium)</option>
-                        <option value="15px">15px (Large)</option>
+                        <option value="12px">{t("12px (Compact)")}</option>
+                        <option value="13px">{t("13px (Default)")}</option>
+                        <option value="14px">{t("14px (Medium)")}</option>
+                        <option value="15px">{t("15px (Large)")}</option>
                     </select>
                 </div>
             </div>
@@ -629,17 +629,17 @@ export function DividerBlockInspector({
         <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
             <div className="grid grid-cols-2 gap-2">
                 <div>
-                    <label className={labelClass}>Style / Mode</label>
+                    <label className={labelClass}>{t("Style / Mode")}</label>
                     <select
                         value={props.lineStyle || 'solid'}
                         onChange={(e) => onChange('lineStyle', e.target.value)}
                         className={inputClass}
                     >
-                        <option value="solid">Solid Line</option>
-                        <option value="dashed">Dashed Line</option>
-                        <option value="dotted">Dotted Line</option>
-                        <option value="gradient">Fade Gradient</option>
-                        <option value="none">Blank Spacer</option>
+                        <option value="solid">{t("Solid Line")}</option>
+                        <option value="dashed">{t("Dashed Line")}</option>
+                        <option value="dotted">{t("Dotted Line")}</option>
+                        <option value="gradient">{t("Fade Gradient")}</option>
+                        <option value="none">{t("Blank Spacer")}</option>
                     </select>
                 </div>
                 <div>
@@ -658,7 +658,7 @@ export function DividerBlockInspector({
 
             <div className="grid grid-cols-2 gap-2">
                 <div>
-                    <label className={labelClass}>Vertical Padding (Desktop)</label>
+                    <label className={labelClass}>{t("Vertical Padding (Desktop)")}</label>
                     <input
                         type="number"
                         min={4}
@@ -671,7 +671,7 @@ export function DividerBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Vertical Padding (Mobile)</label>
+                    <label className={labelClass}>{t("Vertical Padding (Mobile)")}</label>
                     <input
                         type="number"
                         min={4}
@@ -689,7 +689,7 @@ export function DividerBlockInspector({
                 <>
                     <div className="grid grid-cols-3 gap-2">
                         <div>
-                            <label className={labelClass}>Line Color</label>
+                            <label className={labelClass}>{t("Line Color")}</label>
                             <input
                                 type="color"
                                 value={props.color || '#e2e8f0'}
@@ -740,7 +740,7 @@ export function DividerBlockInspector({
                             />
                         </div>
                         <div>
-                            <label className={labelClass}>Label Color</label>
+                            <label className={labelClass}>{t("Label Color")}</label>
                             <input
                                 type="color"
                                 value={props.labelColor || '#64748b'}
@@ -816,15 +816,15 @@ export function StepsTimelineBlockInspector({
 
             <div className="grid grid-cols-2 gap-2">
                 <div>
-                    <label className={labelClass}>Layout Style</label>
+                    <label className={labelClass}>{t("Layout Style")}</label>
                     <select
                         value={props.layout || 'horizontal'}
                         onChange={(e) => onChange('layout', e.target.value)}
                         className={inputClass}
                     >
-                        <option value="horizontal">Horizontal Flow</option>
-                        <option value="vertical">Vertical Timeline</option>
-                        <option value="cards">Elevated Cards</option>
+                        <option value="horizontal">{t("Horizontal Flow")}</option>
+                        <option value="vertical">{t("Vertical Timeline")}</option>
+                        <option value="cards">{t("Elevated Cards")}</option>
                     </select>
                 </div>
                 <div>
@@ -840,7 +840,7 @@ export function StepsTimelineBlockInspector({
 
             <div className="grid grid-cols-2 gap-2">
                 <div>
-                    <label className={labelClass}>Card Bg</label>
+                    <label className={labelClass}>{t("Card Bg")}</label>
                     <input
                         type="color"
                         value={props.cardBgColor || '#ffffff'}
@@ -849,7 +849,7 @@ export function StepsTimelineBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Card Border</label>
+                    <label className={labelClass}>{t("Card Border")}</label>
                     <input
                         type="color"
                         value={props.cardBorderColor || '#e2e8f0'}
@@ -858,7 +858,7 @@ export function StepsTimelineBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Title Color</label>
+                    <label className={labelClass}>{t("Title Color")}</label>
                     <input
                         type="color"
                         value={props.titleColor || '#0f172a'}
@@ -982,9 +982,9 @@ export function GuaranteeBannerBlockInspector({
                         onChange={(e) => onChange('layout', e.target.value)}
                         className={inputClass}
                     >
-                        <option value="card">Guarantee Seal Card</option>
-                        <option value="banner">Accent Left Banner</option>
-                        <option value="trust-strip">Compact Trust Strip</option>
+                        <option value="card">{t("Guarantee Seal Card")}</option>
+                        <option value="banner">{t("Accent Left Banner")}</option>
+                        <option value="trust-strip">{t("Compact Trust Strip")}</option>
                     </select>
                 </div>
                 <div>
@@ -994,8 +994,8 @@ export function GuaranteeBannerBlockInspector({
                         onChange={(e) => onChange('icon', e.target.value)}
                         className={inputClass}
                     >
-                        <option value="shield">Shield Check</option>
-                        <option value="award">Warranty Award</option>
+                        <option value="shield">{t("Shield Check")}</option>
+                        <option value="award">{t("Warranty Award")}</option>
                         <option value="check">{t("Verified Check")}</option>
                         <option value="refresh">{t("Easy Return")}</option>
                         <option value="truck">{t("Fast Delivery")}</option>
@@ -1068,7 +1068,7 @@ export function GuaranteeBannerBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Title Color</label>
+                    <label className={labelClass}>{t("Title Color")}</label>
                     <input
                         type="color"
                         value={props.titleColor || '#064e3b'}
@@ -1134,8 +1134,8 @@ export function WhatsAppCallCtaBlockInspector({
                     onChange={(e) => onChange('layout', e.target.value)}
                     className={inputClass}
                 >
-                    <option value="card">Centered Helpline Card</option>
-                    <option value="compact">Compact Horizontal Bar</option>
+                    <option value="card">{t("Centered Helpline Card")}</option>
+                    <option value="compact">{t("Compact Horizontal Bar")}</option>
                 </select>
             </div>
 
@@ -1235,7 +1235,7 @@ export function WhatsAppCallCtaBlockInspector({
 
             <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-2">
                 <div>
-                    <label className={labelClass}>Card Bg</label>
+                    <label className={labelClass}>{t("Card Bg")}</label>
                     <input
                         type="color"
                         value={props.bgColor || '#f0fdf4'}
@@ -1253,7 +1253,7 @@ export function WhatsAppCallCtaBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Call Btn Color</label>
+                    <label className={labelClass}>{t("Call Btn Color")}</label>
                     <input
                         type="color"
                         value={props.callButtonBgColor || '#0f172a'}
@@ -1262,7 +1262,7 @@ export function WhatsAppCallCtaBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>WhatsApp Btn Color</label>
+                    <label className={labelClass}>{t("WhatsApp Btn Color")}</label>
                     <input
                         type="color"
                         value={props.whatsappButtonBgColor || '#16a34a'}
@@ -1325,13 +1325,13 @@ export function StatsCounterBlockInspector({
                         onChange={(e) => onChange('layout', e.target.value)}
                         className={inputClass}
                     >
-                        <option value="cards">Individual Cards</option>
-                        <option value="strip">Connected Strip</option>
-                        <option value="minimal">Minimal (Borderless)</option>
+                        <option value="cards">{t("Individual Cards")}</option>
+                        <option value="strip">{t("Connected Strip")}</option>
+                        <option value="minimal">{t("Minimal (Borderless)")}</option>
                     </select>
                 </div>
                 <div>
-                    <label className={labelClass}>Columns</label>
+                    <label className={labelClass}>{t("Columns")}</label>
                     <select
                         value={String(props.columns || 3)}
                         onChange={(e) => onChange('columns', Number(e.target.value))}
@@ -1346,7 +1346,7 @@ export function StatsCounterBlockInspector({
 
             <div className="grid grid-cols-2 gap-2">
                 <div>
-                    <label className={labelClass}>Number Color</label>
+                    <label className={labelClass}>{t("Number Color")}</label>
                     <input
                         type="color"
                         value={props.accentColor || '#16a34a'}
@@ -1355,7 +1355,7 @@ export function StatsCounterBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Card Bg</label>
+                    <label className={labelClass}>{t("Card Bg")}</label>
                     <input
                         type="color"
                         value={props.cardBgColor || '#ffffff'}
@@ -1512,7 +1512,7 @@ export function BeforeAfterBlockInspector({
                     </select>
                 </div>
                 <div>
-                    <label className={labelClass}>Start (%)</label>
+                    <label className={labelClass}>{t("Start (%)")}</label>
                     <input
                         type="number"
                         min={10}
@@ -1525,7 +1525,7 @@ export function BeforeAfterBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Handle Color</label>
+                    <label className={labelClass}>{t("Handle Color")}</label>
                     <input
                         type="color"
                         value={props.accentColor || '#16a34a'}
@@ -1617,7 +1617,7 @@ export function OfferBundleBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Card Bg</label>
+                    <label className={labelClass}>{t("Card Bg")}</label>
                     <input
                         type="color"
                         value={props.cardBgColor || '#ffffff'}
@@ -1776,7 +1776,7 @@ export function FloatingChatBlockInspector({
                     </select>
                 </div>
                 <div>
-                    <label className={labelClass}>Trigger Color</label>
+                    <label className={labelClass}>{t("Trigger Color")}</label>
                     <div className="flex items-center gap-1.5">
                         <input
                             type="color"
@@ -1837,7 +1837,7 @@ export function FloatingChatBlockInspector({
                         onChange={(e) => onChange('pulseAnimation', e.target.checked)}
                         className="h-3.5 w-3.5 rounded border-slate-300 text-primary-600"
                     />
-                    <span>Pulse Ring</span>
+                    <span>{t("Pulse Ring")}</span>
                 </label>
                 <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
                     <input

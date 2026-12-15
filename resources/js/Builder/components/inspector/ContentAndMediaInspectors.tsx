@@ -72,13 +72,13 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                         label="Font Size"
                         value={p.headlineFontSize || ''}
                         options={[
-                            { label: 'Default (Responsive)', value: '' },
-                            { label: 'Small (24px)', value: '24px' },
-                            { label: 'Medium (32px)', value: '32px' },
-                            { label: 'Large (40px)', value: '40px' },
-                            { label: 'Extra Large (48px)', value: '48px' },
-                            { label: 'Huge (56px)', value: '56px' },
-                            { label: 'Display (64px)', value: '64px' },
+                            { label: t("Default (Responsive)"), value: '' },
+                            { label: t("Small (24px)"), value: '24px' },
+                            { label: t("Medium (32px)"), value: '32px' },
+                            { label: t("Large (40px)"), value: '40px' },
+                            { label: t("Extra Large (48px)"), value: '48px' },
+                            { label: t("Huge (56px)"), value: '56px' },
+                            { label: t("Display (64px)"), value: '64px' },
                         ]}
                         onChange={(value) => onChange('headlineFontSize', value)}
                     />
@@ -88,7 +88,7 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                     label="Font Weight"
                     value={p.headlineFontWeight || ''}
                     options={[
-                        { label: 'Default (Extrabold 800)', value: '' },
+                        { label: t("Default (Extrabold 800)"), value: '' },
                         { label: 'Semibold (600)', value: '600' },
                         { label: 'Bold (700)', value: '700' },
                         { label: 'Extra Bold (800)', value: '800' },
@@ -98,7 +98,7 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                 />
 
                 <AlignmentControl
-                    label="Headline Alignment"
+                    label={t("Headline Alignment")}
                     value={p.headlineAlign || 'left'}
                     onChange={(value) => onChange('headlineAlign', value)}
                 />
@@ -124,7 +124,7 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                         label="Font Size"
                         value={p.subheadlineFontSize || ''}
                         options={[
-                            { label: 'Default (16-18px)', value: '' },
+                            { label: t("Default (16-18px)"), value: '' },
                             { label: '14px', value: '14px' },
                             { label: '16px', value: '16px' },
                             { label: '18px', value: '18px' },
@@ -183,7 +183,7 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                         label="Button Width"
                         value={p.buttonWidth || 'auto'}
                         options={[
-                            { label: 'Auto (Fit)', value: 'auto' },
+                            { label: t("Auto (Fit)"), value: 'auto' },
                             { label: 'Full Width', value: 'full' },
                         ]}
                         onChange={(value) => onChange('buttonWidth', value)}
@@ -209,17 +209,17 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                     label="Corner Radius"
                     value={p.buttonBorderRadius || '12px'}
                     options={[
-                        { label: 'Square (0px)', value: '0px' },
-                        { label: 'Small (6px)', value: '6px' },
-                        { label: 'Rounded (12px)', value: '12px' },
-                        { label: 'Large (16px)', value: '16px' },
-                        { label: 'Pill (9999px)', value: '9999px' },
+                        { label: t("Square (0px)"), value: '0px' },
+                        { label: t("Small (6px)"), value: '6px' },
+                        { label: t("Rounded (12px)"), value: '12px' },
+                        { label: t("Large (16px)"), value: '16px' },
+                        { label: t("Pill (9999px)"), value: '9999px' },
                     ]}
                     onChange={(value) => onChange('buttonBorderRadius', value)}
                 />
 
                 <ToggleControl
-                    label="Pulse Animation"
+                    label={t("Pulse Animation")}
                     checked={Boolean(p.buttonPulseAnimation)}
                     onChange={(checked) => onChange('buttonPulseAnimation', checked)}
                 />
@@ -236,12 +236,12 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                     {p.secondaryCtaText && <CtaDestinationControl label={t('Secondary button destination')} value={p.secondaryCtaTarget || '#'} emptyMeansCheckout={false} onChange={(value) => onChange('secondaryCtaTarget', value)} />}
                     {p.secondaryCtaText && (
                         <SelectControl
-                            label="Secondary Style"
+                            label={t("Secondary Style")}
                             value={p.secondaryCtaStyle || 'outline'}
                             options={[
-                                { label: 'Outline', value: 'outline' },
-                                { label: 'Soft Fill', value: 'soft' },
-                                { label: 'Ghost (Minimal)', value: 'ghost' },
+                                { label: t("Outline"), value: 'outline' },
+                                { label: t("Soft Fill"), value: 'soft' },
+                                { label: t("Ghost (Minimal)"), value: 'ghost' },
                             ]}
                             onChange={(value) => onChange('secondaryCtaStyle', value)}
                         />
@@ -266,19 +266,19 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                 />
 
                 <SelectControl
-                    label="Image Position"
+                    label={t("Image Position")}
                     value={p.imagePosition || 'right'}
                     options={[
                         { label: t("Right Side"), value: 'right' },
                         { label: t("Left Side"), value: 'left' },
-                        { label: 'Background Overlay', value: 'background' },
+                        { label: t("Background Overlay"), value: 'background' },
                     ]}
                     onChange={(value) => onChange('imagePosition', value)}
                 />
 
                 {p.imagePosition === 'background' ? (
                     <SliderControl
-                        label="Overlay Darkness"
+                        label={t("Overlay Darkness")}
                         value={String(p.overlayOpacity ?? 75)}
                         min={20}
                         max={95}
@@ -344,7 +344,7 @@ export function BenefitsGridBlockInspector({
                 />
                 <ControlGrid>
                     <SelectControl
-                        label="Columns"
+                        label={t("Columns")}
                         value={String(p.columns || 3)}
                         options={[
                             { label: '2 Columns', value: '2' },
@@ -354,12 +354,12 @@ export function BenefitsGridBlockInspector({
                         onChange={(value) => onChange('columns', Number(value))}
                     />
                     <SelectControl
-                        label="Card Layout"
+                        label={t("Card Layout")}
                         value={p.layout || 'centered'}
                         options={[
-                            { label: 'Centered Card', value: 'centered' },
-                            { label: 'Icon Left (Horizontal)', value: 'icon-left' },
-                            { label: 'Minimal (Borderless)', value: 'minimal' },
+                            { label: t("Centered Card"), value: 'centered' },
+                            { label: t("Icon Left (Horizontal)"), value: 'icon-left' },
+                            { label: t("Minimal (Borderless)"), value: 'minimal' },
                         ]}
                         onChange={(value) => onChange('layout', value)}
                     />
@@ -430,25 +430,25 @@ export function BenefitsGridBlockInspector({
                         onChange={(value) => onChange('sectionTitleColor', value)}
                     />
                     <ColorControl
-                        label="Card Bg"
+                        label={t("Card Bg")}
                         value={p.cardBgColor || ''}
                         fallback="#ffffff"
                         onChange={(value) => onChange('cardBgColor', value)}
                     />
                     <ColorControl
-                        label="Card Border"
+                        label={t("Card Border")}
                         value={p.cardBorderColor || ''}
                         fallback="#f1f5f9"
                         onChange={(value) => onChange('cardBorderColor', value)}
                     />
                     <ColorControl
-                        label="Icon Bg"
+                        label={t("Icon Bg")}
                         value={p.iconBgColor || ''}
                         fallback="#eff6ff"
                         onChange={(value) => onChange('iconBgColor', value)}
                     />
                     <ColorControl
-                        label="Icon Color"
+                        label={t("Icon Color")}
                         value={p.iconColor || ''}
                         fallback="#2563eb"
                         onChange={(value) => onChange('iconColor', value)}
@@ -460,7 +460,7 @@ export function BenefitsGridBlockInspector({
                         onChange={(value) => onChange('titleColor', value)}
                     />
                     <ColorControl
-                        label="Card Text"
+                        label={t("Card Text")}
                         value={p.textColor || ''}
                         fallback="#475569"
                         onChange={(value) => onChange('textColor', value)}
@@ -572,7 +572,7 @@ export function IconListBlockInspector({
                 />
 
                 <SelectControl
-                    label="List Style"
+                    label={t("List Style")}
                     value={p.listType || 'ul'}
                     options={[
                         { label: t("Bullet list (ul)"), value: 'ul' },
@@ -594,7 +594,7 @@ export function IconListBlockInspector({
                 />
 
                 <SliderControl
-                    label="Item Spacing"
+                    label={t("Item Spacing")}
                     value={String(p.itemSpacing ?? 12)}
                     unit="px"
                     min={0}
@@ -887,7 +887,7 @@ export function VideoBlockInspector({ props: p, onChange }: BlockInspectorProps<
 
                 <ControlGrid>
                     <ColorControl
-                        label="Play Button Color"
+                        label={t("Play Button Color")}
                         value={p.playButtonColor || ''}
                         fallback="#dc2626"
                         onChange={(value) => onChange('playButtonColor', value)}
@@ -978,7 +978,7 @@ export function ImageCarouselBlockInspector({
 
                 <ControlGrid>
                     <TextControl
-                        label="Gap Between Images"
+                        label={t("Gap Between Images")}
                         value={p.gap || ''}
                         placeholder="16px"
                         onChange={(value) => onChange('gap', value)}
@@ -987,17 +987,17 @@ export function ImageCarouselBlockInspector({
                         label="Aspect Ratio"
                         value={p.aspectRatio || '4 / 3'}
                         options={[
-                            { label: 'Square (1:1)', value: '1 / 1' },
-                            { label: 'Landscape (4:3)', value: '4 / 3' },
-                            { label: 'Widescreen (16:9)', value: '16 / 9' },
-                            { label: 'Portrait (3:4)', value: '3 / 4' },
+                            { label: t("Square (1:1)"), value: '1 / 1' },
+                            { label: t("Landscape (4:3)"), value: '4 / 3' },
+                            { label: t("Widescreen (16:9)"), value: '16 / 9' },
+                            { label: t("Portrait (3:4)"), value: '3 / 4' },
                         ]}
                         onChange={(value) => onChange('aspectRatio', value)}
                     />
                 </ControlGrid>
 
                 <SelectControl
-                    label="Image Fit"
+                    label={t("Image Fit")}
                     value={p.imageFit || 'cover'}
                     options={[
                         { label: 'Cover', value: 'cover' },

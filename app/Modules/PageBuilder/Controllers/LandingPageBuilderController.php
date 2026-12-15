@@ -10,12 +10,15 @@ use App\Modules\Catalog\Models\Product;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Services\BlockRegistry;
 use App\Modules\Settings\Services\SettingsService;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class LandingPageBuilderController extends Controller
 {
+    use AdminValidationLanguage;
+
     public function __construct(
         protected SettingsService $settingsService
     ) {}
@@ -26,7 +29,7 @@ class LandingPageBuilderController extends Controller
     public function edit(LandingPage $landingPage, Request $request): Response
     {
         if (! $request->user()?->canManageLandingPages()) {
-            abort(403, 'Unauthorized to access visual page builder.');
+            abort(403, $this->usesBengaliAdminLanguage($request) ? 'ভিজ্যুয়াল পেজ বিল্ডার ব্যবহারের অনুমতি নেই।' : 'Unauthorized to access visual page builder.');
         }
 
         $landingPage->load([
