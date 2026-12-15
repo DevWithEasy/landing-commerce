@@ -26,6 +26,10 @@ export interface TopBarProps {
     onOpenRevisions?: () => void;
     onOpenTemplates?: () => void;
     onOpenAi: () => void;
+    onOpenPublish?: () => void;
+    hasUnsavedChanges?: boolean;
+    savedRevisionNumber?: number | null;
+    hasUnpublishedDraft?: boolean;
 }
 
 export function TopBar({
@@ -37,6 +41,10 @@ export function TopBar({
     onOpenRevisions,
     onOpenTemplates,
     onOpenAi,
+    onOpenPublish,
+    hasUnsavedChanges = false,
+    savedRevisionNumber,
+    hasUnpublishedDraft = false,
 }: TopBarProps) {
     const { viewport, setViewport, undo, redo, canUndo, canRedo } = useBuilderStore();
 
@@ -74,6 +82,7 @@ export function TopBar({
                     </div>
                     <div className="flex items-center space-x-2 text-[11px] text-gray-400 -mt-0.5">
                         <span>Slug: /p/{landingPage.slug}</span>
+                        <span className="font-semibold text-amber-700">{hasUnsavedChanges ? 'Unsaved changes' : hasUnpublishedDraft ? `Draft #${savedRevisionNumber} not live` : savedRevisionNumber ? `Saved #${savedRevisionNumber}` : 'Not saved'}</span>
                         <a
                             href={`/p/${landingPage.slug}?preview=1`}
                             target="_blank"
@@ -203,6 +212,7 @@ export function TopBar({
                     <span className="hidden sm:inline">Generate with AI</span>
                 </button>
 
+                {onOpenPublish && <button type="button" onClick={onOpenPublish} disabled={isSaving} className="rounded-lg border border-primary-700 bg-white px-3 py-2 text-xs font-bold text-primary-700 disabled:opacity-50">প্রকাশের চেকলিস্ট</button>}
                 <button
                     type="button"
                     onClick={onSave}
@@ -217,7 +227,7 @@ export function TopBar({
                     ) : (
                         <>
                             <Save className="w-4 h-4 mr-1.5" />
-                            <span>Save Revision</span>
+                            <span>Save Draft</span>
                         </>
                     )}
                 </button>

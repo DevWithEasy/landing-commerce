@@ -19,13 +19,15 @@ import {
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { Head } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AiGenerateModal } from '@/Builder/components/AiGenerateModal';
 import { Canvas } from '@/Builder/components/Canvas';
 import { LeftSidebar } from '@/Builder/components/LeftSidebar';
 import { RevisionsDrawer } from '@/Builder/components/RevisionsDrawer';
 import { TemplatesModal } from '@/Builder/components/TemplatesModal';
 import { TopBar } from '@/Builder/components/TopBar';
+import { PublishChecklist } from '@/Builder/components/PublishChecklist';
+import { buildPublishChecklist } from '@/Builder/publishChecklist';
 import {
     findBlockInTree,
     findParentInTree,
@@ -56,7 +58,22 @@ export default function Editor({
         canRedo,
         selectedBlockId,
         setSelectedBlockId,
+        viewport,
+        setViewport,
     } = useBuilderStore();
+
+    const [pageState, setPageState] = useState(landingPage);
+    const [savedSignature, setSavedSignature] = useState(() => JSON.stringify(initialAst));
+    const [savedRevision, setSavedRevision] = useState<LandingPageRevisionSummary | null>(landingPage.revisions?.[0] ?? null);
+    const saveGuard = useRef(false);
+    const [checklistOpen, setChecklistOpen] = useState(false);
+    const closeChecklist = useCallback(() => setChecklistOpen(false), []);
+    const [publishing, setPublishing] = useState(false);
+    const [publishError, setPublishError] = useState<string | null>(null);
+    const [reviewedAst, setReviewedAst] = useState<BuilderEditorProps['initialAst'] | null>(null);
+    const dirty = JSON.stringify(ast) !== savedSignature;
+    const issues = useMemo(() => buildPublishChecklist(ast, products, reviewedAst === ast), [ast, products, reviewedAst]);
+    useEffect(() => { if (viewport === 'mobile') setReviewedAst(ast); }, [viewport, ast]);
 
     const [loadedAst, setLoadedAst] = useState<BuilderEditorProps['initialAst'] | null>(null);
     const [isSaving, setIsSaving] = useState(false);
@@ -140,6 +157,8 @@ export default function Editor({
 
     // Handle saving current AST to backend revision endpoint
     const handleSave = useCallback(async () => {
+        if (saveGuard.current || publishing) return;
+        saveGuard.current = true;
         if (document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable) document.activeElement.blur();
         const savedAst = useBuilderStore.getState().ast;
         setIsSaving(true);
@@ -158,7 +177,7 @@ export default function Editor({
                     Accept: 'application/json',
                     'X-CSRF-TOKEN': csrfToken,
                 },
-                body: JSON.stringify({ ast: savedAst }),
+                body: JSON.stringify({ ast: savedAst, base_revision_id: savedRevision?.id ?? 0 }),
             });
 
             const data = (await response.json()) as {
@@ -171,7 +190,7 @@ export default function Editor({
                     created_by: string | null;
                     created_at: string;
                 };
-                published_revision_id?: number;
+                published_revision_id?: number | null;
             };
 
             if (!response.ok) {
@@ -193,8 +212,9 @@ export default function Editor({
                     created_by: data.revision.created_by,
                     created_at: data.revision.created_at || new Date().toISOString(),
                 };
-                landingPage.revisions = [newRev, ...(landingPage.revisions || [])];
-                landingPage.published_revision_id = data.published_revision_id || data.revision.id;
+                setSavedRevision(newRev);
+                setSavedSignature(JSON.stringify(savedAst));
+                setPageState(current => ({ ...current, revisions: [newRev, ...(current.revisions || [])] }));
             }
 
             setSaveSuccess(data.message || 'Revision saved successfully.');
@@ -214,9 +234,29 @@ export default function Editor({
         } catch {
             setSaveError('Network error while saving. Please check your connection.');
         } finally {
+            saveGuard.current = false;
             setIsSaving(false);
         }
-    }, [landingPage]);
+    }, [landingPage.id, savedRevision, publishing]);
+
+    const handlePublish = async () => {
+        if (publishing || saveGuard.current || !savedRevision || JSON.stringify(useBuilderStore.getState().ast) !== savedSignature) return;
+        setPublishing(true);
+        setPublishError(null);
+        try {
+            const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+            const response = await fetch(`/admin/landing-pages/${landingPage.id}/publish`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                body: JSON.stringify({ revision_id: savedRevision.id }),
+            });
+            const data = await response.json() as { message?: string; published_revision_id?: number };
+            if (!response.ok) { setPublishError(data.message || 'প্রকাশ করা যায়নি।'); return; }
+            setPageState(current => ({ ...current, status: 'published', published_revision_id: data.published_revision_id ?? savedRevision.id }));
+            setChecklistOpen(false);
+            setSaveSuccess(data.message || 'প্রকাশ হয়েছে।');
+        } catch { setPublishError('Network error; প্রকাশ হয়েছে কি না যাচাই করে আবার চেষ্টা করুন।'); }
+        finally { setPublishing(false); }
+    };
 
     // Global keyboard shortcuts (Save, Undo, Redo)
     useEffect(() => {
@@ -249,7 +289,7 @@ export default function Editor({
     // Warn about unsaved changes on browser close or navigation away
     useEffect(() => {
         const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-            if (canUndo()) {
+            if (JSON.stringify(useBuilderStore.getState().ast) !== savedSignature) {
                 e.preventDefault();
                 e.returnValue = '';
             }
@@ -257,7 +297,7 @@ export default function Editor({
 
         window.addEventListener('beforeunload', handleBeforeUnload);
         return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-    }, [canUndo]);
+    }, [savedSignature]);
 
     // Configure sensors for drag and drop
     const sensors = useSensors(
@@ -461,11 +501,15 @@ export default function Editor({
             <div className="h-screen flex flex-col bg-slate-100 overflow-hidden font-sans">
                 {/* Header TopBar */}
                 <TopBar
-                    landingPage={landingPage}
-                    isSaving={isSaving}
+                    landingPage={pageState}
+                    isSaving={isSaving || publishing}
+                    hasUnsavedChanges={dirty}
+                    savedRevisionNumber={savedRevision?.revision_number ?? null}
+                    hasUnpublishedDraft={!!savedRevision && (pageState.status !== 'published' || pageState.published_revision_id !== savedRevision.id)}
                     saveSuccess={saveSuccess}
                     saveError={saveError}
                     onSave={handleSave}
+                    onOpenPublish={() => { if (document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable) document.activeElement.blur(); setPublishError(null); setChecklistOpen(true); }}
                     onOpenRevisions={() => setIsRevisionsOpen(true)}
                     onOpenTemplates={() => setIsTemplatesOpen(true)}
                     onOpenAi={() => setIsAiOpen(true)}
@@ -534,23 +578,15 @@ export default function Editor({
                 {/* Slide-over Revisions & Restore Drawer */}
                 <RevisionsDrawer
                     isOpen={isRevisionsOpen}
-                    landingPage={landingPage}
+                    landingPage={pageState}
                     onClose={() => setIsRevisionsOpen(false)}
                     onRestored={(msg) => {
                         setSaveSuccess(msg);
                         setTimeout(() => setSaveSuccess(null), 4000);
-                        try {
-                            if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
-                                const ch = new BroadcastChannel(`lc_preview_${landingPage.id}`);
-                                ch.postMessage({ type: 'RELOAD_PREVIEW', pageId: landingPage.id, timestamp: Date.now() });
-                                ch.close();
-                            }
-                        } catch { /* Preview reload is best effort. */ }
-                        try {
-                            localStorage.setItem(`lc_preview_reload_${landingPage.id}`, String(Date.now()));
-                        } catch { /* Preview reload is best effort. */ }
                     }}
                 />
+
+                {checklistOpen && <PublishChecklist issues={issues} dirty={dirty} revisionNumber={savedRevision?.revision_number ?? null} isPublishing={publishing} error={publishError} onClose={closeChecklist} onPublish={handlePublish} onReviewMobile={() => { setViewport('mobile'); setChecklistOpen(false); }} onSelectBlock={(id) => { setSelectedBlockId(id); setChecklistOpen(false); requestAnimationFrame(() => { const element = [...document.querySelectorAll<HTMLElement>('[data-lc-block-id]')].find(node => node.dataset.lcBlockId === id); element?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); }); }} />}
 
                 <TemplatesModal
                     isOpen={isTemplatesOpen}

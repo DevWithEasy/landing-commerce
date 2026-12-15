@@ -226,18 +226,12 @@ export default function LandingPagesIndex({
     };
 
     const handleTogglePublish = (page: LandingPageData) => {
-        const endpoint =
-            page.status === 'published'
-                ? `/admin/landing-pages/${page.id}/unpublish`
-                : `/admin/landing-pages/${page.id}/publish`;
-
-        router.post(
-            endpoint,
-            {},
-            {
-                preserveScroll: true,
-            }
-        );
+        if (page.status !== 'published') {
+            router.visit(`/admin/landing-pages/${page.id}/builder`);
+            return;
+        }
+        if (!window.confirm('এই পেজটি unpublish করলে এটি আর প্রকাশ্যে দেখা যাবে না। চালিয়ে যাবেন?')) return;
+        router.post(`/admin/landing-pages/${page.id}/unpublish`, {}, { preserveScroll: true });
     };
 
     const handleDeleteSubmit = () => {

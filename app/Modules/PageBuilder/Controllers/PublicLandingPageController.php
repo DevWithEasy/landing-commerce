@@ -7,6 +7,8 @@ namespace App\Modules\PageBuilder\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Services\BlockRendererService;
+use App\Modules\PageBuilder\Services\PrimaryProductFromAst;
+use App\Modules\Catalog\Models\Product;
 use App\Modules\Tracking\Services\TrackingService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -73,13 +75,19 @@ class PublicLandingPageController extends Controller
         // 3. Resolve revision AST (prefer latest revision in preview mode)
         $revision = $isPreview
             ? ($landingPage->revisions()->orderByDesc('revision_number')->first() ?? $landingPage->publishedRevision)
-            : ($landingPage->publishedRevision ?? $landingPage->revisions()->orderByDesc('revision_number')->first());
+            : $landingPage->publishedRevision;
 
-        if (! $revision || empty($revision->ast_content) || ! is_array($revision->ast_content)) {
+        if (! $revision || $revision->landing_page_id !== $landingPage->id || empty($revision->ast_content) || ! is_array($revision->ast_content)) {
             abort(404, 'No revision content available.');
         }
 
         $ast = $revision->ast_content;
+        if ($isPreview) {
+            $previewProductId = PrimaryProductFromAst::extract($ast['blocks'] ?? []);
+            if ($previewProductId !== null && $previewProductId !== $landingPage->product_id) {
+                $landingPage->setRelation('product', Product::with(['variants.images', 'images', 'primaryImage'])->find($previewProductId));
+            }
+        }
 
         // 4. Render blocks through BlockRendererService
         $context = [

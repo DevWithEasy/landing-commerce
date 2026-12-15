@@ -1,0 +1,77 @@
+import type { Block, PageAst } from '@/types/builder';
+import { safeCtaTarget, whatsappNumber } from './blocks/ctaLinks';
+import { safeContactPhone, safeContactEmail } from './blocks/businessContactLinks';
+
+export interface ChecklistIssue { id: string; message: string; blockId?: string }
+type Product = { id: number; regular_price: string | number; sale_price: string | number | null };
+
+/** Advisory checks only: a contact page need not have a checkout or product. */
+export function buildPublishChecklist(ast: PageAst, products: Product[], mobileReviewed: boolean): ChecklistIssue[] {
+    const issues: ChecklistIssue[] = [];
+    const blocks: Block[] = [];
+    const visit = (items: Block[]) => { for (const block of items) { blocks.push(block); visit(block.children || []); } };
+    visit(ast.blocks || []);
+    const hasCheckout = blocks.some(block => block.type === 'CodCheckoutBlock');
+    const add = (block: Block, code: string, message: string) => issues.push({ id: `${block.id}-${code}`, blockId: block.id, message });
+    if (!blocks.length) issues.push({ id: 'empty', message: 'পেজ খালি। প্রকাশের আগে প্রয়োজনীয় content যোগ করুন।' });
+    for (const block of blocks) {
+        const props = block.props as unknown as Record<string, unknown>;
+        const str = (key: string) => typeof props[key] === 'string' ? (props[key] as string).trim() : '';
+        const checkTarget = (target: string, key: string) => {
+            if (!safeCtaTarget(target) || target === '#') add(block, key, 'CTA-এর নিরাপদ গন্তব্য নির্ধারণ করুন।');
+            else if (target === '#cod-checkout' && !hasCheckout) add(block, key, 'এই CTA checkout-এ যায়, কিন্তু পেজে checkout block নেই।');
+        };
+        if (block.type === 'HeroBlock') checkTarget(str('ctaTarget') || '#cod-checkout', 'cta');
+        if (block.type === 'HeroBlock' && str('secondaryCtaText')) checkTarget(str('secondaryCtaTarget') || '#', 'secondary');
+        if (block.type === 'ButtonBlock') checkTarget(str('target') || '#cod-checkout', 'cta');
+        if (block.type === 'StickyBarBlock') checkTarget(str('buttonTarget') || '#cod-checkout', 'cta');
+        if (block.type === 'StickyBarBlock' && ['call', 'whatsapp'].includes(str('secondaryActionType'))) checkTarget(str('secondaryActionTarget'), 'secondary');
+        if (block.type === 'ImageTextBlock' && props.showButton !== false && str('buttonText')) checkTarget(str('buttonTarget'), 'cta');
+        if (block.type === 'OfferBundleBlock' && Array.isArray(props.bundles)) props.bundles.forEach((bundle, index) => {
+            if (bundle && typeof bundle === 'object') {
+                const item = bundle as Record<string, unknown>;
+                if (!String(item.salePrice || '').trim()) add(block, `bundle-price-${index}`, 'Bundle-এর মূল্য যাচাই করুন।');
+                checkTarget(typeof item.ctaTarget === 'string' && item.ctaTarget.trim() ? item.ctaTarget.trim() : '#cod-checkout', `bundle-${index}`);
+            }
+        });
+        if (block.type === 'ProductSelectorBlock' || (block.type === 'CodCheckoutBlock' && props.usePredefinedProducts !== false)) {
+            const ids = Array.isArray(props.productIds) && props.productIds.length ? props.productIds.map(Number).filter(id => id > 0) : Number(props.productId) > 0 ? [Number(props.productId)] : [];
+            // Checkout can receive a product from another block dynamically.
+            const dynamicSource = blocks.some(other => ['ProductsBlock', 'ProductSelectorBlock', 'ButtonBlock'].includes(other.type));
+            if (!ids.length && (block.type !== 'CodCheckoutBlock' || !dynamicSource)) add(block, 'products', 'পণ্য নির্ধারণ করুন অথবা checkout-এ পণ্য আসার পথ যাচাই করুন।');
+            for (const id of ids) {
+                const product = products.find(item => item.id === id);
+                if (!product) add(block, `product-${id}`, `পণ্য #${id} সক্রিয় পণ্যের তালিকায় নেই; পণ্য নির্বাচন যাচাই করুন।`);
+                else if (!(Number(product.sale_price ?? product.regular_price) > 0)) add(block, `price-${id}`, `পণ্য #${id}-এর মূল্য যাচাই করুন।`);
+            }
+        }
+        if (block.type === 'ProductsBlock' && props.source === 'manual' && (!Array.isArray(props.productIds) || props.productIds.length === 0)) add(block, 'products', 'Manual product list-এর জন্য পণ্য নির্বাচন করুন।');
+        if (block.type === 'ButtonBlock' && Number(props.productId) > 0 && !products.some(product => product.id === Number(props.productId))) add(block, 'product', 'Button-এর নির্বাচিত পণ্যটি সক্রিয় তালিকায় নেই।');
+        if (block.type === 'PriceBoxBlock' && !str('salePrice')) add(block, 'price', 'এই Price Box-এর মূল্য লিখুন বা যাচাই করুন।');
+        if (block.type === 'WhatsAppCallCtaBlock') {
+            if (str('phoneNumber') && !safeContactPhone(str('phoneNumber'))) add(block, 'phone', 'ফোন নম্বর যাচাই করুন।');
+            if (str('whatsappNumber') && !whatsappNumber(str('whatsappNumber'))) add(block, 'whatsapp', 'WhatsApp নম্বর country code সহ যাচাই করুন।');
+            if (!str('phoneNumber') && !str('whatsappNumber')) add(block, 'contact', 'এই যোগাযোগ block-এ ফোন বা WhatsApp নম্বর দিন।');
+        }
+        if (block.type === 'FloatingChatBlock') {
+            if (props.showCall !== false && str('phoneNumber') && !safeContactPhone(str('phoneNumber'))) add(block, 'phone', 'Floating chat-এর ফোন নম্বর যাচাই করুন।');
+            if (props.showWhatsApp !== false && str('whatsappNumber') && !whatsappNumber(str('whatsappNumber'))) add(block, 'whatsapp', 'Floating chat-এর WhatsApp নম্বর যাচাই করুন।');
+            if (props.showEmail !== false && str('emailAddress') && !safeContactEmail(str('emailAddress'))) add(block, 'email', 'Floating chat-এর ইমেইল যাচাই করুন।');
+        }
+        if (block.type === 'BusinessContactBlock') {
+            if (props.showPhone !== false && str('phone') && !safeContactPhone(str('phone'))) add(block, 'phone', 'যোগাযোগের ফোন নম্বর যাচাই করুন।');
+            if (props.showEmail !== false && str('email') && !safeContactEmail(str('email'))) add(block, 'email', 'যোগাযোগের ইমেইল যাচাই করুন।');
+            const visibleValue = [['businessName', 'showBusinessName'], ['address', 'showAddress'], ['phone', 'showPhone'], ['email', 'showEmail'], ['businessHours', 'showBusinessHours'], ['websiteUrl', 'showWebsite']].some(([key, visible]) => props[visible] !== false && str(key));
+            const hasLinks = Array.isArray(props.contactLinks) && props.contactLinks.some(link => link && typeof link === 'object' && (link as Record<string, unknown>).visible !== false && String((link as Record<string, unknown>).url || '').trim());
+            if (!visibleValue && !hasLinks) add(block, 'contact', 'যোগাযোগ block-এ দৃশ্যমান ব্যবসার তথ্য যোগ করুন।');
+        }
+        if (block.type === 'FooterBlock') {
+            if (str('phone') && !safeContactPhone(str('phone'))) add(block, 'phone', 'Footer-এর ফোন নম্বর যাচাই করুন।');
+            if (str('email') && !safeContactEmail(str('email'))) add(block, 'email', 'Footer-এর ইমেইল যাচাই করুন।');
+        }
+        if (block.type === 'DeliveryPaymentBlock' && (!Array.isArray(props.items) || !props.items.some(item => item && typeof item === 'object' && (item as Record<string, unknown>).visible !== false && String((item as Record<string, unknown>).description || '').trim()))) add(block, 'delivery', 'Delivery ও payment block-এ নিজের ব্যবসার তথ্য যাচাই করুন।');
+        if (block.type === 'DeliveryReturnPolicyBlock' && ((props.showDelivery !== false && !str('deliveryText') && !str('deliveryLink')) || (props.showReturn !== false && !str('returnText') && !str('returnLink')))) add(block, 'policy', 'দেখানো delivery ও return শর্ত পূরণ বা বন্ধ করুন।');
+    }
+    if (!mobileReviewed) issues.push({ id: 'mobile', message: 'এই সেশনে Mobile preview দেখে নিন।' });
+    return issues;
+}

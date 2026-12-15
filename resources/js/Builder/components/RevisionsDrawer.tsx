@@ -3,9 +3,7 @@ import {
     Clock,
     History,
     Layers,
-    Loader2,
     RotateCcw,
-    UploadCloud,
     User,
     X,
 } from 'lucide-react';
@@ -27,7 +25,6 @@ export function RevisionsDrawer({
     onRestored,
 }: RevisionsDrawerProps) {
     const { setAst } = useBuilderStore();
-    const [isRestoringId, setIsRestoringId] = useState<number | null>(null);
     const [restoreError, setRestoreError] = useState<string | null>(null);
 
     if (!isOpen) return null;
@@ -50,70 +47,10 @@ export function RevisionsDrawer({
             setAst(rev.ast_content);
             if (onRestored) {
                 onRestored(
-                    `Revision #${rev.revision_number} loaded into canvas. Click "Save Revision" to publish.`
+                    `Revision #${rev.revision_number} loaded into canvas. Save as draft, then review before publishing.`
                 );
             }
             onClose();
-        }
-    };
-
-    // Handle 2: Restore and publish live directly via backend API
-    const handleRestoreAndPublish = async (rev: LandingPageRevisionSummary) => {
-        if (
-            !window.confirm(
-                `Restore Revision #${rev.revision_number} and immediately publish it to your live page?`
-            )
-        ) {
-            return;
-        }
-
-        setIsRestoringId(rev.id);
-        setRestoreError(null);
-
-        try {
-            const csrfToken =
-                (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ||
-                '';
-
-            const response = await fetch(
-                `/admin/landing-pages/${landingPage.id}/revisions/${rev.id}/restore`,
-                {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        Accept: 'application/json',
-                        'X-CSRF-TOKEN': csrfToken,
-                    },
-                }
-            );
-
-            const data = (await response.json()) as {
-                success?: boolean;
-                message?: string;
-                revision?: { ast_content: unknown };
-                published_revision_id?: number;
-            };
-
-            if (!response.ok) {
-                setRestoreError(data.message || 'Failed to restore revision.');
-                return;
-            }
-
-            if (rev.ast_content) {
-                setAst(rev.ast_content);
-            }
-
-            if (onRestored) {
-                onRestored(data.message || `Revision #${rev.revision_number} restored and published live.`);
-            }
-
-            onClose();
-            // Refresh to sync newly created revision and published_revision_id
-            window.location.reload();
-        } catch {
-            setRestoreError('Network error while restoring revision.');
-        } finally {
-            setIsRestoringId(null);
         }
     };
 
@@ -168,8 +105,7 @@ export function RevisionsDrawer({
                             </div>
                         ) : (
                             revisions.map((rev) => {
-                                const isCurrentLive = rev.id === activeRevisionId;
-                                const isBusy = isRestoringId === rev.id;
+                                const isCurrentLive = landingPage.status === 'published' && rev.id === activeRevisionId;
                                 const blockCount = rev.ast_content?.blocks?.length || 0;
                                 const formattedDate = new Date(rev.created_at).toLocaleString(
                                     undefined,
@@ -226,7 +162,6 @@ export function RevisionsDrawer({
                                             <button
                                                 type="button"
                                                 onClick={() => handleRestoreToCanvas(rev)}
-                                                disabled={isBusy}
                                                 className="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition cursor-pointer"
                                                 title="Preview / load this revision into canvas"
                                             >
@@ -234,29 +169,6 @@ export function RevisionsDrawer({
                                                 <span>Restore to Canvas</span>
                                             </button>
 
-                                            <button
-                                                type="button"
-                                                onClick={() => handleRestoreAndPublish(rev)}
-                                                disabled={isBusy || isCurrentLive}
-                                                className={`inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${
-                                                    isCurrentLive
-                                                        ? 'bg-gray-50 text-gray-300 cursor-not-allowed'
-                                                        : 'text-white bg-primary-600 hover:bg-primary-700 shadow-xs cursor-pointer'
-                                                }`}
-                                                title={isCurrentLive ? 'Already active live' : 'Restore and make live now'}
-                                            >
-                                                {isBusy ? (
-                                                    <>
-                                                        <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
-                                                        <span>Restoring...</span>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <UploadCloud className="w-3.5 h-3.5 mr-1" />
-                                                        <span>Restore & Publish</span>
-                                                    </>
-                                                )}
-                                            </button>
                                         </div>
                                     </div>
                                 );

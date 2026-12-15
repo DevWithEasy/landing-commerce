@@ -12,6 +12,9 @@ use App\Modules\PageBuilder\Models\LandingPageRevision;
 use App\Modules\PageBuilder\Requests\StoreLandingPageRequest;
 use App\Modules\PageBuilder\Requests\UpdateLandingPageRequest;
 use App\Modules\PageBuilder\Services\BlockRegistry;
+use App\Modules\PageBuilder\Services\PageAstValidator;
+use App\Modules\PageBuilder\Services\PrimaryProductFromAst;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -166,31 +169,35 @@ class LandingPageController extends Controller
     /**
      * Publish the landing page after verifying valid AST revision content.
      */
-    public function publish(LandingPage $landingPage, Request $request): RedirectResponse
+    public function publish(LandingPage $landingPage, Request $request): RedirectResponse|JsonResponse
     {
         Gate::authorize('manage-landing-pages');
+        $request->validate(['revision_id' => ['sometimes', 'required', 'integer', 'min:1']]);
+        $revision = DB::transaction(function () use ($landingPage, $request) {
+            $page = LandingPage::query()->whereKey($landingPage->id)->lockForUpdate()->firstOrFail();
+            $latest = $page->revisions()->first();
+            if ($request->expectsJson() && ! $request->has('revision_id')) {
+                abort(422, 'Choose the saved revision to publish.');
+            }
+            if ($request->has('revision_id') && (int) $request->input('revision_id') !== (int) ($latest?->id ?? 0)) {
+                abort(409, 'A newer draft exists. Reload and review it before publishing.');
+            }
+            if (! $latest || ! is_array($latest->ast_content)) {
+                abort(422, 'Save a valid revision before publishing.');
+            }
+            $ast = app(PageAstValidator::class)->validate($latest->ast_content);
+            $updates = ['status' => 'published', 'published_revision_id' => $latest->id];
+            $productId = PrimaryProductFromAst::extract($ast['blocks'] ?? []);
+            if ($productId !== null) {
+                $updates['product_id'] = $productId;
+            }
+            $page->update($updates);
+            return $latest;
+        });
 
-        $latestRevision = $landingPage->revisions()->first();
-
-        // Ensure valid AST content exists before publishing
-        if (! $latestRevision || empty($latestRevision->ast_content) || ! is_array($latestRevision->ast_content)) {
-            $initialAst = BlockRegistry::generateDefaultAst(
-                $landingPage->product_id ? (int) $landingPage->product_id : null
-            );
-
-            $latestRevision = LandingPageRevision::create([
-                'landing_page_id' => $landingPage->id,
-                'revision_number' => ($landingPage->revisions()->max('revision_number') ?? 0) + 1,
-                'ast_content' => $initialAst,
-                'created_by' => $request->user()?->name ?? 'System',
-            ]);
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'message' => "Revision #{$revision->revision_number} published.", 'published_revision_id' => $revision->id, 'status' => 'published']);
         }
-
-        $landingPage->update([
-            'status' => 'published',
-            'published_revision_id' => $latestRevision->id,
-        ]);
-
         return redirect()->route('admin.landing-pages.index')
             ->with('success', "Landing page '{$landingPage->title}' is now published and live at /{$landingPage->slug}.");
     }

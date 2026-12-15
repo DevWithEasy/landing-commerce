@@ -27,6 +27,7 @@ class StoreRevisionRequest extends FormRequest
     {
         return [
             // Standard structural check; full deep security AST validation handled in passedValidation / validator service
+            'base_revision_id' => ['sometimes', 'integer', 'min:0'],
             'version' => ['sometimes', 'integer', 'min:1'],
             'blocks' => ['sometimes', 'array'],
         ];

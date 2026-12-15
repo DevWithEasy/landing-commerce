@@ -264,6 +264,8 @@ test('admin can publish and unpublish landing pages with revision verification',
         'status' => 'draft',
     ]);
 
+    LandingPageRevision::create(['landing_page_id' => $page->id, 'revision_number' => 1, 'ast_content' => ['version' => 1, 'blocks' => []]]);
+
     // Publish action
     $publishResponse = $this->actingAs($this->superAdmin)
         ->post("/admin/landing-pages/{$page->id}/publish");
@@ -398,7 +400,7 @@ test('enforces RBAC permissions: fulfillment_agent and guests cannot manage land
         ->assertOk();
 });
 
-test('saving builder revision immediately updates published_revision_id and syncs live page content', function (): void {
+test('saving a draft keeps live revision and product unchanged until explicit publish', function (): void {
     $page = LandingPage::create([
         'title' => 'Live Sync Campaign',
         'slug' => 'live-sync-test',
@@ -460,10 +462,12 @@ test('saving builder revision immediately updates published_revision_id and sync
         ]);
 
     $page->refresh();
-    expect($page->published_revision_id)->not->toBe($rev1->id)
-        ->and($page->product_id)->toBe($this->productB->id);
-
-    // Live page must immediately reflect the updated revision headline and product
+    expect($page->published_revision_id)->toBe($rev1->id)
+        ->and($page->product_id)->toBe($this->productA->id);
+    $this->get('/p/live-sync-test')->assertSee('Initial Version Headline')->assertDontSee('Updated Live Headline After Edit');
+    $this->actingAs($this->storeManager)->get('/p/live-sync-test?preview=1')->assertSee('Updated Live Headline After Edit');
+    $this->actingAs($this->storeManager)->postJson("/admin/landing-pages/{$page->id}/publish", ['revision_id' => $saveResponse->json('revision.id')])->assertOk();
+    expect($page->fresh()->product_id)->toBe($this->productB->id);
     $this->get('/p/live-sync-test')
         ->assertOk()
         ->assertSee('Updated Live Headline After Edit')
@@ -500,9 +504,10 @@ test('public landing page renders multi-product in single (radio) and multiple (
         ],
     ];
 
-    $this->actingAs($this->superAdmin)
-        ->postJson("/admin/landing-pages/{$page->id}/revisions", ['ast' => $radioAst])
-        ->assertCreated();
+    $savedRadio = $this->actingAs($this->superAdmin)
+        ->postJson("/admin/landing-pages/{$page->id}/revisions", ['ast' => $radioAst]);
+    $savedRadio->assertCreated();
+    $this->actingAs($this->superAdmin)->postJson("/admin/landing-pages/{$page->id}/publish", ['revision_id' => $savedRadio->json('revision.id')])->assertOk();
 
     $radioResponse = $this->get('/p/multi-prod-deal');
     $radioResponse->assertOk()
@@ -534,9 +539,10 @@ test('public landing page renders multi-product in single (radio) and multiple (
         ],
     ];
 
-    $this->actingAs($this->superAdmin)
-        ->postJson("/admin/landing-pages/{$page->id}/revisions", ['ast' => $checkboxAst])
-        ->assertCreated();
+    $savedCheckbox = $this->actingAs($this->superAdmin)
+        ->postJson("/admin/landing-pages/{$page->id}/revisions", ['ast' => $checkboxAst]);
+    $savedCheckbox->assertCreated();
+    $this->actingAs($this->superAdmin)->postJson("/admin/landing-pages/{$page->id}/publish", ['revision_id' => $savedCheckbox->json('revision.id')])->assertOk();
 
     $checkboxResponse = $this->get('/p/multi-prod-deal');
     $checkboxResponse->assertOk()
@@ -545,7 +551,7 @@ test('public landing page renders multi-product in single (radio) and multiple (
         ->assertSee('Order Items (Check Multiple):');
 });
 
-test('admin can restore a historical revision and make it active live', function (): void {
+test('restore creates a draft and only explicit publish updates live', function (): void {
     $page = LandingPage::create([
         'title' => 'Restore History Test',
         'slug' => 'restore-test-page',
@@ -602,11 +608,48 @@ test('admin can restore a historical revision and make it active live', function
     $page->refresh();
     // Revision #3 should be created with Revision #1 content
     expect($page->revisions()->count())->toBe(3)
-        ->and($page->published_revision_id)->not->toBe($rev2->id);
-
-    // Live page must now render the restored original content
+        ->and($page->published_revision_id)->toBe($rev2->id);
+    $this->get('/p/restore-test-page')->assertSee('Second Modified Headline');
+    $this->actingAs($this->superAdmin)->postJson("/admin/landing-pages/{$page->id}/publish", ['revision_id' => $restoreResponse->json('revision.id')])->assertOk();
     $this->get('/p/restore-test-page')
         ->assertOk()
         ->assertSee('Original First Headline')
         ->assertDontSee('Second Modified Headline');
+});
+
+test('draft saves and publish reject stale revisions and enforce page permissions', function (): void {
+    $page = LandingPage::create(['title' => 'Concurrent Draft', 'slug' => 'concurrent-draft', 'status' => 'draft']);
+    $first = LandingPageRevision::create(['landing_page_id' => $page->id, 'revision_number' => 1, 'ast_content' => ['version' => 1, 'blocks' => []]]);
+    $next = $this->actingAs($this->storeManager)->postJson("/admin/landing-pages/{$page->id}/revisions", ['ast' => ['version' => 1, 'blocks' => []], 'base_revision_id' => $first->id]);
+    $next->assertCreated();
+    $this->actingAs($this->storeManager)->postJson("/admin/landing-pages/{$page->id}/revisions", ['ast' => ['version' => 1, 'blocks' => []], 'base_revision_id' => $first->id])->assertStatus(409);
+    $this->actingAs($this->storeManager)->postJson("/admin/landing-pages/{$page->id}/publish", ['revision_id' => $first->id])->assertStatus(409);
+    $this->actingAs($this->storeManager)->postJson("/admin/landing-pages/{$page->id}/publish", [])->assertStatus(422);
+    $this->actingAs($this->fulfillmentAgent)->postJson("/admin/landing-pages/{$page->id}/revisions/{$first->id}/restore")->assertForbidden();
+    $this->actingAs($this->fulfillmentAgent)->postJson("/admin/landing-pages/{$page->id}/publish", ['revision_id' => $next->json('revision.id')])->assertForbidden();
+    expect($page->fresh()->status)->toBe('draft')->and($page->fresh()->published_revision_id)->toBeNull();
+    $this->actingAs($this->storeManager)->postJson("/admin/landing-pages/{$page->id}/publish", ['revision_id' => $next->json('revision.id')])->assertOk();
+    expect($page->fresh()->published_revision_id)->toBe($next->json('revision.id'));
+});
+
+test('published page without an explicit live revision cannot expose an unpublished draft', function (): void {
+    $page = LandingPage::create(['title' => 'Missing Live Snapshot', 'slug' => 'missing-live-snapshot', 'status' => 'published']);
+    LandingPageRevision::create(['landing_page_id' => $page->id, 'revision_number' => 1, 'ast_content' => ['version' => 1, 'blocks' => [['id' => 'secret', 'type' => 'HeadingBlock', 'props' => ['text' => 'Draft only']]]]]);
+    $this->get('/p/missing-live-snapshot')->assertNotFound();
+    $this->actingAs($this->storeManager)->get('/p/missing-live-snapshot?preview=1')->assertOk()->assertSee('Draft only');
+});
+
+test('migration pins the previously visible revision only for unpinned published pages', function (): void {
+    $live = LandingPage::create(['title' => 'Old live', 'slug' => 'old-live', 'status' => 'published']);
+    $draft = LandingPage::create(['title' => 'Draft', 'slug' => 'old-draft', 'status' => 'draft']);
+    $first = LandingPageRevision::create(['landing_page_id' => $live->id, 'revision_number' => 1, 'ast_content' => ['version' => 1, 'blocks' => []]]);
+    $latest = LandingPageRevision::create(['landing_page_id' => $live->id, 'revision_number' => 2, 'ast_content' => ['version' => 1, 'blocks' => []]]);
+    LandingPageRevision::create(['landing_page_id' => $draft->id, 'revision_number' => 1, 'ast_content' => ['version' => 1, 'blocks' => []]]);
+    $migration = require database_path('migrations/2026_12_15_000001_pin_existing_published_revisions.php');
+    $migration->up();
+    expect($live->fresh()->published_revision_id)->toBe($latest->id)->and($draft->fresh()->published_revision_id)->toBeNull();
+    $live->update(['published_revision_id' => $first->id]);
+    $migration->up();
+    $migration->down();
+    expect($live->fresh()->published_revision_id)->toBe($first->id);
 });

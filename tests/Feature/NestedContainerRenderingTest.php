@@ -55,11 +55,12 @@ test('old flat AST without children renders completely and backwards compatibili
         ],
     ];
 
-    LandingPageRevision::create([
+    $revision = LandingPageRevision::create([
         'landing_page_id' => $this->landingPage->id,
         'revision_number' => 1,
         'ast_content' => $flatAst,
     ]);
+    $this->landingPage->update(['published_revision_id' => $revision->id]);
 
     $response = $this->get('/p/titanium-deal');
 
@@ -133,11 +134,12 @@ test('nested container with heading, text, image, and button renders properly', 
         ],
     ];
 
-    LandingPageRevision::create([
+    $revision = LandingPageRevision::create([
         'landing_page_id' => $this->landingPage->id,
         'revision_number' => 1,
         'ast_content' => $nestedAst,
     ]);
+    $this->landingPage->update(['published_revision_id' => $revision->id]);
 
     $response = $this->get('/p/titanium-deal');
 
@@ -434,7 +436,8 @@ test('full builder lifecycle: authenticated user saves nested revision, reloads,
     $revId = $data['revision']['id'];
     expect($revId)->toBeGreaterThan(0);
 
-    // 4. Verify landing page product binding was automatically synchronized
+    // Saving is a draft. Publish the exact saved revision explicitly.
+    $this->actingAs($admin)->postJson("/admin/landing-pages/{$this->landingPage->id}/publish", ['revision_id' => $revId])->assertOk();
     $this->landingPage->refresh();
     expect($this->landingPage->product_id)->toBe($this->product->id);
     expect($this->landingPage->published_revision_id)->toBe($revId);
@@ -459,7 +462,9 @@ test('full builder lifecycle: authenticated user saves nested revision, reloads,
     $rev2Id = $save2Response->json()['revision']['id'];
 
     $publicResponse2 = $this->get("/p/{$this->landingPage->slug}");
-    $publicResponse2->assertSee('Updated Title Rev 2');
+    $publicResponse2->assertDontSee('Updated Title Rev 2');
+    $this->actingAs($admin)->postJson("/admin/landing-pages/{$this->landingPage->id}/publish", ['revision_id' => $rev2Id])->assertOk();
+    $this->get("/p/{$this->landingPage->slug}")->assertSee('Updated Title Rev 2');
 
     // Restore back to revision 1
     $restoreResponse = $this->actingAs($admin)->postJson(
@@ -468,7 +473,9 @@ test('full builder lifecycle: authenticated user saves nested revision, reloads,
     $restoreResponse->assertStatus(200);
     $restoreResponse->assertJson(['success' => true]);
 
-    // Verify public page now shows restored revision 1 content
+    // Restoring creates a draft; the published version remains unchanged until explicit publication.
+    $this->get("/p/{$this->landingPage->slug}")->assertSee('Updated Title Rev 2');
+    $this->actingAs($admin)->postJson("/admin/landing-pages/{$this->landingPage->id}/publish", ['revision_id' => $restoreResponse->json('revision.id')])->assertOk();
     $publicResponseRestored = $this->get("/p/{$this->landingPage->slug}");
     $publicResponseRestored->assertSee('Premium Wireless Headphone');
     $publicResponseRestored->assertDontSee('Updated Title Rev 2');
