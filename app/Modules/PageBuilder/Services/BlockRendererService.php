@@ -41,6 +41,7 @@ class BlockRendererService
         'BusinessContactBlock' => 'builder.blocks.business-contact',
         'FooterBlock' => 'builder.blocks.footer',
         'ImageGalleryBlock' => 'builder.blocks.image-gallery',
+        'DeliveryReturnPolicyBlock' => 'builder.blocks.delivery-return-policy',
         'ButtonBlock' => 'builder.blocks.button',
         'IconListBlock' => 'builder.blocks.icon-list',
         'ImageCarouselBlock' => 'builder.blocks.image-carousel',

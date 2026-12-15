@@ -32,6 +32,7 @@ export type BlockType =
     | 'BusinessContactBlock'
     | 'FooterBlock'
     | 'ImageGalleryBlock'
+    | 'DeliveryReturnPolicyBlock'
     | 'ButtonBlock'
     | 'IconListBlock'
     | 'ImageCarouselBlock'
@@ -954,6 +955,12 @@ export interface FloatingChatBlockProps {
     emailLabel?: string;
 }
 
+export interface DeliveryReturnPolicyBlockProps {
+    title?: string; policyLayout?: 'compact' | 'full'; accentColor?: string;
+    showDelivery?: boolean; deliveryTitle?: string; deliveryText?: string; deliveryLink?: string; deliveryLinkLabel?: string;
+    showReturn?: boolean; returnTitle?: string; returnText?: string; returnLink?: string; returnLinkLabel?: string;
+}
+
 export interface ImageGalleryItem { id: string; imageUrl: string; altText: string; caption: string; visible: boolean }
 export interface ImageGalleryBlockProps {
     title?: string; description?: string; galleryImages?: ImageGalleryItem[];
@@ -1086,6 +1093,7 @@ export type BlockProps =
     | BusinessContactBlockProps
     | FooterBlockProps
     | ImageGalleryBlockProps
+    | DeliveryReturnPolicyBlockProps
     | ButtonBlockProps
     | IconListBlockProps
     | ImageCarouselBlockProps

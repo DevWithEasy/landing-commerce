@@ -10,6 +10,7 @@ import type {
     BusinessContactBlockProps,
     FooterBlockProps,
     ImageGalleryBlockProps,
+    DeliveryReturnPolicyBlockProps,
     CodCheckoutBlockProps,
     ComparisonTableBlockProps,
     ContainerBlockProps,
@@ -52,6 +53,7 @@ import { ButtonBlock } from './ButtonBlock';
 import { BusinessContactBlock } from './BusinessContactBlock';
 import { FooterBlock } from './FooterBlock';
 import { ImageGalleryBlock } from './ImageGalleryBlock';
+import { DeliveryReturnPolicyBlock } from './DeliveryReturnPolicyBlock';
 import { CodCheckoutBlock } from './CodCheckoutBlock';
 import { ComparisonTableBlock } from './ComparisonTableBlock';
 import { ContainerBlock } from './ContainerBlock';
@@ -104,6 +106,7 @@ export const BLOCK_COMPONENTS = {
     BusinessContactBlock,
     FooterBlock,
     ImageGalleryBlock,
+    DeliveryReturnPolicyBlock,
     BenefitsGridBlock,
     ReviewsBlock,
     VideoBlock,
@@ -196,6 +199,8 @@ export function renderAstBlock(
                     isEditor={isEditor}
                 />
             );
+        case 'DeliveryReturnPolicyBlock':
+            return <DeliveryReturnPolicyBlock key={block.id} props={block.props as unknown as DeliveryReturnPolicyBlockProps} isEditor={isEditor} />;
         case 'ImageGalleryBlock':
             return <ImageGalleryBlock key={block.id} props={block.props as unknown as ImageGalleryBlockProps} isEditor={isEditor} />;
         case 'FooterBlock':

@@ -280,6 +280,20 @@ class PageAstValidator
             return;
         }
 
+        if ($blockType === 'DeliveryReturnPolicyBlock') {
+            foreach (['title' => 120, 'deliveryTitle' => 120, 'returnTitle' => 120, 'deliveryText' => 3000, 'returnText' => 3000, 'deliveryLinkLabel' => 120, 'returnLinkLabel' => 120] as $field => $limit) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $limit)) $errors["{$prefix}.props.{$field}"] = ['Invalid policy text.'];
+            }
+            foreach (['showDelivery', 'showReturn'] as $field) {
+                if (isset($props[$field]) && ! is_bool($props[$field])) $errors["{$prefix}.props.{$field}"] = ['Visibility must be true or false.'];
+            }
+            foreach (['deliveryLink', 'returnLink'] as $field) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || (trim($props[$field]) !== '' && BusinessContactLinks::navigation($props[$field]) === ''))) $errors["{$prefix}.props.{$field}"] = ['Enter a safe policy URL, root path or anchor.'];
+            }
+            if (isset($props['policyLayout']) && ! in_array($props['policyLayout'], ['full', 'compact'], true)) $errors["{$prefix}.props.policyLayout"] = ['Choose a valid policy layout.'];
+            if (isset($props['accentColor']) && (! is_string($props['accentColor']) || ($props['accentColor'] !== '' && ! preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $props['accentColor'])))) $errors["{$prefix}.props.accentColor"] = ['Accent color must be a hex color.'];
+        }
+
         if ($blockType === 'ImageGalleryBlock') {
             foreach (['title' => 120, 'description' => 1000] as $field => $limit) {
                 if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $limit)) $errors["{$prefix}.props.{$field}"] = ['Invalid text length.'];
@@ -514,6 +528,10 @@ class PageAstValidator
 
             // These fields are rendered as escaped plain text, never as URLs.
             // Do not interpret ordinary headings such as "Payment: cash" as URI schemes.
+            if ($blockType === 'DeliveryReturnPolicyBlock' && in_array($key, ['title', 'deliveryTitle', 'returnTitle', 'deliveryText', 'returnText', 'deliveryLinkLabel', 'returnLinkLabel'], true) && is_string($value)) {
+                $this->assertSafeString($value, $propPath, $errors);
+                continue;
+            }
             if ($blockType === 'ImageGalleryBlock' && $key === 'galleryImages') continue; // Bounded validation above.
             if ($blockType === 'ImageGalleryBlock' && in_array($key, ['title', 'description'], true) && is_string($value)) {
                 $this->assertSafeString($value, $propPath, $errors);

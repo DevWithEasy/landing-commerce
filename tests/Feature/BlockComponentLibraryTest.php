@@ -23,12 +23,12 @@ beforeEach(function () {
     ]);
 });
 
-test('block registry returns all 40 approved blocks with complete schema definitions', function () {
+test('block registry returns all 41 approved blocks with complete schema definitions', function () {
     $blocks = BlockRegistry::APPROVED_BLOCKS;
-    expect($blocks)->toHaveCount(40);
+    expect($blocks)->toHaveCount(41);
 
     $definitions = BlockRegistry::getAllBlockDefinitions();
-    expect($definitions)->toHaveCount(40);
+    expect($definitions)->toHaveCount(41);
 
     foreach ($blocks as $blockType) {
         expect(BlockRegistry::isApproved($blockType))->toBeTrue();
@@ -1792,4 +1792,43 @@ test('image gallery escapes text and ignores unsafe image destinations without v
         ],
     ]]);
     expect($html)->toContain('&lt;script&gt;', '&lt;img src=x&gt;', 'src="/safe.jpg"')->not->toContain('<script>', '<img src=x>', 'src="javascript:', 'red;display:none');
+});
+
+test('delivery return policy renders merchant terms and safe links responsively', function () {
+    $html = $this->renderer->renderBlock(['id' => 'policy-1', 'type' => 'DeliveryReturnPolicyBlock', 'props' => [
+        'title' => 'Policies', 'policyLayout' => 'full', 'accentColor' => '#e11d48',
+        'deliveryTitle' => 'Delivery', 'deliveryText' => 'Merchant delivery details.', 'deliveryLink' => '/delivery-policy', 'deliveryLinkLabel' => 'Read delivery',
+        'returnTitle' => 'Returns', 'returnText' => 'Merchant return details.', 'returnLink' => 'https://example.com/return?x=1&y=2', 'returnLinkLabel' => 'Read returns',
+    ], 'styles' => ['elements' => ['description' => ['responsive' => ['mobile' => ['fontSize' => '14px']]]]]]);
+    expect($html)->toContain('lc-policy-full', 'Merchant delivery details.', 'Merchant return details.', 'href="/delivery-policy"', 'aria-label="Delivery: Read delivery"', 'href="https://example.com/return?x=1&amp;y=2"', 'background-color: #e11d48', 'font-size: 14px !important');
+});
+
+test('policy validation enforces length, visibility and safe URLs', function () {
+    $validator = app(\App\Modules\PageBuilder\Services\PageAstValidator::class);
+    $props = BlockRegistry::getDefaultProps('DeliveryReturnPolicyBlock');
+    $props['deliveryText'] = 'Delivery details.'; $props['returnLink'] = '#returns';
+    $ast = ['version' => 1, 'blocks' => [['id' => 'policy', 'type' => 'DeliveryReturnPolicyBlock', 'props' => $props, 'styles' => []]]];
+    expect($validator->validate($ast))->toBeArray();
+    foreach (['//evil.com', '/\\evil.com', 'javascript:alert(1)', 'https://example.com:99999'] as $url) {
+        $bad = $ast; $bad['blocks'][0]['props']['deliveryLink'] = $url;
+        expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+    }
+    $bad = $ast; $bad['blocks'][0]['props']['showReturn'] = 'yes';
+    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $bad = $ast; $bad['blocks'][0]['props']['returnText'] = str_repeat('x', 3001);
+    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $bad = $ast; $bad['blocks'][0]['props']['policyLayout'] = 'invalid';
+    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $bad = $ast; $bad['blocks'][0]['props']['deliveryText'] = '<script>alert(1)</script>';
+    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+});
+
+test('policy renderer hides blank and disabled policies and escapes unsafe content without validation', function () {
+    $html = $this->renderer->renderBlock(['id' => 'policy-unsafe', 'type' => 'DeliveryReturnPolicyBlock', 'props' => [
+        'deliveryTitle' => '<script>bad</script>', 'deliveryText' => '<img src=x>', 'deliveryLink' => 'javascript:alert(1)', 'accentColor' => 'red;display:none',
+        'returnTitle' => 'Returns', 'returnText' => 'Hidden terms', 'showReturn' => false,
+    ]]);
+    expect($html)->toContain('&lt;script&gt;', '&lt;img src=x&gt;')->not->toContain('<script>', '<img src=x>', 'href="javascript:', 'red;display:none', 'Hidden terms');
+    $empty = $this->renderer->renderBlock(['id' => 'policy-empty', 'type' => 'DeliveryReturnPolicyBlock', 'props' => ['deliveryTitle' => 'No details', 'returnTitle' => 'No return details']]);
+    expect($empty)->not->toContain('<article', 'No details', 'No return details');
 });

@@ -58,6 +58,7 @@ class AiEditableBlocks
         'BusinessContactBlock' => ['title', 'displayLayout', 'accentColor'],
         'FooterBlock' => ['backgroundColor', 'textColor', 'linkColor'],
         'ImageGalleryBlock' => ['title', 'description'],
+        'DeliveryReturnPolicyBlock' => ['policyLayout', 'accentColor'],
         'SizeGuideBlock' => ['title', 'imageUrl', 'altText', 'guideImagePosition', 'accentColor'],
         'ProductSpecificationsBlock' => ['title', 'specLayout', 'accentColor'],
         'DeliveryPaymentBlock' => ['title', 'displayLayout', 'accentColor'],
@@ -111,6 +112,7 @@ class AiEditableBlocks
     ];
 
     private const ENUM_PROPS = [
+        'policyLayout' => ['full', 'compact'],
         'guideImagePosition' => ['above', 'below'],
         'specLayout' => ['table', 'cards'],
         'displayLayout' => ['cards', 'list'],

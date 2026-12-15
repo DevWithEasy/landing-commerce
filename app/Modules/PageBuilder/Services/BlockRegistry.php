@@ -37,6 +37,7 @@ class BlockRegistry
         'BusinessContactBlock',
         'FooterBlock',
         'ImageGalleryBlock',
+        'DeliveryReturnPolicyBlock',
         'ButtonBlock',
         'IconListBlock',
         'ImageCarouselBlock',
@@ -620,6 +621,11 @@ class BlockRegistry
                 'color' => '#475569',
                 'fontSize' => '16px',
                 'lineHeight' => '1.6',
+            ],
+            'DeliveryReturnPolicyBlock' => [
+                'title' => 'ডেলিভারি ও রিটার্ন নীতি', 'policyLayout' => 'full', 'accentColor' => $primary,
+                'showDelivery' => true, 'deliveryTitle' => 'ডেলিভারি নীতি', 'deliveryText' => '', 'deliveryLink' => '', 'deliveryLinkLabel' => 'বিস্তারিত দেখুন',
+                'showReturn' => true, 'returnTitle' => 'রিটার্ন নীতি', 'returnText' => '', 'returnLink' => '', 'returnLinkLabel' => 'বিস্তারিত দেখুন',
             ],
             'ImageGalleryBlock' => [
                 'title' => 'ছবির গ্যালারি', 'description' => '', 'galleryImages' => [],
@@ -1225,6 +1231,10 @@ class BlockRegistry
                 'description' => 'Paragraph text block for descriptions, bullet features, and specifications.',
                 'category' => 'Basic',
                 'icon' => 'FileText',
+            ],
+            'DeliveryReturnPolicyBlock' => [
+                'name' => 'Delivery & Return Policy', 'description' => 'Present your actual delivery and return terms and policy links.',
+                'category' => 'Commerce', 'icon' => 'FileText',
             ],
             'ImageGalleryBlock' => [
                 'name' => 'Image Gallery', 'description' => 'Responsive image grid with editable images, alt text and captions.',

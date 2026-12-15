@@ -997,3 +997,18 @@ it('generates an editable image gallery without inventing image URLs', function 
         ->assertJsonPath('blocks.0.props.title', 'Gallery')
         ->assertJsonPath('blocks.0.props.galleryImages', []);
 });
+
+it('generates an editable delivery return policy block without inventing terms', function () {
+    aiTestConfigure();
+    Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => [[
+        'type' => 'DeliveryReturnPolicyBlock', 'props' => ['policyLayout' => 'compact', 'accentColor' => '#e11d48'],
+    ]]]), 200)]);
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'Create a product page', 'mode' => 'blocks',
+    ])->assertOk()->assertJsonPath('blocks.0.type', 'DeliveryReturnPolicyBlock')
+        ->assertJsonPath('blocks.0.props.policyLayout', 'compact')
+        ->assertJsonPath('blocks.0.props.deliveryText', '')
+        ->assertJsonPath('blocks.0.props.returnText', '')
+        ->assertJsonPath('blocks.0.props.deliveryLink', '')
+        ->assertJsonPath('blocks.0.props.returnLink', '');
+});
