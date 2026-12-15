@@ -1,5 +1,7 @@
 import { applyTemplateChoice } from '@/Builder/applyTemplate';
 import { sectionInsertionIndex } from '@/Builder/presets/sectionInsertion';
+import { dragPlacementFromEvent } from '@/Builder/dragPlacement';
+import { findBlockPath } from '@/Builder/treeRules';
 import { buildSectionPreset, SECTION_PRESETS, type SectionPresetId } from '@/Builder/presets/sectionPresets';
 import {
     DndContext,
@@ -48,7 +50,6 @@ export default function Editor({
         addBlocks,
         replaceBlocks,
         moveBlock,
-        reorderBlocks,
         undo,
         redo,
         canUndo,
@@ -65,7 +66,10 @@ export default function Editor({
     const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
     const closeTemplates = useCallback(() => setIsTemplatesOpen(false), []);
     const [isAiOpen, setIsAiOpen] = useState(false);
+    const operationError = useBuilderStore((state) => state.operationError);
     const [targetContainerId, setTargetContainerId] = useState<string | null>(null);
+    const [sectionAnchorId, setSectionAnchorId] = useState<string | null>(null);
+    const [paletteRequest, setPaletteRequest] = useState(0);
     const [sectionDragId, setSectionDragId] = useState<SectionPresetId | null>(null);
     const [paletteDragType, setPaletteDragType] = useState<BlockType | null>(null);
 
@@ -283,19 +287,6 @@ export default function Editor({
         setPaletteDragType(null);
     };
 
-    const isDropAfter = (event: DragEndEvent): boolean => {
-        const translated = event.active.rect.current.translated;
-
-        if (!translated || !event.over) {
-            return false;
-        }
-
-        const activeMiddle = translated.top + translated.height / 2;
-        const overMiddle = event.over.rect.top + event.over.rect.height / 2;
-
-        return activeMiddle > overMiddle;
-    };
-
     const createBlock = (blockType: BlockType): Block | null => {
         const def = blockDefinitions[blockType];
 
@@ -334,18 +325,20 @@ export default function Editor({
         }
 
         addBlock(newBlock, parentId, index);
-        setSelectedBlockId(newBlock.id);
     };
 
     // Ready sections are inserted at page level so their nested blocks stay within AST depth limits.
     const insertSection = (id: SectionPresetId, index?: number) => {
         const block = buildSectionPreset(id, blockDefinitions);
-        addBlock(block, null, index);
-        // Select the purpose-built content block so its controls open immediately.
-        setSelectedBlockId(block.children?.[block.children.length - 1]?.id ?? block.id);
+        if (addBlock(block, null, index)) {
+            // Select the purpose-built content block so its controls open immediately.
+            setSelectedBlockId(block.children?.[block.children.length - 1]?.id ?? block.id);
+            setSectionAnchorId(null);
+        }
     };
     const handleAddSection = (id: SectionPresetId) => {
-        insertSection(id, sectionInsertionIndex(ast.blocks, selectedBlockId, true));
+        const current = useBuilderStore.getState();
+        insertSection(id, sectionInsertionIndex(current.ast.blocks, sectionAnchorId || current.selectedBlockId, true));
     };
 
     // Handle drag end reordering, cross-container moving and palette drops.
@@ -362,140 +355,48 @@ export default function Editor({
             return;
         }
 
-        const overId = String(over.id);
-
+        const placement = dragPlacementFromEvent(useBuilderStore.getState().ast.blocks, event);
+        if (!placement) return;
+        if (placement.error) {
+            useBuilderStore.setState({ operationError: placement.error });
+            return;
+        }
         if (activeData?.source === 'section-preset' && activeData.presetId) {
-            insertSection(activeData.presetId, sectionInsertionIndex(ast.blocks, overId, isDropAfter(event)));
-            return;
-        }
-
-        // Palette block dropped somewhere on the canvas.
-        if (paletteType) {
-            if (overId === 'canvas_end_drop') {
-                insertBlock(paletteType, null, ast.blocks.length);
-                return;
-            }
-
-            if (overId.startsWith('container_drop_')) {
-                const containerId = overId.replace('container_drop_', '');
-                const container = findBlockInTree(ast.blocks, containerId);
-                insertBlock(paletteType, containerId, container?.children?.length ?? 0);
-                return;
-            }
-
-            const targetBlock = findBlockInTree(ast.blocks, overId);
-
-            if (targetBlock && (targetBlock.type === 'ContainerBlock' || targetBlock.type === 'GridBlock')) {
-                insertBlock(paletteType, targetBlock.id, targetBlock.children?.length ?? 0);
-                return;
-            }
-
-            const targetInfo = findParentInTree(ast.blocks, overId);
-
-            if (targetInfo) {
-                const targetParentId = targetInfo.parent ? targetInfo.parent.id : null;
-                const targetIndex = targetInfo.index + (isDropAfter(event) ? 1 : 0);
-                insertBlock(paletteType, targetParentId, targetIndex);
-            } else {
-                insertBlock(paletteType, null, ast.blocks.length);
-            }
-
-            return;
-        }
-
-        if (active.id === over.id) {
-            return;
-        }
-
-        const activeId = String(active.id);
-
-        // Case 1: Dropped onto the end-of-page drop zone.
-        if (overId === 'canvas_end_drop') {
-            moveBlock(activeId, null, ast.blocks.length);
-            return;
-        }
-
-        // Case 2: Dropped onto a container drop target.
-        if (overId.startsWith('container_drop_')) {
-            const containerId = overId.replace('container_drop_', '');
-            const container = findBlockInTree(ast.blocks, containerId);
-            moveBlock(activeId, containerId, container?.children?.length ?? 0);
-            return;
-        }
-
-        // Case 2b: Dropped directly onto a container/grid block.
-        const targetBlock = findBlockInTree(ast.blocks, overId);
-        if (
-            targetBlock &&
-            (targetBlock.type === 'ContainerBlock' || targetBlock.type === 'GridBlock') &&
-            targetBlock.id !== activeId
-        ) {
-            moveBlock(activeId, targetBlock.id, targetBlock.children?.length ?? 0);
-            return;
-        }
-
-        // Case 3: Dropped over a sibling or nested block.
-        const targetInfo = findParentInTree(ast.blocks, overId);
-
-        if (targetInfo) {
-            const targetParentId = targetInfo.parent ? targetInfo.parent.id : null;
-            moveBlock(activeId, targetParentId, targetInfo.index);
-            return;
-        }
-
-        // Root-level fallback
-        const oldIndex = ast.blocks.findIndex((b) => b.id === activeId);
-        const newIndex = ast.blocks.findIndex((b) => b.id === overId);
-
-        if (oldIndex !== -1 && newIndex !== -1) {
-            reorderBlocks(oldIndex, newIndex);
+            insertSection(activeData.presetId, placement.index);
+        } else if (paletteType) {
+            insertBlock(paletteType, placement.parentId, placement.index);
+        } else {
+            moveBlock(String(active.id), placement.parentId, placement.index);
         }
     };
 
     // Clear targetContainerId automatically if the container block was removed
     useEffect(() => {
-        if (targetContainerId && !findBlockInTree(ast.blocks, targetContainerId)) {
+        if (targetContainerId && (!findBlockInTree(ast.blocks, targetContainerId) || (selectedBlockId && selectedBlockId !== targetContainerId))) {
             setTargetContainerId(null);
         }
-    }, [ast.blocks, targetContainerId]);
+    }, [ast.blocks, targetContainerId, selectedBlockId]);
+    useEffect(() => {
+        if (sectionAnchorId && !findBlockInTree(ast.blocks, sectionAnchorId)) setSectionAnchorId(null);
+    }, [ast.blocks, sectionAnchorId]);
 
-    // Collision detection that prioritizes container drop targets and nested children under the pointer
-    const customCollisionDetection: CollisionDetection = useCallback(
-        (args) => {
-            const pointerCollisions = pointerWithin(args);
-
-            if (pointerCollisions.length > 0) {
-                const containerDropCollision = pointerCollisions.find((c) =>
-                    String(c.id).startsWith('container_drop_')
-                );
-
-                if (containerDropCollision) {
-                    const containerId = String(containerDropCollision.id).replace(
-                        'container_drop_',
-                        ''
-                    );
-                    const containerBlock = findBlockInTree(ast.blocks, containerId);
-                    const childIds = new Set(
-                        (containerBlock?.children ?? []).map((child) => child.id)
-                    );
-                    const childCollision = pointerCollisions.find((c) =>
-                        childIds.has(String(c.id))
-                    );
-
-                    if (childCollision) {
-                        return [childCollision, containerDropCollision];
-                    }
-
-                    return [containerDropCollision];
-                }
-
-                return pointerCollisions;
-            }
-
-            return closestCenter(args);
-        },
-        [ast.blocks]
-    );
+    // Prefer the deepest target under the pointer; an outside pointer is not a drop.
+    const customCollisionDetection: CollisionDetection = useCallback((args) => {
+        const collisions = pointerWithin(args);
+        if (collisions.length) {
+            return [...collisions].sort((a, b) => {
+                const depth = (id: string) => {
+                    if (id === 'canvas_end_drop') return 0;
+                    const blockId = id.startsWith('container_drop_') ? id.slice('container_drop_'.length) : id;
+                    return findBlockPath(ast.blocks, blockId)?.length ?? -1;
+                };
+                const difference = depth(String(b.id)) - depth(String(a.id));
+                if (difference) return difference;
+                return Number(String(b.id).startsWith('container_drop_')) - Number(String(a.id).startsWith('container_drop_'));
+            });
+        }
+        return args.pointerCoordinates ? [] : closestCenter(args);
+    }, [ast.blocks]);
 
     // Add a block from the palette. Clicking inserts relative to the current
     // selection (or into the selected container) instead of always appending.
@@ -539,8 +440,8 @@ export default function Editor({
 
     const handleInsertAiDesign = (generatedBlocks: Block[]) => {
         // Insert the reviewed design at the page root in either generation mode.
-        addBlocks(generatedBlocks, null);
-        setIsAiOpen(false);
+        if (addBlocks(generatedBlocks, null)) { setIsAiOpen(false); return; }
+        return useBuilderStore.getState().operationError || 'ডিজাইন যোগ করা যায়নি।';
     };
 
     const handleApplyTemplate = (templateBlocks: Block[], mode: 'replace' | 'append') => {
@@ -586,7 +487,11 @@ export default function Editor({
                             onAddBlock={handleAddBlock}
                             onAddSection={handleAddSection}
                             targetContainerId={targetContainerId}
-                            onClearTargetContainer={() => setTargetContainerId(null)}
+                            onClearTargetContainer={() => { setTargetContainerId(null); setSelectedBlockId(null); }}
+                            onEnterContainer={(id) => { setTargetContainerId(id); setSectionAnchorId(null); }}
+                            paletteRequest={paletteRequest}
+                            sectionAnchorId={sectionAnchorId}
+                            onClearSectionAnchor={() => setSectionAnchorId(null)}
                         />
 
                         {/* Left Panel Resize Handle (Mouse Drag) */}
@@ -602,9 +507,12 @@ export default function Editor({
                             blockDefinitions={blockDefinitions}
                             onOpenTemplates={() => setIsTemplatesOpen(true)}
                             onOpenAi={() => setIsAiOpen(true)}
+                            onAddSectionNear={(id) => { setSectionAnchorId(id); setTargetContainerId(null); setPaletteRequest((count) => count + 1); }}
                             onAddBlockToContainer={(containerId) => {
                                 setSelectedBlockId(containerId);
                                 setTargetContainerId(containerId);
+                                setSectionAnchorId(null);
+                                setPaletteRequest((count) => count + 1);
                             }}
                         />}
                     </div>
@@ -650,6 +558,7 @@ export default function Editor({
                     blockDefinitions={blockDefinitions}
                     hasCanvasContent={ast.blocks.length > 0}
                     defaultProductId={landingPage.product_id || (products[0]?.id ?? 0)}
+                    operationError={operationError}
                     onApplyTemplate={handleApplyTemplate}
                 />
 

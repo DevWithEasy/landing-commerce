@@ -18,7 +18,7 @@ import type { Block, BuilderAiConfig } from '@/types/builder';
 export interface AiGenerateModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onInsert: (blocks: Block[]) => void;
+    onInsert: (blocks: Block[]) => string | void;
     landingPageId: number;
     aiConfig: BuilderAiConfig;
 }
@@ -273,7 +273,8 @@ export function AiGenerateModal({
 
     const handleInsert = () => {
         if (!canInsert) return;
-        onInsert(blocks);
+        const problem = onInsert(blocks);
+        if (problem) setError(problem);
     };
 
     return (

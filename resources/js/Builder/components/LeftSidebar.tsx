@@ -105,6 +105,10 @@ export interface LeftSidebarProps {
     width?: number;
     targetContainerId?: string | null;
     onClearTargetContainer?: () => void;
+    onEnterContainer?: (id: string) => void;
+    paletteRequest?: number;
+    sectionAnchorId?: string | null;
+    onClearSectionAnchor?: () => void;
 }
 
 type PanelMode = 'palette' | 'layers' | 'inspector' | 'page_settings';
@@ -117,6 +121,10 @@ export function LeftSidebar({
     width,
     targetContainerId,
     onClearTargetContainer,
+    onEnterContainer,
+    paletteRequest = 0,
+    sectionAnchorId,
+    onClearSectionAnchor,
 }: LeftSidebarProps) {
     const [panelMode, setPanelMode] = useState<PanelMode>('palette');
     const [widgetSearch, setWidgetSearch] = useState('');
@@ -138,6 +146,8 @@ export function LeftSidebar({
         }
         prevSelectedIdRef.current = selectedBlockId;
     }, [selectedBlockId]);
+
+    useEffect(() => { if (paletteRequest > 0) setPanelMode('palette'); }, [paletteRequest]);
 
     // Group available blocks by category (with optional search filter)
     const normalizedSearch = widgetSearch.trim().toLowerCase();
@@ -260,18 +270,25 @@ export function LeftSidebar({
                 <div className="bg-primary-50 border-b border-primary-200 px-3.5 py-2 flex items-center justify-between text-xs shrink-0">
                     <div className="flex items-center space-x-1.5 text-primary-900 font-semibold truncate">
                         <Box className="w-3.5 h-3.5 text-primary-600 shrink-0" />
-                        <span className="truncate">Adding into #{targetContainerId.slice(-4)}</span>
+                        <span className="truncate">ভেতরে যোগ হচ্ছে · #{targetContainerId.slice(-4)}</span>
                     </div>
                     {onClearTargetContainer && (
                         <button
                             type="button"
                             onClick={onClearTargetContainer}
                             className="text-primary-600 hover:text-primary-900 p-0.5 rounded hover:bg-primary-100"
-                            title="Add to root instead"
+                            title="Exit container / add to page root" aria-label="Exit container and add to page root"
                         >
                             <X className="w-3.5 h-3.5" />
                         </button>
                     )}
+                </div>
+            )}
+
+            {sectionAnchorId && panelMode === 'palette' && (
+                <div className="flex items-center justify-between gap-2 border-b border-primary-200 bg-primary-50 px-3 py-2 text-xs text-primary-900" role="status">
+                    <span>এই section-এর পরে একটি নতুন section বেছে নিন।</span>
+                    <button type="button" onClick={onClearSectionAnchor} className="font-bold underline">বাতিল</button>
                 </div>
             )}
 
@@ -377,6 +394,7 @@ export function LeftSidebar({
                                 }
                                 onAddChild={(containerId) => {
                                     setSelectedBlockId(containerId);
+                                    onEnterContainer?.(containerId);
                                     setPanelMode('palette');
                                 }}
                             />
@@ -524,6 +542,8 @@ function LayerTreeItem({
     return (
         <div className="space-y-1">
             <div
+                role="button" tabIndex={0} aria-label={`Select ${def?.name || block.type}, level ${depth + 1}`}
+                onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onSelect(block.id); } }}
                 onClick={() => onSelect(block.id)}
                 style={{ paddingLeft: `${Math.max(6, depth * 14 + 6)}px` }}
                 className={`flex items-center justify-between py-1.5 pr-1.5 rounded-lg border text-xs cursor-pointer transition ${
@@ -540,6 +560,7 @@ function LayerTreeItem({
                                 e.stopPropagation();
                                 setIsCollapsed(!isCollapsed);
                             }}
+                            aria-expanded={!isCollapsed} aria-label={`${isCollapsed ? 'Expand' : 'Collapse'} ${def?.name || block.type}`}
                             className="p-0.5 text-gray-400 hover:text-gray-700 rounded"
                         >
                             {isCollapsed ? (

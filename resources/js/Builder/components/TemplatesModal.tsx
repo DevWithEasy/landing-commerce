@@ -9,6 +9,7 @@ export interface TemplatesModalProps {
     blockDefinitions: Record<BlockType, BlockDefinition>;
     defaultProductId: number;
     hasCanvasContent: boolean;
+    operationError?: string | null;
     onApplyTemplate: (blocks: Block[], mode: 'replace' | 'append') => void;
 }
 
@@ -18,6 +19,7 @@ export function TemplatesModal({
     blockDefinitions,
     defaultProductId,
     hasCanvasContent,
+    operationError,
     onApplyTemplate,
 }: TemplatesModalProps) {
     const closeRef = useRef<HTMLButtonElement>(null);
@@ -58,6 +60,7 @@ export function TemplatesModal({
                 className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
             >
+                {operationError && <div role="alert" className="border-b border-rose-200 bg-rose-50 px-6 py-3 text-sm text-rose-800">{operationError}</div>}
                 <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-6 py-4">
                     <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-primary-600">

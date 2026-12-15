@@ -20,7 +20,7 @@ import {
     RotateCcw,
     Trash2,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, PointerEvent as ReactPointerEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { BuilderStartChoices } from './BuilderStartChoices';
 import { MediaPickerModal } from './MediaPickerModal';
@@ -28,7 +28,9 @@ import { CtaDestinationControl } from './CtaDestinationControl';
 import { ContainerBlock } from '../blocks/ContainerBlock';
 import { GridBlock } from '../blocks/GridBlock';
 import { renderAstBlock } from '../blocks';
-import { findBlockInTree, useBuilderStore } from '../stores/useBuilderStore';
+import { findBlockInTree, findParentInTree, useBuilderStore } from '../stores/useBuilderStore';
+import { dragPlacementFromEvent, type DragPlacement } from '../dragPlacement';
+import { MAX_BLOCK_DEPTH } from '../treeRules';
 import { resizedWidthPercent, setDeviceBlockWidth } from '../resizeBlockWidth';
 import { clampPreviewWidth, DEVICE_DESIGN_WIDTHS, PREVIEW_WIDTH_LIMITS, previewScale } from '../previewSizing';
 import {
@@ -47,14 +49,17 @@ import type {
     GridBlockProps,
 } from '@/types';
 
+const DragPlacementContext = createContext<DragPlacement | null>(null);
+
 export interface CanvasProps {
     blockDefinitions: Record<BlockType, BlockDefinition>;
     onAddBlockToContainer?: (containerId: string) => void;
     onOpenTemplates: () => void;
     onOpenAi: () => void;
+    onAddSectionNear?: (rootId: string) => void;
 }
 
-export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplates, onOpenAi }: CanvasProps) {
+export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplates, onOpenAi, onAddSectionNear }: CanvasProps) {
     const [showStartChoices, setShowStartChoices] = useState(true);
     const {
         ast,
@@ -64,11 +69,16 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplate
         removeBlock,
         duplicateBlock,
         reorderBlocks,
+        lastDeleted,
+        operationError,
+        clearOperationError,
+        undo,
     } = useBuilderStore();
     const { setNodeRef: setEndDropRef, isOver: isEndDropOver } = useDroppable({
         id: 'canvas_end_drop',
     });
     const [isDragging, setIsDragging] = useState(false);
+    const [placement, setPlacement] = useState<DragPlacement | null>(null);
     const [hoveredBlockId, setHoveredBlockId] = useState<string | null>(null);
     const [cleanView, setCleanView] = useState(false);
     const [availableWidth, setAvailableWidth] = useState(0);
@@ -81,8 +91,10 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplate
 
     useDndMonitor({
         onDragStart: () => setIsDragging(true),
-        onDragEnd: () => setIsDragging(false),
-        onDragCancel: () => setIsDragging(false),
+        onDragMove: (event) => setPlacement(dragPlacementFromEvent(useBuilderStore.getState().ast.blocks, event)),
+        onDragOver: (event) => setPlacement(dragPlacementFromEvent(useBuilderStore.getState().ast.blocks, event)),
+        onDragEnd: () => { setIsDragging(false); setPlacement(null); },
+        onDragCancel: () => { setIsDragging(false); setPlacement(null); },
     });
 
     useEffect(() => {
@@ -174,10 +186,16 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplate
     };
 
     return (
+        <DragPlacementContext.Provider value={placement}>
         <main
             className="flex-1 h-full min-h-0 min-w-0 w-full bg-slate-100/90 overflow-auto p-4 sm:p-6 pb-28"
             onClick={() => setSelectedBlockId(null)}
         >
+            {(operationError || (lastDeleted && lastDeleted.after === ast) || (isDragging && placement)) && !cleanView && (
+                <div className="sticky top-0 z-50 mx-auto mb-3 flex max-w-2xl items-center justify-between gap-3 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 shadow" role={operationError ? 'alert' : 'status'} onClick={(event) => event.stopPropagation()}>
+                    {operationError ? <><span>{operationError}</span><button type="button" onClick={clearOperationError} className="font-bold">বন্ধ করুন</button></> : isDragging && placement ? <span>{placement.error || (placement.position === 'inside' ? 'এই container-এর ভেতরে বসবে' : placement.position === 'end' ? 'পেজের শেষে বসবে' : placement.position === 'before' ? 'নীল রেখার আগে বসবে' : 'নীল রেখার পরে বসবে')}</span> : <><span>Block মুছে ফেলা হয়েছে।</span><button type="button" onClick={undo} className="font-bold text-primary-700 underline">Undo delete</button></>}
+                </div>
+            )}
             <div className="sticky top-0 z-40 mx-auto mb-5 flex w-fit max-w-full flex-wrap items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 text-xs text-slate-600 shadow-sm" onClick={(event) => event.stopPropagation()}>
                 <span className="font-bold text-slate-800">{DEVICE_LABELS[viewport]} preview</span>
                 <span className="h-4 w-px bg-slate-200" aria-hidden="true" />
@@ -297,6 +315,7 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplate
                                             idx < total - 1 && reorderBlocks(idx, idx + 1, pId)
                                         }
                                         onAddBlockToContainer={onAddBlockToContainer}
+                                        onAddSectionNear={onAddSectionNear}
                                     />
                                 ))}
                             </div>
@@ -320,6 +339,7 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplate
                 </div>
             </div>
         </main>
+        </DragPlacementContext.Provider>
     );
 }
 
@@ -342,6 +362,7 @@ interface SortableBlockWrapperProps {
     onMoveUp: (index: number, parentId: string | null) => void;
     onMoveDown: (index: number, total: number, parentId: string | null) => void;
     onAddBlockToContainer?: (containerId: string) => void;
+    onAddSectionNear?: (rootId: string) => void;
 }
 
 function SortableBlockWrapper({
@@ -363,12 +384,14 @@ function SortableBlockWrapper({
     onMoveUp,
     onMoveDown,
     onAddBlockToContainer,
+    onAddSectionNear,
 }: SortableBlockWrapperProps) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
         id: block.id,
         data: { block, parentId },
     });
 
+    const dropPlacement = useContext(DragPlacementContext);
     const wrapperRef = useRef<HTMLDivElement | null>(null);
     const resizeRef = useRef<{ pointerId: number; startX: number; startPercent: number; parentWidth: number; scale: number; latest: number; viewport: typeof viewport; alignment?: string } | null>(null);
     const [liveWidth, setLiveWidth] = useState<number | null>(null);
@@ -576,7 +599,7 @@ function SortableBlockWrapper({
                 onSelect(block.id);
             }}
             className={`relative ${cleanView ? '' : 'cursor-pointer'} ${
-                isAutoWidthChild ? 'w-auto' : '[.lc-row-container>&]:w-auto'
+                isAutoWidthChild ? 'w-auto' : '[.lc-row-container>*>&]:w-auto'
             } ${liveWidth !== null ? 'transition-none' : 'transition-shadow'} ${
                 isSelected
                     ? 'outline-2 -outline-offset-2 outline-primary-500 z-20'
@@ -585,6 +608,15 @@ function SortableBlockWrapper({
                       : ''
             }`}
         >
+            {!cleanView && dropPlacement?.markerId === block.id && (
+                <div aria-hidden="true" data-drop-position={dropPlacement.position} className={`pointer-events-none absolute z-50 ${dropPlacement.position === 'inside' ? 'inset-0 rounded ring-4 ring-inset' : '[.lc-row-container>*>&]:inset-y-0 [.lc-row-container>*>&]:h-auto [.lc-row-container>*>&]:w-1 h-1 left-0 right-0 ' + (dropPlacement.position === 'before' ? 'top-0 [.lc-row-container>*>&]:left-0' : 'bottom-0 [.lc-row-container>*>&]:left-auto [.lc-row-container>*>&]:right-0')} ${dropPlacement.error ? 'bg-rose-500/30 ring-rose-500' : 'bg-primary-500/30 ring-primary-500'}`}>
+                    <span className={`absolute left-1 top-0 rounded px-1 text-[10px] font-bold text-white ${dropPlacement.error ? 'bg-rose-700' : 'bg-primary-700'}`}>{dropPlacement.error ? 'এখানে রাখা যাবে না' : dropPlacement.position === 'inside' ? 'ভেতরে' : dropPlacement.position === 'before' ? 'আগে' : 'পরে'}</span>
+                </div>
+            )}
+            {!cleanView && depth === 0 && onAddSectionNear && (isSelected || isDirectHover || !!(selectedBlockId && findBlockInTree(block.children || [], selectedBlockId))) && !isDragging && (
+                <button type="button" onClick={(event) => { event.stopPropagation(); onAddSectionNear(block.id); }} aria-label={`Add section after ${blockDefinition?.name || block.type}`} className="absolute -bottom-3 left-1/2 z-30 -translate-x-1/2 rounded-full bg-primary-700 px-2 py-1 text-[10px] font-bold text-white shadow hover:bg-primary-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">+ Add Section</button>
+            )}
+
             {(rootStyleCss || elementStyleCss) && <style>{rootStyleCss}{'\n'}{elementStyleCss}</style>}
 
             {!cleanView && (isSelected || isDirectHover || liveWidth !== null) && (
@@ -628,7 +660,7 @@ function SortableBlockWrapper({
                         {...attributes}
                         {...listeners}
                         className="cursor-grab rounded p-1 text-slate-300 hover:bg-slate-800 hover:text-white active:cursor-grabbing"
-                        title="Drag to Reorder"
+                        title="Drag to Reorder" aria-label={`Drag ${blockDefinition?.name || block.type} to reorder`}
                     >
                         <GripVertical className="h-3.5 w-3.5" />
                     </button>
@@ -638,6 +670,10 @@ function SortableBlockWrapper({
                         {blockDefinition?.name || block.type}
                     </span>
 
+                    {parentId && <button type="button" onClick={() => onSelect(parentId)} className="rounded px-1.5 py-1 hover:bg-slate-700" title="Select parent container">Parent</button>}
+                    {parentId && <button type="button" onClick={() => { const store = useBuilderStore.getState(); const parent = findParentInTree(store.ast.blocks, parentId); if (parent) store.moveBlock(block.id, parent.parent?.id ?? null, parent.index + 1); }} className="rounded px-1.5 py-1 hover:bg-slate-700" title="Move outside parent, after its container">Move out</button>}
+                    {isContainer && children.length > 0 && <button type="button" onClick={() => onSelect(children[0].id)} className="rounded px-1.5 py-1 hover:bg-slate-700" title="Select first child">Enter</button>}
+                    {isContainer && depth + 1 >= MAX_BLOCK_DEPTH && <span className="px-1 text-[10px] text-amber-300" title="Maximum nesting depth reached">Max depth</span>}
                     {(block.type === 'HeadingBlock' || block.type === 'TextBlock') && (
                         <button type="button" onClick={() => setEditingText(true)} className="rounded px-1.5 py-1 hover:bg-slate-700" title="Edit directly on canvas">Edit text</button>
                     )}
@@ -667,7 +703,7 @@ function SortableBlockWrapper({
                         type="button"
                         onClick={(e) => handleActionClick(e, () => onDuplicate(block.id))}
                         className="rounded p-1 text-slate-300 hover:bg-slate-800 hover:text-white"
-                        title="Duplicate Block"
+                        title="Duplicate Block" aria-label="Duplicate Block"
                     >
                         <Copy className="h-3.5 w-3.5" />
                     </button>
@@ -677,7 +713,7 @@ function SortableBlockWrapper({
                         onClick={(e) => handleActionClick(e, () => onMoveUp(index, parentId))}
                         disabled={index === 0}
                         className="rounded p-1 text-slate-300 hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
-                        title="Move Up"
+                        title="Move Up" aria-label="Move Up"
                     >
                         <ChevronUp className="h-3.5 w-3.5" />
                     </button>
@@ -689,7 +725,7 @@ function SortableBlockWrapper({
                         }
                         disabled={index === totalBlocks - 1}
                         className="rounded p-1 text-slate-300 hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
-                        title="Move Down"
+                        title="Move Down" aria-label="Move Down"
                     >
                         <ChevronDown className="h-3.5 w-3.5" />
                     </button>
@@ -698,7 +734,7 @@ function SortableBlockWrapper({
                         type="button"
                         onClick={(e) => handleActionClick(e, () => onRemove(block.id))}
                         className="rounded p-1 text-rose-300 hover:bg-rose-900/50 hover:text-rose-100"
-                        title="Delete Block"
+                        title="Delete Block" aria-label="Delete Block"
                     >
                         <Trash2 className="h-3.5 w-3.5" />
                     </button>

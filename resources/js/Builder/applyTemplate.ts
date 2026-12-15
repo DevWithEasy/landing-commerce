@@ -7,16 +7,16 @@ export function applyTemplateChoice(
     actions: {
         hasContent: () => boolean;
         confirmReplace: () => boolean;
-        replace: (blocks: Block[]) => void;
-        append: (blocks: Block[]) => void;
+        replace: (blocks: Block[]) => boolean | void;
+        append: (blocks: Block[]) => boolean | void;
         close: () => void;
     },
 ): boolean {
     if (mode === 'replace') {
         if (actions.hasContent() && !actions.confirmReplace()) return false;
-        actions.replace(blocks);
+        if (actions.replace(blocks) === false) return false;
     } else {
-        actions.append(blocks);
+        if (actions.append(blocks) === false) return false;
     }
     actions.close();
     return true;

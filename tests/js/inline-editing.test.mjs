@@ -64,3 +64,21 @@ test('heading double click, keyboard commit and quick controls keep nested selec
         assert.equal(useBuilderStore.getState().selectedBlockId, 'image');
     } finally { await act(async () => root.unmount()); dom.window.close(); }
 });
+
+test('canvas exposes keyboard-operable nesting, nearby section and delete undo controls', async () => {
+    const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'https://example.test' });
+    Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, IS_REACT_ACT_ENVIRONMENT: true });
+    const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root'));
+    useBuilderStore.getState().setAst({ version: 1, settings: {}, blocks: [{ id: 'container', type: 'ContainerBlock', props: {}, styles: {}, children: [{ id: 'child', type: 'TextBlock', props: { content: 'Hello' }, styles: {} }] }] });
+    useBuilderStore.getState().setSelectedBlockId('child'); let anchor = null;
+    try {
+        await act(async () => root.render(h(DndContext, null, h(Canvas, { blockDefinitions: {}, onOpenTemplates() {}, onOpenAi() {}, onAddSectionNear(id) { anchor = id; } }))));
+        const find = text => [...document.querySelectorAll('button')].find(el => el.textContent === text);
+        await act(async () => find('+ Add Section').click()); assert.equal(anchor, 'container');
+        assert.ok(find('Parent')); assert.ok(find('Move out'));
+        await act(async () => find('Move out').click()); assert.deepEqual(useBuilderStore.getState().ast.blocks.map(b => b.id), ['container', 'child']);
+        const deleteButton = document.querySelector('[aria-label="Delete Block"]'); assert.ok(deleteButton);
+        await act(async () => deleteButton.click()); assert.equal(useBuilderStore.getState().ast.blocks.length, 1);
+        await act(async () => find('Undo delete').click()); assert.equal(useBuilderStore.getState().ast.blocks.length, 2); assert.equal(useBuilderStore.getState().selectedBlockId, 'child');
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
