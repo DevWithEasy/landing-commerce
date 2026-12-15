@@ -1,3 +1,4 @@
+import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import {
     Check,
     ChevronLeft,
@@ -40,6 +41,7 @@ export function MediaPickerModal({
     title = 'Select from Media Library',
 }: MediaPickerModalProps) {
     const bn = language === 'bn';
+    const dialog = useAdminDialogFocus(open, onClose);
     const [items, setItems] = useState<MediaLibraryItem[]>([]);
     const [selected, setSelected] = useState<Map<string, MediaLibraryItem>>(new Map());
     const [search, setSearch] = useState('');
@@ -59,22 +61,6 @@ export function MediaPickerModal({
         setPage(1);
         setSearch('');
     }, [open]);
-
-    useEffect(() => {
-        if (!open) {
-            return;
-        }
-
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                onClose();
-            }
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [open, onClose]);
 
     useEffect(() => {
         if (!open) {
@@ -205,6 +191,8 @@ export function MediaPickerModal({
     return (
         <div
             className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/60 p-3 sm:p-6"
+            ref={dialog}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={title}

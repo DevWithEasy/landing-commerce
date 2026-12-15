@@ -1,3 +1,4 @@
+import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { useAdminPageLabels } from '@/Shared/i18n/adminPageLabels';
 import { Head, router } from '@inertiajs/react';
 import {
@@ -174,6 +175,9 @@ export default function SliderIndex({
     // Submission & Feedback
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+    const createDialog = useAdminDialogFocus(isCreateOpen, () => setIsCreateOpen(false));
+    const editDialog = useAdminDialogFocus(isEditOpen, () => setIsEditOpen(false));
+    const deleteDialog = useAdminDialogFocus(isDeleteOpen, () => setIsDeleteOpen(false));
 
     const handleSearchSubmit = (e: FormEvent) => {
         e.preventDefault();
@@ -484,7 +488,7 @@ export default function SliderIndex({
                         />
                     </form>
                     <div className="text-sm text-gray-500 w-full sm:w-auto text-right">
-                        {t("Total")}{sliders.total} {t("slide")}{sliders.total === 1 ? '' : 's'}
+                        {bn ? `মোট ${sliders.total.toLocaleString('bn-BD')}টি slide` : `Total ${sliders.total} slide${sliders.total === 1 ? '' : 's'}`}
                     </div>
                 </div>
 
@@ -557,13 +561,16 @@ export default function SliderIndex({
                                                 <button
                                                     type="button"
                                                     onClick={() => handleToggleStatus(slider)}
+                                                    role="switch"
+                                                    aria-checked={slider.is_active}
+                                                    aria-label={`${bn ? 'Slide-এর অবস্থা' : 'Slide status'}: ${slider.title}`}
                                                     className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer transition ${
                                                         slider.is_active
                                                             ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
                                                             : 'bg-gray-100 text-gray-800 hover:bg-gray-200'
                                                     }`}
                                                 >
-                                                    {slider.is_active ? 'Active' : 'Inactive'}
+                                                    {slider.is_active ? (bn ? 'সক্রিয়' : 'Active') : t('Inactive')}
                                                 </button>
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-right text-sm">
@@ -1129,12 +1136,13 @@ export default function SliderIndex({
             {/* Create Modal */}
             {isCreateOpen && (
                 <div className="fixed inset-0 z-50 overflow-y-auto bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+                    <div ref={createDialog} role="dialog" aria-modal="true" aria-labelledby="slider-create-heading" tabIndex={-1} className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
                         <div className="flex items-center justify-between pb-4 border-b border-gray-100">
-                            <h2 className="text-lg font-bold text-gray-900">{t("Add New Hero Slide")}</h2>
+                            <h2 id="slider-create-heading" className="text-lg font-bold text-gray-900">{t("Add New Hero Slide")}</h2>
                             <button
                                 type="button"
                                 onClick={() => setIsCreateOpen(false)}
+                                aria-label={bn ? 'বন্ধ করুন' : 'Close'}
                                 className="text-gray-400 hover:text-gray-600 p-1 rounded-lg"
                             >
                                 <X className="w-5 h-5" />
@@ -1157,11 +1165,12 @@ export default function SliderIndex({
                             )}
 
                             <div>
-                                <label className="block text-sm font-semibold text-gray-700 mb-1">{t("Slide Title")}<span className="text-rose-500">*</span>
+                                <label htmlFor="slider-create-title" className="block text-sm font-semibold text-gray-700 mb-1">{t("Slide Title")}<span className="text-rose-500">*</span>
                                 </label>
                                 <input
                                     type="text"
                                     required
+                                    id="slider-create-title"
                                     value={createTitle}
                                     onChange={(e) => setCreateTitle(e.target.value)}
                                     placeholder="e.g. বিশেষ অফার - ৩০% পর্যন্ত ছাড়!"
@@ -1170,9 +1179,10 @@ export default function SliderIndex({
                             </div>
 
                             <div>
-                                <label className="block text-sm font-semibold text-gray-700 mb-1">{t("Subtitle / Caption")}</label>
+                                <label htmlFor="slider-create-subtitle" className="block text-sm font-semibold text-gray-700 mb-1">{t("Subtitle / Caption")}</label>
                                 <input
                                     type="text"
+                                    id="slider-create-subtitle"
                                     value={createSubtitle}
                                     onChange={(e) => setCreateSubtitle(e.target.value)}
                                     placeholder="e.g. সীমিত সময়ের অফার। দ্রুত অর্ডার করুন!"
@@ -1183,13 +1193,14 @@ export default function SliderIndex({
                             {/* Images Grid */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">{t("Desktop Image")}<span className="text-rose-500">*</span>
+                                    <label htmlFor="slider-create-image-0" className="block text-sm font-semibold text-gray-700 mb-1">{t("Desktop Image")}<span className="text-rose-500">*</span>
                                     </label>
                                     <div className="flex flex-wrap items-center gap-2">
                                         <input
                                             type="file"
                                             accept="image/jpeg,image/png,image/webp"
                                             required={!createImagePath}
+                                            id="slider-create-image-0"
                                             onChange={handleCreateDesktopImage}
                                             className="flex-1 min-w-0 text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
                                         />
@@ -1214,11 +1225,12 @@ export default function SliderIndex({
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">{t("Mobile Image (Optional)")}</label>
+                                    <label htmlFor="slider-create-image-1" className="block text-sm font-semibold text-gray-700 mb-1">{t("Mobile Image (Optional)")}</label>
                                     <div className="flex flex-wrap items-center gap-2">
                                         <input
                                             type="file"
                                             accept="image/jpeg,image/png,image/webp"
+                                            id="slider-create-image-1"
                                             onChange={handleCreateMobileImage}
                                             className="flex-1 min-w-0 text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
                                         />
@@ -1246,10 +1258,11 @@ export default function SliderIndex({
                             {/* CTA Link & Button Text */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">{t("Button Text")}</label>
+                                    <label htmlFor="slider-create-buttontext" className="block text-sm font-semibold text-gray-700 mb-1">{t("Button Text")}</label>
                                     <input
                                         type="text"
-                                        value={createButtonText}
+                                        id="slider-create-buttontext"
+                                    value={createButtonText}
                                         onChange={(e) => setCreateButtonText(e.target.value)}
                                         placeholder={t("e.g. অর্ডার করুন / Shop Now")}
                                         className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -1257,10 +1270,11 @@ export default function SliderIndex({
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">{t("Link URL")}</label>
+                                    <label htmlFor="slider-create-linkurl" className="block text-sm font-semibold text-gray-700 mb-1">{t("Link URL")}</label>
                                     <input
                                         type="text"
-                                        value={createLinkUrl}
+                                        id="slider-create-linkurl"
+                                    value={createLinkUrl}
                                         onChange={(e) => setCreateLinkUrl(e.target.value)}
                                         placeholder={t("e.g. /shop or /product/slug")}
                                         className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -1271,11 +1285,12 @@ export default function SliderIndex({
                             {/* Sort Order & Active */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center pt-2">
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">{t("Sort Order")}</label>
+                                    <label htmlFor="slider-create-sortorder" className="block text-sm font-semibold text-gray-700 mb-1">{t("Sort Order")}</label>
                                     <input
                                         type="number"
                                         min="0"
-                                        value={createSortOrder}
+                                        id="slider-create-sortorder"
+                                    value={createSortOrder}
                                         onChange={(e) => setCreateSortOrder(e.target.value)}
                                         className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                     />
@@ -1312,12 +1327,13 @@ export default function SliderIndex({
             {/* Edit Modal */}
             {isEditOpen && editingSlider && (
                 <div className="fixed inset-0 z-50 overflow-y-auto bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+                    <div ref={editDialog} role="dialog" aria-modal="true" aria-labelledby="slider-edit-heading" tabIndex={-1} className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
                         <div className="flex items-center justify-between pb-4 border-b border-gray-100">
-                            <h2 className="text-lg font-bold text-gray-900">{t("Edit Hero Slide")}</h2>
+                            <h2 id="slider-edit-heading" className="text-lg font-bold text-gray-900">{t("Edit Hero Slide")}</h2>
                             <button
                                 type="button"
                                 onClick={() => setIsEditOpen(false)}
+                                aria-label={bn ? 'বন্ধ করুন' : 'Close'}
                                 className="text-gray-400 hover:text-gray-600 p-1 rounded-lg"
                             >
                                 <X className="w-5 h-5" />
@@ -1340,11 +1356,12 @@ export default function SliderIndex({
                             )}
 
                             <div>
-                                <label className="block text-sm font-semibold text-gray-700 mb-1">{t("Slide Title")}<span className="text-rose-500">*</span>
+                                <label htmlFor="slider-edit-title" className="block text-sm font-semibold text-gray-700 mb-1">{t("Slide Title")}<span className="text-rose-500">*</span>
                                 </label>
                                 <input
                                     type="text"
                                     required
+                                    id="slider-edit-title"
                                     value={editTitle}
                                     onChange={(e) => setEditTitle(e.target.value)}
                                     className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -1352,9 +1369,10 @@ export default function SliderIndex({
                             </div>
 
                             <div>
-                                <label className="block text-sm font-semibold text-gray-700 mb-1">{t("Subtitle / Caption")}</label>
+                                <label htmlFor="slider-edit-subtitle" className="block text-sm font-semibold text-gray-700 mb-1">{t("Subtitle / Caption")}</label>
                                 <input
                                     type="text"
+                                    id="slider-edit-subtitle"
                                     value={editSubtitle}
                                     onChange={(e) => setEditSubtitle(e.target.value)}
                                     className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -1364,11 +1382,12 @@ export default function SliderIndex({
                             {/* Images Grid */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">{t("Desktop Image (Optional Replace)")}</label>
+                                    <label htmlFor="slider-edit-image-0" className="block text-sm font-semibold text-gray-700 mb-1">{t("Desktop Image (Optional Replace)")}</label>
                                     <div className="flex flex-wrap items-center gap-2">
                                         <input
                                             type="file"
                                             accept="image/jpeg,image/png,image/webp"
+                                            id="slider-edit-image-0"
                                             onChange={handleEditDesktopImage}
                                             className="flex-1 min-w-0 text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
                                         />
@@ -1392,11 +1411,12 @@ export default function SliderIndex({
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">{t("Mobile Image (Optional Replace)")}</label>
+                                    <label htmlFor="slider-edit-image-1" className="block text-sm font-semibold text-gray-700 mb-1">{t("Mobile Image (Optional Replace)")}</label>
                                     <div className="flex flex-wrap items-center gap-2">
                                         <input
                                             type="file"
                                             accept="image/jpeg,image/png,image/webp"
+                                            id="slider-edit-image-1"
                                             onChange={handleEditMobileImage}
                                             className="flex-1 min-w-0 text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
                                         />
@@ -1423,20 +1443,22 @@ export default function SliderIndex({
                             {/* CTA Link & Button Text */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">{t("Button Text")}</label>
+                                    <label htmlFor="slider-edit-buttontext" className="block text-sm font-semibold text-gray-700 mb-1">{t("Button Text")}</label>
                                     <input
                                         type="text"
-                                        value={editButtonText}
+                                        id="slider-edit-buttontext"
+                                    value={editButtonText}
                                         onChange={(e) => setEditButtonText(e.target.value)}
                                         className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                     />
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">{t("Link URL")}</label>
+                                    <label htmlFor="slider-edit-linkurl" className="block text-sm font-semibold text-gray-700 mb-1">{t("Link URL")}</label>
                                     <input
                                         type="text"
-                                        value={editLinkUrl}
+                                        id="slider-edit-linkurl"
+                                    value={editLinkUrl}
                                         onChange={(e) => setEditLinkUrl(e.target.value)}
                                         className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                     />
@@ -1446,11 +1468,12 @@ export default function SliderIndex({
                             {/* Sort Order & Active */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center pt-2">
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">{t("Sort Order")}</label>
+                                    <label htmlFor="slider-edit-sortorder" className="block text-sm font-semibold text-gray-700 mb-1">{t("Sort Order")}</label>
                                     <input
                                         type="number"
                                         min="0"
-                                        value={editSortOrder}
+                                        id="slider-edit-sortorder"
+                                    value={editSortOrder}
                                         onChange={(e) => setEditSortOrder(e.target.value)}
                                         className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                     />
@@ -1487,8 +1510,8 @@ export default function SliderIndex({
             {/* Delete Confirmation Modal */}
             {isDeleteOpen && deletingSlider && (
                 <div className="fixed inset-0 z-50 overflow-y-auto bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
-                        <h2 className="text-lg font-bold text-gray-900">{t("Delete Slide")}</h2>
+                    <div ref={deleteDialog} role="dialog" aria-modal="true" aria-labelledby="slider-delete-heading" tabIndex={-1} className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+                        <h2 id="slider-delete-heading" className="text-lg font-bold text-gray-900">{t("Delete Slide")}</h2>
                         <p className="mt-2 text-sm text-gray-500">
                             {bn ? `“${deletingSlider.title}” slide মুছতে চান? এর সঙ্গে যুক্ত ছবিগুলো স্থায়ীভাবে মুছে যাবে।` : `Are you sure you want to delete the slide "${deletingSlider.title}"? This will permanently delete its associated images.`}
                         </p>

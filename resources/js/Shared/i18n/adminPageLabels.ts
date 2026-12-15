@@ -332,6 +332,9 @@ const labels: Record<string, string> = {
     "SAVE": "সাশ্রয়",
     "Shop Combo": "কম্বো দেখুন",
     "e.g. অর্ডার করুন / Shop Now": "যেমন অর্ডার করুন / Shop Now",
-    "e.g. /shop or /product/slug": "যেমন /shop অথবা /product/slug"
+    "e.g. /shop or /product/slug": "যেমন /shop অথবা /product/slug",
+    "Could not connect to Gemini. Please try again.": "Gemini-তে সংযোগ করা যায়নি। আবার চেষ্টা করুন।",
+    "Connection successful. A compatible Gemini model was selected automatically.": "সংযোগ সফল। একটি উপযুক্ত Gemini model স্বয়ংক্রিয়ভাবে বেছে নেওয়া হয়েছে।",
+    "Network error while testing the Gemini connection.": "Gemini সংযোগ পরীক্ষার সময় নেটওয়ার্ক সমস্যা হয়েছে।"
 };
 export function useAdminPageLabels() { const bn = useAdminLanguage() === 'bn'; return { bn, t: (text: string) => bn && Object.prototype.hasOwnProperty.call(labels, text) ? labels[text] : text }; }

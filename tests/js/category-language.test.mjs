@@ -31,8 +31,13 @@ test('category language switch preserves create/edit/delete workflows and submit
         assert.equal(name.value, 'New name'); assert.match(document.body.textContent, /ক্যাটাগরির নাম/);
         await act(async () => button('মিডিয়া লাইব্রেরি').click());
         await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
-        assert.match(document.querySelector('[role=dialog]').textContent, /কোনো ছবি পাওয়া যায়নি/);
-        await act(async () => document.querySelector('[role=dialog] [aria-label="বন্ধ করুন"]').click());
+        const parent = document.querySelector('[aria-labelledby="category-create-heading"]');
+        const picker = document.querySelector('[role=dialog][aria-label="মিডিয়া লাইব্রেরি থেকে ক্যাটাগরির ছবি বাছুন"]');
+        assert.ok(parent); assert.ok(picker); assert.match(picker.textContent, /কোনো ছবি পাওয়া যায়নি/);
+        assert.equal(document.activeElement.getAttribute('aria-label'), 'বন্ধ করুন');
+        await act(async () => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key:'Escape', bubbles:true })));
+        assert.equal(document.querySelector('[role=dialog][aria-label="মিডিয়া লাইব্রেরি থেকে ক্যাটাগরির ছবি বাছুন"]'), null);
+        assert.ok(document.querySelector('[aria-labelledby="category-create-heading"]'));
         assert.equal(name.value, 'New name');
         await act(async () => props(name.closest('form')).onSubmit({ preventDefault() {} }));
         assert.equal(requests[0][0], '/admin/categories'); assert.equal(requests[0][1].get('name'), 'New name');

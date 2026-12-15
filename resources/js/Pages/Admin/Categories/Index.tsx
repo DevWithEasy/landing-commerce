@@ -1,4 +1,5 @@
-﻿import { Head, router } from '@inertiajs/react';
+import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
+import { Head, router } from '@inertiajs/react';
 import {
     AlertCircle,
     FolderOpen,
@@ -65,6 +66,9 @@ export default function CategoryIndex({
     // Submission & Feedback
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+    const createDialog = useAdminDialogFocus(isCreateOpen, () => setIsCreateOpen(false));
+    const editDialog = useAdminDialogFocus(isEditOpen, () => setIsEditOpen(false));
+    const deleteDialog = useAdminDialogFocus(isDeleteOpen, () => setIsDeleteOpen(false));
 
     // Filter Search
     const handleSearchSubmit = (e: FormEvent) => {
@@ -441,9 +445,9 @@ export default function CategoryIndex({
             {/* Create Category Modal */}
             {isCreateOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
-                    <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-gray-200 my-8">
+                    <div ref={createDialog} role="dialog" aria-modal="true" aria-labelledby="category-create-heading" tabIndex={-1} className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-gray-200 my-8">
                         <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-5">
-                            <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                            <h3 id="category-create-heading" className="text-lg font-bold text-gray-900 flex items-center gap-2">
                                 <Plus className="w-5 h-5 text-primary-600" />
                                 <span>{bn ? "ক্যাটাগরি তৈরি করুন" : "Create Category"}</span>
                             </h3>
@@ -459,12 +463,13 @@ export default function CategoryIndex({
 
                         <form onSubmit={handleCreateSubmit} className="space-y-4">
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                                <label htmlFor="category-create-name" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
                                     {bn ? "ক্যাটাগরির নাম *" : "Category Name *"}
                                 </label>
                                 <input
                                     type="text"
                                     required
+                                    id="category-create-name"
                                     value={createName}
                                     onChange={(e) => setCreateName(e.target.value)}
                                     placeholder={bn ? "যেমন: পোশাক, ইলেকট্রনিক্স" : "e.g. Men's Fashion, Electronics"}
@@ -476,11 +481,12 @@ export default function CategoryIndex({
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                                <label htmlFor="category-create-slug" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
                                     {bn ? "স্লাগ (URL পরিচিতি)" : "Slug (URL identifier)"}
                                 </label>
                                 <input
                                     type="text"
+                                    id="category-create-slug"
                                     value={createSlug}
                                     onChange={(e) => setCreateSlug(e.target.value)}
                                     placeholder={bn ? "স্বয়ংক্রিয়ভাবে তৈরি করতে ফাঁকা রাখুন" : "Leave blank to generate automatically"}
@@ -492,10 +498,11 @@ export default function CategoryIndex({
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                                <label htmlFor="category-create-parentid" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
                                     {bn ? "মূল ক্যাটাগরি (সর্বোচ্চ ২ স্তর)" : "Parent Category (Max 2 Levels)"}
                                 </label>
                                 <select
+                                    id="category-create-parentid"
                                     value={createParentId}
                                     onChange={(e) => setCreateParentId(e.target.value)}
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white"
@@ -516,11 +523,12 @@ export default function CategoryIndex({
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                                <label htmlFor="category-create-description" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
                                     {bn ? "বিবরণ" : "Description"}
                                 </label>
                                 <textarea
                                     rows={2}
+                                    id="category-create-description"
                                     value={createDescription}
                                     onChange={(e) => setCreateDescription(e.target.value)}
                                     placeholder={bn ? "এই ক্যাটাগরির সংক্ষিপ্ত বিবরণ" : "Brief summary of items in this category"}
@@ -533,13 +541,14 @@ export default function CategoryIndex({
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                                    <label htmlFor="category-create-sortorder" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
                                         {bn ? "সাজানোর ক্রম" : "Sort Order"}
                                     </label>
                                     <input
                                         type="number"
                                         min="0"
-                                        value={createSortOrder}
+                                        id="category-create-sortorder"
+                                    value={createSortOrder}
                                         onChange={(e) => setCreateSortOrder(e.target.value)}
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                                     />
@@ -561,14 +570,15 @@ export default function CategoryIndex({
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                                <label htmlFor="category-create-image-0" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
                                     {bn ? "ক্যাটাগরির ছবি (WebP, PNG, JPEG)" : "Category Image (WebP, PNG, JPEG)"}
                                 </label>
                                 <div className="flex flex-wrap items-center gap-2">
                                     <input
                                         type="file"
                                         accept="image/png,image/jpeg,image/webp"
-                                        onChange={(e) => handleImageChange(e, false)}
+                                        id="category-create-image-0"
+                                            onChange={(e) => handleImageChange(e, false)}
                                         className="flex-1 min-w-0 text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
                                     />
                                     <button
@@ -634,9 +644,9 @@ export default function CategoryIndex({
             {/* Edit Category Modal */}
             {isEditOpen && editingCategory && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
-                    <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-gray-200 my-8">
+                    <div ref={editDialog} role="dialog" aria-modal="true" aria-labelledby="category-edit-heading" tabIndex={-1} className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-gray-200 my-8">
                         <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-5">
-                            <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                            <h3 id="category-edit-heading" className="text-lg font-bold text-gray-900 flex items-center gap-2">
                                 <Pencil className="w-5 h-5 text-primary-600" />
                                 <span>{bn ? 'ক্যাটাগরি সম্পাদনা:' : 'Edit Category:'} {editingCategory.name}</span>
                             </h3>
@@ -652,12 +662,13 @@ export default function CategoryIndex({
 
                         <form onSubmit={handleEditSubmit} className="space-y-4">
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                                <label htmlFor="category-edit-name" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
                                     {bn ? "ক্যাটাগরির নাম *" : "Category Name *"}
                                 </label>
                                 <input
                                     type="text"
                                     required
+                                    id="category-edit-name"
                                     value={editName}
                                     onChange={(e) => setEditName(e.target.value)}
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
@@ -668,11 +679,12 @@ export default function CategoryIndex({
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                                <label htmlFor="category-edit-slug" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
                                     {bn ? "স্লাগ (URL পরিচিতি)" : "Slug (URL identifier)"}
                                 </label>
                                 <input
                                     type="text"
+                                    id="category-edit-slug"
                                     value={editSlug}
                                     onChange={(e) => setEditSlug(e.target.value)}
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
@@ -683,10 +695,11 @@ export default function CategoryIndex({
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                                <label htmlFor="category-edit-parentid" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
                                     {bn ? "মূল ক্যাটাগরি (সর্বোচ্চ ২ স্তর)" : "Parent Category (Max 2 Levels)"}
                                 </label>
                                 <select
+                                    id="category-edit-parentid"
                                     value={editParentId}
                                     onChange={(e) => setEditParentId(e.target.value)}
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white"
@@ -709,11 +722,12 @@ export default function CategoryIndex({
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                                <label htmlFor="category-edit-description" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
                                     {bn ? "বিবরণ" : "Description"}
                                 </label>
                                 <textarea
                                     rows={2}
+                                    id="category-edit-description"
                                     value={editDescription}
                                     onChange={(e) => setEditDescription(e.target.value)}
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
@@ -725,13 +739,14 @@ export default function CategoryIndex({
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                                    <label htmlFor="category-edit-sortorder" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
                                         {bn ? "সাজানোর ক্রম" : "Sort Order"}
                                     </label>
                                     <input
                                         type="number"
                                         min="0"
-                                        value={editSortOrder}
+                                        id="category-edit-sortorder"
+                                    value={editSortOrder}
                                         onChange={(e) => setEditSortOrder(e.target.value)}
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                                     />
@@ -753,14 +768,15 @@ export default function CategoryIndex({
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                                <label htmlFor="category-edit-image-0" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
                                     {bn ? "ছবি পরিবর্তন করুন (WebP, PNG, JPEG)" : "Change Image (WebP, PNG, JPEG)"}
                                 </label>
                                 <div className="flex flex-wrap items-center gap-2">
                                     <input
                                         type="file"
                                         accept="image/png,image/jpeg,image/webp"
-                                        onChange={(e) => handleImageChange(e, true)}
+                                        id="category-edit-image-0"
+                                            onChange={(e) => handleImageChange(e, true)}
                                         className="flex-1 min-w-0 text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
                                     />
                                     <button
@@ -826,12 +842,12 @@ export default function CategoryIndex({
             {/* Delete Confirmation Modal */}
             {isDeleteOpen && deletingCategory && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-                    <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-200">
+                    <div ref={deleteDialog} role="dialog" aria-modal="true" aria-labelledby="category-delete-heading" tabIndex={-1} className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-200">
                         <div className="flex items-center gap-3 text-red-600 mb-4">
                             <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center shrink-0">
                                 <AlertCircle className="w-6 h-6" />
                             </div>
-                            <h3 className="text-lg font-bold text-gray-900">
+                            <h3 id="category-delete-heading" className="text-lg font-bold text-gray-900">
                                 {bn ? "ক্যাটাগরি মুছবেন?" : "Delete Category?"}
                             </h3>
                         </div>

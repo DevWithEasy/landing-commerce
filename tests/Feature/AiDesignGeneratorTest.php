@@ -1030,3 +1030,20 @@ test('AI generation validation and safe errors follow the admin language', funct
     expect($this->landingPage->fresh()->revisions()->count())->toBe(0);
     Http::assertNothingSent();
 });
+
+test('AI key feedback follows admin language without exposing or changing page content', function () {
+    app(SettingsService::class)->forget('ai.gemini.api_key');
+    $this->actingAs($this->superAdmin)->withUnencryptedCookie('admin_language', 'bn')
+        ->postJson(route('admin.ai.test-connection'), [])
+        ->assertStatus(422)
+        ->assertJsonPath('message', 'সংযোগ পরীক্ষা করার আগে Gemini API key লিখুন অথবা সংরক্ষণ করুন।');
+    $this->withUnencryptedCookie('admin_language', 'en')
+        ->postJson(route('admin.ai.test-connection'), [])
+        ->assertStatus(422)
+        ->assertJsonPath('message', 'Enter a Gemini API key or save one before testing the connection.');
+    aiTestConfigure();
+    $this->withUnencryptedCookie('admin_language', 'bn')
+        ->from(route('admin.settings.index'))->delete(route('admin.ai.key.destroy'))
+        ->assertSessionHas('success', 'Gemini API key সরানো হয়েছে। বিদ্যমান পেজ ও block অপরিবর্তিত আছে।');
+    expect($this->landingPage->fresh())->not->toBeNull();
+});

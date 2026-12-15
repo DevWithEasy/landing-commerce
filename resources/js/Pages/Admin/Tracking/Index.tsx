@@ -1,3 +1,4 @@
+import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { useAdminPageLabels } from '@/Shared/i18n/adminPageLabels';
 import { Head, router, useForm } from '@inertiajs/react';
 import {
@@ -77,6 +78,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
     const { t, bn } = useAdminPageLabels();
     const [activeTab, setActiveTab] = useState<'global' | 'pages' | 'diagnostics'>('global');
     const [editingPage, setEditingPage] = useState<LandingPageSummary | null>(null);
+    const overrideDialog = useAdminDialogFocus(editingPage !== null, () => setEditingPage(null));
     const [showMetaToken, setShowMetaToken] = useState<boolean>(false);
 
     // Global settings form
@@ -282,6 +284,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                         <input
                                             type="checkbox"
                                             checked={data.meta_pixel.enabled}
+                                            aria-label={bn ? 'Meta Pixel সক্রিয় করুন' : 'Enable Meta Pixel'}
                                             onChange={(e) => setData('meta_pixel', { ...data.meta_pixel, enabled: e.target.checked })}
                                             className="sr-only peer"
                                         />
@@ -416,6 +419,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                         <input
                                             type="checkbox"
                                             checked={data.ga4.enabled}
+                                            aria-label={bn ? 'GA4 সক্রিয় করুন' : 'Enable GA4'}
                                             onChange={(e) => setData('ga4', { ...data.ga4, enabled: e.target.checked })}
                                             className="sr-only peer"
                                         />
@@ -490,6 +494,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                         <input
                                             type="checkbox"
                                             checked={data.google_ads.enabled}
+                                            aria-label={bn ? 'Google Ads সক্রিয় করুন' : 'Enable Google Ads'}
                                             onChange={(e) => setData('google_ads', { ...data.google_ads, enabled: e.target.checked })}
                                             className="sr-only peer"
                                         />
@@ -565,6 +570,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                         <input
                                             type="checkbox"
                                             checked={data.tiktok_pixel.enabled}
+                                            aria-label={bn ? 'TikTok Pixel সক্রিয় করুন' : 'Enable TikTok Pixel'}
                                             onChange={(e) => setData('tiktok_pixel', { ...data.tiktok_pixel, enabled: e.target.checked })}
                                             className="sr-only peer"
                                         />
@@ -642,6 +648,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                         <input
                                             type="checkbox"
                                             checked={data.gtm.enabled}
+                                            aria-label={bn ? 'GTM সক্রিয় করুন' : 'Enable GTM'}
                                             onChange={(e) => setData('gtm', { ...data.gtm, enabled: e.target.checked })}
                                             className="sr-only peer"
                                         />
@@ -974,10 +981,10 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
             {/* PAGE OVERRIDE MODAL */}
             {editingPage && (
                 <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full p-6 space-y-5">
+                    <div ref={overrideDialog} role="dialog" aria-modal="true" aria-labelledby="tracking-override-heading" tabIndex={-1} className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full p-6 space-y-5">
                         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                             <div>
-                                <h3 className="text-lg font-bold text-slate-900">
+                                <h3 id="tracking-override-heading" className="text-lg font-bold text-slate-900">
                                     {bn ? `“${editingPage.title}”-এর Tracking Override` : `Override Tracking for "${editingPage.title}"`}
                                 </h3>
                                 <p className="text-xs text-slate-500">
@@ -987,6 +994,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                             <button
                                 type="button"
                                 onClick={() => setEditingPage(null)}
+                                aria-label={bn ? 'বন্ধ করুন' : 'Close'}
                                 className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
                             >
                                 <X className="w-5 h-5" />
@@ -1011,6 +1019,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                     <input
                                         type="checkbox"
                                         checked={pageOverrideForm.override_global}
+                                            aria-label={bn ? 'এই পেজে নিজস্ব Tracking চালু করুন' : 'Enable custom tracking for this page'}
                                         onChange={(e) =>
                                             setPageOverrideForm({
                                                 ...pageOverrideForm,
@@ -1032,6 +1041,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             <input
                                                 type="checkbox"
                                                 checked={pageOverrideForm.meta_pixel.enabled}
+                                            aria-label={bn ? 'Meta Pixel Override চালু করুন' : 'Enable Meta Pixel override'}
                                                 onChange={(e) =>
                                                     setPageOverrideForm({
                                                         ...pageOverrideForm,
@@ -1080,6 +1090,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             <input
                                                 type="checkbox"
                                                 checked={pageOverrideForm.ga4.enabled}
+                                            aria-label={bn ? 'GA4 Override চালু করুন' : 'Enable GA4 override'}
                                                 onChange={(e) =>
                                                     setPageOverrideForm({
                                                         ...pageOverrideForm,
@@ -1114,6 +1125,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             <input
                                                 type="checkbox"
                                                 checked={pageOverrideForm.google_ads.enabled}
+                                            aria-label={bn ? 'Google Ads Override চালু করুন' : 'Enable Google Ads override'}
                                                 onChange={(e) =>
                                                     setPageOverrideForm({
                                                         ...pageOverrideForm,
@@ -1162,6 +1174,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             <input
                                                 type="checkbox"
                                                 checked={pageOverrideForm.tiktok_pixel.enabled}
+                                            aria-label={bn ? 'TikTok Pixel Override চালু করুন' : 'Enable TikTok Pixel override'}
                                                 onChange={(e) =>
                                                     setPageOverrideForm({
                                                         ...pageOverrideForm,
@@ -1196,6 +1209,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             <input
                                                 type="checkbox"
                                                 checked={pageOverrideForm.gtm.enabled}
+                                            aria-label={bn ? 'GTM Override চালু করুন' : 'Enable GTM override'}
                                                 onChange={(e) =>
                                                     setPageOverrideForm({
                                                         ...pageOverrideForm,

@@ -15,6 +15,7 @@ use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Throwable;
 
@@ -115,7 +116,7 @@ class AiDesignController extends Controller
         if ($apiKey === '') {
             return response()->json([
                 'success' => false,
-                'message' => 'Enter a Gemini API key or save one before testing the connection.',
+                'message' => $request->cookie('admin_language') === 'bn' ? 'সংযোগ পরীক্ষা করার আগে Gemini API key লিখুন অথবা সংরক্ষণ করুন।' : 'Enter a Gemini API key or save one before testing the connection.',
             ], 422);
         }
 
@@ -129,20 +130,20 @@ class AiDesignController extends Controller
         } catch (Throwable) {
             return response()->json([
                 'success' => false,
-                'message' => 'Could not verify the Gemini connection. Please try again.',
+                'message' => $request->cookie('admin_language') === 'bn' ? 'Gemini সংযোগ যাচাই করা যায়নি। আবার চেষ্টা করুন।' : 'Could not verify the Gemini connection. Please try again.',
             ], 500);
         }
 
         return response()->json([
             'success' => true,
-            'message' => 'Connection successful. Gemini automatically selected an available model.',
+            'message' => $request->cookie('admin_language') === 'bn' ? 'সংযোগ সফল। Gemini স্বয়ংক্রিয়ভাবে একটি উপলব্ধ model বেছে নিয়েছে।' : 'Connection successful. Gemini automatically selected an available model.',
         ]);
     }
 
     /**
      * Remove the saved key without changing pages, revisions, or generated blocks.
      */
-    public function removeKey(): RedirectResponse
+    public function removeKey(Request $request): RedirectResponse
     {
         Gate::authorize('manage-settings');
 
@@ -150,6 +151,6 @@ class AiDesignController extends Controller
 
         return redirect()
             ->back()
-            ->with('success', 'Gemini API key removed. Existing pages and blocks were not changed.');
+            ->with('success', $request->cookie('admin_language') === 'bn' ? 'Gemini API key সরানো হয়েছে। বিদ্যমান পেজ ও block অপরিবর্তিত আছে।' : 'Gemini API key removed. Existing pages and blocks were not changed.');
     }
 }

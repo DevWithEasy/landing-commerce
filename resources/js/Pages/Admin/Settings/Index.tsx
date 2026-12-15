@@ -99,13 +99,15 @@ export default function SettingsIndex({
     courierConfigured,
     smsConfigured,
 }: SettingsIndexProps) {
-    const { t } = useAdminPageLabels();
+    const { t, bn } = useAdminPageLabels();
     const [activeTab, setActiveTab] = useState<'couriers' | 'sms' | 'store' | 'ai'>('couriers');
     const [revealedFields, setRevealedFields] = useState<Record<string, boolean>>({});
     const [testingConnection, setTestingConnection] = useState(false);
     const [testResult, setTestResult] = useState<{
         type: 'success' | 'error';
         message: string;
+        local?: boolean;
+        saveReminder?: boolean;
     } | null>(null);
     const [testingCourier, setTestingCourier] = useState<CourierDriverKey | null>(null);
     const [courierTestResults, setCourierTestResults] = useState<
@@ -218,6 +220,7 @@ export default function SettingsIndex({
                         firstValidationError ||
                         result.message ||
                         'Could not connect to Gemini. Please try again.',
+                    local: !firstValidationError && !result.message,
                 });
                 return;
             }
@@ -227,15 +230,15 @@ export default function SettingsIndex({
                 'Connection successful. A compatible Gemini model was selected automatically.';
             setTestResult({
                 type: 'success',
-                message:
-                    data.ai_gemini_api_key.trim() !== ''
-                        ? `${baseMessage} Click "Save Settings & Credentials" below to save this key to the database.`
-                        : baseMessage,
+                message: baseMessage,
+                local: !result.message,
+                saveReminder: data.ai_gemini_api_key.trim() !== '',
             });
         } catch {
             setTestResult({
                 type: 'error',
                 message: 'Network error while testing the Gemini connection.',
+                local: true,
             });
         } finally {
             setTestingConnection(false);
@@ -384,7 +387,7 @@ export default function SettingsIndex({
     const handleRemoveKey = () => {
         if (
             !window.confirm(
-                'Remove the saved Gemini API key? Existing pages, revisions, and generated blocks will not be changed.'
+                bn ? 'সংরক্ষিত Gemini API key সরাবেন? বিদ্যমান পেজ, revision ও তৈরি block অপরিবর্তিত থাকবে।' : 'Remove the saved Gemini API key? Existing pages, revisions, and generated blocks will not be changed.'
             )
         ) {
             return;
@@ -1250,9 +1253,9 @@ export default function SettingsIndex({
                                     >
                                         <Shield className="w-3.5 h-3.5 mr-1" />
                                         {aiConfigured && aiEnabled
-                                            ? 'AI Ready'
+                                            ? (bn ? 'AI প্রস্তুত' : 'AI Ready')
                                             : aiConfigured
-                                              ? 'Configured · Disabled'
+                                              ? (bn ? 'সেট করা আছে · বন্ধ' : 'Configured · Disabled')
                                               : t("Key Required")}
                                     </span>
                                 </div>
@@ -1280,8 +1283,8 @@ export default function SettingsIndex({
                                                 }}
                                                 placeholder={
                                                     aiConfigured
-                                                        ? '•••••••• (Saved — paste a new key to replace)'
-                                                        : 'AIza... (your own Gemini API key)'
+                                                        ? (bn ? '•••••••• (সংরক্ষিত — বদলাতে নতুন key দিন)' : '•••••••• (Saved — paste a new key to replace)')
+                                                        : (bn ? 'AIza... (আপনার Gemini API key)' : 'AIza... (your own Gemini API key)')
                                                 }
                                                 autoComplete="new-password"
                                                 className="w-full px-3 py-2 pr-9 text-xs border border-gray-300 rounded-lg font-mono focus:ring-primary-500 focus:border-primary-500"
@@ -1354,7 +1357,7 @@ export default function SettingsIndex({
                                         ) : (
                                             <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                                         )}
-                                        <span className="leading-relaxed">{testResult.message}</span>
+                                        <span className="leading-relaxed">{testResult.local ? t(testResult.message) : testResult.message}{testResult.saveReminder && (bn ? ' Key সংরক্ষণ করতে নিচের Save Settings & Credentials চাপুন।' : ' Click "Save Settings & Credentials" below to save this key to the database.')}</span>
                                     </div>
                                 )}
 
