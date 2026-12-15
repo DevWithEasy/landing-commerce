@@ -15,6 +15,7 @@ use App\Modules\Orders\Requests\TransitionOrderRequest;
 use App\Modules\Orders\Services\BarcodeGeneratorService;
 use App\Modules\Orders\Services\OrderStateMachine;
 use App\Modules\Sms\Services\SmsManager;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -28,6 +29,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderController extends Controller
 {
+    use AdminValidationLanguage;
+
     public function __construct(
         protected OrderStateMachine $stateMachine,
         protected BarcodeGeneratorService $barcodeGenerator,
@@ -265,7 +268,9 @@ class OrderController extends Controller
             $lockedOrder->delete();
         });
 
-        $message = "Order {$orderNumber} deleted successfully.";
+        $message = $this->usesBengaliAdminLanguage($request)
+            ? "অর্ডার {$orderNumber} সফলভাবে মুছে ফেলা হয়েছে।"
+            : "Order {$orderNumber} deleted successfully.";
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -287,7 +292,7 @@ class OrderController extends Controller
         $validated = $request->validate([
             'order_ids' => ['required', 'array', 'min:1'],
             'order_ids.*' => ['integer', 'exists:orders,id'],
-        ]);
+        ], $this->adminValidationMessages($request), $this->adminValidationAttributes($request));
 
         /** @var list<int> $orderIds */
         $orderIds = array_values(array_unique(array_map('intval', $validated['order_ids'])));
@@ -311,7 +316,9 @@ class OrderController extends Controller
             }
         });
 
-        $message = "Successfully deleted {$deletedCount} order(s).";
+        $message = $this->usesBengaliAdminLanguage($request)
+            ? "সফলভাবে {$deletedCount}টি অর্ডার মুছে ফেলা হয়েছে।"
+            : "Successfully deleted {$deletedCount} order(s).";
 
         if ($request->wantsJson()) {
             return response()->json([
