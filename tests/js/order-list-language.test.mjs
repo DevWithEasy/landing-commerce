@@ -15,7 +15,7 @@ const { createRoot } = await import('react-dom/client');
 const button = (text) => [...document.querySelectorAll('button')].find((el) => el.textContent.trim() === text);
 const reactProps = (el) => el[Object.keys(el).find((key) => key.startsWith('__reactProps$'))];
 const order = { id: 7, order_number: 'ORD-007', customer_name: 'Custom Customer', customer_phone: '01700000000', district: 'Feni', upazila: null, status: 'pending', payment_method: 'cod', payment_status: 'unpaid', total: '1200', created_at: '2026-01-02T12:00:00Z', items: [{ id: 1, product_title: 'User Product', variant_name: 'Navy', quantity: 2 }] };
-const props = { orders: { data: [order], total: 1, per_page: 15, from: 1, to: 1, links: [] }, filters: { search: null, status: null, date_from: null, date_to: null }, statusCounts: { all: 1, pending: 1 }, allowedTransitions: {} };
+const props = { orders: { data: [order], total: 1, per_page: 15, from: 1, to: 1, links: [] }, filters: { search: null, status: null, date_from: null, date_to: null }, statusCounts: { all: 1, pending: 1 }, allowedTransitions: { pending: ['processing'] } };
 const language = () => document.getElementById('admin-language');
 async function switchTo(value) { await act(async () => { language().value = value; language().dispatchEvent(new dom.window.Event('change', { bubbles: true })); }); }
 
@@ -50,6 +50,21 @@ test('order list language keeps filters, selection, bulk transitions and delete 
         await act(async () => button('১টি অর্ডার মুছুন').click());
         assert.equal(requests.at(-1)[1], '/admin/orders/bulk-delete'); assert.deepEqual(requests.at(-1)[2], { order_ids: [7] });
         await act(async () => requests.at(-1)[3].onSuccess());
+        const detail = { ...order, notes: 'Customer note unchanged', checkout_field_snapshot: [{ id: 1, label: 'Custom field', value: 'Custom value' }] };
+        globalThis.fetch = async () => ({ json: async () => ({ order: detail, timeline: [{ id: 1, from_status: 'pending', to_status: 'processing', created_at: '2026-01-02T12:00:00Z', comment: 'Original audit comment', is_system: true }] }) });
+        await act(async () => button('ORD-007').click());
+        let drawer = document.querySelector('[aria-labelledby="order-detail-title"]');
+        assert.match(drawer.textContent, /গ্রাহকের তথ্য/); assert.match(drawer.textContent, /অর্ডারের ইতিহাস/);
+        for (const data of ['Custom Customer', 'Customer note unchanged', 'Custom field', 'Custom value', 'Original audit comment']) assert.ok(drawer.textContent.includes(data));
+        await act(async () => button('প্রক্রিয়াধীন করুন').click());
+        const comment = drawer.querySelector('input[type=text]');
+        await act(async () => reactProps(comment).onChange({ target: { value: 'Keep transition note' } }));
+        await switchTo('en'); assert.equal(comment.value, 'Keep transition note');
+        assert.match(drawer.textContent, /Customer Information/); assert.match(drawer.textContent, /Original audit comment/);
+        await act(async () => button('Confirm Status Change').click());
+        assert.equal(requests.at(-1)[1], '/admin/orders/7/transition');
+        assert.deepEqual(requests.at(-1)[2], { status: 'processing', comment: 'Keep transition note' });
+        await switchTo('bn'); await act(async () => document.querySelector('[aria-label="অর্ডারের বিস্তারিত বন্ধ করুন"]').click());
         await act(async () => document.querySelector('[aria-label="অর্ডার মুছুন: ORD-007"]').click());
         assert.match(document.querySelector('[role=dialog]').textContent, /Custom Customer/);
         await act(async () => button('অর্ডার মুছুন').click());
