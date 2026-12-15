@@ -82,3 +82,25 @@ test('canvas exposes keyboard-operable nesting, nearby section and delete undo c
         await act(async () => find('Undo delete').click()); assert.equal(useBuilderStore.getState().ast.blocks.length, 2); assert.equal(useBuilderStore.getState().selectedBlockId, 'child');
     } finally { await act(async () => root.unmount()); dom.window.close(); }
 });
+
+test('responsive preview keeps per-device widths and zoom across device switches', async () => {
+    const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'https://example.test' });
+    Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, IS_REACT_ACT_ENVIRONMENT: true });
+    const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root'));
+    useBuilderStore.getState().setAst({ version: 1, settings: {}, blocks: [{ id: 'text', type: 'TextBlock', props: { content: 'Hello' }, styles: {} }] });
+    useBuilderStore.getState().setViewport('mobile');
+    try {
+        await act(async () => root.render(h(DndContext, null, h(Canvas, { blockDefinitions: {}, onOpenTemplates() {}, onOpenAi() {} }))));
+        let width = document.querySelector('#preview-width');
+        const props = width[Object.keys(width).find(key => key.startsWith('__reactProps$'))];
+        await act(async () => props.onChange({ target: { value: '420' } }));
+        await act(async () => width.dispatchEvent(new dom.window.FocusEvent('focusout', { bubbles: true })));
+        await act(async () => [...document.querySelectorAll('button')].find(el => el.textContent === '100%').click());
+        assert.equal(document.querySelector('[data-lc-device]').getAttribute('data-lc-preview-width'), '420');
+        await act(async () => useBuilderStore.getState().setViewport('tablet'));
+        await act(async () => useBuilderStore.getState().setViewport('mobile'));
+        assert.equal(document.querySelector('[data-lc-device]').getAttribute('data-lc-preview-width'), '420');
+        assert.equal([...document.querySelectorAll('button')].find(el => el.textContent === '100%').getAttribute('aria-pressed'), 'true');
+        assert.ok(document.body.textContent.includes('মোবাইল পরীক্ষা করুন'));
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});

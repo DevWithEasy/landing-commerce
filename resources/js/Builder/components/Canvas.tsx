@@ -31,6 +31,7 @@ import { renderAstBlock } from '../blocks';
 import { findBlockInTree, findParentInTree, useBuilderStore } from '../stores/useBuilderStore';
 import { dragPlacementFromEvent, type DragPlacement } from '../dragPlacement';
 import { MAX_BLOCK_DEPTH } from '../treeRules';
+import { inspectMobilePreview, type MobileWarning } from '../mobileDiagnostics';
 import { resizedWidthPercent, setDeviceBlockWidth } from '../resizeBlockWidth';
 import { clampPreviewWidth, DEVICE_DESIGN_WIDTHS, PREVIEW_WIDTH_LIMITS, previewScale } from '../previewSizing';
 import {
@@ -86,6 +87,7 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplate
     const [previewWidths, setPreviewWidths] = useState({ ...DEVICE_DESIGN_WIDTHS });
     const [widthDraft, setWidthDraft] = useState(String(DEVICE_DESIGN_WIDTHS[viewport]));
     const [fitPreview, setFitPreview] = useState(true);
+    const [mobileWarnings, setMobileWarnings] = useState<MobileWarning[] | null>(null);
     const viewportMeasureRef = useRef<HTMLDivElement>(null);
     const surfaceRef = useRef<HTMLDivElement>(null);
 
@@ -134,6 +136,8 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplate
     useEffect(() => {
         setWidthDraft(String(previewWidths[viewport]));
     }, [viewport, previewWidths]);
+
+    useEffect(() => { setMobileWarnings(null); }, [ast, viewport, previewWidths, fitPreview, availableWidth]);
 
     const applyWidth = () => {
         const next = widthDraft.trim() === '' ? DEVICE_DESIGN_WIDTHS[viewport] : clampPreviewWidth(viewport, Number(widthDraft));
@@ -238,6 +242,15 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplate
                     <span>{cleanView ? 'Exit Real View' : 'Real View'}</span>
                 </button>
             </div>
+            {viewport === 'mobile' && !cleanView && (
+                <div className="mx-auto mb-4 max-w-2xl rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950" onClick={event => event.stopPropagation()}>
+                    <div className="flex flex-wrap items-center justify-between gap-2"><span>Mobile preview: ছোট CTA বা পেজের বাইরে চলে যাওয়া অংশ পরীক্ষা করুন।</span><button type="button" className="rounded border border-amber-500 bg-white px-2 py-1 font-bold" onClick={() => setMobileWarnings(surfaceRef.current ? inspectMobilePreview(surfaceRef.current, scale) : [])}>মোবাইল পরীক্ষা করুন</button></div>
+                    {mobileWarnings && <div role="status" className="mt-2 space-y-1">
+                        {mobileWarnings.length === 0 ? <p>পরীক্ষিত CTA বা অংশে কোনো স্পষ্ট সমস্যা পাওয়া যায়নি।</p> : mobileWarnings.map(warning => <button type="button" key={`${warning.blockId}-${warning.kind}`} onClick={() => { setSelectedBlockId(warning.blockId); const wrapper = [...(surfaceRef.current?.querySelectorAll<HTMLElement>('[data-lc-block-id]') || [])].find(el => el.dataset.lcBlockId === warning.blockId); wrapper?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); }} className="block text-left font-semibold underline">{warning.kind === 'small-cta' ? 'CTA ৪৪ × ৪৪ px-এর ছোট হতে পারে' : 'অংশ পেজের বাইরে যেতে পারে'} · Block {warning.blockId}</button>)}
+                        <p className="text-[10px]">এটি বর্তমান preview-এর আনুমানিক মাপ, সব সমস্যা ধরা পড়ে না। বাস্তব মোবাইল ও প্রকাশিত পেজেও যাচাই করুন।</p>
+                    </div>}
+                </div>
+            )}
             {blocks.length === 0 && !cleanView && showStartChoices && (
                 <div className="mx-auto mb-5 w-full max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" onClick={(event) => event.stopPropagation()}>
                     <BuilderStartChoices onTemplates={onOpenTemplates} onAi={onOpenAi} onBlank={() => setShowStartChoices(false)} />

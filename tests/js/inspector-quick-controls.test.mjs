@@ -163,3 +163,22 @@ test('inner-element spacing edits retain other shorthand sides and device overri
         assert.deepEqual(el.responsive.mobile, { paddingTop: '6px', paddingRight: '4px', paddingBottom: '2px', paddingLeft: '8px' });
     } finally { await act(async () => root.unmount()); dom.window.close(); }
 });
+
+test('responsive copy, indicators, confirmation, reset and undo keep unrelated device layers', async () => {
+    const dom = setup('HeadingBlock', { text: 'Heading' }, { color: '#112233', responsive: { tablet: { fontSize: '30px' }, mobile: { color: '#445566' } }, elements: { title: { responsive: { tablet: { color: '#abcdef' } } } } }); const root = await render();
+    try {
+        await act(async () => tab('Style').click());
+        assert.ok(document.querySelector('[aria-label="Device style indicators"]').textContent.includes('Tablet: 2'));
+        await act(async () => document.querySelector('[aria-label="Mobile view"]').click());
+        let confirm = false; dom.window.confirm = () => confirm;
+        await act(async () => reactChange(document.querySelector('#copy-device-source'), 'tablet'));
+        await act(async () => button('Copy to Mobile').click());
+        assert.equal(useBuilderStore.getState().ast.blocks[0].styles.responsive.mobile.color, '#445566');
+        confirm = true; await act(async () => button('Copy to Mobile').click());
+        let styles = useBuilderStore.getState().ast.blocks[0].styles;
+        assert.deepEqual(styles.responsive.mobile, { fontSize: '30px' }); assert.equal(styles.elements.title.responsive.mobile.color, '#abcdef');
+        await act(async () => useBuilderStore.getState().undo()); assert.equal(useBuilderStore.getState().ast.blocks[0].styles.responsive.mobile.color, '#445566');
+        await act(async () => button('Reset all Mobile').click()); styles = useBuilderStore.getState().ast.blocks[0].styles;
+        assert.equal(styles.responsive.mobile, undefined); assert.equal(styles.responsive.tablet.fontSize, '30px');
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});

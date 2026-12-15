@@ -65,6 +65,7 @@ import {
 } from './inspector/SocialAndMarketingInspectors';
 import { ControlAccordion, ControlSection, ResponsiveDeviceBar } from './controls';
 import { hasQuickContent, QuickContentControls } from './QuickContentControls';
+import { ResponsiveWorkflow } from './ResponsiveWorkflow';
 import { findBlockInTree, useBuilderStore } from '../stores/useBuilderStore';
 import {
     DEVICE_LABELS,
@@ -511,6 +512,7 @@ export function Inspector({
                                 </button>
                             </div>
                         )}
+                        <ResponsiveWorkflow styles={rawStyles} viewport={viewport} onChange={(next) => setBlockStyles(selectedBlock.id, next)} />
                         <p className="text-[11px] leading-relaxed text-slate-600">নির্বাচিত ডিভাইসের সাধারণ রং ও লেখা আগে বদলান। নির্দিষ্ট ভেতরের অংশের আলাদা নকশা নিচের Element Styles-এ।</p>
                         <ControlAccordion key={`${selectedBlock.id}-style`}>
                             {selectedBlock.type === 'CodCheckoutBlock' && (
@@ -567,6 +569,7 @@ export function Inspector({
                                 </button>
                             </div>
                         )}
+                        <ResponsiveWorkflow styles={rawStyles} viewport={viewport} onChange={(next) => setBlockStyles(selectedBlock.id, next)} />
                         <p className="text-[11px] leading-relaxed text-slate-600">বাইরের ফাঁক (margin), ভেতরের ফাঁক (padding) এবং মাপ এখানে বদলান। প্রতিটি বন্ধ শিরোনামে ক্লিক করে বিস্তারিত খুলুন।</p>
                         <ControlAccordion key={`${selectedBlock.id}-advanced`}>
                             <BlockAdvancedForm

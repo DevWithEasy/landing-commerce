@@ -53,6 +53,25 @@ export function toCssPropertyName(property: string): string {
         .toLowerCase();
 }
 
+/** Preserve CSS cascade order when flattening separate media-query layers. */
+function mergeStyleLayers(...layers: Array<Partial<BlockStyles> | undefined>): BlockStyles {
+    const result: Record<string, unknown> = {};
+    for (const layer of layers) {
+        if (!layer) continue;
+        for (const [key, value] of Object.entries(layer)) {
+            if (key === 'responsive' || key === 'elements') continue;
+            const normalized = key.replace(/[-_]/g, '').toLowerCase();
+            // Support both camelCase and kebab-case keys accepted by the validator.
+            for (const previous of Object.keys(result)) {
+                const previousNormalized = previous.replace(/[-_]/g, '').toLowerCase();
+                if (previousNormalized === normalized || ((normalized === 'padding' || normalized === 'margin') && ['top', 'right', 'bottom', 'left'].some(side => previousNormalized === normalized + side))) delete result[previous];
+            }
+            result[key] = value;
+        }
+    }
+    return result as BlockStyles;
+}
+
 /**
  * Desktop values live on the flat style object. Tablet and mobile only store
  * explicit overrides. Mobile inherits tablet, then desktop, exactly as the
@@ -74,9 +93,7 @@ export function resolveBlockStyles(
     const override = styles.responsive?.[viewport] ?? {};
 
     return {
-        ...styles,
-        ...(viewport === 'mobile' ? tablet : {}),
-        ...override,
+        ...mergeStyleLayers(styles, viewport === 'mobile' ? tablet : undefined, override),
         responsive: styles.responsive,
         elements: mergeElementStyleMaps(styles.elements, override.elements),
     };
@@ -111,9 +128,7 @@ export function resolveElementStyles(
     }
 
     return {
-        ...elementStyles,
-        ...(viewport === 'mobile' ? elementStyles.responsive?.tablet ?? {} : {}),
-        ...(elementStyles.responsive?.[viewport] ?? {}),
+        ...mergeStyleLayers(elementStyles, viewport === 'mobile' ? elementStyles.responsive?.tablet : undefined, elementStyles.responsive?.[viewport]),
     };
 }
 
