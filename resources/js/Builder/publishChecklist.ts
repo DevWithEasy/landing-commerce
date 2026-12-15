@@ -1,6 +1,7 @@
 import type { Block, PageAst } from '@/types/builder';
 import { safeCtaTarget, whatsappNumber } from './blocks/ctaLinks';
 import { safeContactPhone, safeContactEmail } from './blocks/businessContactLinks';
+import { safeGalleryImageUrl } from './blocks/galleryImageUrl';
 
 export interface ChecklistIssue { id: string; message: string; blockId?: string }
 type Product = { id: number; regular_price: string | number; sale_price: string | number | null };
@@ -23,7 +24,8 @@ export function buildPublishChecklist(ast: PageAst, products: Product[], mobileR
         };
         if (block.type === 'HeroBlock' && props.showImagePlaceholder === true && !str('imageUrl')) add(block, 'image', 'Hero-তে আপনার পণ্যের ছবি যোগ করুন বা placeholder বন্ধ করুন।');
         if (block.type === 'ImageTextBlock' && !str('imageUrl')) add(block, 'image', 'Image + Text block-এ ছবি যোগ করুন।');
-        if (block.type === 'ImageGalleryBlock' && (!Array.isArray(props.galleryImages) || !props.galleryImages.some(image => image && typeof image === 'object' && (image as Record<string, unknown>).visible !== false && String((image as Record<string, unknown>).imageUrl || '').trim()))) add(block, 'image', 'Gallery-তে পণ্যের ছবি যোগ করুন বা প্রয়োজন না হলে block সরান।');
+        if (block.type === 'ImageGalleryBlock' && (!Array.isArray(props.galleryImages) || !props.galleryImages.some(image => image && typeof image === 'object' && (image as Record<string, unknown>).visible !== false && safeGalleryImageUrl(typeof (image as Record<string, unknown>).imageUrl === 'string' ? (image as Record<string, string>).imageUrl : '')))) add(block, 'image', 'Gallery-তে প্রয়োজনীয় ছবি বা লোগো যোগ করুন, নাহলে block সরান।');
+        if (block.type === 'IconListBlock' && (!Array.isArray(props.items) || !props.items.some(item => item && typeof item === 'object' && typeof (item as Record<string, unknown>).text === 'string' && String((item as Record<string, unknown>).text).trim()))) add(block, 'items', 'তালিকায় তথ্য যোগ করুন অথবা প্রয়োজন না হলে block সরান।');
         if (block.type === 'HeroBlock' && ['আপনার পণ্যের নাম এখানে লিখুন', 'পোশাকের নাম ও কালেকশন লিখুন', 'কসমেটিক পণ্যের নাম লিখুন', 'ইলেকট্রনিক পণ্যের নাম লিখুন'].includes(str('headline'))) add(block, 'placeholder', 'Hero-এর placeholder বদলে পণ্যের নাম লিখুন।');
         if (block.type === 'HeroBlock') checkTarget(str('ctaTarget') || '#cod-checkout', 'cta');
         if (block.type === 'HeroBlock' && str('secondaryCtaText')) checkTarget(str('secondaryCtaTarget') || '#', 'secondary');

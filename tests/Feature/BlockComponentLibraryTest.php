@@ -1940,3 +1940,35 @@ test('checkout without configured shipping never invents a shipping method', fun
         ->not->toContain('Outside Dhaka')
         ->toMatch('/id="cod-submit-btn"\s+disabled/');
 });
+
+test('logo strip and audience compositions validate and render editable real content safely', function () {
+    $validator = app(\App\Modules\PageBuilder\Services\PageAstValidator::class);
+    $logoProps = array_replace(BlockRegistry::getDefaultProps('ImageGalleryBlock'), [
+        'title' => '', 'description' => '', 'desktopColumns' => '5', 'tabletColumns' => '3', 'mobileColumns' => '2',
+        'imageRatio' => 'wide', 'imageFit' => 'contain', 'galleryGap' => '16',
+        'galleryImages' => [['id' => 'brand', 'imageUrl' => '/media/logo.png', 'altText' => 'Real brand logo', 'caption' => '', 'visible' => true]],
+    ]);
+    $audienceProps = array_replace(BlockRegistry::getDefaultProps('IconListBlock'), [
+        'title' => '', 'items' => [['id' => 'customer', 'text' => 'People seeking daily use']], 'listType' => 'ul', 'showMarkers' => true, 'showDividers' => true,
+    ]);
+    $blocks = [];
+    foreach ([['logo', 'ImageGalleryBlock', 'ব্র্যান্ড লোগো', $logoProps], ['audience', 'IconListBlock', 'কাদের জন্য', $audienceProps]] as [$id, $type, $heading, $props]) {
+        $blocks[] = [
+            'id' => $id, 'type' => 'ContainerBlock', 'props' => array_replace(BlockRegistry::getDefaultProps('ContainerBlock'), ['direction' => 'column', 'gap' => '0px']), 'styles' => ['padding' => '0px'],
+            'children' => [
+                ['id' => $id.'-heading', 'type' => 'HeadingBlock', 'props' => array_replace(BlockRegistry::getDefaultProps('HeadingBlock'), ['text' => $heading]), 'styles' => BlockRegistry::getDefaultStyles('HeadingBlock')],
+                ['id' => $id.'-content', 'type' => $type, 'props' => $props, 'styles' => BlockRegistry::getDefaultStyles($type)],
+            ],
+        ];
+    }
+    $ast = ['version' => 1, 'blocks' => $blocks];
+    expect($validator->validate($ast))->toBeArray();
+    $logo = $this->renderer->renderBlock($blocks[0]);
+    expect($logo)->toContain('ব্র্যান্ড লোগো', 'src="/media/logo.png"', 'alt="Real brand logo"', 'object-fit: contain', '--gallery-desktop: 5', '--gallery-mobile: 2')->not->toContain('partner', 'Trusted by');
+    $audience = $this->renderer->renderBlock($blocks[1]);
+    expect($audience)->toContain('কাদের জন্য', 'People seeking daily use')->not->toContain('New list item', 'List Item 01');
+    $ast['blocks'][0]['children'][1]['props']['galleryImages'][0]['imageUrl'] = 'javascript:alert(1)';
+    expect(fn () => $validator->validate($ast))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $blocks[1]['children'][1]['props']['items'][0]['text'] = '<img src=x onerror=alert(1)>';
+    expect($this->renderer->renderBlock($blocks[1]))->toContain('&lt;img')->not->toContain('<img src=x');
+});

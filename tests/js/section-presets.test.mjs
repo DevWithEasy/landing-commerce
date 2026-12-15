@@ -6,8 +6,8 @@ import { JSDOM } from 'jsdom';
 import { resolve } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 const output = new URL('../../node_modules/.cache/section-presets-test.mjs', import.meta.url);
-await build({ stdin: { contents: `export { SECTION_PRESETS, searchSectionPresets, buildSectionPreset } from './resources/js/Builder/presets/sectionPresets'; export { sectionInsertionIndex } from './resources/js/Builder/presets/sectionInsertion'; export { useBuilderStore, findBlockInTree } from './resources/js/Builder/stores/useBuilderStore'; export { SectionPresetItem, LeftSidebar } from './resources/js/Builder/components/LeftSidebar'; export { renderAstBlock } from './resources/js/Builder/blocks';`, resolveDir: resolve('.'), sourcefile: 'preset-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
-const { SECTION_PRESETS, searchSectionPresets, buildSectionPreset, sectionInsertionIndex, useBuilderStore, findBlockInTree, SectionPresetItem, LeftSidebar, renderAstBlock } = await import(output.href);
+await build({ stdin: { contents: `export { buildPublishChecklist } from './resources/js/Builder/publishChecklist'; export { SECTION_PRESETS, searchSectionPresets, buildSectionPreset } from './resources/js/Builder/presets/sectionPresets'; export { sectionInsertionIndex } from './resources/js/Builder/presets/sectionInsertion'; export { useBuilderStore, findBlockInTree } from './resources/js/Builder/stores/useBuilderStore'; export { SectionPresetItem, LeftSidebar } from './resources/js/Builder/components/LeftSidebar'; export { renderAstBlock } from './resources/js/Builder/blocks';`, resolveDir: resolve('.'), sourcefile: 'preset-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
+const { buildPublishChecklist, SECTION_PRESETS, searchSectionPresets, buildSectionPreset, sectionInsertionIndex, useBuilderStore, findBlockInTree, SectionPresetItem, LeftSidebar, renderAstBlock } = await import(output.href);
 const { DndContext } = await import('@dnd-kit/core'); const h = React.createElement;
 const types = ['ContainerBlock', 'HeadingBlock', 'DividerBlock', ...SECTION_PRESETS.map(p => p.blockType)];
 const definitions = Object.fromEntries(types.map(type => [type, { type, defaultProps: {}, defaultStyles: {} }]));
@@ -20,8 +20,8 @@ Object.assign(definitions.FooterBlock.defaultProps, { groups: [], phone: '', ema
 
 function flatten(block, depth = 1) { return [{ ...block, depth }, ...(block.children ?? []).flatMap(child => flatten(child, depth + 1))]; }
 
-test('all eight sections use editable native blocks, safe nesting, neutral defaults, and unique IDs', () => {
-    assert.equal(SECTION_PRESETS.length, 8);
+test('all ten sections use editable native blocks, safe nesting, neutral defaults, and unique IDs', () => {
+    assert.equal(SECTION_PRESETS.length, 10);
     const sections = SECTION_PRESETS.map(({ id }) => buildSectionPreset(id, definitions));
     const nodes = sections.flatMap(block => flatten(block));
     assert.equal(new Set(nodes.map(block => block.id)).size, nodes.length);
@@ -41,10 +41,10 @@ test('all eight sections use editable native blocks, safe nesting, neutral defau
 });
 
 test('section presets search Bengali, English, synonyms and native block names', () => {
-    for (const [query, id] of [['ফেরত', 'policy'], ['shipping payment', 'delivery-payment'], ['SIZE CHART', 'size-guide'], ['ImageGalleryBlock', 'gallery'], ['যোগাযোগ', 'contact'], ['copyright', 'footer']]) {
+    for (const [query, id] of [['ফেরত', 'policy'], ['shipping payment', 'delivery-payment'], ['SIZE CHART', 'size-guide'], ['ImageGalleryBlock', 'gallery'], ['যোগাযোগ', 'contact'], ['copyright', 'footer'], ['লোগো', 'brand-strip'], ['who for', 'audience']]) {
         assert.ok(searchSectionPresets(query).some(preset => preset.id === id), query);
     }
-    assert.equal(searchSectionPresets('impossiblequery').length, 0); assert.equal(searchSectionPresets('  ').length, 8);
+    assert.equal(searchSectionPresets('impossiblequery').length, 0); assert.equal(searchSectionPresets('  ').length, 10);
 });
 
 test('preset default arrays are independent across sections, registry and duplicate', () => {
@@ -104,6 +104,8 @@ test('each edited ready section renders its independent native block on the canv
         ['footer', { brandName: 'Footer Brand', groups: [{ id: 'links', title: 'Policies', visible: true, links: [{ id: 'link', label: 'Privacy', url: '/privacy', visible: true }] }] }, 'href="/privacy"'],
         ['gallery', { galleryImages: [{ id: 'image', imageUrl: '/media/gallery.jpg', altText: 'Product view', caption: 'Front view', visible: true }] }, 'alt="Product view"'],
         ['policy', { deliveryText: 'Actual delivery policy' }, 'Actual delivery policy'],
+        ['brand-strip', { galleryImages: [{ id: 'logo', imageUrl: '/media/brand.jpg', altText: 'Real Brand logo', caption: '', visible: true }] }, 'alt="Real Brand logo"'],
+        ['audience', { items: [{ id: 'audience-1', text: 'প্রতিদিন ব্যবহারের জন্য পণ্য খুঁজছেন যারা' }] }, 'প্রতিদিন ব্যবহারের জন্য পণ্য খুঁজছেন যারা'],
     ];
     for (const [id, props, expected] of cases) {
         const section = buildSectionPreset(id, definitions);
@@ -112,4 +114,30 @@ test('each edited ready section renders its independent native block on the canv
         assert.ok(html.includes(expected), id);
         if (id !== 'footer') assert.ok(html.includes(SECTION_PRESETS.find(p => p.id === id).heading), id);
     }
+});
+
+
+test('brand strip and audience use neutral editable content, isolated values and actionable warnings', () => {
+    const brand = buildSectionPreset('brand-strip', definitions); const audience = buildSectionPreset('audience', definitions);
+    const gallery = brand.children[1], list = audience.children[1];
+    assert.deepEqual(gallery.props.galleryImages, []); assert.equal(gallery.props.imageFit, 'contain'); assert.equal(gallery.props.imageRatio, 'wide');
+    assert.deepEqual([gallery.props.desktopColumns, gallery.props.tabletColumns, gallery.props.mobileColumns], ['5', '3', '2']);
+    assert.deepEqual(list.props.items, []); assert.equal(list.type, 'IconListBlock');
+    assert.doesNotMatch(JSON.stringify([brand, audience]), /partner|trusted by|অংশীদার|নিশ্চিত ফল/i);
+    const issues = buildPublishChecklist({ version: 1, blocks: [brand, audience] }, [], true);
+    assert.ok(issues.some(issue => issue.id === `${gallery.id}-image`)); assert.ok(issues.some(issue => issue.id === `${list.id}-items`));
+    const emptyHtml = renderToStaticMarkup(renderAstBlock(audience, false)); assert.doesNotMatch(emptyHtml, /List Items|তালিকার তথ্য যোগ করুন/);
+    const editorHtml = renderToStaticMarkup(renderAstBlock(audience, true)); assert.match(editorHtml, /তালিকার তথ্য যোগ করুন/);
+    gallery.props.galleryImages.push({ id: 'bad', imageUrl: 'javascript:alert(1)', altText: '', caption: '', visible: true });
+    assert.ok(buildPublishChecklist({ version: 1, blocks: [brand] }, [], true).some(issue => issue.id === `${gallery.id}-image`));
+    gallery.props.galleryImages.length = 0;
+    gallery.props.galleryImages.push({ id: 'one', imageUrl: '/one.jpg', altText: 'Brand', caption: '', visible: true });
+    list.props.items.push({ id: 'one', text: 'প্রয়োজন অনুযায়ী' });
+    assert.deepEqual(buildSectionPreset('brand-strip', definitions).children[1].props.galleryImages, []);
+    assert.deepEqual(buildSectionPreset('audience', definitions).children[1].props.items, []);
+    assert.equal(buildPublishChecklist({ version: 1, blocks: [brand, audience] }, [], true).length, 0);
+    useBuilderStore.getState().setAst({ version: 1, blocks: [] });
+    useBuilderStore.getState().addBlock(brand, null); useBuilderStore.getState().addBlock(audience, null);
+    useBuilderStore.getState().undo(); assert.equal(useBuilderStore.getState().ast.blocks.length, 1);
+    useBuilderStore.getState().redo(); assert.equal(useBuilderStore.getState().ast.blocks.length, 2);
 });

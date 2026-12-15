@@ -7,7 +7,7 @@ export interface IconListBlockComponentProps {
     isEditor?: boolean;
 }
 
-export function IconListBlock({ props, styles = {} }: IconListBlockComponentProps) {
+export function IconListBlock({ props, styles = {}, isEditor = false }: IconListBlockComponentProps) {
     const inlineStyles: CSSProperties = {
         backgroundColor: styles.backgroundColor,
         background: styles.background,
@@ -87,11 +87,11 @@ export function IconListBlock({ props, styles = {} }: IconListBlockComponentProp
                             </li>
                         ))}
                     </ListTag>
-                ) : (
+                ) : isEditor ? (
                     <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 px-6 py-10 text-center text-sm font-medium text-slate-400">
-                        Add list items from the properties panel.
+                        বাম পাশের List Items থেকে তালিকার তথ্য যোগ করুন।
                     </div>
-                )}
+                ) : null}
             </div>
         </section>
     );
