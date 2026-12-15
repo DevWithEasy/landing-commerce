@@ -1,3 +1,4 @@
+import { useAdminPageLabels } from '@/Shared/i18n/adminPageLabels';
 import { RotateCcw, Store } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import type { StorefrontColorKey, StorefrontColors } from '@/types';
@@ -77,6 +78,7 @@ export function StorefrontColorsEditor({
     onChange,
     onResetAll,
 }: StorefrontColorsEditorProps) {
+    const { t, bn } = useAdminPageLabels();
     const safe = (key: StorefrontColorKey): string =>
         HEX_PATTERN.test(colors[key]) ? colors[key] : defaults[key];
 
@@ -93,9 +95,9 @@ export function StorefrontColorsEditor({
                         <Store className="w-5 h-5" />
                     </div>
                     <div>
-                        <h3 className="text-base font-bold text-gray-900">Storefront Colors</h3>
+                        <h3 className="text-base font-bold text-gray-900">{t("Storefront Colors")}</h3>
                         <p className="text-xs text-gray-500">
-                            Customer-facing shop pages: Home, Shop, Product, Cart, Checkout, Account. Defaults keep the current design.
+                            {t("Customer-facing shop pages: Home, Shop, Product, Cart, Checkout, Account. Defaults keep the current design.")}
                         </p>
                     </div>
                 </div>
@@ -106,7 +108,7 @@ export function StorefrontColorsEditor({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    Reset all to default
+                    {t("Reset all to default")}
                 </button>
             </div>
 
@@ -114,7 +116,7 @@ export function StorefrontColorsEditor({
                 <div className="space-y-6">
                     {COLOR_GROUPS.map((group) => (
                         <div key={group.title}>
-                            <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">{group.title}</h4>
+                            <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">{t(group.title)}</h4>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 {group.fields.map((field) => {
                                     const value = colors[field.key];
@@ -129,10 +131,10 @@ export function StorefrontColorsEditor({
                                                         type="button"
                                                         onClick={() => onChange(field.key, defaults[field.key])}
                                                         className="text-[11px] font-medium text-gray-500 hover:text-gray-900 inline-flex items-center gap-1"
-                                                        title={`Reset to ${defaults[field.key]}`}
+                                                        title={`${bn ? "ডিফল্টে ফিরুন" : "Reset to"} ${defaults[field.key]}`}
                                                     >
                                                         <RotateCcw className="w-3 h-3" />
-                                                        Reset
+                                                        {t("Reset")}
                                                     </button>
                                                 )}
                                             </div>
@@ -154,7 +156,7 @@ export function StorefrontColorsEditor({
                                                     }`}
                                                 />
                                             </div>
-                                            <p className="text-[11px] text-gray-400 mt-1">{field.hint}</p>
+                                            <p className="text-[11px] text-gray-400 mt-1">{t(field.hint)}</p>
                                             {error && <p className="text-[11px] text-red-600 mt-0.5">{error}</p>}
                                         </div>
                                     );
@@ -166,7 +168,7 @@ export function StorefrontColorsEditor({
 
                 {/* Live preview */}
                 <div className="lg:sticky lg:top-24 self-start">
-                    <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Live Preview</h4>
+                    <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">{t("Live Preview")}</h4>
                     <div className="rounded-xl overflow-hidden border border-gray-200 text-left">
                         <div className="px-3 py-1.5 text-[10px] text-white/90" style={{ backgroundColor: safe('brand') }}>
                             Free delivery over ৳2000

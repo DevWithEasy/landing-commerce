@@ -1,3 +1,4 @@
+import { useAdminPageLabels } from '@/Shared/i18n/adminPageLabels';
 import { Head, router, useForm } from '@inertiajs/react';
 import {
     Activity,
@@ -73,6 +74,7 @@ const TIKTOK_PIXEL_REGEX = /^[A-Za-z0-9]{10,25}$/;
 const GTM_REGEX = /^GTM-[A-Z0-9]{5,12}$/i;
 
 export default function TrackingIndex({ settings, landingPages }: TrackingIndexProps) {
+    const { t } = useAdminPageLabels();
     const [activeTab, setActiveTab] = useState<'global' | 'pages' | 'diagnostics'>('global');
     const [editingPage, setEditingPage] = useState<LandingPageSummary | null>(null);
     const [showMetaToken, setShowMetaToken] = useState<boolean>(false);
@@ -200,10 +202,10 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
 
     return (
         <AdminLayout
-            title="Marketing Pixels & Analytics"
-            subtitle="Configure Meta Pixel, Google Analytics 4, Google Ads, TikTok Pixel, and Google Tag Manager"
+            title={t("Marketing Pixels & Analytics")}
+            subtitle={t("Configure Meta Pixel, Google Analytics 4, Google Ads, TikTok Pixel, and Google Tag Manager")}
         >
-            <Head title="Marketing Pixels & Analytics - Admin" />
+            <Head title={t("Marketing Pixels & Analytics - Admin")} />
 
             <div className="max-w-7xl mx-auto space-y-6">
                 {/* Navigation Tabs */}
@@ -218,7 +220,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                         }`}
                     >
                         <Globe className="w-4 h-4" />
-                        <span>Global Tracking Settings</span>
+                        <span>{t("Global Tracking Settings")}</span>
                     </button>
                     <button
                         type="button"
@@ -230,7 +232,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                         }`}
                     >
                         <Layers className="w-4 h-4" />
-                        <span>Landing Page Overrides</span>
+                        <span>{t("Landing Page Overrides")}</span>
                         <span className="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded-full font-bold">
                             {landingPages.length}
                         </span>
@@ -245,7 +247,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                         }`}
                     >
                         <Activity className="w-4 h-4" />
-                        <span>Diagnostics & Event Health</span>
+                        <span>{t("Diagnostics & Event Health")}</span>
                     </button>
                 </div>
 
@@ -256,10 +258,9 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                         <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-start space-x-3 text-sm text-blue-900">
                             <ShieldCheck className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" />
                             <div>
-                                <h4 className="font-bold">Enterprise Security & Privacy Shield Active</h4>
+                                <h4 className="font-bold">{t("Enterprise Security & Privacy Shield Active")}</h4>
                                 <p className="text-xs text-blue-700 mt-0.5">
-                                    Customer Personally Identifiable Information (name, phone, delivery address) is never exposed in pixel payloads. 
-                                    Pixel IDs are sanitized with strict regular expressions to block XSS injection. Public tracking is strictly isolated from draft pages and admin routes.
+                                    {t("Customer Personally Identifiable Information (name, phone, delivery address) is never exposed in pixel payloads. Pixel IDs are sanitized with strict regular expressions to block XSS injection. Public tracking is strictly isolated from draft pages and admin routes.")}
                                 </p>
                             </div>
                         </div>
@@ -309,7 +310,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             {!isMetaValid && (
                                                 <p className="text-xs text-red-600 mt-1 flex items-center space-x-1">
                                                     <AlertCircle className="w-3.5 h-3.5" />
-                                                    <span>Pixel ID must be 8-20 numeric digits without letters or symbols.</span>
+                                                    <span>{t("Pixel ID must be 8-20 numeric digits without letters or symbols.")}</span>
                                                 </p>
                                             )}
                                             {errors['meta_pixel.pixel_id' as keyof typeof errors] && (
@@ -370,7 +371,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             {!isMetaTestEventCodeValid && (
                                                 <p className="text-xs text-red-600 mt-1 flex items-center space-x-1">
                                                     <AlertCircle className="w-3.5 h-3.5" />
-                                                    <span>Test Event Code must be 3-50 alphanumeric characters (e.g. TEST12345).</span>
+                                                    <span>{t("Test Event Code must be 3-50 alphanumeric characters (e.g. TEST12345).")}</span>
                                                 </p>
                                             )}
                                             <p className="text-[11px] text-slate-500 mt-1">
@@ -394,7 +395,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                     <div className="py-2 px-1 flex items-center justify-between text-xs text-slate-500">
                                         <span className="inline-flex items-center space-x-1.5 text-slate-400 font-medium">
                                             <span className="w-2 h-2 rounded-full bg-slate-300"></span>
-                                            <span>Disabled</span>
+                                            <span>{t("Disabled")}</span>
                                         </span>
                                         <span className="text-[11px] text-slate-400">Toggle switch to configure Pixel ID, CAPI & Test Events</span>
                                     </div>
@@ -444,7 +445,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             {!isGa4Valid && (
                                                 <p className="text-xs text-red-600 mt-1 flex items-center space-x-1">
                                                     <AlertCircle className="w-3.5 h-3.5" />
-                                                    <span>Measurement ID must start with "G-" followed by alphanumeric characters.</span>
+                                                    <span>{t("Measurement ID must start with \"G-\" followed by alphanumeric characters.")}</span>
                                                 </p>
                                             )}
                                             {errors['ga4.measurement_id' as keyof typeof errors] && (
@@ -468,7 +469,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                     <div className="py-2 px-1 flex items-center justify-between text-xs text-slate-500">
                                         <span className="inline-flex items-center space-x-1.5 text-slate-400 font-medium">
                                             <span className="w-2 h-2 rounded-full bg-slate-300"></span>
-                                            <span>Disabled</span>
+                                            <span>{t("Disabled")}</span>
                                         </span>
                                         <span className="text-[11px] text-slate-400">Toggle switch to configure GA4 Measurement ID</span>
                                     </div>
@@ -543,7 +544,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                     <div className="py-2 px-1 flex items-center justify-between text-xs text-slate-500">
                                         <span className="inline-flex items-center space-x-1.5 text-slate-400 font-medium">
                                             <span className="w-2 h-2 rounded-full bg-slate-300"></span>
-                                            <span>Disabled</span>
+                                            <span>{t("Disabled")}</span>
                                         </span>
                                         <span className="text-[11px] text-slate-400">Toggle switch to configure Google Ads Conversion Tracking</span>
                                     </div>
@@ -593,7 +594,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             {!isTiktokValid && (
                                                 <p className="text-xs text-red-600 mt-1 flex items-center space-x-1">
                                                     <AlertCircle className="w-3.5 h-3.5" />
-                                                    <span>TikTok Pixel ID must be 10-25 alphanumeric characters.</span>
+                                                    <span>{t("TikTok Pixel ID must be 10-25 alphanumeric characters.")}</span>
                                                 </p>
                                             )}
                                             {errors['tiktok_pixel.pixel_id' as keyof typeof errors] && (
@@ -616,7 +617,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                     <div className="py-2 px-1 flex items-center justify-between text-xs text-slate-500">
                                         <span className="inline-flex items-center space-x-1.5 text-slate-400 font-medium">
                                             <span className="w-2 h-2 rounded-full bg-slate-300"></span>
-                                            <span>Disabled</span>
+                                            <span>{t("Disabled")}</span>
                                         </span>
                                         <span className="text-[11px] text-slate-400">Toggle switch to configure TikTok Pixel ID</span>
                                     </div>
@@ -670,7 +671,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                         {!isGtmValid && (
                                             <p className="text-xs text-red-600 mt-1 flex items-center space-x-1">
                                                 <AlertCircle className="w-3.5 h-3.5" />
-                                                <span>Container ID must start with "GTM-" followed by alphanumeric characters.</span>
+                                                <span>{t("Container ID must start with \"GTM-\" followed by alphanumeric characters.")}</span>
                                             </p>
                                         )}
                                         {errors['gtm.container_id' as keyof typeof errors] && (
@@ -683,7 +684,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                     <div className="py-2 px-1 flex items-center justify-between text-xs text-slate-500">
                                         <span className="inline-flex items-center space-x-1.5 text-slate-400 font-medium">
                                             <span className="w-2 h-2 rounded-full bg-slate-300"></span>
-                                            <span>Disabled</span>
+                                            <span>{t("Disabled")}</span>
                                         </span>
                                         <span className="text-[11px] text-slate-400">Toggle switch to configure GTM Container ID</span>
                                     </div>
@@ -695,8 +696,8 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
                             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                                 <div>
-                                    <h3 className="text-base font-bold text-slate-900">Target Landing Pages</h3>
-                                    <p className="text-xs text-slate-500">Choose which landing pages execute this global tracking configuration</p>
+                                    <h3 className="text-base font-bold text-slate-900">{t("Target Landing Pages")}</h3>
+                                    <p className="text-xs text-slate-500">{t("Choose which landing pages execute this global tracking configuration")}</p>
                                 </div>
                             </div>
 
@@ -718,8 +719,8 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             className="text-primary-600 focus:ring-primary-500"
                                         />
                                         <div>
-                                            <span className="block font-bold text-sm text-slate-900">All Published Landing Pages</span>
-                                            <span className="block text-xs text-slate-500">Global tracking will fire on every active published campaign.</span>
+                                            <span className="block font-bold text-sm text-slate-900">{t("All Published Landing Pages")}</span>
+                                            <span className="block text-xs text-slate-500">{t("Global tracking will fire on every active published campaign.")}</span>
                                         </div>
                                     </label>
 
@@ -739,19 +740,17 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             className="text-primary-600 focus:ring-primary-500"
                                         />
                                         <div>
-                                            <span className="block font-bold text-sm text-slate-900">Selected Landing Pages Only</span>
-                                            <span className="block text-xs text-slate-500">Only inject scripts into explicitly checked pages below.</span>
+                                            <span className="block font-bold text-sm text-slate-900">{t("Selected Landing Pages Only")}</span>
+                                            <span className="block text-xs text-slate-500">{t("Only inject scripts into explicitly checked pages below.")}</span>
                                         </div>
                                     </label>
                                 </div>
 
                                 {data.target_mode === 'custom' && (
                                     <div className="pt-3 border-t border-slate-100">
-                                        <p className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                                            Select Pages to Track:
-                                        </p>
+                                        <p className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">{t("Select Pages to Track:")}</p>
                                         {landingPages.length === 0 ? (
-                                            <p className="text-xs text-slate-500">No landing pages found.</p>
+                                            <p className="text-xs text-slate-500">{t("No landing pages found.")}</p>
                                         ) : (
                                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                                                 {landingPages.map((lp) => {
@@ -790,9 +789,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                 isLoading={processing}
                                 disabled={processing}
                             >
-                                <Save className="w-4 h-4 mr-1.5" />
-                                Save Global Tracking Settings
-                            </Button>
+                                <Save className="w-4 h-4 mr-1.5" />{t("Save Global Tracking Settings")}</Button>
                         </div>
                     </form>
                 )}
@@ -802,17 +799,13 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                         <div className="p-6 border-b border-slate-100 flex items-center justify-between">
                             <div>
-                                <h3 className="text-base font-bold text-slate-900">Per-Landing Page Tracking Overrides</h3>
-                                <p className="text-xs text-slate-500">
-                                    Override global pixel IDs with campaign-specific pixels for distinct Facebook ad accounts or client tracking.
-                                </p>
+                                <h3 className="text-base font-bold text-slate-900">{t("Per-Landing Page Tracking Overrides")}</h3>
+                                <p className="text-xs text-slate-500">{t("Override global pixel IDs with campaign-specific pixels for distinct Facebook ad accounts or client tracking.")}</p>
                             </div>
                         </div>
 
                         {landingPages.length === 0 ? (
-                            <div className="p-8 text-center text-slate-500 text-sm">
-                                No landing pages found. Create a landing page to configure overrides.
-                            </div>
+                            <div className="p-8 text-center text-slate-500 text-sm">{t("No landing pages found. Create a landing page to configure overrides.")}</div>
                         ) : (
                             <div className="divide-y divide-slate-100">
                                 {landingPages.map((page) => {
@@ -838,21 +831,15 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                                         {page.status}
                                                     </span>
                                                     {hasOverride ? (
-                                                        <span className="bg-purple-100 text-purple-800 text-[10px] font-bold px-2 py-0.5 rounded uppercase">
-                                                            Custom Override
-                                                        </span>
+                                                        <span className="bg-purple-100 text-purple-800 text-[10px] font-bold px-2 py-0.5 rounded uppercase">{t("Custom Override")}</span>
                                                     ) : (
-                                                        <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded uppercase">
-                                                            Inherits Global
-                                                        </span>
+                                                        <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded uppercase">{t("Inherits Global")}</span>
                                                     )}
                                                 </div>
                                                 <div className="text-xs text-slate-500 flex items-center space-x-2">
                                                     <span>Slug: /{page.slug}</span>
                                                     {isDraft && (
-                                                        <span className="text-amber-700 font-medium">
-                                                            (Tracking automatically disabled on drafts)
-                                                        </span>
+                                                        <span className="text-amber-700 font-medium">{t("(Tracking automatically disabled on drafts)")}</span>
                                                     )}
                                                 </div>
                                                 {hasOverride && (
@@ -904,10 +891,8 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                 {activeTab === 'diagnostics' && (
                     <div className="space-y-6">
                         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-                            <h3 className="text-base font-bold text-slate-900">Tracking Integrity & Verification Status</h3>
-                            <p className="text-xs text-slate-500">
-                                Real-time validation checks for your configured advertising pixels.
-                            </p>
+                            <h3 className="text-base font-bold text-slate-900">{t("Tracking Integrity & Verification Status")}</h3>
+                            <p className="text-xs text-slate-500">{t("Real-time validation checks for your configured advertising pixels.")}</p>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
                                 {/* Meta Pixel Status */}
@@ -915,13 +900,9 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                     <div className="flex items-center justify-between">
                                         <span className="text-xs font-bold text-slate-700">Meta Pixel</span>
                                         {data.meta_pixel.enabled && isMetaValid && data.meta_pixel.pixel_id ? (
-                                            <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded uppercase">
-                                                Configured
-                                            </span>
+                                            <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded uppercase">{t("Configured")}</span>
                                         ) : (
-                                            <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded uppercase">
-                                                Inactive
-                                            </span>
+                                            <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded uppercase">{t("Inactive")}</span>
                                         )}
                                     </div>
                                     <div className="text-xs text-slate-600 space-y-1">
@@ -935,13 +916,9 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                     <div className="flex items-center justify-between">
                                         <span className="text-xs font-bold text-slate-700">GA4 Analytics</span>
                                         {data.ga4.enabled && isGa4Valid && data.ga4.measurement_id ? (
-                                            <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded uppercase">
-                                                Configured
-                                            </span>
+                                            <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded uppercase">{t("Configured")}</span>
                                         ) : (
-                                            <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded uppercase">
-                                                Inactive
-                                            </span>
+                                            <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded uppercase">{t("Inactive")}</span>
                                         )}
                                     </div>
                                     <div className="text-xs text-slate-600 space-y-1">
@@ -955,13 +932,9 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                     <div className="flex items-center justify-between">
                                         <span className="text-xs font-bold text-slate-700">Google Ads</span>
                                         {data.google_ads.enabled && isGadsValid && data.google_ads.conversion_id ? (
-                                            <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded uppercase">
-                                                Configured
-                                            </span>
+                                            <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded uppercase">{t("Configured")}</span>
                                         ) : (
-                                            <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded uppercase">
-                                                Inactive
-                                            </span>
+                                            <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded uppercase">{t("Inactive")}</span>
                                         )}
                                     </div>
                                     <div className="text-xs text-slate-600 space-y-1">
@@ -975,13 +948,9 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                     <div className="flex items-center justify-between">
                                         <span className="text-xs font-bold text-slate-700">TikTok Pixel</span>
                                         {data.tiktok_pixel.enabled && isTiktokValid && data.tiktok_pixel.pixel_id ? (
-                                            <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded uppercase">
-                                                Configured
-                                            </span>
+                                            <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded uppercase">{t("Configured")}</span>
                                         ) : (
-                                            <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded uppercase">
-                                                Inactive
-                                            </span>
+                                            <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded uppercase">{t("Inactive")}</span>
                                         )}
                                     </div>
                                     <div className="text-xs text-slate-600 space-y-1">
@@ -995,7 +964,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                             <div className="mt-4 p-4 rounded-xl border border-amber-200 bg-amber-50/50 text-xs text-amber-900 space-y-1">
                                 <div className="flex items-center space-x-1.5 font-bold">
                                     <AlertTriangle className="w-4 h-4 text-amber-600" />
-                                    <span>Real Account Live Testing Disclaimer</span>
+                                    <span>{t("Real Account Live Testing Disclaimer")}</span>
                                 </div>
                                 <p>
                                     Script templates, XSS validation, and deduplication logic are automatically tested. 
@@ -1040,12 +1009,8 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                             {/* Override Toggle */}
                             <div className="p-4 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-between">
                                 <div>
-                                    <span className="block font-bold text-sm text-purple-900">
-                                        Enable Custom Tracking Overrides for this Page
-                                    </span>
-                                    <span className="block text-xs text-purple-700">
-                                        When active, the page will use these custom IDs instead of global settings.
-                                    </span>
+                                    <span className="block font-bold text-sm text-purple-900">{t("Enable Custom Tracking Overrides for this Page")}</span>
+                                    <span className="block text-xs text-purple-700">{t("When active, the page will use these custom IDs instead of global settings.")}</span>
                                 </div>
                                 <label className="relative inline-flex items-center cursor-pointer">
                                     <input
@@ -1271,9 +1236,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                 type="button"
                                 variant="secondary"
                                 onClick={() => setEditingPage(null)}
-                            >
-                                Cancel
-                            </Button>
+                            >{t("Cancel")}</Button>
                             <Button
                                 type="button"
                                 variant="primary"
@@ -1281,9 +1244,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                 disabled={isSavingPage}
                                 onClick={handleSavePageOverride}
                             >
-                                <Save className="w-4 h-4 mr-1.5" />
-                                Save Page Overrides
-                            </Button>
+                                <Save className="w-4 h-4 mr-1.5" />{t("Save Page Overrides")}</Button>
                         </div>
                     </div>
                 </div>

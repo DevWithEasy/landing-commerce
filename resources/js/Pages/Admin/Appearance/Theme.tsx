@@ -1,4 +1,5 @@
-﻿import { Head, router } from '@inertiajs/react';
+import { useAdminPageLabels } from '@/Shared/i18n/adminPageLabels';
+import { Head, router } from '@inertiajs/react';
 import {
     Globe,
     Layers,
@@ -20,6 +21,7 @@ export default function ThemeSettingsPage({
     storefrontColors: initialStorefrontColors,
     storefrontColorDefaults,
 }: ThemeSettingsProps) {
+    const { t } = useAdminPageLabels();
     const [storefrontColors, setStorefrontColors] = useState<StorefrontColors>(initialStorefrontColors);
     const updateStorefrontColor = (key: StorefrontColorKey, value: string) => {
         setStorefrontColors((prev) => ({ ...prev, [key]: value }));
@@ -110,10 +112,10 @@ export default function ThemeSettingsPage({
 
     return (
         <AdminLayout
-            title="Appearance & Theme Customization"
-            subtitle="Configure storefront mode, store branding, and custom color palettes for your full website."
+            title={t("Appearance & Theme Customization")}
+            subtitle={t("Configure storefront mode, store branding, and custom color palettes for your full website.")}
         >
-            <Head title="Appearance & Theme - Admin" />
+            <Head title={t("Appearance & Theme - Admin")} />
 
             <form onSubmit={handleSubmit} className="space-y-8 max-w-5xl">
                 {/* 1. Storefront Mode */}
@@ -123,10 +125,8 @@ export default function ThemeSettingsPage({
                             <LayoutTemplate className="w-5 h-5" />
                         </div>
                         <div>
-                            <h3 className="text-base font-bold text-gray-900">Storefront Homepage Mode</h3>
-                            <p className="text-xs text-gray-500">
-                                Choose how your root domain (/) behaves when visitors enter your site.
-                            </p>
+                            <h3 className="text-base font-bold text-gray-900">{t("Storefront Homepage Mode")}</h3>
+                            <p className="text-xs text-gray-500">{t("Choose how your root domain (/) behaves when visitors enter your site.")}</p>
                         </div>
                     </div>
 
@@ -141,7 +141,7 @@ export default function ThemeSettingsPage({
                             <div className="flex items-center justify-between mb-2">
                                 <div className="flex items-center gap-2">
                                     <Globe className="w-5 h-5 text-primary-600" />
-                                    <span className="font-bold text-gray-900 text-sm">Full E-Commerce Website</span>
+                                    <span className="font-bold text-gray-900 text-sm">{t("Full E-Commerce Website")}</span>
                                 </div>
                                 <input
                                     type="radio"
@@ -152,9 +152,7 @@ export default function ThemeSettingsPage({
                                     className="w-4 h-4 text-primary-600 border-gray-300 focus:ring-primary-500"
                                 />
                             </div>
-                            <p className="text-xs text-gray-600 leading-relaxed">
-                                Standard e-commerce store with category browsing, hero sections, product catalog, cart, and policy pages.
-                            </p>
+                            <p className="text-xs text-gray-600 leading-relaxed">{t("Standard e-commerce store with category browsing, hero sections, product catalog, cart, and policy pages.")}</p>
                         </label>
 
                         <label
@@ -167,7 +165,7 @@ export default function ThemeSettingsPage({
                             <div className="flex items-center justify-between mb-2">
                                 <div className="flex items-center gap-2">
                                     <Layers className="w-5 h-5 text-primary-600" />
-                                    <span className="font-bold text-gray-900 text-sm">Landing Page Homepage</span>
+                                    <span className="font-bold text-gray-900 text-sm">{t("Landing Page Homepage")}</span>
                                 </div>
                                 <input
                                     type="radio"
@@ -178,23 +176,19 @@ export default function ThemeSettingsPage({
                                     className="w-4 h-4 text-primary-600 border-gray-300 focus:ring-primary-500"
                                 />
                             </div>
-                            <p className="text-xs text-gray-600 leading-relaxed">
-                                Routes root domain directly to a high-converting visual landing page built in the visual page builder.
-                            </p>
+                            <p className="text-xs text-gray-600 leading-relaxed">{t("Routes root domain directly to a high-converting visual landing page built in the visual page builder.")}</p>
                         </label>
                     </div>
 
                     {storefrontMode === 'landing_page_home' && (
                         <div className="mt-5 p-4 bg-primary-50/50 rounded-xl border border-primary-100">
-                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                                Select Homepage Landing Page *
-                            </label>
+                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">{t("Select Homepage Landing Page *")}</label>
                             <select
                                 value={homeLandingPageId}
                                 onChange={(e) => setHomeLandingPageId(e.target.value)}
                                 className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                             >
-                                <option value="">Default (First Published Landing Page)</option>
+                                <option value="">{t("Default (First Published Landing Page)")}</option>
                                 {landingPages.map((lp) => (
                                     <option key={lp.id} value={lp.id}>
                                         {lp.title} (/p/{lp.slug})
@@ -215,18 +209,14 @@ export default function ThemeSettingsPage({
                             <Sparkles className="w-5 h-5" />
                         </div>
                         <div>
-                            <h3 className="text-base font-bold text-gray-900">Store Branding & Support Contacts</h3>
-                            <p className="text-xs text-gray-500">
-                                Store name, logo, favicon, and customer support channels.
-                            </p>
+                            <h3 className="text-base font-bold text-gray-900">{t("Store Branding & Support Contacts")}</h3>
+                            <p className="text-xs text-gray-500">{t("Store name, logo, favicon, and customer support channels.")}</p>
                         </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-5">
                         <div>
-                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                                Store Name *
-                            </label>
+                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">{t("Store Name *")}</label>
                             <input
                                 type="text"
                                 required
@@ -240,9 +230,7 @@ export default function ThemeSettingsPage({
                         </div>
 
                         <div>
-                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                                Customer Hotline / Phone
-                            </label>
+                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">{t("Customer Hotline / Phone")}</label>
                             <input
                                 type="text"
                                 value={supportPhone}
@@ -253,9 +241,7 @@ export default function ThemeSettingsPage({
                         </div>
 
                         <div>
-                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                                WhatsApp Merchant Number
-                            </label>
+                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">{t("WhatsApp Merchant Number")}</label>
                             <input
                                 type="text"
                                 value={supportWhatsapp}
@@ -268,9 +254,7 @@ export default function ThemeSettingsPage({
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-gray-100">
                         <div>
-                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">
-                                Store Logo
-                            </label>
+                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">{t("Store Logo")}</label>
                             <div className="flex items-center gap-4">
                                 {logoPreview && (
                                     <div className="h-12 px-3 py-1 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-center shrink-0">
@@ -287,9 +271,7 @@ export default function ThemeSettingsPage({
                         </div>
 
                         <div>
-                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">
-                                Store Favicon
-                            </label>
+                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">{t("Store Favicon")}</label>
                             <div className="flex items-center gap-4">
                                 {faviconPreview && (
                                     <div className="w-8 h-8 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-center shrink-0 overflow-hidden">
@@ -322,7 +304,7 @@ export default function ThemeSettingsPage({
                             <Palette className="w-5 h-5" />
                         </div>
                         <div>
-                            <h3 className="text-base font-bold text-gray-900">Typography, Custom CSS & Legacy Palette</h3>
+                            <h3 className="text-base font-bold text-gray-900">{t("Typography, Custom CSS & Legacy Palette")}</h3>
                             <p className="text-xs text-gray-500">
                                 Font family and custom CSS. The legacy palette below does not affect the storefront — use Storefront Colors above.
                             </p>
@@ -432,9 +414,7 @@ export default function ThemeSettingsPage({
                     </div>
 
                     <div className="mb-5">
-                        <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                            Storefront Font Family
-                        </label>
+                        <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">{t("Storefront Font Family")}</label>
                         <select
                             value={fontFamily}
                             onChange={(e) => setFontFamily(e.target.value)}
@@ -448,9 +428,7 @@ export default function ThemeSettingsPage({
                     </div>
 
                     <div>
-                        <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                            Custom CSS (Optional)
-                        </label>
+                        <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">{t("Custom CSS (Optional)")}</label>
                         <textarea
                             rows={4}
                             value={customCss}
@@ -464,7 +442,7 @@ export default function ThemeSettingsPage({
                 <div className="flex items-center justify-end gap-4 pt-4">
                     <Button type="submit" disabled={isSubmitting} className="flex items-center gap-2 px-6 py-2.5">
                         <Save className="w-4 h-4" />
-                        <span>{isSubmitting ? 'Saving Settings...' : 'Save Theme & Appearance'}</span>
+                        <span>{isSubmitting ? t("Saving Settings...") : t("Save Theme & Appearance")}</span>
                     </Button>
                 </div>
             </form>

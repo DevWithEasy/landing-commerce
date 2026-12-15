@@ -1,9 +1,13 @@
+import { setAdminLanguage, useAdminLanguage } from '@/Shared/i18n/adminLanguage';
+import { useAdminPageLabels } from '@/Shared/i18n/adminPageLabels';
 import { Head, useForm } from '@inertiajs/react';
 import { AlertCircle, Lock, Mail, Shield, Store } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { Button } from '@/Shared/Button';
 
 export default function Login() {
+    const { t, bn } = useAdminPageLabels();
+    const language = useAdminLanguage();
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
@@ -19,16 +23,15 @@ export default function Login() {
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-[#0B3B2E] via-[#092E24] to-[#061F18] flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-            <Head title="Sign In - Landing Commerce" />
+            <Head title={t("Sign In - Landing Commerce")} />
+            <div className="mx-auto mb-4 flex items-center gap-2 text-sm text-white"><label htmlFor="login-language">{bn ? 'ভাষা' : 'Language'}</label><select id="login-language" value={language} onChange={event => setAdminLanguage(event.target.value === 'bn' ? 'bn' : 'en')} className="rounded-md border-slate-300 bg-white px-2 py-1 text-slate-900"><option value="en">English</option><option value="bn">বাংলা</option></select></div>
 
             <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
                 <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#F96D16] text-white shadow-lg shadow-[#F96D16]/30 mb-4">
                     <Store className="w-7 h-7" />
                 </div>
                 <h1 className="font-serif text-3xl font-bold tracking-tight text-white">Landing Commerce</h1>
-                <p className="mt-1.5 text-sm text-emerald-100/80">
-                    Sign in to your merchant administrative dashboard
-                </p>
+                <p className="mt-1.5 text-sm text-emerald-100/80">{t("Sign in to your merchant administrative dashboard")}</p>
             </div>
 
             <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
@@ -36,7 +39,7 @@ export default function Login() {
                     {errors.email && (
                         <div className="mb-5 p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-start space-x-2.5">
                             <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-red-600" />
-                            <span className="leading-relaxed font-medium">{errors.email}</span>
+                            <span className="leading-relaxed font-medium">{t(errors.email)}</span>
                         </div>
                     )}
 
@@ -45,9 +48,7 @@ export default function Login() {
                             <label
                                 htmlFor="email"
                                 className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5"
-                            >
-                                Email Address
-                            </label>
+                            >{t("Email Address")}</label>
                             <div className="relative rounded-lg shadow-2xs">
                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
                                     <Mail className="w-4 h-4" />
@@ -70,9 +71,7 @@ export default function Login() {
                             <label
                                 htmlFor="password"
                                 className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5"
-                            >
-                                Password
-                            </label>
+                            >{t("Password")}</label>
                             <div className="relative rounded-lg shadow-2xs">
                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
                                     <Lock className="w-4 h-4" />
@@ -107,9 +106,7 @@ export default function Login() {
                                 <label
                                     htmlFor="remember"
                                     className="ml-2 block text-xs text-gray-600 select-none"
-                                >
-                                    Remember my session
-                                </label>
+                                >{t("Remember my session")}</label>
                             </div>
                         </div>
 
@@ -122,15 +119,13 @@ export default function Login() {
                                 disabled={processing}
                             >
                                 <Shield className="w-4 h-4 mr-2" />
-                                {processing ? 'Authenticating...' : 'Sign in to Dashboard'}
+                                {processing ? (bn ? 'যাচাই হচ্ছে...' : 'Authenticating...') : (bn ? 'ড্যাশবোর্ডে সাইন ইন করুন' : 'Sign in to Dashboard')}
                             </Button>
                         </div>
                     </form>
                 </div>
 
-                <div className="mt-6 text-center text-xs text-slate-500">
-                    Enterprise Single-Tenant Commerce Platform &bull; Protected by rate-limited RBAC
-                </div>
+                <div className="mt-6 text-center text-xs text-slate-500">{t("Enterprise Single-Tenant Commerce Platform • Protected by rate-limited RBAC")}</div>
             </div>
         </div>
     );

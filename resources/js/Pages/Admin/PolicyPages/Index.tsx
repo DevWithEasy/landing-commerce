@@ -1,4 +1,5 @@
-﻿import { Head, router } from '@inertiajs/react';
+import { useAdminPageLabels } from '@/Shared/i18n/adminPageLabels';
+import { Head, router } from '@inertiajs/react';
 import {
     AlertCircle,
     ExternalLink,
@@ -22,6 +23,7 @@ export default function PolicyPagesIndex({
     pages,
     filters,
 }: PolicyPageIndexProps) {
+    const { t, bn } = useAdminPageLabels();
     const [search, setSearch] = useState(filters.search || '');
 
     // Create Modal State
@@ -165,8 +167,8 @@ export default function PolicyPagesIndex({
 
     return (
         <AdminLayout
-            title="Policy & Content Pages"
-            subtitle="Manage required business, legal, and storefront policy pages (Privacy, Terms, Return Policy, About, Contact)."
+            title={t("Policy & Content Pages")}
+            subtitle={t("Manage required business, legal, and storefront policy pages (Privacy, Terms, Return Policy, About, Contact).")}
             actions={
                 <Button
                     onClick={() => {
@@ -176,11 +178,11 @@ export default function PolicyPagesIndex({
                     className="flex items-center gap-2"
                 >
                     <Plus className="w-4 h-4" />
-                    <span>Create Policy Page</span>
+                    <span>{t("Create Policy Page")}</span>
                 </Button>
             }
         >
-            <Head title="Policy Pages - Admin" />
+            <Head title={t("Policy Pages - Admin")} />
 
             {/* Search Bar */}
             <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 mb-6">
@@ -191,7 +193,7 @@ export default function PolicyPagesIndex({
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Search policy pages by title or slug..."
+                            placeholder={t("Search policy pages by title or slug...")}
                             className="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                         />
                         {search && (
@@ -204,9 +206,7 @@ export default function PolicyPagesIndex({
                             </button>
                         )}
                     </div>
-                    <Button type="submit" variant="secondary">
-                        Search
-                    </Button>
+                    <Button type="submit" variant="secondary">{t("Search")}</Button>
                 </form>
             </div>
 
@@ -216,11 +216,11 @@ export default function PolicyPagesIndex({
                     <table className="w-full text-left border-collapse text-sm">
                         <thead>
                             <tr className="bg-gray-50 border-b border-gray-200 text-gray-600 font-medium">
-                                <th className="py-3 px-4">Title</th>
+                                <th className="py-3 px-4">{t("Title")}</th>
                                 <th className="py-3 px-4">URL Path</th>
-                                <th className="py-3 px-4 text-center">Published</th>
-                                <th className="py-3 px-4 text-center">Public Link</th>
-                                <th className="py-3 px-4 text-right">Actions</th>
+                                <th className="py-3 px-4 text-center">{t("Published")}</th>
+                                <th className="py-3 px-4 text-center">{t("Public Link")}</th>
+                                <th className="py-3 px-4 text-right">{t("Actions")}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100 text-gray-800">
@@ -228,10 +228,8 @@ export default function PolicyPagesIndex({
                                 <tr>
                                     <td colSpan={5} className="py-12 text-center text-gray-500">
                                         <FileText className="w-12 h-12 mx-auto text-gray-300 mb-3" />
-                                        <p className="text-base font-medium">No policy pages found</p>
-                                        <p className="text-xs text-gray-400 mt-1">
-                                            Click "Create Policy Page" above to publish your first content page.
-                                        </p>
+                                        <p className="text-base font-medium">{t("No policy pages found")}</p>
+                                        <p className="text-xs text-gray-400 mt-1">{t("Click \"Create Policy Page\" above to publish your first content page.")}</p>
                                     </td>
                                 </tr>
                             ) : (
@@ -242,9 +240,7 @@ export default function PolicyPagesIndex({
                                                 <span>{page.title}</span>
                                                 {page.is_protected && (
                                                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700 border border-amber-200">
-                                                        <Lock className="w-3 h-3" />
-                                                        Protected
-                                                    </span>
+                                                        <Lock className="w-3 h-3" />{t("Protected")}</span>
                                                 )}
                                             </div>
                                         </td>
@@ -274,11 +270,11 @@ export default function PolicyPagesIndex({
                                                     rel="noopener noreferrer"
                                                     className="inline-flex items-center gap-1 text-xs text-primary-600 hover:text-primary-800 font-medium"
                                                 >
-                                                    <span>View Live</span>
+                                                    <span>{t("View Live")}</span>
                                                     <ExternalLink className="w-3.5 h-3.5" />
                                                 </a>
                                             ) : (
-                                                <span className="text-xs text-gray-400">Unpublished</span>
+                                                <span className="text-xs text-gray-400">{t("Unpublished")}</span>
                                             )}
                                         </td>
                                         <td className="py-3.5 px-4 text-right">
@@ -287,14 +283,14 @@ export default function PolicyPagesIndex({
                                                     type="button"
                                                     onClick={() => openEditModal(page)}
                                                     className="p-1.5 rounded-lg text-gray-500 hover:text-primary-600 hover:bg-gray-100 transition"
-                                                    title="Edit page"
+                                                    title={t("Edit page")}
                                                 >
                                                     <Pencil className="w-4 h-4" />
                                                 </button>
                                                 {page.is_protected ? (
                                                     <span
                                                         className="p-1.5 rounded-lg text-amber-600 bg-amber-50 border border-amber-200"
-                                                        title="Required page — cannot be deleted"
+                                                        title={t("Required page — cannot be deleted")}
                                                     >
                                                         <Lock className="w-4 h-4" />
                                                     </span>
@@ -306,7 +302,7 @@ export default function PolicyPagesIndex({
                                                             setIsDeleteOpen(true);
                                                         }}
                                                         className="p-1.5 rounded-lg text-gray-500 hover:text-red-600 hover:bg-gray-100 transition"
-                                                        title="Delete page"
+                                                        title={t("Delete page")}
                                                     >
                                                         <Trash2 className="w-4 h-4" />
                                                     </button>
@@ -323,6 +319,7 @@ export default function PolicyPagesIndex({
                 {pages.total > pages.per_page && (
                     <div className="p-4 border-t border-gray-100">
                         <Pagination
+                            language={bn ? 'bn' : 'en'}
                             links={pages.links}
                             from={pages.from}
                             to={pages.to}
@@ -339,7 +336,7 @@ export default function PolicyPagesIndex({
                         <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-5">
                             <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                                 <Plus className="w-5 h-5 text-primary-600" />
-                                <span>Create Policy Page</span>
+                                <span>{t("Create Policy Page")}</span>
                             </h3>
                             <button
                                 type="button"
@@ -353,15 +350,13 @@ export default function PolicyPagesIndex({
                         <form onSubmit={handleCreateSubmit} className="space-y-4">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                                        Page Title *
-                                    </label>
+                                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">{t("Page Title *")}</label>
                                     <input
                                         type="text"
                                         required
                                         value={createTitle}
                                         onChange={(e) => setCreateTitle(e.target.value)}
-                                        placeholder="e.g. Terms and Conditions"
+                                        placeholder={t("e.g. Terms and Conditions")}
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                                     />
                                     {formErrors.title && (
@@ -369,9 +364,7 @@ export default function PolicyPagesIndex({
                                     )}
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                                        Slug (URL Path)
-                                    </label>
+                                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">{t("Slug (URL Path)")}</label>
                                     <input
                                         type="text"
                                         value={createSlug}
@@ -387,9 +380,10 @@ export default function PolicyPagesIndex({
 
                             <div>
                                 <RichTextEditor
-                                    label="Page Content"
+                                    language={bn ? 'bn' : 'en'}
+                                    label={t("Page Content")}
                                     required
-                                    placeholder="Write or format your policy content here..."
+                                    placeholder={t("Write or format your policy content here...")}
                                     value={createContent}
                                     onChange={(html) => setCreateContent(html)}
                                     error={formErrors.content}
@@ -415,11 +409,9 @@ export default function PolicyPagesIndex({
                                     variant="secondary"
                                     onClick={() => setIsCreateOpen(false)}
                                     disabled={isSubmitting}
-                                >
-                                    Cancel
-                                </Button>
+                                >{t("Cancel")}</Button>
                                 <Button type="submit" disabled={isSubmitting}>
-                                    {isSubmitting ? 'Saving...' : 'Create Page'}
+                                    {isSubmitting ? t("Saving...") : t("Create Page")}
                                 </Button>
                             </div>
                         </form>
@@ -448,9 +440,7 @@ export default function PolicyPagesIndex({
                         <form onSubmit={handleEditSubmit} className="space-y-4">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                                        Page Title *
-                                    </label>
+                                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">{t("Page Title *")}</label>
                                     <input
                                         type="text"
                                         required
@@ -463,9 +453,7 @@ export default function PolicyPagesIndex({
                                     )}
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                                        Slug (URL Path)
-                                    </label>
+                                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">{t("Slug (URL Path)")}</label>
                                     <input
                                         type="text"
                                         value={editSlug}
@@ -475,9 +463,7 @@ export default function PolicyPagesIndex({
                                     />
                                     {editingPage.is_protected && (
                                         <p className="text-[11px] text-amber-700 mt-1 flex items-center gap-1">
-                                            <Lock className="w-3 h-3" />
-                                            URL is locked because this page is linked from navigation.
-                                        </p>
+                                            <Lock className="w-3 h-3" />{t("URL is locked because this page is linked from navigation.")}</p>
                                     )}
                                     {formErrors.slug && (
                                         <p className="text-xs text-red-600 mt-1">{formErrors.slug}</p>
@@ -487,9 +473,10 @@ export default function PolicyPagesIndex({
 
                             <div>
                                 <RichTextEditor
-                                    label="Page Content"
+                                    language={bn ? 'bn' : 'en'}
+                                    label={t("Page Content")}
                                     required
-                                    placeholder="Write or format your policy content here..."
+                                    placeholder={t("Write or format your policy content here...")}
                                     value={editContent}
                                     onChange={(html) => setEditContent(html)}
                                     error={formErrors.content}
@@ -515,11 +502,9 @@ export default function PolicyPagesIndex({
                                     variant="secondary"
                                     onClick={() => setIsEditOpen(false)}
                                     disabled={isSubmitting}
-                                >
-                                    Cancel
-                                </Button>
+                                >{t("Cancel")}</Button>
                                 <Button type="submit" disabled={isSubmitting}>
-                                    {isSubmitting ? 'Saving...' : 'Update Page'}
+                                    {isSubmitting ? t("Saving...") : t("Update Page")}
                                 </Button>
                             </div>
                         </form>
@@ -535,9 +520,7 @@ export default function PolicyPagesIndex({
                             <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center shrink-0">
                                 <AlertCircle className="w-6 h-6" />
                             </div>
-                            <h3 className="text-lg font-bold text-gray-900">
-                                Delete Policy Page?
-                            </h3>
+                            <h3 className="text-lg font-bold text-gray-900">{t("Delete Policy Page?")}</h3>
                         </div>
 
                         <p className="text-sm text-gray-600 mb-6 leading-relaxed">
@@ -552,16 +535,14 @@ export default function PolicyPagesIndex({
                                 variant="secondary"
                                 onClick={() => setIsDeleteOpen(false)}
                                 disabled={isSubmitting}
-                            >
-                                Cancel
-                            </Button>
+                            >{t("Cancel")}</Button>
                             <Button
                                 type="button"
                                 onClick={handleDeleteSubmit}
                                 disabled={isSubmitting}
                                 className="bg-red-600 hover:bg-red-700 text-white"
                             >
-                                {isSubmitting ? 'Deleting...' : 'Confirm Delete'}
+                                {isSubmitting ? t("Deleting...") : t("Confirm Delete")}
                             </Button>
                         </div>
                     </div>
