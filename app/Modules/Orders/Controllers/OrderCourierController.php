@@ -11,6 +11,8 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderStatus;
 use App\Modules\Orders\Requests\DispatchOrderCourierRequest;
 use App\Modules\Orders\Services\OrderStateMachine;
+use App\Modules\Orders\Support\AdminOrderTransitionLanguage;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,6 +21,8 @@ use Illuminate\Support\Facades\Gate;
 
 class OrderCourierController extends Controller
 {
+    use AdminValidationLanguage;
+
     public function __construct(
         protected CourierManager $courierManager,
         protected OrderStateMachine $stateMachine
@@ -31,9 +35,14 @@ class OrderCourierController extends Controller
     {
         Gate::authorize('update', $order);
 
+        $bengali = $this->usesBengaliAdminLanguage($request);
+
         // Guard against dispatching cancelled, returned, or spam orders
         if (in_array($order->status, [OrderStatus::CANCELLED, OrderStatus::RETURNED, OrderStatus::SPAM], true)) {
-            $msg = "Order #{$order->order_number} cannot be dispatched in '{$order->status}' status.";
+            $status = AdminOrderTransitionLanguage::status($order->status, true);
+            $msg = $bengali
+                ? "অর্ডার #{$order->order_number} '{$status}' অবস্থায় কুরিয়ারে পাঠানো যায় না।"
+                : "Order #{$order->order_number} cannot be dispatched in '{$order->status}' status.";
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json(['success' => false, 'message' => $msg], 422);
             }
@@ -44,7 +53,9 @@ class OrderCourierController extends Controller
         $driver = (string) ($request->validated('driver') ?: config('courier.default', 'mock'));
 
         if (! $this->courierManager->isConfigured($driver)) {
-            $msg = "Courier driver [{$driver}] is not configured with required API credentials.";
+            $msg = $bengali
+                ? "কুরিয়ার [{$driver}]-এর প্রয়োজনীয় API তথ্য সেট করা নেই।"
+                : "Courier driver [{$driver}] is not configured with required API credentials.";
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json(['success' => false, 'message' => $msg], 422);
             }
@@ -64,7 +75,7 @@ class OrderCourierController extends Controller
         try {
             $booking = $this->courierManager->createOrder($order, $options, $driver);
         } catch (\Throwable $e) {
-            $msg = "Courier dispatch error: {$e->getMessage()}";
+            $msg = $bengali ? "কুরিয়ারে পাঠাতে সমস্যা: {$e->getMessage()}" : "Courier dispatch error: {$e->getMessage()}";
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json(['success' => false, 'message' => $msg], 422);
             }
@@ -73,7 +84,7 @@ class OrderCourierController extends Controller
         }
 
         if (! $booking->success) {
-            $msg = $booking->message ?: 'Courier booking failed.';
+            $msg = $booking->message ?: ($bengali ? 'কুরিয়ার বুকিং ব্যর্থ হয়েছে।' : 'Courier booking failed.');
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
@@ -118,7 +129,9 @@ class OrderCourierController extends Controller
         $order->refresh();
         $order->load(['items', 'histories.user']);
 
-        $successMsg = "Order #{$order->order_number} successfully dispatched via {$driver}. Consignment: {$booking->consignmentId}";
+        $successMsg = $bengali
+            ? "অর্ডার #{$order->order_number} সফলভাবে {$driver} কুরিয়ারে পাঠানো হয়েছে। কনসাইনমেন্ট: {$booking->consignmentId}"
+            : "Order #{$order->order_number} successfully dispatched via {$driver}. Consignment: {$booking->consignmentId}";
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -140,8 +153,12 @@ class OrderCourierController extends Controller
     {
         Gate::authorize('view', $order);
 
+        $bengali = $this->usesBengaliAdminLanguage($request);
+
         if (empty($order->courier_tracking_id)) {
-            $msg = "Order #{$order->order_number} has not been dispatched to a courier yet.";
+            $msg = $bengali
+                ? "অর্ডার #{$order->order_number} এখনো কুরিয়ারে পাঠানো হয়নি।"
+                : "Order #{$order->order_number} has not been dispatched to a courier yet.";
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json(['success' => false, 'message' => $msg], 422);
             }
@@ -154,7 +171,7 @@ class OrderCourierController extends Controller
         try {
             $tracking = $this->courierManager->trackOrder($order->courier_tracking_id, $driver);
         } catch (\Throwable $e) {
-            $msg = "Tracking lookup failed: {$e->getMessage()}";
+            $msg = $bengali ? "ট্র্যাকিং তথ্য আনতে সমস্যা: {$e->getMessage()}" : "Tracking lookup failed: {$e->getMessage()}";
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json(['success' => false, 'message' => $msg], 422);
             }
@@ -163,7 +180,7 @@ class OrderCourierController extends Controller
         }
 
         if (! $tracking->success) {
-            $msg = $tracking->message ?: 'Unable to retrieve tracking status.';
+            $msg = $tracking->message ?: ($bengali ? 'ট্র্যাকিং অবস্থা পাওয়া যায়নি।' : 'Unable to retrieve tracking status.');
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json(['success' => false, 'message' => $msg], 422);
             }

@@ -81,6 +81,8 @@ trait AdminValidationLanguage
             'is_online' => 'অনলাইন পেমেন্টের অবস্থা', 'requires_transaction_id' => 'ট্রানজ্যাকশন আইডির প্রয়োজনীয়তা',
             'code' => 'কোড', 'zone_code' => 'ডেলিভারি এলাকা', 'shipping_zone_id' => 'ডেলিভারি এলাকা',
             'rate' => 'ডেলিভারি ফি', 'delivery_time' => 'আনুমানিক ডেলিভারি সময়', 'is_default' => 'ডিফল্ট অবস্থা',
+            'recipient_name' => 'প্রাপকের নাম', 'recipient_phone' => 'প্রাপকের ফোন',
+            'recipient_address' => 'প্রাপকের ঠিকানা', 'cod_amount' => 'COD সংগ্রহের পরিমাণ', 'note' => 'ডেলিভারি নোট', 'weight' => 'পার্সেলের ওজন',
             'order_ids' => 'অর্ডার', 'order_ids.*' => 'অর্ডার', 'comment' => 'মন্তব্য',
             'scope' => 'প্রযোজ্য ক্ষেত্র', 'landing_page_id' => 'ল্যান্ডিং পেজ', 'mode' => 'ফিল্ডের উৎস',
             'fields' => 'চেকআউট ফিল্ড', 'fields.*' => 'চেকআউট ফিল্ড', 'fields.*.id' => 'ফিল্ডের আইডি',
