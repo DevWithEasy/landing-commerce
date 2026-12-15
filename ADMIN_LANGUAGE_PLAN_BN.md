@@ -4,10 +4,10 @@
 
 1. ভাষা নির্বাচন ও ব্রাউজারে পছন্দ সংরক্ষণ; sidebar ও সাধারণ layout নিয়ন্ত্রণ অনুবাদ। **সম্পন্ন**।
 2. Dashboard-এর static লেখা, status ও উপযুক্ত সংখ্যা/তারিখের ভাষা; server থেকে আসা ব্যবহারকারীর ডেটা অপরিবর্তিত। **সম্পন্ন** (বাংলায় সাম্প্রতিক অর্ডারের নির্দিষ্ট তারিখ ও সময় দেখানো হয়)।
-3. পণ্য, ক্যাটাগরি ও মিডিয়া পেজসহ form, validation ও shared dialogs। **চলমান:** ক্যাটাগরি ও মিডিয়া পেজ এবং ক্যাটাগরির মিডিয়া পিকার অনুবাদ হয়েছে; পণ্য পেজ ও server validation বাকি।
+3. পণ্য, ক্যাটাগরি ও মিডিয়া পেজসহ form, validation ও shared dialogs। **চলমান:** ক্যাটাগরি, মিডিয়া ও পণ্যের তালিকা এবং ক্যাটাগরির মিডিয়া পিকার অনুবাদ হয়েছে; পণ্য তৈরি/সম্পাদনা, সম্পর্কিত shared dialogs ও server validation বাকি।
 4. অর্ডার, shipping, payment ও checkout fields; status এবং কার্যক্রম পরীক্ষা।
 5. landing pages ও builder (উভয় AI mode, সব block controls, dialogs ও responsive preview সহ)।
 6. settings, tracking, appearance, sliders ও policy pages; login ও অন্যান্য admin shared components।
 7. সার্ভারের validation/flash message ও date formatting পর্যালোচনা, অনুপস্থিত অনুবাদ চিহ্নিতকরণ, keyboard/screen-reader ও বাস্তব মোবাইল ব্রাউজার পরীক্ষা।
 
-Sidebar, Dashboard, ক্যাটাগরি ও মিডিয়া ছাড়া অন্যান্য পেজের অভ্যন্তর এখনো অনুবাদিত নয়। অনুবাদ পর্যায়ক্রমে যুক্ত না হওয়া পর্যন্ত নির্বাচিত ভাষা সত্ত্বেও সেসব অংশে মূল ভাষা থাকবে। সার্ভারে সংরক্ষিত user-generated content স্বয়ংক্রিয়ভাবে অনুবাদ করা হবে না।
+Sidebar, Dashboard, ক্যাটাগরি, মিডিয়া ও পণ্যের তালিকা ছাড়া অন্যান্য পেজের অভ্যন্তর এখনো অনুবাদিত নয়। অনুবাদ পর্যায়ক্রমে যুক্ত না হওয়া পর্যন্ত নির্বাচিত ভাষা সত্ত্বেও সেসব অংশে মূল ভাষা থাকবে। সার্ভারে সংরক্ষিত user-generated content স্বয়ংক্রিয়ভাবে অনুবাদ করা হবে না।
