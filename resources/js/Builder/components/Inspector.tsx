@@ -4,7 +4,7 @@ import {
     SlidersHorizontal,
     X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState, type KeyboardEvent } from 'react';
 import { PageSettingsInspector } from './PageSettingsInspector';
 import { DeliveryPaymentInspector } from './inspector/DeliveryPaymentInspector';
 import { ProductSpecificationsInspector } from './inspector/ProductSpecificationsInspector';
@@ -64,6 +64,7 @@ import {
     TestimonialBlockInspector,
 } from './inspector/SocialAndMarketingInspectors';
 import { ControlAccordion, ControlSection, ResponsiveDeviceBar } from './controls';
+import { hasQuickContent, QuickContentControls } from './QuickContentControls';
 import { findBlockInTree, useBuilderStore } from '../stores/useBuilderStore';
 import {
     DEVICE_LABELS,
@@ -172,6 +173,20 @@ export function Inspector({
     } = useBuilderStore();
 
     const [activeTab, setActiveTab] = useState<'content' | 'style' | 'advanced'>('content');
+    const tabId = useId();
+    const tabs = ['content', 'style', 'advanced'] as const;
+    const navigateTabs = (event: KeyboardEvent<HTMLDivElement>) => {
+        const index = tabs.indexOf(activeTab);
+        let next = index;
+        if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = tabs.length - 1;
+        else return;
+        event.preventDefault();
+        setActiveTab(tabs[next]);
+        event.currentTarget.querySelectorAll<HTMLButtonElement>('[role=tab]')[next]?.focus();
+    };
     const [showPageSettings, setShowPageSettings] = useState(false);
 
     const selectedBlock = selectedBlockId ? findBlockInTree(ast.blocks, selectedBlockId) : null;
@@ -390,10 +405,13 @@ export function Inspector({
             )}
 
             {/* Elementor-Style 3-Tab Header: Content | Style | Advanced */}
-            <div role="tablist" aria-label="Block settings" className="grid shrink-0 grid-cols-3 border-b border-slate-200 bg-white">
+            <div role="tablist" aria-label="Block settings" onKeyDown={navigateTabs} className="grid shrink-0 grid-cols-3 border-b border-slate-200 bg-white">
                 <button
                     type="button"
                     role="tab"
+                    id={`${tabId}-content`}
+                    aria-controls={`${tabId}-panel`}
+                    tabIndex={activeTab === 'content' ? 0 : -1}
                     aria-selected={activeTab === 'content'}
                     onClick={() => setActiveTab('content')}
                     className={`py-2.5 text-[11px] font-bold border-b-2 flex flex-col items-center justify-center gap-1 transition ${
@@ -408,6 +426,9 @@ export function Inspector({
                 <button
                     type="button"
                     role="tab"
+                    id={`${tabId}-style`}
+                    aria-controls={`${tabId}-panel`}
+                    tabIndex={activeTab === 'style' ? 0 : -1}
                     aria-selected={activeTab === 'style'}
                     onClick={() => setActiveTab('style')}
                     className={`py-2.5 text-[11px] font-bold border-b-2 flex flex-col items-center justify-center gap-1 transition ${
@@ -422,6 +443,9 @@ export function Inspector({
                 <button
                     type="button"
                     role="tab"
+                    id={`${tabId}-advanced`}
+                    aria-controls={`${tabId}-panel`}
+                    tabIndex={activeTab === 'advanced' ? 0 : -1}
                     aria-selected={activeTab === 'advanced'}
                     onClick={() => setActiveTab('advanced')}
                     className={`py-2.5 text-[11px] font-bold border-b-2 flex flex-col items-center justify-center gap-1 transition ${
@@ -436,16 +460,25 @@ export function Inspector({
             </div>
 
             {/* Inspector Body */}
-            <div className="flex-1 space-y-3 overflow-y-auto bg-white p-3" role="tabpanel">
+            <div className="flex-1 space-y-3 overflow-y-auto bg-white p-3" role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${activeTab}`}>
                 {activeTab === 'content' && (
                     <div className="space-y-3">
                         <ResponsiveDeviceBar viewport={viewport} onChange={setViewport} label="Preview" />
                         <p className="rounded-md border border-slate-200 bg-white px-3 py-2 text-[11px] leading-relaxed text-slate-600">
-                            Most content settings apply to every device. For device-specific appearance, use Style or Advanced; device-labelled controls apply to the selected view.
+                            Content-এ লেখা ও ছবি বদলান—সাধারণত সব ডিভাইসে একই থাকে। আলাদা ডিভাইসের রং, আকার ও spacing বদলাতে Style বা Advanced ব্যবহার করুন। ডিভাইসের নাম দেখানো Content controls শুধু সেই view-তে প্রযোজ্য।
                         </p>
                         <ControlAccordion key={`${selectedBlock.id}-content`}>
-                            {FLAT_CONTENT_BLOCKS.has(selectedBlock.type) ? (
-                                <ControlSection title="Content" defaultOpen>
+                            {hasQuickContent(selectedBlock.type) ? (
+                                <>
+                                    <ControlSection title="সহজ কনটেন্ট · Basic content" defaultOpen>
+                                        <QuickContentControls block={selectedBlock} onChange={handlePropChange} />
+                                    </ControlSection>
+                                    <ControlSection title="সব কনটেন্ট ও বিস্তারিত · All controls">
+                                        <BlockPropsForm block={selectedBlock} products={products} viewport={viewport} onChange={handlePropChange} />
+                                    </ControlSection>
+                                </>
+                            ) : FLAT_CONTENT_BLOCKS.has(selectedBlock.type) ? (
+                                <ControlSection title="Content · কনটেন্ট" defaultOpen>
                                     <BlockPropsForm block={selectedBlock} products={products} viewport={viewport} onChange={handlePropChange} />
                                 </ControlSection>
                             ) : (
@@ -478,6 +511,7 @@ export function Inspector({
                                 </button>
                             </div>
                         )}
+                        <p className="text-[11px] leading-relaxed text-slate-600">নির্বাচিত ডিভাইসের সাধারণ রং ও লেখা আগে বদলান। নির্দিষ্ট ভেতরের অংশের আলাদা নকশা নিচের Element Styles-এ।</p>
                         <ControlAccordion key={`${selectedBlock.id}-style`}>
                             {selectedBlock.type === 'CodCheckoutBlock' && (
                                 <CodCheckoutDesignSettings
@@ -533,10 +567,13 @@ export function Inspector({
                                 </button>
                             </div>
                         )}
+                        <p className="text-[11px] leading-relaxed text-slate-600">বাইরের ফাঁক (margin), ভেতরের ফাঁক (padding) এবং মাপ এখানে বদলান। প্রতিটি বন্ধ শিরোনামে ক্লিক করে বিস্তারিত খুলুন।</p>
                         <ControlAccordion key={`${selectedBlock.id}-advanced`}>
                             <BlockAdvancedForm
                                 key={`${selectedBlock.id}-${viewport}`}
                                 styles={styles}
+                                sourceStyles={rawStyles}
+                                viewport={viewport}
                                 onChange={handleStyleChange}
                                 onBatchChange={handleBatchStyleChange}
                             />

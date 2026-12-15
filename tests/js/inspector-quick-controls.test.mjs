@@ -1,0 +1,165 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+import React, { act } from 'react';
+import { JSDOM } from 'jsdom';
+import { resolve } from 'node:path';
+const output = new URL('../../node_modules/.cache/inspector-quick-controls-test.mjs', import.meta.url);
+await build({ stdin: { contents: `export { Inspector } from './resources/js/Builder/components/Inspector'; export { CodCheckoutDesignSettings } from './resources/js/Builder/components/CodCheckoutDesignSettings'; export { ControlAccordion } from './resources/js/Builder/components/controls'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore';`, resolveDir: resolve('.'), sourcefile: 'inspector-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
+const { Inspector, CodCheckoutDesignSettings, ControlAccordion, useBuilderStore } = await import(output.href); const h = React.createElement;
+
+function setup(type, props, styles = {}) {
+    const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'https://example.test' });
+    Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, IS_REACT_ACT_ENVIRONMENT: true });
+    useBuilderStore.getState().setAst({ version: 1, settings: {}, blocks: [{ id: 'block', type, props, styles }] });
+    useBuilderStore.getState().setSelectedBlockId('block'); useBuilderStore.getState().setViewport('desktop');
+    return dom;
+}
+const button = (name) => [...document.querySelectorAll('button')].find(el => el.textContent.trim() === name);
+const reactChange = (element, value) => element[Object.keys(element).find(key => key.startsWith('__reactProps$'))].onChange({ target: { value } });
+const tab = (name) => [...document.querySelectorAll('[role=tab]')].find(el => el.textContent.trim() === name);
+
+async function render() { const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root')); await act(async () => root.render(h(Inspector, { blockDefinitions: {}, products: [] }))); return root; }
+
+test('flat content offers essential fields first and retains every detailed control and existing data', async () => {
+    const dom = setup('PriceBoxBlock', { salePrice: '1200', regularPrice: '1500', discountBadge: '20%', salePriceColor: '#112233', layout: 'card' });
+    const root = await render();
+    try {
+        assert.equal(button('সহজ কনটেন্ট · Basic content').getAttribute('aria-expanded'), 'true');
+        assert.equal(button('সব কনটেন্ট ও বিস্তারিত · All controls').getAttribute('aria-expanded'), 'false');
+        assert.equal(document.querySelector('[aria-label="বিক্রয় মূল্য · Sale price"]').value, '1200');
+        const input = document.querySelector('[aria-label="বিক্রয় মূল্য · Sale price"]');
+        await act(async () => { reactChange(input, '990'); });
+        assert.equal(useBuilderStore.getState().ast.blocks[0].props.salePrice, '990');
+        assert.equal(useBuilderStore.getState().ast.blocks[0].props.salePriceColor, '#112233');
+        await act(async () => button('সব কনটেন্ট ও বিস্তারিত · All controls').click());
+        assert.equal(button('সহজ কনটেন্ট · Basic content').getAttribute('aria-expanded'), 'false');
+        assert.ok(document.querySelector('input[value="#112233"]'));
+        await act(async () => useBuilderStore.getState().undo());
+        assert.equal(useBuilderStore.getState().ast.blocks[0].props.salePrice, '1200');
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
+test('style and advanced essentials retain detailed controls, device overrides and keyboard tabs', async () => {
+    const dom = setup('HeadingBlock', { text: 'Heading', align: 'center' }, { color: '#112233', responsive: { tablet: { fontSize: '30px' } } }); const root = await render();
+    try {
+        const content = tab('Content'); content.focus();
+        await act(async () => content.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })));
+        assert.equal(document.activeElement, tab('Style')); assert.equal(tab('Style').getAttribute('aria-selected'), 'true');
+        assert.equal(document.querySelector('[role=tabpanel]').getAttribute('aria-labelledby'), tab('Style').id);
+        assert.equal(button('সহজ নকশা · Basic appearance').getAttribute('aria-expanded'), 'true');
+        assert.ok(document.querySelector('[aria-label="লেখার রং · Text color value"]'));
+        await act(async () => document.querySelector('[aria-label="Mobile view"]').click());
+        const slider = document.querySelector('[aria-label="লেখার আকার · Font size slider"]');
+        await act(async () => { reactChange(slider, '24'); });
+        const styles = useBuilderStore.getState().ast.blocks[0].styles;
+        assert.equal(styles.responsive.tablet.fontSize, '30px'); assert.equal(styles.responsive.mobile.fontSize, '24px'); assert.equal(styles.color, '#112233');
+        await act(async () => button('Background').click()); assert.ok(document.body.textContent.includes('Background Type'));
+        await act(async () => tab('Advanced').click()); assert.equal(button('Margin & Padding').getAttribute('aria-expanded'), 'true');
+        assert.ok(document.querySelector('[aria-label="Margin Top"]'));
+        await act(async () => button('Size & Alignment').click()); assert.ok(document.body.textContent.includes('Custom Width'));
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
+test('checkout layout stays in Content and untouched flat forms remain reachable', async () => {
+    const dom = setup('FeatureBadgeListBlock', { items: [{ id: '1', text: 'Original badge' }] }); const root = await render();
+    try {
+        assert.equal(button('সহজ কনটেন্ট · Basic content').getAttribute('aria-expanded'), 'true');
+        assert.ok(document.querySelector('input[value="Original badge"]'));
+        await act(async () => button('বৈশিষ্ট্য যোগ করুন').click());
+        assert.equal(useBuilderStore.getState().ast.blocks[0].props.items.length, 2);
+        await act(async () => button('সব কনটেন্ট ও বিস্তারিত · All controls').click());
+        assert.ok(document.querySelector('input[value="Original badge"]'));
+        await act(async () => root.render(h(ControlAccordion, null, h(CodCheckoutDesignSettings, { mode: 'content', props: { checkoutLayout: 'two-column', shippingLayout: 'list' }, onChange() {} }))));
+        const layoutSection = [...document.querySelectorAll('button')].find(el => el.textContent.includes('Checkout Layout'));
+        assert.ok(layoutSection);
+        await act(async () => layoutSection.click());
+        assert.ok(document.body.textContent.includes('Checkout Layout'));
+        assert.ok(document.body.textContent.includes('Delivery Options Layout'));
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
+test('basic appearance preserves existing gradient until explicitly changed in Background', async () => {
+    const gradient = 'linear-gradient(135deg, #112233 0%, #445566 100%)';
+    const dom = setup('TextBlock', { content: 'Example' }, { background: gradient, backgroundColor: 'transparent' }); const root = await render();
+    try {
+        await act(async () => tab('Style').click());
+        assert.ok(document.body.textContent.includes('বর্তমান gradient অক্ষত আছে'));
+        assert.equal(document.querySelector('[aria-label="পটভূমির রং · Background"]'), null);
+        assert.equal(useBuilderStore.getState().ast.blocks[0].styles.background, gradient);
+        await act(async () => button('Background').click());
+        assert.ok(document.querySelector('[aria-label="Gradient preview"]'));
+        assert.equal(useBuilderStore.getState().ast.blocks[0].styles.background, gradient);
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
+test('before/after images and contact validation are accessible without losing other content', async () => {
+    const dom = setup('BeforeAfterBlock', { title: 'Result', beforeImageUrl: '/before.jpg', afterImageUrl: '/after.jpg', initialPosition: 65 }); const root = await render();
+    try {
+        assert.ok(document.body.textContent.includes('আগের ছবি · Before'));
+        assert.ok(document.body.textContent.includes('পরের ছবি · After'));
+        assert.ok(document.querySelector('input[value="/before.jpg"]'));
+        await act(async () => button('সব কনটেন্ট ও বিস্তারিত · All controls').click());
+        assert.equal(useBuilderStore.getState().ast.blocks[0].props.initialPosition, 65);
+        await act(async () => useBuilderStore.getState().setAst({ version: 1, settings: {}, blocks: [{ id: 'contact', type: 'WhatsAppCallCtaBlock', props: { headline: 'Help', phoneNumber: 'abc', whatsappNumber: '01700000000' }, styles: {} }] }));
+        await act(async () => useBuilderStore.getState().setSelectedBlockId('contact'));
+        assert.equal(document.querySelectorAll('[role=alert]').length, 2);
+        assert.ok(document.body.textContent.includes('শুরুতে ০ নয়'));
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
+test('spacing edits preserve other shorthand sides, device inheritance and undo', async () => {
+    const dom = setup('HeadingBlock', { text: 'Heading' }, { padding: '10px 20px', color: '#112233' }); const root = await render();
+    try {
+        await act(async () => tab('Advanced').click());
+        assert.equal(document.querySelector('[aria-label="Padding Top"]').value, '10');
+        assert.equal(document.querySelector('[aria-label="Padding Right"]').value, '20');
+        await act(async () => document.querySelector('[aria-label="Mobile view"]').click());
+        await act(async () => reactChange(document.querySelector('[aria-label="Padding Top"]'), '12'));
+        const styles = useBuilderStore.getState().ast.blocks[0].styles;
+        assert.equal(styles.padding, '10px 20px');
+        assert.deepEqual(styles.responsive.mobile, { paddingTop: '12px', paddingRight: '20px', paddingBottom: '10px', paddingLeft: '20px' });
+        assert.equal(styles.color, '#112233');
+        await act(async () => useBuilderStore.getState().undo());
+        assert.equal(useBuilderStore.getState().ast.blocks[0].styles.responsive?.mobile, undefined);
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
+test('opaque variable shorthand is not deleted when a side is edited', async () => {
+    const dom = setup('HeadingBlock', { text: 'Heading' }, { padding: 'var(--spacing)' }); const root = await render();
+    try {
+        await act(async () => tab('Advanced').click());
+        await act(async () => reactChange(document.querySelector('[aria-label="Padding Top"]'), '8'));
+        const styles = useBuilderStore.getState().ast.blocks[0].styles;
+        assert.equal(styles.padding, 'var(--spacing)'); assert.equal(styles.paddingTop, '8px');
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
+test('device spacing shorthand supersedes inherited longhands without rewriting other device styles', async () => {
+    const dom = setup('HeadingBlock', { text: 'Heading' }, { padding: '1px 2px', paddingTop: '9px', responsive: { tablet: { padding: '12px 24px' } } }); const root = await render();
+    try {
+        await act(async () => tab('Advanced').click());
+        await act(async () => document.querySelector('[aria-label="Mobile view"]').click());
+        assert.equal(document.querySelector('[aria-label="Padding Top"]').value, '12');
+        assert.equal(document.querySelector('[aria-label="Padding Right"]').value, '24');
+        await act(async () => reactChange(document.querySelector('[aria-label="Padding Top"]'), '16'));
+        const styles = useBuilderStore.getState().ast.blocks[0].styles;
+        assert.equal(styles.paddingTop, '9px'); assert.equal(styles.responsive.tablet.padding, '12px 24px');
+        assert.deepEqual(styles.responsive.mobile, { paddingTop: '16px', paddingRight: '24px', paddingBottom: '12px', paddingLeft: '24px' });
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
+test('inner-element spacing edits retain other shorthand sides and device overrides', async () => {
+    const dom = setup('HeadingBlock', { text: 'Heading' }, { elements: { title: { padding: '2px 4px', responsive: { mobile: { paddingLeft: '8px' } } } } }); const root = await render();
+    try {
+        await act(async () => tab('Style').click());
+        await act(async () => document.querySelector('[aria-label="Mobile view"]').click());
+        await act(async () => button('Inner Element Styles').click());
+        await act(async () => button('Spacing').click());
+        assert.equal(document.querySelector('[aria-label="Padding Left"]').value, '8');
+        await act(async () => reactChange(document.querySelector('[aria-label="Padding Top"]'), '6'));
+        const el = useBuilderStore.getState().ast.blocks[0].styles.elements.title;
+        assert.equal(el.padding, '2px 4px');
+        assert.deepEqual(el.responsive.mobile, { paddingTop: '6px', paddingRight: '4px', paddingBottom: '2px', paddingLeft: '8px' });
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});

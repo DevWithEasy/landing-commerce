@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { BackgroundControls } from './BackgroundControls';
+import { expandSpacingShorthand, spacingForViewport } from '../controls/spacing';
 import type { BlockStyles, BlockType, ViewportMode } from '@/types';
 import {
     BLOCK_ELEMENT_STYLE_OPTIONS,
@@ -37,6 +38,8 @@ export interface BlockStylesFormProps {
     styles: BlockStyles;
     onChange: (key: keyof BlockStyles, value: BlockStyles[keyof BlockStyles]) => void;
     onBatchChange?: (updates: Partial<BlockStyles>) => void;
+    sourceStyles?: BlockStyles;
+    viewport?: ViewportMode;
 }
 
 const TEXT_SWATCHES = ['#0f172a', '#475569', '#ffffff', '#059669', '#e11d48', '#d97706'];
@@ -85,6 +88,18 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
 
     return (
         <div className="space-y-2">
+            <ControlSection title="সহজ নকশা · Basic appearance" icon={Palette} defaultOpen>
+                <p className="text-[11px] leading-relaxed text-slate-600">এগুলো নির্বাচিত ডিভাইসের পুরো ব্লকে প্রযোজ্য। কোনো ভেতরের অংশের নিজস্ব রং বা আকার থাকলে সেটি বদলাতে Element Styles ব্যবহার করুন। ফাঁকা মানে আগের/ডিফল্ট নকশা।</p>
+                {/gradient\s*\(/i.test(styles.background || '') ? (
+                    <p className="rounded border border-amber-200 bg-amber-50 p-2 text-[11px] text-amber-900">বর্তমান gradient অক্ষত আছে। বদলাতে নিচের Background section খুলুন।</p>
+                ) : (
+                    <ColorControl label="পটভূমির রং · Background" value={styles.backgroundColor && styles.backgroundColor !== 'transparent' ? styles.backgroundColor : (/^#[\da-f]{3,8}$/i.test(styles.background || '') ? styles.background || '' : '')} fallback="#ffffff" onChange={(value) => batch({ background: value, backgroundColor: value })} />
+                )}
+                <ColorControl label="লেখার রং · Text color" value={styles.color || ''} fallback="#0f172a" presets={TEXT_SWATCHES} onChange={(value) => onChange('color', value)} />
+                <SliderControl label="লেখার আকার · Font size" value={styles.fontSize || ''} unit="px" min={10} max={96} placeholder="Default" onChange={(value) => onChange('fontSize', value)} />
+                <AlignmentControl label="লেখার অবস্থান · Alignment" value={styles.textAlign || 'left'} onChange={(value) => onChange('textAlign', value as BlockStyles['textAlign'])} />
+                <p className="text-[10px] text-slate-500">Spacing ও ব্লকের আকার Advanced tab-এর প্রথম দুই অংশে পাবেন।</p>
+            </ControlSection>
             <ControlSection
                 title="Background"
                 icon={Palette}
@@ -277,7 +292,7 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
     );
 }
 
-export function BlockAdvancedForm({ styles, onChange, onBatchChange }: BlockStylesFormProps) {
+export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyles = styles, viewport = 'desktop' }: BlockStylesFormProps) {
     const batch = (updates: Partial<BlockStyles>) => {
         if (onBatchChange) {
             onBatchChange(updates);
@@ -289,19 +304,8 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange }: BlockStyl
         });
     };
 
-    const padding: [string, string, string, string] = [
-        styles.paddingTop ?? '',
-        styles.paddingRight ?? '',
-        styles.paddingBottom ?? '',
-        styles.paddingLeft ?? '',
-    ];
-
-    const margin: [string, string, string, string] = [
-        styles.marginTop ?? '',
-        styles.marginRight ?? '',
-        styles.marginBottom ?? '',
-        styles.marginLeft ?? '',
-    ];
+    const padding = spacingForViewport(sourceStyles, 'padding', viewport);
+    const margin = spacingForViewport(sourceStyles, 'margin', viewport);
 
     const WIDTH_PRESETS = [
         { label: 'Full', val: '100%' },
@@ -315,15 +319,16 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange }: BlockStyl
             <ControlSection
                 title="Margin & Padding"
                 icon={Maximize2}
-                description="Outer margin and inner padding"
+                description="বাইরের ফাঁক (margin) ও ভেতরের ফাঁক (padding) বদলান।"
                 defaultOpen
             >
+                {(expandSpacingShorthand(styles.padding) === null || expandSpacingShorthand(styles.margin) === null) && <p className="text-[10px] text-amber-800">একটি custom shorthand অক্ষত রাখা হয়েছে; তার পৃথক মান জানা না গেলে ঘর ফাঁকা থাকে।</p>}
                 <SpacingControl
                     label="Margin"
                     values={margin}
                     onChange={(values) =>
                         batch({
-                            margin: '',
+                            ...(expandSpacingShorthand(styles.margin) ? { margin: '' } : {}),
                             marginTop: values[0],
                             marginRight: values[1],
                             marginBottom: values[2],
@@ -337,7 +342,7 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange }: BlockStyl
                     values={padding}
                     onChange={(values) =>
                         batch({
-                            padding: '',
+                            ...(expandSpacingShorthand(styles.padding) ? { padding: '' } : {}),
                             paddingTop: values[0],
                             paddingRight: values[1],
                             paddingBottom: values[2],
@@ -350,7 +355,7 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange }: BlockStyl
             <ControlSection
                 title="Size & Alignment"
                 icon={Box}
-                description="Block width, max width and height"
+                description="ব্লকের প্রস্থ, সর্বোচ্চ প্রস্থ ও উচ্চতা নির্ধারণ করুন।"
                 defaultOpen
             >
                 <div>
@@ -612,18 +617,8 @@ export function ElementStylesPanel({
     const set = (key: keyof BlockStyles, value: BlockStyles[keyof BlockStyles]) =>
         onChange(selectedElement, key, value);
     const batch = (updates: Partial<BlockStyles>) => onBatchChange(selectedElement, updates);
-    const padding: [string, string, string, string] = [
-        elementStyles.paddingTop ?? '',
-        elementStyles.paddingRight ?? '',
-        elementStyles.paddingBottom ?? '',
-        elementStyles.paddingLeft ?? '',
-    ];
-    const margin: [string, string, string, string] = [
-        elementStyles.marginTop ?? '',
-        elementStyles.marginRight ?? '',
-        elementStyles.marginBottom ?? '',
-        elementStyles.marginLeft ?? '',
-    ];
+    const padding = spacingForViewport(styles.elements?.[selectedElement], 'padding', viewport);
+    const margin = spacingForViewport(styles.elements?.[selectedElement], 'margin', viewport);
     const customValue =
         customProperty === 'responsive' || customProperty === 'elements'
             ? ''
@@ -823,12 +818,13 @@ export function ElementStylesPanel({
             </ControlSection>
 
             <ControlSection title="Spacing" icon={Maximize2}>
+                {(expandSpacingShorthand(elementStyles.padding) === null || expandSpacingShorthand(elementStyles.margin) === null) && <p className="text-[10px] text-amber-800">একটি custom shorthand অক্ষত রাখা হয়েছে; তার পৃথক মান জানা না গেলে ঘর ফাঁকা থাকে।</p>}
                 <SpacingControl
                     label="Padding"
                     values={padding}
                     onChange={(values) =>
                         batch({
-                            padding: '',
+                            ...(expandSpacingShorthand(elementStyles.padding) ? { padding: '' } : {}),
                             paddingTop: values[0],
                             paddingRight: values[1],
                             paddingBottom: values[2],
@@ -841,7 +837,7 @@ export function ElementStylesPanel({
                     values={margin}
                     onChange={(values) =>
                         batch({
-                            margin: '',
+                            ...(expandSpacingShorthand(elementStyles.margin) ? { margin: '' } : {}),
                             marginTop: values[0],
                             marginRight: values[1],
                             marginBottom: values[2],
