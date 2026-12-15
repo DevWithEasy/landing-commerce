@@ -1,3 +1,4 @@
+import { formatAdminDate } from '@/Shared/i18n/adminDate';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     CheckCircle2,
@@ -471,11 +472,11 @@ export default function LandingPagesIndex({
                                         </td>
 
                                         <td className="px-6 py-4 text-xs text-gray-500">
-                                            {new Date(page.updated_at).toLocaleDateString(bn ? 'bn-BD' : 'en-US', {
+                                            {formatAdminDate(page.updated_at, bn ? 'bn-BD' : 'en-US', {
                                                 month: 'short',
                                                 day: 'numeric',
                                                 year: 'numeric',
-                                            })}
+                                            }, true)}
                                         </td>
 
                                         <td className="px-6 py-4 text-right">

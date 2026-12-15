@@ -1,3 +1,4 @@
+import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { useAdminPageLabels } from '@/Shared/i18n/adminPageLabels';
 import { Head, router } from '@inertiajs/react';
 import {
@@ -48,6 +49,9 @@ export default function PolicyPagesIndex({
     // Submission & Feedback
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+    const createDialog = useAdminDialogFocus(isCreateOpen, () => setIsCreateOpen(false));
+    const editDialog = useAdminDialogFocus(isEditOpen, () => setIsEditOpen(false));
+    const deleteDialog = useAdminDialogFocus(isDeleteOpen, () => setIsDeleteOpen(false));
 
     // Filter Search
     const handleSearchSubmit = (e: FormEvent) => {
@@ -251,6 +255,9 @@ export default function PolicyPagesIndex({
                                             <button
                                                 type="button"
                                                 onClick={() => handleToggleStatus(page)}
+                                                role="switch"
+                                                aria-checked={page.is_published}
+                                                aria-label={`${bn ? 'প্রকাশনার অবস্থা' : 'Publication status'}: ${page.title}`}
                                                 className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
                                                     page.is_published ? 'bg-primary-600' : 'bg-gray-200'
                                                 }`}
@@ -332,15 +339,16 @@ export default function PolicyPagesIndex({
             {/* Create Policy Page Modal */}
             {isCreateOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
-                    <div className="bg-white rounded-2xl max-w-4xl w-full p-6 shadow-xl border border-gray-200 my-8">
+                    <div ref={createDialog} role="dialog" aria-modal="true" aria-labelledby="policy-create-heading" tabIndex={-1} className="bg-white rounded-2xl max-w-4xl w-full p-6 shadow-xl border border-gray-200 my-8">
                         <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-5">
-                            <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                            <h3 id="policy-create-heading" className="text-lg font-bold text-gray-900 flex items-center gap-2">
                                 <Plus className="w-5 h-5 text-primary-600" />
                                 <span>{t("Create Policy Page")}</span>
                             </h3>
                             <button
                                 type="button"
                                 onClick={() => setIsCreateOpen(false)}
+                                aria-label={bn ? 'বন্ধ করুন' : 'Close'}
                                 className="text-gray-400 hover:text-gray-600 p-1"
                             >
                                 <X className="w-5 h-5" />
@@ -350,10 +358,11 @@ export default function PolicyPagesIndex({
                         <form onSubmit={handleCreateSubmit} className="space-y-4">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">{t("Page Title *")}</label>
+                                    <label htmlFor="policy-create-title" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">{t("Page Title *")}</label>
                                     <input
                                         type="text"
                                         required
+                                        id="policy-create-title"
                                         value={createTitle}
                                         onChange={(e) => setCreateTitle(e.target.value)}
                                         placeholder={t("e.g. Terms and Conditions")}
@@ -364,9 +373,10 @@ export default function PolicyPagesIndex({
                                     )}
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">{t("Slug (URL Path)")}</label>
+                                    <label htmlFor="policy-create-slug" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">{t("Slug (URL Path)")}</label>
                                     <input
                                         type="text"
+                                        id="policy-create-slug"
                                         value={createSlug}
                                         onChange={(e) => setCreateSlug(e.target.value)}
                                         placeholder="terms-and-conditions"
@@ -422,15 +432,16 @@ export default function PolicyPagesIndex({
             {/* Edit Policy Page Modal */}
             {isEditOpen && editingPage && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
-                    <div className="bg-white rounded-2xl max-w-4xl w-full p-6 shadow-xl border border-gray-200 my-8">
+                    <div ref={editDialog} role="dialog" aria-modal="true" aria-labelledby="policy-edit-heading" tabIndex={-1} className="bg-white rounded-2xl max-w-4xl w-full p-6 shadow-xl border border-gray-200 my-8">
                         <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-5">
-                            <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                            <h3 id="policy-edit-heading" className="text-lg font-bold text-gray-900 flex items-center gap-2">
                                 <Pencil className="w-5 h-5 text-primary-600" />
                                 <span>{t("Edit Policy Page:")} {editingPage.title}</span>
                             </h3>
                             <button
                                 type="button"
                                 onClick={() => setIsEditOpen(false)}
+                                aria-label={bn ? 'বন্ধ করুন' : 'Close'}
                                 className="text-gray-400 hover:text-gray-600 p-1"
                             >
                                 <X className="w-5 h-5" />
@@ -440,10 +451,11 @@ export default function PolicyPagesIndex({
                         <form onSubmit={handleEditSubmit} className="space-y-4">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">{t("Page Title *")}</label>
+                                    <label htmlFor="policy-edit-title" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">{t("Page Title *")}</label>
                                     <input
                                         type="text"
                                         required
+                                        id="policy-edit-title"
                                         value={editTitle}
                                         onChange={(e) => setEditTitle(e.target.value)}
                                         className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
@@ -453,9 +465,10 @@ export default function PolicyPagesIndex({
                                     )}
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">{t("Slug (URL Path)")}</label>
+                                    <label htmlFor="policy-edit-slug" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">{t("Slug (URL Path)")}</label>
                                     <input
                                         type="text"
+                                        id="policy-edit-slug"
                                         value={editSlug}
                                         onChange={(e) => setEditSlug(e.target.value)}
                                         disabled={editingPage.is_protected}
@@ -515,12 +528,12 @@ export default function PolicyPagesIndex({
             {/* Delete Confirmation Modal */}
             {isDeleteOpen && deletingPage && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-                    <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-200">
+                    <div ref={deleteDialog} role="dialog" aria-modal="true" aria-labelledby="policy-delete-heading" tabIndex={-1} className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-200">
                         <div className="flex items-center gap-3 text-red-600 mb-4">
                             <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center shrink-0">
                                 <AlertCircle className="w-6 h-6" />
                             </div>
-                            <h3 className="text-lg font-bold text-gray-900">{t("Delete Policy Page?")}</h3>
+                            <h3 id="policy-delete-heading" className="text-lg font-bold text-gray-900">{t("Delete Policy Page?")}</h3>
                         </div>
 
                         <p className="text-sm text-gray-600 mb-6 leading-relaxed">

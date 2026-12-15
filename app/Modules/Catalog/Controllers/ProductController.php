@@ -210,7 +210,7 @@ class ProductController extends Controller
 
         return redirect()
             ->route('admin.products.index')
-            ->with('success', "Product '{$product->title}' created successfully.");
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? "পণ্য '{$product->title}' তৈরি হয়েছে।" : "Product '{$product->title}' created successfully.");
     }
 
     /**
@@ -388,7 +388,7 @@ class ProductController extends Controller
 
         return redirect()
             ->route('admin.products.edit', $product)
-            ->with('success', "Product '{$product->title}' updated successfully.");
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? "পণ্য '{$product->title}' আপডেট হয়েছে।" : "Product '{$product->title}' updated successfully.");
     }
 
     /**
@@ -473,7 +473,7 @@ class ProductController extends Controller
 
         return redirect()
             ->route('admin.products.index')
-            ->with('success', "Product '{$product->title}' duplicated as '{$duplicated->title}'.");
+            ->with('success', $this->usesBengaliAdminLanguage(request()) ? "পণ্য '{$product->title}' কপি করে '{$duplicated->title}' তৈরি হয়েছে।" : "Product '{$product->title}' duplicated as '{$duplicated->title}'.");
     }
 
     /**
@@ -518,7 +518,7 @@ class ProductController extends Controller
 
         return redirect()
             ->route('admin.products.index')
-            ->with('success', "Product '{$productTitle}' deleted successfully.");
+            ->with('success', $this->usesBengaliAdminLanguage(request()) ? "পণ্য '{$productTitle}' মুছে ফেলা হয়েছে।" : "Product '{$productTitle}' deleted successfully.");
     }
 
     /**

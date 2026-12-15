@@ -259,3 +259,15 @@ test('deleting category does not delete shared media library image', function ()
     $this->assertDatabaseMissing('categories', ['id' => $category->id]);
     expect(\Illuminate\Support\Facades\Storage::disk('public')->exists('media/shared-banner.webp'))->toBeTrue();
 });
+
+test('category status flash respects admin language and preserves the category name', function () {
+    $admin = makeCategoryTestUser('super_admin');
+    $category = Category::create(['name' => 'Merchant Category', 'slug' => 'merchant-category', 'is_active' => true]);
+    $this->actingAs($admin)->withUnencryptedCookie('admin_language', 'bn')
+        ->post("/admin/categories/{$category->id}/toggle")
+        ->assertSessionHas('success', "ক্যাটাগরি 'Merchant Category' নিষ্ক্রিয় হয়েছে।");
+    $this->withUnencryptedCookie('admin_language', 'en')
+        ->post("/admin/categories/{$category->id}/toggle")
+        ->assertSessionHas('success', "Category 'Merchant Category' activated.");
+    expect($category->fresh()->name)->toBe('Merchant Category');
+});

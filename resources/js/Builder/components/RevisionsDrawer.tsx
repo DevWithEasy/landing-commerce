@@ -1,3 +1,4 @@
+import { formatAdminDate } from '@/Shared/i18n/adminDate';
 import {
     CheckCircle2,
     Clock,
@@ -135,8 +136,8 @@ export function RevisionsDrawer({
                             revisions.map((rev) => {
                                 const isCurrentLive = landingPage.status === 'published' && rev.id === activeRevisionId;
                                 const blockCount = rev.ast_content?.blocks?.length || 0;
-                                const formattedDate = new Date(rev.created_at).toLocaleString(
-                                    bn ? 'bn-BD' : 'en',
+                                const formattedDate = formatAdminDate(
+                                    rev.created_at, bn ? 'bn-BD' : 'en',
                                     {
                                         month: 'short',
                                         day: 'numeric',

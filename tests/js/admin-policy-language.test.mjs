@@ -19,7 +19,12 @@ test('policy edit UI switches language without translating stored page content',
     const props = {pages:{data:[policy],from:1,to:1,total:1,links:[]},filters:{search:''}};
     try {
         await act(async () => root.render(React.createElement(Page,props)));
-        await act(async () => document.querySelector('[title="Edit page"]').click());
+        const opener = document.querySelector('[title="Edit page"]'); opener.focus();
+        await act(async () => opener.click());
+        const dialog = document.querySelector('[role=dialog][aria-labelledby=policy-edit-heading]'); assert.ok(dialog);
+        assert.equal(document.activeElement.getAttribute('aria-label'), 'Close');
+        await act(async () => document.activeElement.dispatchEvent(new dom.window.KeyboardEvent('keydown', {key:'Tab',shiftKey:true,bubbles:true})));
+        assert.equal(document.activeElement.textContent.trim(), 'Update Page');
         const inputs = [...document.querySelectorAll('input[type=text]')]; const title = inputs.find(el => el.value === 'Merchant Policy');
         assert.ok(title); assert.match(document.body.textContent, /Actual merchant terms/);
         await act(async () => setAdminLanguage('bn'));
@@ -28,5 +33,12 @@ test('policy edit UI switches language without translating stored page content',
         await act(async () => handler({preventDefault(){}}));
         assert.equal(globalThis.policyRequest[0],'/admin/pages/7'); assert.equal(globalThis.policyRequest[1].content,'<p>Actual merchant terms</p>'); assert.equal(globalThis.policyRequest[1].slug,'merchant-policy');
         await act(async () => { globalThis.policyRequest[2].onFinish(); setAdminLanguage('en'); });
+        await act(async () => document.activeElement.dispatchEvent(new dom.window.KeyboardEvent('keydown', {key:'Escape',bubbles:true})));
+        assert.equal(document.querySelector('[role=dialog]'), null); assert.equal(document.activeElement, opener);
+        await act(async () => document.querySelector('[title="Delete page"]').click());
+        assert.ok(document.querySelector('[role=dialog][aria-labelledby=policy-delete-heading]'));
+        await act(async () => setAdminLanguage('bn')); assert.match(document.querySelector('[role=dialog]').textContent,/Merchant Policy/);
+        await act(async () => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', {key:'Escape',bubbles:true})));
+        assert.equal(document.querySelector('[role=dialog]'), null);
     } finally { await act(async () => { setAdminLanguage('en'); root.unmount(); }); dom.window.close(); }
 });

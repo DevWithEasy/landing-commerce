@@ -1,3 +1,4 @@
+import { formatAdminDate } from '@/Shared/i18n/adminDate';
 import { Head, router } from '@inertiajs/react';
 import {
     AlertCircle,
@@ -775,15 +776,15 @@ export default function Index({
                                                 </button>
                                                 <div className="text-[11px] text-gray-400 flex items-center mt-0.5">
                                                     <Clock className="w-3 h-3 mr-1 inline" />
-                                                    {new Date(order.created_at).toLocaleDateString(
-                                                        bn ? 'bn-BD' : 'en-GB',
+                                                    {formatAdminDate(
+                                                        order.created_at, bn ? 'bn-BD' : 'en-GB',
                                                         {
                                                             day: '2-digit',
                                                             month: 'short',
                                                             year: 'numeric',
                                                             hour: '2-digit',
                                                             minute: '2-digit',
-                                                        }
+                                                        }, true
                                                     )}
                                                 </div>
                                                 {order.courier_tracking_id && (
@@ -993,7 +994,7 @@ export default function Index({
                                     </div>
                                     <p className="text-xs text-slate-400 mt-0.5">
                                         {bn ? 'অর্ডারের তারিখ' : 'Placed on'}{' '}
-                                        {new Date(detailOrder.created_at).toLocaleString(bn ? 'bn-BD' : 'en-GB')}
+                                        {formatAdminDate(detailOrder.created_at, bn ? 'bn-BD' : 'en-GB')}
                                     </p>
                                 </div>
                                 <div className="flex items-center space-x-2">

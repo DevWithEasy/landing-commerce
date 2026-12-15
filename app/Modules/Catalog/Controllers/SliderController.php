@@ -100,7 +100,7 @@ class SliderController extends Controller
         }
 
         if (! $imagePath) {
-            return back()->withErrors(['image' => 'Please upload a valid image or select one from the Media Library.']);
+            return back()->withErrors(['image' => $this->usesBengaliAdminLanguage($request) ? 'বৈধ ছবি আপলোড করুন অথবা মিডিয়া লাইব্রেরি থেকে বেছে নিন।' : 'Please upload a valid image or select one from the Media Library.']);
         }
 
         $mobileImagePath = null;

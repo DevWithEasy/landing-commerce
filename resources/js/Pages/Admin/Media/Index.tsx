@@ -1,3 +1,4 @@
+import { formatAdminDate } from '@/Shared/i18n/adminDate';
 import { Head, router, usePage } from '@inertiajs/react';
 import {
     Check,
@@ -28,11 +29,11 @@ function formatDate(value: string | null, bn: boolean): string {
         return '';
     }
 
-    return new Date(value).toLocaleDateString(bn ? 'bn-BD' : undefined, {
+    return formatAdminDate(value, bn ? 'bn-BD' : undefined, {
         month: 'short',
         day: 'numeric',
         year: 'numeric',
-    });
+    }, true);
 }
 
 export default function MediaIndex({ media, stats }: MediaIndexProps) {

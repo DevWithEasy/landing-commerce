@@ -43,7 +43,7 @@ class ProductImageController extends Controller
             'alt_text' => $product->title,
         ]);
 
-        return back()->with('success', 'Image uploaded successfully.');
+        return back()->with('success', $this->usesBengaliAdminLanguage($request) ? 'ছবি আপলোড হয়েছে।' : 'Image uploaded successfully.');
     }
 
     /**
@@ -57,12 +57,12 @@ class ProductImageController extends Controller
         Gate::authorize('update', $product);
 
         if ($image->product_id !== $product->id) {
-            abort(404, 'Image does not belong to this product.');
+            abort(404, $this->usesBengaliAdminLanguage(request()) ? 'ছবিটি এই পণ্যের নয়।' : 'Image does not belong to this product.');
         }
 
         $deleteProductImageAction->execute($image);
 
-        return back()->with('success', 'Image removed successfully.');
+        return back()->with('success', $this->usesBengaliAdminLanguage(request()) ? 'ছবি সরানো হয়েছে।' : 'Image removed successfully.');
     }
 
     /**
@@ -73,12 +73,12 @@ class ProductImageController extends Controller
         Gate::authorize('update', $product);
 
         if ($image->product_id !== $product->id) {
-            abort(404, 'Image does not belong to this product.');
+            abort(404, $this->usesBengaliAdminLanguage(request()) ? 'ছবিটি এই পণ্যের নয়।' : 'Image does not belong to this product.');
         }
 
         $product->images()->update(['is_primary' => false]);
         $image->update(['is_primary' => true]);
 
-        return back()->with('success', 'Primary image updated.');
+        return back()->with('success', $this->usesBengaliAdminLanguage(request()) ? 'প্রধান ছবি আপডেট হয়েছে।' : 'Primary image updated.');
     }
 }
