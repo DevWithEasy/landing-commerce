@@ -525,6 +525,7 @@ export default function Edit({
                     ) : (
                         <>
                             <VariantGenerator
+                                language={language}
                                 variants={data.variants}
                                 onChangeVariants={(newVariants) => {
                                     setData((prev) => ({

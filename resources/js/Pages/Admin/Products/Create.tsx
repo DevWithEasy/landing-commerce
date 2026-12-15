@@ -525,6 +525,7 @@ export default function Create({
                         /* Multi-Variant Matrix Generator */
                         <div className="pt-2">
                             <VariantGenerator
+                                language={language}
                                 variants={data.variants}
                                 onChangeVariants={(newVariants) => setData('variants', newVariants)}
                                 basePrice={data.regular_price}

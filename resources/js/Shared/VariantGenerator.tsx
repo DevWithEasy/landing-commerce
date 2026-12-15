@@ -24,6 +24,7 @@ export interface AttributeOption {
 }
 
 export interface VariantGeneratorProps {
+    language?: 'en' | 'bn';
     variants: VariantRowItem[];
     onChangeVariants: (variants: VariantRowItem[]) => void;
     basePrice: string | number;
@@ -38,18 +39,21 @@ const COMMON_PRESETS: Record<string, string[]> = {
 };
 
 export function VariantGenerator({
+    language = 'en',
     variants,
     onChangeVariants,
     basePrice,
     baseSalePrice,
     productSlug,
 }: VariantGeneratorProps) {
+    const bn = language === 'bn';
+    const number = (value: number) => value.toLocaleString(bn ? 'bn-BD' : 'en-IN');
     const [attributeOptions, setAttributeOptions] = useState<AttributeOption[]>([
         { name: 'Color', values: ['Black', 'White'], currentInput: '' },
         { name: 'Size', values: ['M', 'L'], currentInput: '' },
     ]);
-    const [matrixMessage, setMatrixMessage] = useState<string | null>(null);
-    const [matrixError, setMatrixError] = useState<string | null>(null);
+    const [matrixMessage, setMatrixMessage] = useState<number | null>(null);
+    const [matrixError, setMatrixError] = useState(false);
 
     // Bulk action states
     const [bulkPrice, setBulkPrice] = useState('');
@@ -118,7 +122,7 @@ export function VariantGenerator({
 
     // Client-side Cartesian Product Generator (WooCommerce Style)
     const handleGenerateMatrix = () => {
-        setMatrixError(null);
+        setMatrixError(false);
         setMatrixMessage(null);
 
         // First flush any remaining currentInput across all attributes
@@ -160,7 +164,7 @@ export function VariantGenerator({
         });
 
         if (validAttrs.length === 0) {
-            setMatrixError('Please add at least one attribute (e.g. Color or Size) with values.');
+            setMatrixError(true);
             return;
         }
 
@@ -203,7 +207,7 @@ export function VariantGenerator({
         }));
 
         onChangeVariants(newVariants);
-        setMatrixMessage(`Successfully generated ${newVariants.length} variant combinations!`);
+        setMatrixMessage(newVariants.length);
     };
 
     const handleAddManualVariant = () => {
@@ -317,11 +321,11 @@ export function VariantGenerator({
                         <div className="flex items-center space-x-2">
                             <Palette className="w-4 h-4 text-primary-600" />
                             <h4 className="text-sm font-bold text-slate-900">
-                                Variant Attributes Generator (WooCommerce Style)
+                                {bn ? "ভ্যারিয়েন্ট অ্যাট্রিবিউট তৈরি (WooCommerce স্টাইল)" : "Variant Attributes Generator (WooCommerce Style)"}
                             </h4>
                         </div>
                         <p className="text-xs text-slate-500 mt-0.5">
-                            Add attributes (e.g., Color, Size) and values to automatically generate the variant combinations matrix.
+                            {bn ? "স্বয়ংক্রিয়ভাবে ভ্যারিয়েন্ট তৈরি করতে অ্যাট্রিবিউট (যেমন Color, Size) ও মান যোগ করুন।" : "Add attributes (e.g., Color, Size) and values to automatically generate the variant combinations matrix."}
                         </p>
                     </div>
 
@@ -332,14 +336,14 @@ export function VariantGenerator({
                             onClick={() => handleAddAttribute('Color', ['Black', 'White', 'Red'])}
                             className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white border border-slate-300 hover:border-primary-500 hover:text-primary-600 shadow-2xs transition"
                         >
-                            + Color
+                            {bn ? "+ রঙ" : "+ Color"}
                         </button>
                         <button
                             type="button"
                             onClick={() => handleAddAttribute('Size', ['M', 'L', 'XL'])}
                             className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white border border-slate-300 hover:border-primary-500 hover:text-primary-600 shadow-2xs transition"
                         >
-                            + Size
+                            {bn ? "+ সাইজ" : "+ Size"}
                         </button>
                         <Button
                             type="button"
@@ -348,7 +352,7 @@ export function VariantGenerator({
                             onClick={() => handleAddAttribute('')}
                         >
                             <Plus className="w-3.5 h-3.5 mr-1" />
-                            Add Custom
+                            {bn ? "নিজস্ব অ্যাট্রিবিউট" : "Add Custom"}
                         </Button>
                     </div>
                 </div>
@@ -363,11 +367,11 @@ export function VariantGenerator({
                             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                                 <div className="w-full sm:w-52">
                                     <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">
-                                        Attribute Name
+                                        {bn ? "অ্যাট্রিবিউটের নাম" : "Attribute Name"}
                                     </label>
                                     <input
                                         type="text"
-                                        placeholder="e.g. Color, Size, Material"
+                                        placeholder={bn ? "যেমন: Color, Size, Material" : "e.g. Color, Size, Material"}
                                         value={attr.name}
                                         onChange={(e) =>
                                             handleAttributeNameChange(attrIdx, e.target.value)
@@ -378,12 +382,12 @@ export function VariantGenerator({
 
                                 <div className="flex-1">
                                     <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">
-                                        Attribute Values (Type values and press Enter or comma)
+                                        {bn ? "অ্যাট্রিবিউটের মান (লিখে Enter বা কমা চাপুন)" : "Attribute Values (Type values and press Enter or comma)"}
                                     </label>
                                     <div className="flex items-center gap-2">
                                         <input
                                             type="text"
-                                            placeholder="e.g. Red, Blue, Green (Press Enter)"
+                                            placeholder={bn ? "যেমন: Red, Blue, Green (Enter চাপুন)" : "e.g. Red, Blue, Green (Press Enter)"}
                                             value={attr.currentInput}
                                             onChange={(e) =>
                                                 setAttributeOptions((prev) =>
@@ -408,7 +412,7 @@ export function VariantGenerator({
                                             variant="secondary"
                                             onClick={() => addValuesToAttr(attrIdx, attr.currentInput)}
                                         >
-                                            Add
+                                            {bn ? "যোগ করুন" : "Add"}
                                         </Button>
                                     </div>
                                 </div>
@@ -419,7 +423,8 @@ export function VariantGenerator({
                                             type="button"
                                             onClick={() => handleRemoveAttribute(attrIdx)}
                                             className="text-gray-400 hover:text-rose-600 transition-colors p-1.5 rounded-lg hover:bg-rose-50"
-                                            title="Remove attribute"
+                                            title={bn ? "অ্যাট্রিবিউট সরান" : "Remove attribute"}
+                                            aria-label={`${bn ? 'অ্যাট্রিবিউট সরান' : 'Remove attribute'}: ${attr.name || number(attrIdx + 1)}`}
                                         >
                                             <Trash2 className="w-4 h-4" />
                                         </button>
@@ -430,7 +435,7 @@ export function VariantGenerator({
                             {/* Preset suggestions for this attribute */}
                             {COMMON_PRESETS[attr.name] && (
                                 <div className="flex items-center flex-wrap gap-1 text-[11px] text-slate-500 pt-1">
-                                    <span className="font-semibold text-slate-600 mr-1">Quick Suggestions:</span>
+                                    <span className="font-semibold text-slate-600 mr-1">{bn ? "দ্রুত পরামর্শ:" : "Quick Suggestions:"}</span>
                                     {COMMON_PRESETS[attr.name].map((suggestion) => (
                                         <button
                                             key={suggestion}
@@ -456,6 +461,7 @@ export function VariantGenerator({
                                             <button
                                                 type="button"
                                                 onClick={() => handleRemoveValue(attrIdx, valIdx)}
+                                                aria-label={`${bn ? 'মান সরান' : 'Remove value'}: ${val}`}
                                                 className="text-primary-500 hover:text-rose-600 font-bold"
                                             >
                                                 <X className="w-3.5 h-3.5" />
@@ -469,15 +475,15 @@ export function VariantGenerator({
                 </div>
 
                 {matrixError && (
-                    <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
-                        {matrixError}
+                    <div role="alert" className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+                        {bn ? 'কমপক্ষে একটি অ্যাট্রিবিউট (যেমন Color বা Size) ও তার মান যোগ করুন।' : 'Please add at least one attribute (e.g. Color or Size) with values.'}
                     </div>
                 )}
 
                 {matrixMessage && (
-                    <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium flex items-center space-x-2">
+                    <div role="status" className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium flex items-center space-x-2">
                         <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <span>{matrixMessage}</span>
+                        <span>{bn ? `${number(matrixMessage)}টি ভ্যারিয়েন্ট সফলভাবে তৈরি হয়েছে!` : `Successfully generated ${matrixMessage} variant combinations!`}</span>
                     </div>
                 )}
 
@@ -490,10 +496,10 @@ export function VariantGenerator({
                         onClick={handleGenerateMatrix}
                     >
                         <Sparkles className="w-4 h-4 mr-2" />
-                        Generate Combinations Matrix
+                        {bn ? "ভ্যারিয়েন্টের সমন্বয় তৈরি করুন" : "Generate Combinations Matrix"}
                     </Button>
                     <span className="text-xs font-semibold text-slate-600">
-                        {variants.length} combinations active
+                        {number(variants.length)} {bn ? 'টি সমন্বয় সক্রিয়' : 'combinations active'}
                     </span>
                 </div>
             </div>
@@ -504,7 +510,7 @@ export function VariantGenerator({
                     <div className="flex items-center space-x-2">
                         <Layers className="w-4 h-4 text-primary-600" />
                         <h4 className="text-sm font-bold text-gray-900">
-                            Product Variants & Gallery ({variants.length})
+                            {bn ? 'পণ্যের ভ্যারিয়েন্ট ও ছবি' : 'Product Variants & Gallery'} ({number(variants.length)})
                         </h4>
                     </div>
 
@@ -514,7 +520,7 @@ export function VariantGenerator({
                             <div className="flex items-center space-x-1.5 bg-slate-50 border border-slate-200 rounded-lg p-1">
                                 <input
                                     type="number"
-                                    placeholder="Bulk ৳"
+                                    placeholder={bn ? "সবগুলোর মূল্য ৳" : "Bulk ৳"}
                                     value={bulkPrice}
                                     onChange={(e) => setBulkPrice(e.target.value)}
                                     className="w-20 text-xs rounded border-gray-300 py-1 px-1.5 focus:border-primary-500 focus:ring-primary-500"
@@ -524,7 +530,7 @@ export function VariantGenerator({
                                     onClick={handleApplyBulkPrice}
                                     className="text-[11px] font-semibold px-2 py-1 bg-white hover:bg-primary-50 text-slate-700 hover:text-primary-700 rounded border border-slate-200"
                                 >
-                                    Set Price
+                                    {bn ? "মূল্য নির্ধারণ" : "Set Price"}
                                 </button>
                             </div>
                         )}
@@ -534,7 +540,7 @@ export function VariantGenerator({
                             <div className="flex items-center space-x-1.5 bg-slate-50 border border-slate-200 rounded-lg p-1">
                                 <input
                                     type="number"
-                                    placeholder="Bulk Stock"
+                                    placeholder={bn ? "সবগুলোর স্টক" : "Bulk Stock"}
                                     value={bulkStock}
                                     onChange={(e) => setBulkStock(e.target.value)}
                                     className="w-20 text-xs rounded border-gray-300 py-1 px-1.5 focus:border-primary-500 focus:ring-primary-500"
@@ -544,7 +550,7 @@ export function VariantGenerator({
                                     onClick={handleApplyBulkStock}
                                     className="text-[11px] font-semibold px-2 py-1 bg-white hover:bg-primary-50 text-slate-700 hover:text-primary-700 rounded border border-slate-200"
                                 >
-                                    Set Stock
+                                    {bn ? "স্টক নির্ধারণ" : "Set Stock"}
                                 </button>
                             </div>
                         )}
@@ -556,7 +562,7 @@ export function VariantGenerator({
                             onClick={handleAddManualVariant}
                         >
                             <Plus className="w-3.5 h-3.5 mr-1" />
-                            Add Single Variant
+                            {bn ? "একটি ভ্যারিয়েন্ট যোগ করুন" : "Add Single Variant"}
                         </Button>
                     </div>
                 </div>
@@ -564,9 +570,9 @@ export function VariantGenerator({
                 {variants.length === 0 ? (
                     <div className="text-center py-10 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50 text-slate-500 text-xs space-y-2">
                         <Sparkles className="w-8 h-8 mx-auto text-slate-400" />
-                        <p className="font-semibold text-slate-700">No variants generated yet.</p>
+                        <p className="font-semibold text-slate-700">{bn ? "এখনো কোনো ভ্যারিয়েন্ট তৈরি হয়নি।" : "No variants generated yet."}</p>
                         <p>
-                            Add attributes above and click &quot;Generate Combinations Matrix&quot; or add single variants manually.
+                            {bn ? "উপরে অ্যাট্রিবিউট যোগ করে ভ্যারিয়েন্ট তৈরি করুন অথবা একটি করে যোগ করুন।" : "Add attributes above and click \"Generate Combinations Matrix\" or add single variants manually."}
                         </p>
                     </div>
                 ) : (
@@ -574,14 +580,14 @@ export function VariantGenerator({
                         <table className="w-full text-left text-xs">
                             <thead className="bg-slate-50 border-b border-gray-200 text-gray-700 font-bold uppercase tracking-wider text-[11px]">
                                 <tr>
-                                    <th className="py-3 px-3 w-16 text-center">Image</th>
-                                    <th className="py-3 px-3">Variant Name</th>
+                                    <th className="py-3 px-3 w-16 text-center">{bn ? "ছবি" : "Image"}</th>
+                                    <th className="py-3 px-3">{bn ? "ভ্যারিয়েন্টের নাম" : "Variant Name"}</th>
                                     <th className="py-3 px-3">SKU</th>
-                                    <th className="py-3 px-3 w-28">Regular (৳)</th>
-                                    <th className="py-3 px-3 w-28">Sale (৳)</th>
-                                    <th className="py-3 px-3 w-24">Stock</th>
-                                    <th className="py-3 px-3 text-center w-20">Manage</th>
-                                    <th className="py-3 px-3 text-right w-12">Action</th>
+                                    <th className="py-3 px-3 w-28">{bn ? "নিয়মিত (৳)" : "Regular (৳)"}</th>
+                                    <th className="py-3 px-3 w-28">{bn ? "বিক্রয় (৳)" : "Sale (৳)"}</th>
+                                    <th className="py-3 px-3 w-24">{bn ? "স্টক" : "Stock"}</th>
+                                    <th className="py-3 px-3 text-center w-20">{bn ? "স্টক হিসাব" : "Manage"}</th>
+                                    <th className="py-3 px-3 text-right w-12">{bn ? "করণীয়" : "Action"}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
@@ -624,7 +630,8 @@ export function VariantGenerator({
                                                                 handleRemoveVariantImage(idx)
                                                             }
                                                             className="absolute -top-1 -right-1 bg-rose-600 text-white rounded-full p-0.5 shadow-md hover:bg-rose-700 transition"
-                                                            title="Remove Image"
+                                                            title={bn ? "ছবি সরান" : "Remove Image"}
+                                                            aria-label={`${bn ? "ছবি সরান" : "Remove Image"}: ${v.name || number(idx + 1)}`}
                                                         >
                                                             <X className="w-3 h-3" />
                                                         </button>
@@ -633,9 +640,9 @@ export function VariantGenerator({
                                                             onClick={() =>
                                                                 fileInputRefs.current[idx]?.click()
                                                             }
-                                                            className="absolute inset-0 bg-black/40 text-white opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-[9px] font-semibold"
+                                                            className="absolute inset-0 bg-black/40 text-white opacity-0 group-hover:opacity-100 focus:opacity-100 transition flex items-center justify-center text-[9px] font-semibold"
                                                         >
-                                                            Change
+                                                            {bn ? "পরিবর্তন" : "Change"}
                                                         </button>
                                                     </div>
                                                 ) : (
@@ -645,11 +652,12 @@ export function VariantGenerator({
                                                             fileInputRefs.current[idx]?.click()
                                                         }
                                                         className="w-12 h-12 mx-auto rounded-lg border-2 border-dashed border-slate-300 hover:border-primary-500 bg-slate-50 hover:bg-primary-50/50 flex flex-col items-center justify-center text-slate-400 hover:text-primary-600 transition"
-                                                        title="Upload variant specific image"
+                                                        title={bn ? "ভ্যারিয়েন্টের ছবি আপলোড করুন" : "Upload variant specific image"}
+                                                        aria-label={`${bn ? "ভ্যারিয়েন্টের ছবি আপলোড করুন" : "Upload variant specific image"}: ${v.name || number(idx + 1)}`}
                                                     >
                                                         <Camera className="w-4 h-4" />
                                                         <span className="text-[8px] font-bold mt-0.5">
-                                                            + Photo
+                                                            {bn ? "+ ছবি" : "+ Photo"}
                                                         </span>
                                                     </button>
                                                 )}
@@ -658,6 +666,7 @@ export function VariantGenerator({
                                             <td className="py-2.5 px-3">
                                                 <input
                                                     type="text"
+                                                    aria-label={`${bn ? 'ভ্যারিয়েন্টের নাম' : 'Variant name'}: ${v.name || number(idx + 1)}`}
                                                     value={v.name}
                                                     onChange={(e) =>
                                                         handleUpdateVariant(idx, 'name', e.target.value)
@@ -669,6 +678,7 @@ export function VariantGenerator({
                                             <td className="py-2.5 px-3">
                                                 <input
                                                     type="text"
+                                                    aria-label={`${bn ? 'SKU' : 'SKU'}: ${v.name || number(idx + 1)}`}
                                                     value={v.sku}
                                                     onChange={(e) =>
                                                         handleUpdateVariant(
@@ -686,6 +696,7 @@ export function VariantGenerator({
                                                     type="number"
                                                     step="0.01"
                                                     min="0"
+                                                    aria-label={`${bn ? 'নিয়মিত মূল্য' : 'Regular price'}: ${v.name || number(idx + 1)}`}
                                                     value={v.regular_price}
                                                     onChange={(e) =>
                                                         handleUpdateVariant(
@@ -703,7 +714,8 @@ export function VariantGenerator({
                                                     type="number"
                                                     step="0.01"
                                                     min="0"
-                                                    placeholder="Optional"
+                                                    placeholder={bn ? "ঐচ্ছিক" : "Optional"}
+                                                    aria-label={`${bn ? 'বিক্রয় মূল্য' : 'Sale price'}: ${v.name || number(idx + 1)}`}
                                                     value={v.sale_price ?? ''}
                                                     onChange={(e) =>
                                                         handleUpdateVariant(
@@ -720,6 +732,7 @@ export function VariantGenerator({
                                                 <input
                                                     type="number"
                                                     min="0"
+                                                    aria-label={`${bn ? 'স্টক' : 'Stock'}: ${v.name || number(idx + 1)}`}
                                                     value={v.stock_quantity}
                                                     disabled={!v.manage_stock}
                                                     onChange={(e) =>
@@ -736,6 +749,7 @@ export function VariantGenerator({
                                             <td className="py-2.5 px-3 text-center">
                                                 <input
                                                     type="checkbox"
+                                                    aria-label={`${bn ? 'স্টক হিসাব' : 'Track stock'}: ${v.name || number(idx + 1)}`}
                                                     checked={v.manage_stock}
                                                     onChange={(e) =>
                                                         handleUpdateVariant(
@@ -753,7 +767,8 @@ export function VariantGenerator({
                                                     type="button"
                                                     onClick={() => handleRemoveVariant(idx)}
                                                     className="text-gray-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition"
-                                                    title="Remove variant"
+                                                    title={bn ? "ভ্যারিয়েন্ট সরান" : "Remove variant"}
+                                                    aria-label={`${bn ? "ভ্যারিয়েন্ট সরান" : "Remove variant"}: ${v.name || number(idx + 1)}`}
                                                 >
                                                     <Trash2 className="w-4 h-4" />
                                                 </button>
