@@ -280,6 +280,46 @@ class PageAstValidator
             return;
         }
 
+        if ($blockType === 'BusinessContactBlock') {
+            foreach (['title' => 120, 'businessName' => 120, 'address' => 500, 'businessHours' => 500] as $field => $maxLength) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $maxLength)) {
+                    $errors["{$prefix}.props.{$field}"] = ["Text must be at most {$maxLength} characters."];
+                }
+            }
+            foreach (['showBusinessName', 'showAddress', 'showPhone', 'showEmail', 'showBusinessHours', 'showWebsite'] as $field) {
+                if (isset($props[$field]) && ! is_bool($props[$field])) $errors["{$prefix}.props.{$field}"] = ['Visibility must be true or false.'];
+            }
+            if (isset($props['displayLayout']) && ! in_array($props['displayLayout'], ['cards', 'list'], true)) $errors["{$prefix}.props.displayLayout"] = ['Choose cards or list layout.'];
+            if (isset($props['accentColor']) && (! is_string($props['accentColor']) || ($props['accentColor'] !== '' && ! preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $props['accentColor'])))) $errors["{$prefix}.props.accentColor"] = ['Accent color must be a hex color.'];
+            foreach (['phone' => 'phone', 'email' => 'email', 'websiteUrl' => 'web'] as $field => $method) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || (trim($props[$field]) !== '' && BusinessContactLinks::$method($props[$field]) === ''))) {
+                    $errors["{$prefix}.props.{$field}"] = ['Enter a valid contact value.'];
+                }
+            }
+            if (isset($props['contactLinks'])) {
+                $links = $props['contactLinks'];
+                if (! is_array($links) || ! array_is_list($links) || count($links) > 12) {
+                    $errors["{$prefix}.props.contactLinks"] = ['Links must be a list of at most 12 entries.'];
+                } else {
+                    $seen = [];
+                    foreach ($links as $index => $link) {
+                        $path = "{$prefix}.props.contactLinks.{$index}";
+                        if (! is_array($link) || array_diff(array_keys($link), ['id', 'label', 'url', 'visible'])
+                            || ! is_string($link['id'] ?? null) || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $link['id'])
+                            || ! is_string($link['label'] ?? null) || mb_strlen($link['label']) > 120
+                            || ! is_string($link['url'] ?? null) || (trim($link['url']) !== '' && BusinessContactLinks::web($link['url']) === '')
+                            || ! is_bool($link['visible'] ?? null)) {
+                            $errors[$path] = ['Invalid contact link.'];
+                        } elseif (isset($seen[$link['id']])) {
+                            $errors[$path] = ['Contact link IDs must be unique.'];
+                        } else {
+                            $seen[$link['id']] = true;
+                        }
+                    }
+                }
+            }
+        }
+
         if ($blockType === 'SizeGuideBlock') {
             foreach (['title' => 120, 'instructions' => 2000, 'altText' => 200] as $field => $maxLength) {
                 if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $maxLength)) {
@@ -411,6 +451,19 @@ class PageAstValidator
 
             // These fields are rendered as escaped plain text, never as URLs.
             // Do not interpret ordinary headings such as "Payment: cash" as URI schemes.
+            if ($blockType === 'BusinessContactBlock' && in_array($key, ['title', 'businessName', 'address', 'businessHours'], true) && is_string($value)) {
+                $this->assertSafeString($value, $propPath, $errors);
+                continue;
+            }
+            if ($blockType === 'BusinessContactBlock' && $key === 'contactLinks' && is_array($value)) {
+                foreach (array_slice($value, 0, 12) as $index => $link) {
+                    if (! is_array($link)) continue;
+                    foreach (['id', 'label', 'url'] as $field) {
+                        if (is_string($link[$field] ?? null)) $this->assertSafeString($link[$field], "{$propPath}.{$index}.{$field}", $errors);
+                    }
+                }
+                continue;
+            }
             if ($blockType === 'SizeGuideBlock' && in_array($key, ['title', 'instructions', 'altText'], true) && is_string($value)) {
                 $this->assertSafeString($value, $propPath, $errors);
                 continue;

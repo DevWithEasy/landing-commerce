@@ -55,6 +55,7 @@ class AiEditableBlocks
         'GridBlock' => ['columns', 'tabletColumns', 'mobileColumns', 'columnGap', 'rowGap', 'alignItems', 'justifyItems'],
         'HeadingBlock' => ['text', 'tag', 'align', 'color', 'fontSize', 'fontWeight'],
         'TextBlock' => ['content', 'align', 'color', 'fontSize', 'lineHeight'],
+        'BusinessContactBlock' => ['title', 'displayLayout', 'accentColor'],
         'SizeGuideBlock' => ['title', 'imageUrl', 'altText', 'guideImagePosition', 'accentColor'],
         'ProductSpecificationsBlock' => ['title', 'specLayout', 'accentColor'],
         'DeliveryPaymentBlock' => ['title', 'displayLayout', 'accentColor'],

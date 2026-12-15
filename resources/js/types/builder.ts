@@ -29,6 +29,7 @@ export type BlockType =
     | 'DeliveryPaymentBlock'
     | 'ProductSpecificationsBlock'
     | 'SizeGuideBlock'
+    | 'BusinessContactBlock'
     | 'ButtonBlock'
     | 'IconListBlock'
     | 'ImageCarouselBlock'
@@ -951,6 +952,32 @@ export interface FloatingChatBlockProps {
     emailLabel?: string;
 }
 
+export interface BusinessContactLink {
+    id: string;
+    label: string;
+    url: string;
+    visible: boolean;
+}
+
+export interface BusinessContactBlockProps {
+    title?: string;
+    displayLayout?: 'cards' | 'list';
+    accentColor?: string;
+    businessName?: string;
+    showBusinessName?: boolean;
+    address?: string;
+    showAddress?: boolean;
+    phone?: string;
+    showPhone?: boolean;
+    email?: string;
+    showEmail?: boolean;
+    businessHours?: string;
+    showBusinessHours?: boolean;
+    websiteUrl?: string;
+    showWebsite?: boolean;
+    contactLinks?: BusinessContactLink[];
+}
+
 export interface SizeGuideColumn {
     id: string;
     label: string;
@@ -1037,6 +1064,7 @@ export type BlockProps =
     | DeliveryPaymentBlockProps
     | ProductSpecificationsBlockProps
     | SizeGuideBlockProps
+    | BusinessContactBlockProps
     | ButtonBlockProps
     | IconListBlockProps
     | ImageCarouselBlockProps

@@ -23,12 +23,12 @@ beforeEach(function () {
     ]);
 });
 
-test('block registry returns all 37 approved blocks with complete schema definitions', function () {
+test('block registry returns all 38 approved blocks with complete schema definitions', function () {
     $blocks = BlockRegistry::APPROVED_BLOCKS;
-    expect($blocks)->toHaveCount(37);
+    expect($blocks)->toHaveCount(38);
 
     $definitions = BlockRegistry::getAllBlockDefinitions();
-    expect($definitions)->toHaveCount(37);
+    expect($definitions)->toHaveCount(38);
 
     foreach ($blocks as $blockType) {
         expect(BlockRegistry::isApproved($blockType))->toBeTrue();
@@ -1674,4 +1674,39 @@ test('size guide escapes text and rejects unsafe image URLs even without validat
         ]],
     ]);
     expect($html)->not->toContain('<script>', '<img src=x', 'src="javascript:', 'red;display:none')->toContain('&lt;script&gt;');
+});
+
+test('business contact displays merchant data and hides empty or disabled fields', function () {
+    $html = $this->renderer->renderBlock(['id' => 'contact', 'type' => 'BusinessContactBlock', 'props' => [
+        'title' => 'Contact', 'businessName' => 'Example', 'address' => 'Hidden address', 'showAddress' => false,
+        'phone' => '+880 1700-000000', 'email' => 'a@example.com', 'websiteUrl' => 'https://example.com/?a=1&b=2',
+        'contactLinks' => [['id' => 'social', 'label' => 'Social', 'url' => 'https://example.com/social', 'visible' => true], ['id' => 'hidden', 'label' => 'Hidden link', 'url' => 'https://example.com/hidden', 'visible' => false]],
+    ]]);
+    expect($html)->toContain('Example', 'href="tel:+8801700000000"', 'href="mailto:a%40example.com"', 'href="https://example.com/?a=1&amp;b=2"', '>Social</a>')
+        ->not->toContain('Hidden address', 'Hidden link');
+});
+
+test('business contact validation enforces safe destinations and link structure', function () {
+    $validator = app(\App\Modules\PageBuilder\Services\PageAstValidator::class);
+    $props = BlockRegistry::getDefaultProps('BusinessContactBlock', '#e11d48');
+    $props['phone'] = '+880 1700-000000'; $props['email'] = 'a@example.com'; $props['websiteUrl'] = 'https://example.com';
+    $props['contactLinks'] = [['id' => 'one', 'label' => 'Social', 'url' => 'https://example.com/path', 'visible' => true]];
+    $ast = ['version' => 1, 'blocks' => [['id' => 'contact', 'type' => 'BusinessContactBlock', 'props' => $props, 'styles' => []]]];
+    expect($validator->validate($ast))->toBeArray();
+    foreach (['javascript:alert(1)', 'https://example.com\\@evil.com', 'https://example.com:99999'] as $url) {
+        $bad = $ast; $bad['blocks'][0]['props']['contactLinks'][0]['url'] = $url;
+        expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+    }
+    $bad = $ast; $bad['blocks'][0]['props']['phone'] = '123" onclick=bad';
+    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $bad = $ast; $bad['blocks'][0]['props']['contactLinks'][] = $props['contactLinks'][0];
+    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+});
+
+test('business contact renderer escapes input and rejects unsafe links without validation', function () {
+    $html = $this->renderer->renderBlock(['id' => 'unsafe-contact', 'type' => 'BusinessContactBlock', 'props' => [
+        'businessName' => '<script>bad</script>', 'phone' => '123" onclick=bad', 'websiteUrl' => 'javascript:alert(1)', 'accentColor' => 'red;display:none',
+        'contactLinks' => [['id' => 'x', 'label' => 'Danger', 'url' => 'javascript:alert(1)', 'visible' => true]],
+    ]]);
+    expect($html)->toContain('&lt;script&gt;')->not->toContain('<script>', 'href="javascript:', 'href="tel:', 'red;display:none', '>Danger</a>');
 });

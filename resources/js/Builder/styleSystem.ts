@@ -273,6 +273,14 @@ export interface ElementStyleOption {
  * the same keys are emitted by both React and the published Blade renderers.
  */
 export const BLOCK_ELEMENT_STYLE_OPTIONS: Record<BlockType, ElementStyleOption[]> = {
+    BusinessContactBlock: [
+        { key: 'title', label: 'Section heading' },
+        { key: 'marker', label: 'Accent marker' },
+        { key: 'item', label: 'Information item' },
+        { key: 'label', label: 'Information label' },
+        { key: 'value', label: 'Information value' },
+        { key: 'link', label: 'Contact or social link' },
+    ],
     SizeGuideBlock: [
         { key: 'title', label: 'Section heading' },
         { key: 'instructions', label: 'Measurement instructions' },
