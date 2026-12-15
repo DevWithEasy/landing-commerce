@@ -6,8 +6,8 @@ import { JSDOM } from 'jsdom';
 import { resolve } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 const output = new URL('../../node_modules/.cache/business-templates-test.mjs', import.meta.url);
-await build({ stdin: { contents: `export { LANDING_PAGE_TEMPLATES } from './resources/js/Builder/templates/landingPageTemplates'; export { TemplatesModal } from './resources/js/Builder/components/TemplatesModal'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore'; export { ProductSelectorBlock } from './resources/js/Builder/blocks/ProductSelectorBlock'; export { buildPublishChecklist } from './resources/js/Builder/publishChecklist';`, resolveDir: resolve('.'), sourcefile: 'business-template-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
-const { LANDING_PAGE_TEMPLATES, TemplatesModal, useBuilderStore, ProductSelectorBlock, buildPublishChecklist } = await import(output.href);
+await build({ stdin: { contents: `export { LANDING_PAGE_TEMPLATES } from './resources/js/Builder/templates/landingPageTemplates'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage'; export { TemplatesModal } from './resources/js/Builder/components/TemplatesModal'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore'; export { ProductSelectorBlock } from './resources/js/Builder/blocks/ProductSelectorBlock'; export { buildPublishChecklist } from './resources/js/Builder/publishChecklist';`, resolveDir: resolve('.'), sourcefile: 'business-template-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
+const { LANDING_PAGE_TEMPLATES, setAdminLanguage, TemplatesModal, useBuilderStore, ProductSelectorBlock, buildPublishChecklist } = await import(output.href);
 const h = React.createElement;
 const types = ['HeroBlock','ProductSelectorBlock','ProductsBlock','ImageGalleryBlock','ImageTextBlock','ProductSpecificationsBlock','SizeGuideBlock','DeliveryPaymentBlock','DeliveryReturnPolicyBlock','CodCheckoutBlock','BusinessContactBlock','FooterBlock'];
 const definitions = Object.fromEntries(types.map(type => [type, { type, defaultProps: { nestedDefault: { values: ['independent'] } }, defaultStyles: { color: '#123456' } }]));
@@ -77,4 +77,34 @@ test('template dialog applies selected real setup, validates contacts and allows
         const append = [...document.querySelectorAll('button')].find(button => button.textContent.includes('Append Below')); await act(async () => append.click());
         assert.equal(applied[1].mode, 'append'); assert.deepEqual(get(applied[1].blocks, 'CodCheckoutBlock').props.productIds, []);
     } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
+
+test('template dialog language changes preserve setup, validation and generated business data', async () => {
+    const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'https://example.test/admin/builder' });
+    Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, IS_REACT_ACT_ENVIRONMENT: true });
+    const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root')); const applied = [];
+    const products = [{ id: 4, title: 'Merchant Item', primary_image: { url: '/media/p.jpg' } }];
+    const change = (selector, value) => { const el = document.querySelector(selector); el[Object.keys(el).find(key => key.startsWith('__reactProps$'))].onChange({ target: { value } }); };
+    const button = text => [...document.querySelectorAll('button')].find(el => el.textContent.includes(text));
+    try {
+        await act(async () => root.render(h(TemplatesModal, { isOpen: true, onClose() {}, blockDefinitions: definitions, defaultProductId: 0, products, hasCanvasContent: true, onApplyTemplate: (blocks, mode) => applied.push({ blocks, mode }) })));
+        await act(async () => { change('[aria-label="Template product"]', '4'); change('[aria-label="Template business name"]', 'My Shop'); change('[aria-label="Template business phone"]', 'bad'); });
+        await act(async () => button('Replace Canvas').click());
+        assert.match(document.querySelector('[role=alert]').textContent, /valid phone/);
+        await act(async () => setAdminLanguage('bn'));
+        assert.match(document.querySelector('[role=alert]').textContent, /সঠিক ফোন/);
+        assert.equal(document.querySelector('[aria-label="টেমপ্লেটের পণ্য"]').value, '4');
+        assert.equal(document.querySelector('[aria-label="টেমপ্লেটের ব্যবসার নাম"]').value, 'My Shop');
+        assert.equal(document.querySelector('[aria-label="টেমপ্লেটের ফোন"]').value, 'bad');
+        assert.match(document.body.textContent, /একক পণ্য/); assert.match(document.body.textContent, /Merchant Item/);
+        await act(async () => change('[aria-label="টেমপ্লেটের ফোন"]', '01700000000'));
+        await act(async () => button('নিচে যোগ করুন').click());
+        assert.equal(applied[0].mode, 'append'); assert.equal(get(applied[0].blocks, 'FooterBlock').props.brandName, 'My Shop');
+        assert.equal(get(applied[0].blocks, 'HeroBlock').props.imageUrl, '/media/p.jpg');
+        assert.equal(get(applied[0].blocks, 'HeroBlock').props.headline, 'Merchant Item');
+        await act(async () => setAdminLanguage('en'));
+        assert.equal(document.querySelector('[aria-label="Template business name"]').value, 'My Shop');
+        assert.match(document.body.textContent, /A simple, complete page for one product/);
+    } finally { await act(async () => { setAdminLanguage('en'); root.unmount(); }); dom.window.close(); }
 });

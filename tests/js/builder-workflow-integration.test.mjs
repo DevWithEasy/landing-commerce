@@ -121,9 +121,9 @@ test('template replacement confirmation follows builder language without mutatin
         const select = document.getElementById('builder-language');
         await act(async () => { select.value = 'bn'; select.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
         await act(async () => document.querySelector('[aria-label="টেমপ্লেট"]').click());
-        await act(async () => find('Replace Canvas').click());
+        await act(async () => find('ক্যানভাস প্রতিস্থাপন করুন').click());
         assert.match(confirmation, /বর্তমান সব ব্লক প্রতিস্থাপিত/); assert.equal(JSON.stringify(ast()), before);
-        await act(async () => document.querySelector('[aria-label="Close templates"]').click());
+        await act(async () => document.querySelector('[aria-label="টেমপ্লেট বন্ধ করুন"]').click());
         await act(async () => { select.value = 'en'; select.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
     } finally { await act(async () => root.unmount()); dom.window.close(); }
 });

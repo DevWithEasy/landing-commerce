@@ -4,6 +4,22 @@ import { LANDING_PAGE_TEMPLATES, type LandingPageTemplate } from '../templates/l
 import type { Block, BlockDefinition, BlockType } from '@/types/builder';
 import { safeContactEmail, safeContactPhone } from '../blocks/businessContactLinks';
 import { safeGalleryImageUrl } from '../blocks/galleryImageUrl';
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
+
+const templateLabels: Record<string, { bnName: string; enBadge: string; enDescription: string; enBestFor: string }> = {
+    'single-product-cod-funnel': { bnName: 'একক পণ্য', enBadge: 'General product', enDescription: 'A simple, complete page for one product.', enBestFor: 'Single products and general campaigns' },
+    'fashion-combo-pack': { bnName: 'ফ্যাশন ও পোশাক', enBadge: 'Fashion', enDescription: 'A page with clothing details and a size guide.', enBestFor: 'Clothing, fashion and apparel' },
+    'cosmetics-product': { bnName: 'কসমেটিকস ও সৌন্দর্য', enBadge: 'Cosmetics', enDescription: 'Space for ingredients, directions and cautions.', enBestFor: 'Cosmetics and beauty products' },
+    'electronics-product': { bnName: 'ইলেকট্রনিকস ও গ্যাজেট', enBadge: 'Electronics', enDescription: 'Space for model and technical details.', enBestFor: 'Gadgets and electronic products' },
+    'multi-product-offer-page': { bnName: 'একাধিক পণ্যের কালেকশন', enBadge: 'Multiple products', enDescription: 'A page for selecting and checking out multiple products.', enBestFor: 'Multi-product collections' },
+};
+const sectionLabels: Record<string, { bn: string; en: string }> = {
+    Hero: { bn: 'হিরো', en: 'Hero' }, 'পণ্য': { bn: 'পণ্য', en: 'Product' }, 'ছবির গ্যালারি': { bn: 'ছবির গ্যালারি', en: 'Image gallery' },
+    'পণ্যের বিস্তারিত': { bn: 'পণ্যের বিস্তারিত', en: 'Product details' }, 'তথ্য ও বৈশিষ্ট্য': { bn: 'তথ্য ও বৈশিষ্ট্য', en: 'Information and specifications' },
+    'সাইজ গাইড': { bn: 'সাইজ গাইড', en: 'Size guide' }, 'ডেলিভারি ও পেমেন্ট': { bn: 'ডেলিভারি ও পেমেন্ট', en: 'Delivery and payment' },
+    'ডেলিভারি ও রিটার্ন': { bn: 'ডেলিভারি ও রিটার্ন', en: 'Delivery and returns' }, Checkout: { bn: 'চেকআউট', en: 'Checkout' },
+    'যোগাযোগ': { bn: 'যোগাযোগ', en: 'Contact' }, Footer: { bn: 'ফুটার', en: 'Footer' },
+};
 
 export interface TemplateProduct {
     id: number; title: string; primary_image?: { url?: string | null } | null; primaryImage?: { url?: string | null } | null;
@@ -31,19 +47,20 @@ export function TemplatesModal({
     operationError,
     onApplyTemplate,
 }: TemplatesModalProps) {
+    const bn = useAdminLanguage() === 'bn';
     const [productId, setProductId] = useState('');
     const [businessName, setBusinessName] = useState('');
     const [phone, setPhone] = useState('');
     const [email, setEmail] = useState('');
     const [useProductImage, setUseProductImage] = useState(true);
-    const [setupError, setSetupError] = useState('');
+    const [setupError, setSetupError] = useState<'unsafeName' | 'phone' | 'email' | null>(null);
     const initialProductId = products.some(product => product.id === defaultProductId) ? String(defaultProductId) : '';
     const closeRef = useRef<HTMLButtonElement>(null);
     const dialogRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
         if (!isOpen) return;
         setProductId(initialProductId);
-        setBusinessName(''); setPhone(''); setEmail(''); setUseProductImage(true); setSetupError('');
+        setBusinessName(''); setPhone(''); setEmail(''); setUseProductImage(true); setSetupError(null);
         const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         closeRef.current?.focus();
         const handleKey = (event: KeyboardEvent) => {
@@ -63,10 +80,10 @@ export function TemplatesModal({
     const selectedProduct = products.find(product => String(product.id) === productId);
     const imageUrl = safeGalleryImageUrl(selectedProduct?.primary_image?.url || selectedProduct?.primaryImage?.url || selectedProduct?.images?.[0]?.url || '');
     const handleApply = (template: LandingPageTemplate, mode: 'replace' | 'append') => {
-        if (/<\s*\/?\s*(?:script|iframe|object|embed|applet|meta|link|svg)\b|\bon[a-z]+\s*=|(?:javascript|vbscript)\s*:/i.test(`${businessName} ${template.usesSelectedProduct ? selectedProduct?.title || '' : ''}`)) { setSetupError('ব্যবসা ও পণ্যের নামে script বা event code ব্যবহার করা যাবে না।'); return; }
-        if (phone.trim() && !safeContactPhone(phone)) { setSetupError('সঠিক ফোন নম্বর দিন অথবা ঘরটি খালি রাখুন।'); return; }
-        if (email.trim() && !safeContactEmail(email)) { setSetupError('সঠিক ইমেইল দিন অথবা ঘরটি খালি রাখুন।'); return; }
-        setSetupError('');
+        if (/<\s*\/?\s*(?:script|iframe|object|embed|applet|meta|link|svg)\b|\bon[a-z]+\s*=|(?:javascript|vbscript)\s*:/i.test(`${businessName} ${template.usesSelectedProduct ? selectedProduct?.title || '' : ''}`)) { setSetupError('unsafeName'); return; }
+        if (phone.trim() && !safeContactPhone(phone)) { setSetupError('phone'); return; }
+        if (email.trim() && !safeContactEmail(email)) { setSetupError('email'); return; }
+        setSetupError(null);
         const blocks = template.buildBlocks(blockDefinitions, { productId: template.usesSelectedProduct ? selectedProduct?.id || 0 : 0,
             productTitle: template.usesSelectedProduct ? selectedProduct?.title || '' : '', imageUrl: template.usesSelectedProduct && useProductImage ? imageUrl : '', businessName, phone, email });
         onApplyTemplate(blocks, mode);
@@ -93,17 +110,17 @@ export function TemplatesModal({
                         </div>
                         <div>
                             <h2 id="templates-title" className="text-base font-extrabold text-slate-900">
-                                ব্যবসার জন্য তৈরি পেজ
+                                {bn ? 'ব্যবসার জন্য তৈরি পেজ' : 'Ready-made business pages'}
                             </h2>
                             <p className="text-xs text-slate-500">
-                                Template-এর লেখা, অফার ও শর্ত নিজের ব্যবসার তথ্য দিয়ে যাচাই করুন। পেজ সেটিংস অপরিবর্তিত থাকবে।
+                                {bn ? 'টেমপ্লেটের লেখা, অফার ও শর্ত নিজের ব্যবসার তথ্য দিয়ে যাচাই করুন। পেজ সেটিংস অপরিবর্তিত থাকবে।' : 'Review the template text, offers and terms against your business information. Page settings stay unchanged.'}
                             </p>
                         </div>
                     </div>
                     <button
                         type="button"
                         ref={closeRef}
-                        aria-label="Close templates"
+                        aria-label={bn ? 'টেমপ্লেট বন্ধ করুন' : 'Close templates'}
                         onClick={onClose}
                         className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 cursor-pointer"
                     >
@@ -113,17 +130,17 @@ export function TemplatesModal({
 
                 <div className="min-h-0 flex-1 overflow-y-auto">
                 <div className="grid gap-3 border-b border-slate-200 bg-slate-50 px-6 py-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
-                    <label className="font-semibold text-slate-700">পণ্য নির্বাচন (ঐচ্ছিক)
-                        <select aria-label="Template product" value={productId} onChange={event => setProductId(event.target.value)} className="mt-1 w-full rounded-md border-slate-300 text-xs"><option value="">এখন নয়</option>{products.map(product => <option value={product.id} key={product.id}>{product.title}</option>)}</select>
+                    <label className="font-semibold text-slate-700">{bn ? 'পণ্য নির্বাচন (ঐচ্ছিক)' : 'Choose product (optional)'}
+                        <select aria-label={bn ? 'টেমপ্লেটের পণ্য' : 'Template product'} value={productId} onChange={event => setProductId(event.target.value)} className="mt-1 w-full rounded-md border-slate-300 text-xs"><option value="">{bn ? 'এখন নয়' : 'Not now'}</option>{products.map(product => <option value={product.id} key={product.id}>{product.title}</option>)}</select>
                     </label>
-                    <label className="font-semibold text-slate-700">ব্যবসার নাম (ঐচ্ছিক)<input aria-label="Template business name" value={businessName} onChange={event => setBusinessName(event.target.value)} maxLength={120} className="mt-1 w-full rounded-md border-slate-300 text-xs" /></label>
-                    <label className="font-semibold text-slate-700">ফোন (ঐচ্ছিক)<input aria-label="Template business phone" value={phone} onChange={event => setPhone(event.target.value)} maxLength={32} className="mt-1 w-full rounded-md border-slate-300 text-xs" /></label>
-                    <label className="font-semibold text-slate-700">ইমেইল (ঐচ্ছিক)<input aria-label="Template business email" value={email} onChange={event => setEmail(event.target.value)} maxLength={254} className="mt-1 w-full rounded-md border-slate-300 text-xs" /></label>
-                    <label className="flex items-center gap-2 text-slate-700 sm:col-span-2 lg:col-span-4"><input type="checkbox" checked={useProductImage} onChange={event => setUseProductImage(event.target.checked)} disabled={!imageUrl} /> নির্বাচিত পণ্যের ছবি Hero, gallery ও বিবরণে ব্যবহার করুন। {!imageUrl && 'পণ্য বা তার ছবি না থাকলে পরে যোগ করুন।'}</label>
-                    <p className="text-slate-600 sm:col-span-2 lg:col-span-4">পণ্য ও ছবি শুধু single-product template-এ বসে; collection নিজস্ব পণ্য তালিকা ব্যবহার করে। Business তথ্য Contact ও Footer-এ কপি হবে—পরে আলাদাভাবে বদলাতে পারবেন। খালি তথ্য, শর্ত ও placeholder প্রকাশের আগে পূরণ করুন।</p>
-                    {setupError && <p role="alert" className="text-rose-700 sm:col-span-2 lg:col-span-4">{setupError}</p>}
+                    <label className="font-semibold text-slate-700">{bn ? 'ব্যবসার নাম (ঐচ্ছিক)' : 'Business name (optional)'}<input aria-label={bn ? 'টেমপ্লেটের ব্যবসার নাম' : 'Template business name'} value={businessName} onChange={event => setBusinessName(event.target.value)} maxLength={120} className="mt-1 w-full rounded-md border-slate-300 text-xs" /></label>
+                    <label className="font-semibold text-slate-700">{bn ? 'ফোন (ঐচ্ছিক)' : 'Phone (optional)'}<input aria-label={bn ? 'টেমপ্লেটের ফোন' : 'Template business phone'} value={phone} onChange={event => setPhone(event.target.value)} maxLength={32} className="mt-1 w-full rounded-md border-slate-300 text-xs" /></label>
+                    <label className="font-semibold text-slate-700">{bn ? 'ইমেইল (ঐচ্ছিক)' : 'Email (optional)'}<input aria-label={bn ? 'টেমপ্লেটের ইমেইল' : 'Template business email'} value={email} onChange={event => setEmail(event.target.value)} maxLength={254} className="mt-1 w-full rounded-md border-slate-300 text-xs" /></label>
+                    <label className="flex items-center gap-2 text-slate-700 sm:col-span-2 lg:col-span-4"><input type="checkbox" checked={useProductImage} onChange={event => setUseProductImage(event.target.checked)} disabled={!imageUrl} /> {bn ? 'নির্বাচিত পণ্যের ছবি হিরো, গ্যালারি ও বিবরণে ব্যবহার করুন।' : 'Use the selected product image in the hero, gallery and details.'} {!imageUrl && (bn ? 'পণ্য বা তার ছবি না থাকলে পরে যোগ করুন।' : 'If there is no product or image, add one later.')}</label>
+                    <p className="text-slate-600 sm:col-span-2 lg:col-span-4">{bn ? 'পণ্য ও ছবি শুধু একক পণ্যের টেমপ্লেটে বসে; কালেকশন নিজস্ব পণ্য তালিকা ব্যবহার করে। ব্যবসার তথ্য যোগাযোগ ও ফুটারে কপি হবে—পরে আলাদাভাবে বদলাতে পারবেন। খালি তথ্য, শর্ত ও placeholder প্রকাশের আগে পূরণ করুন।' : 'Product and image apply only to single-product templates; collections use their own product list. Business details are copied to Contact and Footer and can be edited separately. Fill in missing details, terms and placeholders before publishing.'}</p>
+                    {setupError && <p role="alert" className="text-rose-700 sm:col-span-2 lg:col-span-4">{setupError === 'unsafeName' ? (bn ? 'ব্যবসা ও পণ্যের নামে script বা event code ব্যবহার করা যাবে না।' : 'Business and product names cannot contain scripts or event code.') : setupError === 'phone' ? (bn ? 'সঠিক ফোন নম্বর দিন অথবা ঘরটি খালি রাখুন।' : 'Enter a valid phone number or leave it blank.') : (bn ? 'সঠিক ইমেইল দিন অথবা ঘরটি খালি রাখুন।' : 'Enter a valid email address or leave it blank.')}</p>}
                 </div>
-                {hasCanvasContent && <p className="border-b border-amber-200 bg-amber-50 px-6 py-3 text-xs text-amber-900">Replace করলে বর্তমান block বদলে যাবে; নিশ্চিত করতে বলা হবে। Append করলে আগের কাজের নিচে যোগ হবে।</p>}
+                {hasCanvasContent && <p className="border-b border-amber-200 bg-amber-50 px-6 py-3 text-xs text-amber-900">{bn ? 'প্রতিস্থাপন করলে বর্তমান ব্লক বদলে যাবে; নিশ্চিত করতে বলা হবে। নিচে যোগ করলে আগের কাজ অক্ষত থাকবে।' : 'Replace changes the current blocks and asks for confirmation. Append adds below your existing work.'}</p>}
                 <div className="grid grid-cols-1 gap-4 p-6 md:grid-cols-3">
                     {LANDING_PAGE_TEMPLATES.map((tpl) => (
                         <div
@@ -132,22 +149,22 @@ export function TemplatesModal({
                         >
                             <div className="mb-2 flex items-center justify-between gap-2">
                                 <span className="inline-flex rounded-full bg-primary-50 px-2.5 py-0.5 text-[10px] font-bold text-primary-700">
-                                    {tpl.badge}
+                                    {bn ? tpl.badge : (templateLabels[tpl.id]?.enBadge ?? tpl.badge)}
                                 </span>
                                 <span className="text-[10px] font-semibold text-slate-400">
-                                    {tpl.sections.length} blocks
+                                    {tpl.sections.length} {bn ? 'টি ব্লক' : 'blocks'}
                                 </span>
                             </div>
 
-                            <h3 className="text-sm font-extrabold text-slate-900">{tpl.name}</h3>
+                            <h3 className="text-sm font-extrabold text-slate-900">{bn ? (templateLabels[tpl.id]?.bnName ?? tpl.name) : tpl.name}</h3>
                             <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                                {tpl.description}
+                                {bn ? tpl.description : (templateLabels[tpl.id]?.enDescription ?? tpl.description)}
                             </p>
 
-                            <p className="mt-2 text-[11px] font-semibold text-primary-700">{tpl.bestFor}</p>
+                            <p className="mt-2 text-[11px] font-semibold text-primary-700">{bn ? tpl.bestFor : (templateLabels[tpl.id]?.enBestFor ?? tpl.bestFor)}</p>
                             <div className="mt-3 rounded-xl bg-slate-50 p-2.5">
                                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                    Included Sections
+                                    {bn ? 'যেসব সেকশন আছে' : 'Included Sections'}
                                 </p>
                                 <ul className="mt-1.5 space-y-1">
                                     {tpl.sections.map((sec) => (
@@ -156,7 +173,7 @@ export function TemplatesModal({
                                             className="flex items-center gap-1.5 text-[11px] text-slate-700"
                                         >
                                             <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-600" />
-                                            <span className="truncate">{sec}</span>
+                                            <span className="truncate">{sectionLabels[sec]?.[bn ? 'bn' : 'en'] ?? sec}</span>
                                         </li>
                                     ))}
                                 </ul>
@@ -169,7 +186,7 @@ export function TemplatesModal({
                                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary-600 px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-primary-700 cursor-pointer"
                                 >
                                     <Replace className="h-3.5 w-3.5" />
-                                    <span>{hasCanvasContent ? 'Replace Canvas · আগের পেজ বদলান' : 'Use Template · এটি ব্যবহার করুন'}</span>
+                                    <span>{hasCanvasContent ? (bn ? 'ক্যানভাস প্রতিস্থাপন করুন' : 'Replace Canvas') : (bn ? 'টেমপ্লেট ব্যবহার করুন' : 'Use Template')}</span>
                                 </button>
                                 <button
                                     type="button"
@@ -177,7 +194,7 @@ export function TemplatesModal({
                                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
                                 >
                                     <Plus className="h-3.5 w-3.5" />
-                                    <span>{hasCanvasContent ? 'Append Below · নিচে যোগ করুন' : 'Add to Canvas · পেজে যোগ করুন'}</span>
+                                    <span>{hasCanvasContent ? (bn ? 'নিচে যোগ করুন' : 'Append Below') : (bn ? 'ক্যানভাসে যোগ করুন' : 'Add to Canvas')}</span>
                                 </button>
                             </div>
                         </div>
