@@ -1,4 +1,4 @@
-﻿import { Head, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import {
     AlertCircle,
     Check,
@@ -30,6 +30,7 @@ import {
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { AdminLayout } from '@/Layouts/AdminLayout';
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { Badge } from '@/Shared/Badge';
 import { Button } from '@/Shared/Button';
 import { Card } from '@/Shared/Card';
@@ -52,6 +53,15 @@ const STATUS_CONFIG: Record<
     spam: { label: 'Spam', badgeVariant: 'neutral' },
 };
 
+const BN_STATUS: Record<string, string> = {
+    pending: 'অপেক্ষমাণ', confirmed: 'নিশ্চিত', processing: 'প্রক্রিয়াধীন',
+    handed_to_courier: 'কুরিয়ারে হস্তান্তর', in_transit: 'পথে আছে', delivered: 'ডেলিভারি সম্পন্ন',
+    returned: 'ফেরত', cancelled: 'বাতিল', spam: 'স্প্যাম',
+};
+const BN_PAYMENT_STATUS: Record<string, string> = {
+    paid: 'পরিশোধিত', unpaid: 'অপরিশোধিত', pending_verification: 'যাচাই অপেক্ষমাণ',
+};
+
 const ALL_STATUS_KEYS = [
     'pending',
     'confirmed',
@@ -72,6 +82,10 @@ export default function Index({
     courierConfig,
     smsConfig,
 }: OrderIndexProps) {
+    const language = useAdminLanguage();
+    const bn = language === 'bn';
+    const number = (value: number) => value.toLocaleString(bn ? 'bn-BD' : 'en-IN');
+    const statusLabel = (key: string) => (bn && BN_STATUS[key]) || STATUS_CONFIG[key]?.label || key;
     const [search, setSearch] = useState(filters.search || '');
     const [currentStatus, setCurrentStatus] = useState(filters.status || 'all');
     const [dateFrom, setDateFrom] = useState(filters.date_from || '');
@@ -465,9 +479,9 @@ export default function Index({
 
     // Format currency to BDT
     const formatMoney = (amount: string | number | null | undefined): string => {
-        if (amount === null || amount === undefined || amount === '') return '৳0.00';
-        const num = typeof amount === 'number' ? amount : parseFloat(amount);
-        return isNaN(num) ? '৳0.00' : `৳${num.toFixed(2)}`;
+        const value = amount === null || amount === undefined || amount === '' ? 0 : typeof amount === 'number' ? amount : parseFloat(amount);
+        const num = Number.isNaN(value) ? 0 : value;
+        return bn ? `৳${num.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}` : `৳${num.toFixed(2)}`;
     };
 
     // Build CSV export URL preserving current filters
@@ -488,8 +502,8 @@ export default function Index({
 
     return (
         <AdminLayout
-            title="Orders & Fulfillment"
-            subtitle="Process, pack, track, and dispatch Cash on Delivery orders across Bangladesh's 64 districts."
+            title={bn ? "অর্ডার ও ডেলিভারি ব্যবস্থাপনা" : "Orders & Fulfillment"}
+            subtitle={bn ? "সারা বাংলাদেশের ক্যাশ অন ডেলিভারি অর্ডার প্রস্তুত, প্রেরণ ও ট্র্যাক করুন।" : "Process, pack, track, and dispatch Cash on Delivery orders across Bangladesh's 64 districts."}
             actions={
                 <div className="flex items-center space-x-2">
                     <a
@@ -497,12 +511,12 @@ export default function Index({
                         className="inline-flex items-center justify-center font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 focus:ring-primary-500 px-3.5 py-2 text-sm shadow-sm"
                     >
                         <Download className="w-4 h-4 mr-1.5 text-gray-500" />
-                        Export to CSV
+                        {bn ? "CSV ডাউনলোড" : "Export to CSV"}
                     </a>
                 </div>
             }
         >
-            <Head title="Orders & Fulfillment - Admin" />
+            <Head title={bn ? "অর্ডার ও ডেলিভারি - অ্যাডমিন" : "Orders & Fulfillment - Admin"} />
 
             {/* Status Tabs Navigation */}
             <div className="border-b border-gray-200 mb-6 overflow-x-auto">
@@ -510,13 +524,14 @@ export default function Index({
                     <button
                         type="button"
                         onClick={() => handleStatusTabClick('all')}
+                        aria-pressed={currentStatus === 'all'}
                         className={`px-3 py-2 text-xs font-medium rounded-lg transition-all flex items-center space-x-1.5 ${
                             currentStatus === 'all'
                                 ? 'bg-primary-50 text-primary-700 font-semibold ring-1 ring-primary-200'
                                 : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                         }`}
                     >
-                        <span>All Orders</span>
+                        <span>{bn ? "সব অর্ডার" : "All Orders"}</span>
                         <span
                             className={`px-1.5 py-0.2 rounded-full text-[10px] ${
                                 currentStatus === 'all'
@@ -524,12 +539,11 @@ export default function Index({
                                     : 'bg-gray-200 text-gray-700'
                             }`}
                         >
-                            {statusCounts.all ?? 0}
+                            {number(statusCounts.all ?? 0)}
                         </span>
                     </button>
 
                     {ALL_STATUS_KEYS.map((key) => {
-                        const config = STATUS_CONFIG[key];
                         const count = statusCounts[key] ?? 0;
                         const isActive = currentStatus === key;
 
@@ -538,13 +552,14 @@ export default function Index({
                                 key={key}
                                 type="button"
                                 onClick={() => handleStatusTabClick(key)}
+                                aria-pressed={isActive}
                                 className={`px-3 py-2 text-xs font-medium rounded-lg transition-all flex items-center space-x-1.5 ${
                                     isActive
                                         ? 'bg-primary-50 text-primary-700 font-semibold ring-1 ring-primary-200'
                                         : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                                 }`}
                             >
-                                <span>{config?.label || key}</span>
+                                <span>{statusLabel(key)}</span>
                                 <span
                                     className={`px-1.5 py-0.2 rounded-full text-[10px] ${
                                         isActive
@@ -552,7 +567,7 @@ export default function Index({
                                             : 'bg-gray-200 text-gray-700'
                                     }`}
                                 >
-                                    {count}
+                                    {number(count)}
                                 </span>
                             </button>
                         );
@@ -572,14 +587,14 @@ export default function Index({
                             htmlFor="order-search"
                             className="block text-xs font-medium text-gray-700 mb-1"
                         >
-                            Search Orders
+                            {bn ? "অর্ডার খুঁজুন" : "Search Orders"}
                         </label>
                         <div className="relative">
                             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
                             <input
                                 id="order-search"
                                 type="text"
-                                placeholder="Order #, customer name, phone number..."
+                                placeholder={bn ? "অর্ডার নং, গ্রাহকের নাম বা ফোন নম্বর..." : "Order #, customer name, phone number..."}
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
@@ -593,7 +608,7 @@ export default function Index({
                             htmlFor="date-from"
                             className="block text-xs font-medium text-gray-700 mb-1"
                         >
-                            Date From
+                            {bn ? "শুরু তারিখ" : "Date From"}
                         </label>
                         <input
                             id="date-from"
@@ -610,7 +625,7 @@ export default function Index({
                             htmlFor="date-to"
                             className="block text-xs font-medium text-gray-700 mb-1"
                         >
-                            Date To
+                            {bn ? "শেষ তারিখ" : "Date To"}
                         </label>
                         <input
                             id="date-to"
@@ -625,17 +640,17 @@ export default function Index({
                     <div className="flex items-center space-x-2 w-full md:w-auto">
                         <Button type="submit" variant="primary" size="md">
                             <Filter className="w-3.5 h-3.5 mr-1" />
-                            Filter
+                            {bn ? "ফিল্টার" : "Filter"}
                         </Button>
                         <Button
                             type="button"
                             variant="secondary"
                             size="md"
                             onClick={handleResetFilters}
-                            title="Reset all filters"
+                            title={bn ? "সব ফিল্টার রিসেট করুন" : "Reset all filters"}
                         >
                             <RotateCcw className="w-3.5 h-3.5 mr-1" />
-                            Reset
+                            {bn ? "রিসেট" : "Reset"}
                         </Button>
                     </div>
                 </form>
@@ -643,16 +658,16 @@ export default function Index({
 
             {/* Bulk Actions Floating Bar */}
             {selectedIds.length > 0 && (
-                <div className="mb-4 p-3 bg-slate-900 text-white rounded-xl shadow-md flex items-center justify-between">
+                <div className="mb-4 p-3 bg-slate-900 text-white rounded-xl shadow-md flex flex-wrap gap-3 items-center justify-between">
                     <div className="flex items-center space-x-3 text-sm">
                         <span className="font-semibold px-2 py-0.5 bg-primary-600 rounded text-xs">
-                            {selectedIds.length}
+                            {number(selectedIds.length)}
                         </span>
-                        <span>order(s) selected</span>
+                        <span>{bn ? "টি অর্ডার নির্বাচিত" : "order(s) selected"}</span>
                     </div>
-                    <div className="flex items-center space-x-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <Button variant="primary" size="sm" onClick={() => setBulkModalOpen(true)}>
-                            Update Status...
+                            {bn ? "অবস্থা পরিবর্তন..." : "Update Status..."}
                         </Button>
                         <Button
                             variant="danger"
@@ -660,7 +675,7 @@ export default function Index({
                             onClick={() => setBulkDeleteModalOpen(true)}
                         >
                             <Trash2 className="w-3.5 h-3.5 mr-1.5" />
-                            Delete Selected
+                            {bn ? "নির্বাচিত অর্ডার মুছুন" : "Delete Selected"}
                         </Button>
                         <Button
                             variant="secondary"
@@ -668,7 +683,7 @@ export default function Index({
                             onClick={() => setSelectedIds([])}
                             className="!bg-slate-800 !text-slate-200 hover:!bg-slate-700"
                         >
-                            Deselect All
+                            {bn ? "সব নির্বাচন সরান" : "Deselect All"}
                         </Button>
                     </div>
                 </div>
@@ -685,27 +700,27 @@ export default function Index({
                                         type="checkbox"
                                         checked={allVisibleSelected}
                                         onChange={toggleSelectAll}
-                                        aria-label="Select all orders on this page"
+                                        aria-label={bn ? "এই পৃষ্ঠার সব অর্ডার বাছুন" : "Select all orders on this page"}
                                         className="rounded border-gray-300 text-primary-600 focus:ring-primary-500 w-4 h-4"
                                     />
                                 </th>
                                 <th scope="col" className="px-4 py-3.5">
-                                    Order # / Date
+                                    {bn ? "অর্ডার নং / তারিখ" : "Order # / Date"}
                                 </th>
                                 <th scope="col" className="px-4 py-3.5">
-                                    Customer & Location
+                                    {bn ? "গ্রাহক ও ঠিকানা" : "Customer & Location"}
                                 </th>
                                 <th scope="col" className="px-4 py-3.5">
-                                    Items Summary
+                                    {bn ? "পণ্যের সারসংক্ষেপ" : "Items Summary"}
                                 </th>
                                 <th scope="col" className="px-4 py-3.5">
-                                    Payable Total
+                                    {bn ? "সর্বমোট প্রদেয়" : "Payable Total"}
                                 </th>
                                 <th scope="col" className="px-4 py-3.5">
-                                    Pipeline Status
+                                    {bn ? "অর্ডারের অবস্থা" : "Pipeline Status"}
                                 </th>
                                 <th scope="col" className="px-4 py-3.5 text-right">
-                                    Actions
+                                    {bn ? "করণীয়" : "Actions"}
                                 </th>
                             </tr>
                         </thead>
@@ -717,9 +732,9 @@ export default function Index({
                                         className="px-4 py-12 text-center text-gray-500"
                                     >
                                         <ShoppingBag className="w-8 h-8 mx-auto text-gray-300 mb-2" />
-                                        <p className="font-medium text-gray-700">No orders found</p>
+                                        <p className="font-medium text-gray-700">{bn ? "কোনো অর্ডার পাওয়া যায়নি" : "No orders found"}</p>
                                         <p className="text-xs text-gray-400 mt-1">
-                                            Try adjusting your search criteria or status filter.
+                                            {bn ? "সার্চ বা স্ট্যাটাস ফিল্টার পরিবর্তন করে চেষ্টা করুন।" : "Try adjusting your search criteria or status filter."}
                                         </p>
                                     </td>
                                 </tr>
@@ -744,7 +759,7 @@ export default function Index({
                                                     type="checkbox"
                                                     checked={isSelected}
                                                     onChange={() => toggleSelectRow(order.id)}
-                                                    aria-label={`Select order ${order.order_number}`}
+                                                    aria-label={`${bn ? 'অর্ডার বাছুন' : 'Select order'} ${order.order_number}`}
                                                     className="rounded border-gray-300 text-primary-600 focus:ring-primary-500 w-4 h-4"
                                                 />
                                             </td>
@@ -761,7 +776,7 @@ export default function Index({
                                                 <div className="text-[11px] text-gray-400 flex items-center mt-0.5">
                                                     <Clock className="w-3 h-3 mr-1 inline" />
                                                     {new Date(order.created_at).toLocaleDateString(
-                                                        'en-GB',
+                                                        bn ? 'bn-BD' : 'en-GB',
                                                         {
                                                             day: '2-digit',
                                                             month: 'short',
@@ -775,7 +790,7 @@ export default function Index({
                                                     <div className="mt-1 flex items-center text-[10px] text-primary-700 bg-primary-50 px-1.5 py-0.5 rounded border border-primary-200 w-fit">
                                                         <Truck className="w-2.5 h-2.5 mr-1 text-primary-600" />
                                                         <span className="font-semibold uppercase mr-1">
-                                                            {order.courier_name || 'Courier'}:
+                                                            {order.courier_name || (bn ? 'কুরিয়ার' : 'Courier')}:
                                                         </span>
                                                         {order.courier_tracking_url ? (
                                                             <a
@@ -822,10 +837,10 @@ export default function Index({
                                                             <div
                                                                 key={item.id}
                                                                 className="text-xs text-gray-800 truncate"
-                                                                title={`${item.quantity}x ${item.product_title}${item.variant_name ? ` (${item.variant_name})` : ''}`}
+                                                                title={`${number(item.quantity)}x ${item.product_title}${item.variant_name ? ` (${item.variant_name})` : ''}`}
                                                             >
                                                                 <span className="font-semibold text-gray-600">
-                                                                    {item.quantity}x
+                                                                    {number(item.quantity)}x
                                                                 </span>{' '}
                                                                 {item.product_title}
                                                                 {item.variant_name && (
@@ -837,12 +852,12 @@ export default function Index({
                                                         ))
                                                     ) : (
                                                         <span className="text-xs text-gray-400">
-                                                            No items
+                                                            {bn ? "কোনো পণ্য নেই" : "No items"}
                                                         </span>
                                                     )}
                                                     {order.items && order.items.length > 2 && (
                                                         <div className="text-[10px] text-primary-600 font-medium">
-                                                            +{order.items.length - 2} more item(s)
+                                                            +{number(order.items.length - 2)} {bn ? 'টি আরও পণ্য' : 'more item(s)'}
                                                         </div>
                                                     )}
                                                 </div>
@@ -864,7 +879,7 @@ export default function Index({
                                                                 : 'bg-slate-100 text-slate-600'
                                                         }`}
                                                     >
-                                                        {order.payment_status || 'unpaid'}
+                                                        {bn ? (BN_PAYMENT_STATUS[order.payment_status || 'unpaid'] || order.payment_status) : (order.payment_status || 'unpaid')}
                                                     </span>
                                                 </div>
                                                 {order.shipping_method_name && (
@@ -877,7 +892,7 @@ export default function Index({
                                             {/* Pipeline Status */}
                                             <td className="px-4 py-3.5">
                                                 <Badge variant={statusMeta.badgeVariant} size="sm">
-                                                    {statusMeta.label}
+                                                    {statusLabel(order.status)}
                                                 </Badge>
                                             </td>
 
@@ -888,7 +903,8 @@ export default function Index({
                                                         type="button"
                                                         onClick={() => openOrderDetail(order)}
                                                         className="p-1.5 text-gray-500 hover:text-primary-600 hover:bg-gray-100 rounded-lg transition-colors"
-                                                        title="View Order Details & Audit Trail"
+                                                        title={bn ? "অর্ডারের বিস্তারিত ও ইতিহাস দেখুন" : "View Order Details & Audit Trail"}
+                                                        aria-label={`${bn ? "অর্ডারের বিস্তারিত ও ইতিহাস দেখুন" : "View Order Details & Audit Trail"}: ${order.order_number}`}
                                                     >
                                                         <Eye className="w-4 h-4" />
                                                     </button>
@@ -897,7 +913,8 @@ export default function Index({
                                                         target="_blank"
                                                         rel="noopener noreferrer"
                                                         className="p-1.5 text-gray-500 hover:text-primary-600 hover:bg-gray-100 rounded-lg transition-colors"
-                                                        title="Print 80mm Thermal Slip"
+                                                        title={bn ? "৮০ মিমি থার্মাল স্লিপ প্রিন্ট করুন" : "Print 80mm Thermal Slip"}
+                                                        aria-label={`${bn ? "৮০ মিমি থার্মাল স্লিপ প্রিন্ট করুন" : "Print 80mm Thermal Slip"}: ${order.order_number}`}
                                                     >
                                                         <Printer className="w-4 h-4" />
                                                     </a>
@@ -906,7 +923,8 @@ export default function Index({
                                                         target="_blank"
                                                         rel="noopener noreferrer"
                                                         className="p-1.5 text-gray-500 hover:text-primary-600 hover:bg-gray-100 rounded-lg transition-colors"
-                                                        title="Print A4 Packing Slip"
+                                                        title={bn ? "A4 প্যাকিং স্লিপ প্রিন্ট করুন" : "Print A4 Packing Slip"}
+                                                        aria-label={`${bn ? "A4 প্যাকিং স্লিপ প্রিন্ট করুন" : "Print A4 Packing Slip"}: ${order.order_number}`}
                                                     >
                                                         <FileText className="w-4 h-4" />
                                                     </a>
@@ -914,7 +932,8 @@ export default function Index({
                                                         type="button"
                                                         onClick={() => setSingleDeleteOrder(order)}
                                                         className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors"
-                                                        title="Delete Order"
+                                                        title={bn ? "অর্ডার মুছুন" : "Delete Order"}
+                                                        aria-label={`${bn ? "অর্ডার মুছুন" : "Delete Order"}: ${order.order_number}`}
                                                     >
                                                         <Trash2 className="w-4 h-4" />
                                                     </button>
@@ -932,6 +951,8 @@ export default function Index({
                 {orders.total > orders.per_page && (
                     <div className="px-4 py-3 border-t border-gray-200">
                         <Pagination
+                            language={language}
+                            resultLabel={bn ? 'টি অর্ডার' : 'orders'}
                             links={orders.links}
                             from={orders.from}
                             to={orders.to}
@@ -1987,14 +2008,12 @@ export default function Index({
                             onClick={() => setBulkModalOpen(false)}
                         />
 
-                        <div className="relative inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full p-6">
-                            <h3 className="text-base font-bold text-gray-900 mb-1">
-                                Bulk Update Order Status
+                        <div role="dialog" aria-modal="true" aria-labelledby="bulk-status-title" className="relative inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full p-6">
+                            <h3 id="bulk-status-title" className="text-base font-bold text-gray-900 mb-1">
+                                {bn ? "একাধিক অর্ডারের অবস্থা পরিবর্তন" : "Bulk Update Order Status"}
                             </h3>
                             <p className="text-xs text-gray-500 mb-4">
-                                Update pipeline status for {selectedIds.length} selected order(s).
-                                State transition rules and restocking protections will be strictly
-                                applied.
+                                {bn ? `${number(selectedIds.length)}টি নির্বাচিত অর্ডারের অবস্থা পরিবর্তন করুন। স্ট্যাটাস পরিবর্তনের নিয়ম ও স্টক পুনরুদ্ধারের সুরক্ষা কার্যকর থাকবে।` : `Update pipeline status for ${selectedIds.length} selected order(s). State transition rules and restocking protections will be strictly applied.`}
                             </p>
 
                             <form onSubmit={executeBulkTransition}>
@@ -2004,7 +2023,7 @@ export default function Index({
                                             htmlFor="bulk-target-status"
                                             className="block text-xs font-semibold text-gray-700 mb-1"
                                         >
-                                            Target Pipeline Status
+                                            {bn ? "নতুন অর্ডার অবস্থা" : "Target Pipeline Status"}
                                         </label>
                                         <select
                                             id="bulk-target-status"
@@ -2014,7 +2033,7 @@ export default function Index({
                                         >
                                             {ALL_STATUS_KEYS.map((k) => (
                                                 <option key={k} value={k}>
-                                                    {STATUS_CONFIG[k]?.label || k}
+                                                    {statusLabel(k)}
                                                 </option>
                                             ))}
                                         </select>
@@ -2025,12 +2044,12 @@ export default function Index({
                                             htmlFor="bulk-comment-input"
                                             className="block text-xs font-semibold text-gray-700 mb-1"
                                         >
-                                            Optional Reason / Note
+                                            {bn ? "কারণ / নোট (ঐচ্ছিক)" : "Optional Reason / Note"}
                                         </label>
                                         <textarea
                                             id="bulk-comment-input"
                                             rows={2}
-                                            placeholder="e.g. Batch dispatched with courier, bulk call verification..."
+                                            placeholder={bn ? 'যেমন: কুরিয়ারে ব্যাচ পাঠানো, ফোনে যাচাই...' : 'e.g. Batch dispatched with courier, bulk call verification...'}
                                             value={bulkComment}
                                             onChange={(e) => setBulkComment(e.target.value)}
                                             className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
@@ -2045,7 +2064,7 @@ export default function Index({
                                         size="md"
                                         onClick={() => setBulkModalOpen(false)}
                                     >
-                                        Cancel
+                                        {bn ? "বাতিল" : "Cancel"}
                                     </Button>
                                     <Button
                                         type="submit"
@@ -2054,11 +2073,11 @@ export default function Index({
                                         disabled={isBulkSubmitting}
                                     >
                                         {isBulkSubmitting ? (
-                                            'Applying...'
+                                            (bn ? 'প্রয়োগ হচ্ছে...' : 'Applying...')
                                         ) : (
                                             <>
                                                 <CheckCircle2 className="w-4 h-4 mr-1.5" />
-                                                Apply to {selectedIds.length} Order(s)
+                                                {bn ? `${number(selectedIds.length)}টি অর্ডারে প্রয়োগ করুন` : `Apply to ${selectedIds.length} Order(s)`}
                                             </>
                                         )}
                                     </Button>
@@ -2083,21 +2102,21 @@ export default function Index({
                             }}
                         />
 
-                        <div className="relative inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full p-6">
+                        <div role="dialog" aria-modal="true" aria-labelledby="order-delete-title" className="relative inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full p-6">
                             <div className="flex items-start space-x-3.5">
                                 <div className="p-2.5 rounded-full bg-rose-50 text-rose-600 shrink-0">
                                     <Trash2 className="w-5 h-5" />
                                 </div>
                                 <div className="flex-1">
-                                    <h3 className="text-base font-bold text-gray-900">
+                                    <h3 id="order-delete-title" className="text-base font-bold text-gray-900">
                                         {singleDeleteOrder
-                                            ? `Delete Order ${singleDeleteOrder.order_number}?`
-                                            : `Delete ${selectedIds.length} Selected Order(s)?`}
+                                            ? (bn ? `অর্ডার ${singleDeleteOrder.order_number} মুছবেন?` : `Delete Order ${singleDeleteOrder.order_number}?`)
+                                            : (bn ? `${number(selectedIds.length)}টি নির্বাচিত অর্ডার মুছবেন?` : `Delete ${selectedIds.length} Selected Order(s)?`)}
                                     </h3>
                                     <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">
                                         {singleDeleteOrder
-                                            ? `Are you sure you want to permanently delete order ${singleDeleteOrder.order_number} (${singleDeleteOrder.customer_name})? Un-restocked items for non-delivered orders will be restored to stock, and all order items & history logs will be removed.`
-                                            : `Are you sure you want to permanently delete ${selectedIds.length} selected order(s)? Un-restocked items for non-delivered orders will be restored to stock, and all order items & history logs will be removed.`}
+                                            ? (bn ? `অর্ডার ${singleDeleteOrder.order_number} (${singleDeleteOrder.customer_name}) স্থায়ীভাবে মুছতে চান? ডেলিভারি না হওয়া অর্ডারের যেসব পণ্য এখনো স্টকে ফেরত যায়নি সেগুলো ফেরত যাবে; অর্ডারের পণ্য ও ইতিহাস মুছে যাবে।` : `Are you sure you want to permanently delete order ${singleDeleteOrder.order_number} (${singleDeleteOrder.customer_name})? Un-restocked items for non-delivered orders will be restored to stock, and all order items & history logs will be removed.`)
+                                            : (bn ? `নির্বাচিত ${number(selectedIds.length)}টি অর্ডার স্থায়ীভাবে মুছতে চান? ডেলিভারি না হওয়া অর্ডারের যেসব পণ্য এখনো স্টকে ফেরত যায়নি সেগুলো ফেরত যাবে; অর্ডারের পণ্য ও ইতিহাস মুছে যাবে।` : `Are you sure you want to permanently delete ${selectedIds.length} selected order(s)? Un-restocked items for non-delivered orders will be restored to stock, and all order items & history logs will be removed.`)}
                                     </p>
                                 </div>
                             </div>
@@ -2113,7 +2132,7 @@ export default function Index({
                                         setSingleDeleteOrder(null);
                                     }}
                                 >
-                                    Cancel
+                                    {bn ? "বাতিল" : "Cancel"}
                                 </Button>
                                 <Button
                                     type="button"
@@ -2128,8 +2147,8 @@ export default function Index({
                                 >
                                     <Trash2 className="w-3.5 h-3.5 mr-1.5" />
                                     {singleDeleteOrder
-                                        ? 'Delete Order'
-                                        : `Delete ${selectedIds.length} Order(s)`}
+                                        ? (bn ? 'অর্ডার মুছুন' : 'Delete Order')
+                                        : (bn ? `${number(selectedIds.length)}টি অর্ডার মুছুন` : `Delete ${selectedIds.length} Order(s)`)}
                                 </Button>
                             </div>
                         </div>
