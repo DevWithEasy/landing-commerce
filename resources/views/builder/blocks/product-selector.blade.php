@@ -55,7 +55,7 @@
                     Select Your Preferred Product
                 </h2>
                 <p class="text-sm text-gray-500 mt-1 max-w-xl mx-auto">
-                    Browse our collection below and click to place your order with fast Cash on Delivery.
+                    Browse the collection and select a product to order.
                 </p>
             </div>
 
@@ -503,7 +503,7 @@
             </div>
         @else
             <div class="text-center py-12 px-4 rounded-xl border border-dashed border-gray-300 bg-gray-50 text-gray-500">
-                <p class="text-sm">Select products in the editor inspector to preview.</p>
+                <p class="text-sm">পণ্যের তথ্য যোগ করা হয়নি।</p>
             </div>
         @endif
     </div>
@@ -600,9 +600,6 @@
 
                 <div class="space-y-4">
                     <div>
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold mb-1">
-                            ✓ In Stock & Fast Shipping
-                        </span>
                         <h3 id="ps-qvmodal-title" class="text-xl font-bold text-gray-900 leading-snug">Product Title</h3>
                     </div>
 
@@ -1384,7 +1381,7 @@
             currentModalProduct = prodData;
 
             qvModalTitle.textContent = prodData.title;
-            qvModalDesc.textContent = prodData.description || 'Verified authentic item with nationwide Cash on Delivery and inspection guarantee.';
+            qvModalDesc.textContent = prodData.description || '';
 
             var activeVId = activeVariantState[prodData.id] || (prodData.variants && prodData.variants[0] ? prodData.variants[0].id : 0);
             var activeVariant = prodData.variants ? prodData.variants.find(function(v) { return v.id === activeVId; }) || prodData.variants[0] : null;

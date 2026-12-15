@@ -224,6 +224,7 @@ export interface HtmlBlockProps {
 }
 
 export interface ProductSelectorBlockProps {
+    usePageProductFallback?: boolean;
     productId?: number;
     productIds?: number[];
     selectionMode?: 'single' | 'multiple';
@@ -269,6 +270,7 @@ export interface BuilderCategorySummary {
 }
 
 export interface CodCheckoutBlockProps {
+    usePageProductFallback?: boolean;
     usePredefinedProducts?: boolean;
     productId?: number;
     productIds?: number[];

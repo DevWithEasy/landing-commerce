@@ -369,28 +369,10 @@
 
     $trustIconSize = $safeCss($props['trustIconSize'] ?? '14px') ?: '14px';
 
-    // Resolve active shipping methods or fallbacks
+    // Only show configured, active methods. Invented methods cannot be fulfilled.
     $activeMethods = $shippingMethods ?? collect();
-    if ($activeMethods->isEmpty()) {
-        $activeMethods = collect([
-            (object) [
-                'id' => 1,
-                'name' => 'Inside Dhaka',
-                'rate' => 70.0,
-                'delivery_time' => '24-48 hours',
-                'zone_code' => 'inside_dhaka',
-            ],
-            (object) [
-                'id' => 2,
-                'name' => 'Outside Dhaka',
-                'rate' => 130.0,
-                'delivery_time' => '48-72 hours',
-                'zone_code' => 'outside_dhaka',
-            ],
-        ]);
-    }
     $firstMethod = $activeMethods->first();
-    $defaultShippingFee = (float) ($firstMethod?->rate ?? 70.0);
+    $defaultShippingFee = (float) ($firstMethod?->rate ?? 0);
 
     $resolveProductImgUrl = static function ($prod, $variant = null): ?string {
         $vUrl = $variant?->images?->first()?->url;
@@ -959,10 +941,13 @@
                                     <span style="color: {{ e($requiredMarkColor) }};">*</span>
                                 @endif
                             </h3>
+                            @if ($activeMethods->isEmpty())
+                                <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">ডেলিভারি পদ্ধতি এখনো সেট করা হয়নি। অর্ডারের জন্য ব্যবসার সঙ্গে যোগাযোগ করুন।</p>
+                            @endif
                             <div class="grid gap-2 {{ ($props['shippingLayout'] ?? 'one-column') === 'two-column' ? 'grid-cols-2' : 'grid-cols-1' }}">
                                 @foreach ($activeMethods as $sMethod)
                                     @php
-                                        $sRate = (float) ($sMethod->rate ?? 70.0);
+                                        $sRate = (float) ($sMethod->rate ?? 0);
                                         $sTime = $sMethod->delivery_time ? "({$sMethod->delivery_time})" : '';
                                         $zCode = $sMethod->zone_code ?? ($sMethod->zone?->code ?? '');
                                         if ($zCode === 'inside_dhaka' || str_contains(strtolower($sMethod->name), 'inside')) {
@@ -1018,7 +1003,7 @@
                                 <div class="flex justify-between">
                                     <span>{{ $summaryShipmentLabel }}</span>
                                     <span id="cod-summary-shipping" class="font-bold"
-                                        style="color: {{ e($accentColor) }};">৳{{ number_format($defaultShippingFee, 0) }}</span>
+                                        style="color: {{ e($accentColor) }};">{{ $firstMethod ? '৳'.number_format($defaultShippingFee, 0) : 'সেট করা হয়নি' }}</span>
                                 </div>
                                 <div class="flex justify-between border-t pt-2 font-extrabold"
                                     style="border-color: {{ e($summaryBorderColor) }};">
@@ -1045,7 +1030,7 @@
                         @endif
 
                         <div id="cod-submit-btn-wrap" class="relative">
-                            <button type="submit" id="cod-submit-btn"
+                            <button type="submit" id="cod-submit-btn" @disabled($activeMethods->isEmpty())
                                 data-default-text="{{ e($buttonText) }}" data-lc-el="button" {!! $buttonStyle !!}
                                 class="cod-submit-btn flex w-full cursor-pointer items-center justify-center space-x-2 text-white transition disabled:cursor-not-allowed disabled:opacity-60 {{ $buttonPulse ? 'animate-pulse' : '' }}">
                                 <span id="cod-btn-spinner" class="hidden">
@@ -1623,6 +1608,7 @@
 
             function updateSubmitButtonState() {
                 if (!submitBtn) return;
+                if (shippingRadios.length === 0) { submitBtn.disabled = true; return; }
                 var check = checkComboIncompleteness();
                 var shipFee = getShippingRate();
                 var grandTotal = Math.round(currentSubtotal + shipFee);

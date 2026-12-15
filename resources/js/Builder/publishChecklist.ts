@@ -21,6 +21,10 @@ export function buildPublishChecklist(ast: PageAst, products: Product[], mobileR
             if (!safeCtaTarget(target) || target === '#') add(block, key, 'CTA-এর নিরাপদ গন্তব্য নির্ধারণ করুন।');
             else if (target === '#cod-checkout' && !hasCheckout) add(block, key, 'এই CTA checkout-এ যায়, কিন্তু পেজে checkout block নেই।');
         };
+        if (block.type === 'HeroBlock' && props.showImagePlaceholder === true && !str('imageUrl')) add(block, 'image', 'Hero-তে আপনার পণ্যের ছবি যোগ করুন বা placeholder বন্ধ করুন।');
+        if (block.type === 'ImageTextBlock' && !str('imageUrl')) add(block, 'image', 'Image + Text block-এ ছবি যোগ করুন।');
+        if (block.type === 'ImageGalleryBlock' && (!Array.isArray(props.galleryImages) || !props.galleryImages.some(image => image && typeof image === 'object' && (image as Record<string, unknown>).visible !== false && String((image as Record<string, unknown>).imageUrl || '').trim()))) add(block, 'image', 'Gallery-তে পণ্যের ছবি যোগ করুন বা প্রয়োজন না হলে block সরান।');
+        if (block.type === 'HeroBlock' && ['আপনার পণ্যের নাম এখানে লিখুন', 'পোশাকের নাম ও কালেকশন লিখুন', 'কসমেটিক পণ্যের নাম লিখুন', 'ইলেকট্রনিক পণ্যের নাম লিখুন'].includes(str('headline'))) add(block, 'placeholder', 'Hero-এর placeholder বদলে পণ্যের নাম লিখুন।');
         if (block.type === 'HeroBlock') checkTarget(str('ctaTarget') || '#cod-checkout', 'cta');
         if (block.type === 'HeroBlock' && str('secondaryCtaText')) checkTarget(str('secondaryCtaTarget') || '#', 'secondary');
         if (block.type === 'ButtonBlock') checkTarget(str('target') || '#cod-checkout', 'cta');

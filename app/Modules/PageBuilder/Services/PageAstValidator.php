@@ -269,6 +269,10 @@ class PageAstValidator
      */
     protected function validateProps(array $props, string $prefix, string $blockType, array &$errors): void
     {
+        if (in_array($blockType, ['ProductSelectorBlock', 'CodCheckoutBlock'], true) && isset($props['usePageProductFallback']) && ! is_bool($props['usePageProductFallback'])) {
+            $errors["{$prefix}.props.usePageProductFallback"] = ['Product fallback must be true or false.'];
+        }
+
         if ($blockType === 'HtmlBlock') {
             if (isset($props['html']) && is_string($props['html'])) {
                 $this->assertSafeHtml($props['html'], "{$prefix}.props.html", $errors);

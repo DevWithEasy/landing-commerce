@@ -593,7 +593,8 @@ export default function Editor({
                     onClose={closeTemplates}
                     blockDefinitions={blockDefinitions}
                     hasCanvasContent={ast.blocks.length > 0}
-                    defaultProductId={landingPage.product_id || (products[0]?.id ?? 0)}
+                    defaultProductId={landingPage.product_id || 0}
+                    products={products}
                     operationError={operationError}
                     onApplyTemplate={handleApplyTemplate}
                 />

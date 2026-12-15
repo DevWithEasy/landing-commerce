@@ -1,13 +1,21 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, LayoutTemplate, Plus, Replace, X } from 'lucide-react';
 import { LANDING_PAGE_TEMPLATES, type LandingPageTemplate } from '../templates/landingPageTemplates';
 import type { Block, BlockDefinition, BlockType } from '@/types/builder';
+import { safeContactEmail, safeContactPhone } from '../blocks/businessContactLinks';
+import { safeGalleryImageUrl } from '../blocks/galleryImageUrl';
+
+export interface TemplateProduct {
+    id: number; title: string; primary_image?: { url?: string | null } | null; primaryImage?: { url?: string | null } | null;
+    images?: Array<{ url?: string | null }>;
+}
 
 export interface TemplatesModalProps {
     isOpen: boolean;
     onClose: () => void;
     blockDefinitions: Record<BlockType, BlockDefinition>;
     defaultProductId: number;
+    products?: TemplateProduct[];
     hasCanvasContent: boolean;
     operationError?: string | null;
     onApplyTemplate: (blocks: Block[], mode: 'replace' | 'append') => void;
@@ -18,14 +26,24 @@ export function TemplatesModal({
     onClose,
     blockDefinitions,
     defaultProductId,
+    products = [],
     hasCanvasContent,
     operationError,
     onApplyTemplate,
 }: TemplatesModalProps) {
+    const [productId, setProductId] = useState('');
+    const [businessName, setBusinessName] = useState('');
+    const [phone, setPhone] = useState('');
+    const [email, setEmail] = useState('');
+    const [useProductImage, setUseProductImage] = useState(true);
+    const [setupError, setSetupError] = useState('');
+    const initialProductId = products.some(product => product.id === defaultProductId) ? String(defaultProductId) : '';
     const closeRef = useRef<HTMLButtonElement>(null);
     const dialogRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
         if (!isOpen) return;
+        setProductId(initialProductId);
+        setBusinessName(''); setPhone(''); setEmail(''); setUseProductImage(true); setSetupError('');
         const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         closeRef.current?.focus();
         const handleKey = (event: KeyboardEvent) => {
@@ -39,11 +57,18 @@ export function TemplatesModal({
         };
         document.addEventListener('keydown', handleKey);
         return () => { document.removeEventListener('keydown', handleKey); previous?.focus(); };
-    }, [isOpen, onClose]);
+    }, [isOpen, onClose, initialProductId]);
     if (!isOpen) return null;
 
+    const selectedProduct = products.find(product => String(product.id) === productId);
+    const imageUrl = safeGalleryImageUrl(selectedProduct?.primary_image?.url || selectedProduct?.primaryImage?.url || selectedProduct?.images?.[0]?.url || '');
     const handleApply = (template: LandingPageTemplate, mode: 'replace' | 'append') => {
-        const blocks = template.buildBlocks(blockDefinitions, defaultProductId);
+        if (/<\s*\/?\s*(?:script|iframe|object|embed|applet|meta|link|svg)\b|\bon[a-z]+\s*=|(?:javascript|vbscript)\s*:/i.test(`${businessName} ${template.usesSelectedProduct ? selectedProduct?.title || '' : ''}`)) { setSetupError('ব্যবসা ও পণ্যের নামে script বা event code ব্যবহার করা যাবে না।'); return; }
+        if (phone.trim() && !safeContactPhone(phone)) { setSetupError('সঠিক ফোন নম্বর দিন অথবা ঘরটি খালি রাখুন।'); return; }
+        if (email.trim() && !safeContactEmail(email)) { setSetupError('সঠিক ইমেইল দিন অথবা ঘরটি খালি রাখুন।'); return; }
+        setSetupError('');
+        const blocks = template.buildBlocks(blockDefinitions, { productId: template.usesSelectedProduct ? selectedProduct?.id || 0 : 0,
+            productTitle: template.usesSelectedProduct ? selectedProduct?.title || '' : '', imageUrl: template.usesSelectedProduct && useProductImage ? imageUrl : '', businessName, phone, email });
         onApplyTemplate(blocks, mode);
     };
 
@@ -86,8 +111,20 @@ export function TemplatesModal({
                     </button>
                 </div>
 
+                <div className="min-h-0 flex-1 overflow-y-auto">
+                <div className="grid gap-3 border-b border-slate-200 bg-slate-50 px-6 py-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+                    <label className="font-semibold text-slate-700">পণ্য নির্বাচন (ঐচ্ছিক)
+                        <select aria-label="Template product" value={productId} onChange={event => setProductId(event.target.value)} className="mt-1 w-full rounded-md border-slate-300 text-xs"><option value="">এখন নয়</option>{products.map(product => <option value={product.id} key={product.id}>{product.title}</option>)}</select>
+                    </label>
+                    <label className="font-semibold text-slate-700">ব্যবসার নাম (ঐচ্ছিক)<input aria-label="Template business name" value={businessName} onChange={event => setBusinessName(event.target.value)} maxLength={120} className="mt-1 w-full rounded-md border-slate-300 text-xs" /></label>
+                    <label className="font-semibold text-slate-700">ফোন (ঐচ্ছিক)<input aria-label="Template business phone" value={phone} onChange={event => setPhone(event.target.value)} maxLength={32} className="mt-1 w-full rounded-md border-slate-300 text-xs" /></label>
+                    <label className="font-semibold text-slate-700">ইমেইল (ঐচ্ছিক)<input aria-label="Template business email" value={email} onChange={event => setEmail(event.target.value)} maxLength={254} className="mt-1 w-full rounded-md border-slate-300 text-xs" /></label>
+                    <label className="flex items-center gap-2 text-slate-700 sm:col-span-2 lg:col-span-4"><input type="checkbox" checked={useProductImage} onChange={event => setUseProductImage(event.target.checked)} disabled={!imageUrl} /> নির্বাচিত পণ্যের ছবি Hero, gallery ও বিবরণে ব্যবহার করুন। {!imageUrl && 'পণ্য বা তার ছবি না থাকলে পরে যোগ করুন।'}</label>
+                    <p className="text-slate-600 sm:col-span-2 lg:col-span-4">পণ্য ও ছবি শুধু single-product template-এ বসে; collection নিজস্ব পণ্য তালিকা ব্যবহার করে। Business তথ্য Contact ও Footer-এ কপি হবে—পরে আলাদাভাবে বদলাতে পারবেন। খালি তথ্য, শর্ত ও placeholder প্রকাশের আগে পূরণ করুন।</p>
+                    {setupError && <p role="alert" className="text-rose-700 sm:col-span-2 lg:col-span-4">{setupError}</p>}
+                </div>
                 {hasCanvasContent && <p className="border-b border-amber-200 bg-amber-50 px-6 py-3 text-xs text-amber-900">Replace করলে বর্তমান block বদলে যাবে; নিশ্চিত করতে বলা হবে। Append করলে আগের কাজের নিচে যোগ হবে।</p>}
-                <div className="grid grid-cols-1 gap-4 overflow-y-auto p-6 md:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 p-6 md:grid-cols-3">
                     {LANDING_PAGE_TEMPLATES.map((tpl) => (
                         <div
                             key={tpl.id}
@@ -107,6 +144,7 @@ export function TemplatesModal({
                                 {tpl.description}
                             </p>
 
+                            <p className="mt-2 text-[11px] font-semibold text-primary-700">{tpl.bestFor}</p>
                             <div className="mt-3 rounded-xl bg-slate-50 p-2.5">
                                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                                     Included Sections
@@ -144,6 +182,7 @@ export function TemplatesModal({
                             </div>
                         </div>
                     ))}
+                </div>
                 </div>
             </div>
         </div>

@@ -1158,6 +1158,7 @@ export function CodCheckoutBlock({
                                     <h3 className="text-base font-bold text-slate-900 mb-2.5">
                                         {shippingLabel}
                                     </h3>
+                                    {isEditor && <p className="mb-2 text-xs text-amber-700">প্রিভিউয়ের ডেলিভারি রেট উদাহরণ মাত্র। প্রকাশিত পেজে Settings-এর সক্রিয় ডেলিভারি পদ্ধতি ব্যবহার হবে; কোনো পদ্ধতি না থাকলে অর্ডার বন্ধ থাকবে।</p>}
                                     <div className={`grid gap-2 ${props.shippingLayout === 'two-column' ? 'grid-cols-2' : 'grid-cols-1'}`}>
                                         <button
                                             type="button"

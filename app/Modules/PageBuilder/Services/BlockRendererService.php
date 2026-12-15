@@ -353,7 +353,7 @@ class BlockRendererService
                     ->values();
 
                 $product = $products->first();
-            } elseif (! empty($context['product']) && $context['product'] instanceof Product) {
+            } elseif (($props['usePageProductFallback'] ?? true) !== false && ! empty($context['product']) && $context['product'] instanceof Product) {
                 $product = $context['product']->loadMissing(['variants.images', 'images', 'primaryImage']);
                 $products = collect([$product]);
             }

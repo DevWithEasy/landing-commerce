@@ -1916,3 +1916,27 @@ test('published CTA blocks preserve safe destinations and disable unsafe links',
     ]]);
     expect($bundle)->toContain('aria-disabled="true"')->not->toContain('//evil.example');
 });
+
+test('template product selectors can explicitly opt out of page product fallback', function () {
+    $block = ['id' => 'template-product', 'type' => 'ProductSelectorBlock', 'props' => ['productIds' => [], 'productId' => null, 'usePageProductFallback' => false]];
+    $withoutProduct = $this->renderer->renderBlock($block, ['product' => $this->product]);
+    expect($withoutProduct)->not->toContain('Executive Leather Backpack');
+
+    $block['props']['usePageProductFallback'] = true;
+    $withProduct = $this->renderer->renderBlock($block, ['product' => $this->product]);
+    expect($withProduct)->toContain('Executive Leather Backpack')
+        ->not->toContain('Verified Authentic')
+        ->not->toContain('Inspect Before Paying');
+});
+
+test('checkout without configured shipping never invents a shipping method', function () {
+    \App\Modules\Shipping\Models\ShippingMethod::query()->update(['is_active' => false]);
+    $html = $this->renderer->renderBlock([
+        'id' => 'template-checkout', 'type' => 'CodCheckoutBlock',
+        'props' => ['productIds' => [$this->product->id], 'showTrustBadges' => false],
+    ]);
+    expect($html)->toContain('ডেলিভারি পদ্ধতি এখনো সেট করা হয়নি')
+        ->not->toContain('Inside Dhaka')
+        ->not->toContain('Outside Dhaka')
+        ->toMatch('/id="cod-submit-btn"\s+disabled/');
+});

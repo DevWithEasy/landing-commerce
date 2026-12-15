@@ -1,4 +1,4 @@
-import { Check, CheckCircle2, Eye, Layers, Plus, ShoppingBag, Tag, X } from 'lucide-react';
+import { Check, CheckCircle2, Eye, Layers, Plus, ShoppingBag, X } from 'lucide-react';
 import { useState, type CSSProperties } from 'react';
 import { SafeImage } from '@/Shared/SafeImage';
 import { useBuilderStore } from '../stores/useBuilderStore';
@@ -838,9 +838,6 @@ export function ProductSelectorBlock({
                                     {/* Product Details Meta */}
                                     <div className="space-y-4">
                                         <div>
-                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold mb-1">
-                                                <Check className="w-3.5 h-3.5 mr-1" /> In Stock & Fast Shipping
-                                            </span>
                                             <h3 className="text-xl font-bold text-gray-900 leading-snug">
                                                 {quickViewProduct.title}
                                             </h3>
@@ -1049,6 +1046,7 @@ export function ProductSelectorBlock({
                     <div className="grid grid-cols-1 @min-[640px]:grid-cols-2 @min-[800px]:grid-cols-3 gap-6 items-stretch">
                         {productIds.map((pid, idx) => {
                             const realProd = availableProducts.find((p) => p.id === pid);
+                            if (!realProd) return isEditor ? <p key={pid} className="rounded border border-dashed border-amber-300 p-4 text-sm text-amber-800">পণ্য #{pid} পাওয়া যায়নি। Content থেকে পণ্য যাচাই করুন।</p> : null;
                             const isCombo = isComboProduct(realProd);
                             const packSize = getComboPackSize(realProd);
                             const hasVariants = Boolean(!isCombo && realProd?.variants && realProd.variants.length > 1);
@@ -1061,12 +1059,8 @@ export function ProductSelectorBlock({
                                 ? Number(activeVariant.regular_price)
                                 : realProd
                                   ? Number(realProd.regular_price)
-                                  : 1500;
-                            const salePrice = activeVariant?.sale_price
-                                ? Number(activeVariant.sale_price)
-                                : realProd?.sale_price
-                                  ? Number(realProd.sale_price)
-                                  : 1250;
+                                  : 0;
+                            const salePrice = activeVariant ? Number(activeVariant.sale_price || 0) : Number(realProd.sale_price || 0);
                             const effPrice = salePrice || regPrice;
                             const hasDiscount = Boolean(salePrice && salePrice < regPrice);
                             const discountPct =
@@ -1220,22 +1214,11 @@ export function ProductSelectorBlock({
     }
 
     // Single Product Showcase
-    const singleProd = availableProducts.find((p) => p.id === props.productId) || availableProducts[0];
+    const singleProd = availableProducts.find((p) => p.id === productIds[0]) || (productIds.length === 0 && props.usePageProductFallback !== false ? availableProducts[0] : undefined);
+    if (!singleProd) return <section className="lc-block-root w-full py-8"><div className="mx-auto max-w-7xl px-4"><p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-600">পণ্যের তথ্য যোগ করা হয়নি।</p></div></section>;
     const singleFirstVar = singleProd?.variants?.[0];
-    const singleEff = singleFirstVar?.sale_price
-        ? Number(singleFirstVar.sale_price)
-        : singleProd?.sale_price
-          ? Number(singleProd.sale_price)
-          : singleFirstVar?.regular_price
-            ? Number(singleFirstVar.regular_price)
-            : singleProd?.regular_price
-              ? Number(singleProd.regular_price)
-              : 1450;
-    const singleReg = singleFirstVar?.regular_price
-        ? Number(singleFirstVar.regular_price)
-        : singleProd?.regular_price
-          ? Number(singleProd.regular_price)
-          : 1850;
+    const singleEff = Number(singleFirstVar?.sale_price ?? singleFirstVar?.regular_price ?? singleProd.sale_price ?? singleProd.regular_price ?? 0);
+    const singleReg = Number(singleFirstVar?.regular_price ?? singleProd.regular_price ?? 0);
     const singleImg = singleFirstVar?.images?.[0]?.url || getProductFallbackImage(singleProd);
     const singleIsCombo = isComboProduct(singleProd);
 
@@ -1281,10 +1264,6 @@ export function ProductSelectorBlock({
                         {/* Product Meta */}
                         <div className="w-full @min-[768px]:w-1/2 space-y-4">
                             <div className="flex flex-wrap items-center gap-2">
-                                <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-primary-50 text-primary-700 text-xs font-medium">
-                                    <Tag className="w-3.5 h-3.5" />
-                                    <span>Verified Authentic - In Stock</span>
-                                </div>
                                 {singleIsCombo && (
                                     <div className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">
                                         <Layers className="w-3.5 h-3.5" />
@@ -1300,11 +1279,8 @@ export function ProductSelectorBlock({
                                 {singleProd?.title || 'Premium Product Selection'}
                             </h2>
 
-                            {props.showDescription !== false && (
-                                <p data-lc-el="description" className="text-sm text-gray-600 leading-relaxed">
-                                    {singleProd?.description ||
-                                        'Select your preferred variants and proceed to our fast, 1-step Cash on Delivery checkout.'}
-                                </p>
+                            {props.showDescription !== false && singleProd.description && (
+                                <p data-lc-el="description" className="text-sm text-gray-600 leading-relaxed">{singleProd.description}</p>
                             )}
 
                             {props.showPrice !== false && (
@@ -1312,9 +1288,7 @@ export function ProductSelectorBlock({
                                     <span data-lc-el="price" className="text-3xl font-extrabold text-primary-600">
                                         ৳{singleEff.toLocaleString()}
                                     </span>
-                                    <span className="text-lg text-gray-400 line-through">
-                                        ৳{singleReg.toLocaleString()}
-                                    </span>
+                                    {singleReg > singleEff && <span className="text-lg text-gray-400 line-through">৳{singleReg.toLocaleString()}</span>}
                                     {singleReg > singleEff && (
                                         <span className="text-xs font-bold px-2 py-0.5 bg-rose-100 text-rose-700 rounded-md">
                                             SAVE ৳{(singleReg - singleEff).toLocaleString()}
@@ -1374,16 +1348,6 @@ export function ProductSelectorBlock({
                                 </button>
                             </div>
 
-                            <div className="flex items-center space-x-4 pt-2 text-xs text-gray-500">
-                                <span className="flex items-center">
-                                    <Check className="w-3.5 h-3.5 text-primary-600 mr-1" />
-                                    Cash on Delivery
-                                </span>
-                                <span className="flex items-center">
-                                    <Check className="w-3.5 h-3.5 text-primary-600 mr-1" />
-                                    Inspect Before Paying
-                                </span>
-                            </div>
                         </div>
                     </div>
                 </div>
