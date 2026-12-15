@@ -1,0 +1,13 @@
+# অ্যাডমিন বাংলা–English ভাষা পরিকল্পনা
+
+ভাষা পরিবর্তন কেবল অ্যাডমিন UI-এর নির্দিষ্ট লেখা বদলাবে; পণ্য, গ্রাহক, অর্ডার, URL, সংরক্ষিত ডেটা বা storefront অনুবাদ/পরিবর্তন করবে না। প্রতিটি ধাপে English ও বাংলা উভয় ভাষা, ছোট স্ক্রিন এবং আচরণ পরীক্ষা করতে হবে। পরবর্তী ধাপে যাওয়ার আগে অনুমোদনের জন্য অপেক্ষা করা হবে।
+
+1. ভাষা নির্বাচন ও ব্রাউজারে পছন্দ সংরক্ষণ; sidebar ও সাধারণ layout নিয়ন্ত্রণ অনুবাদ। **প্রথম ধাপ**।
+2. Dashboard-এর static লেখা, status ও উপযুক্ত সংখ্যা/তারিখের ভাষা; server থেকে আসা ব্যবহারকারীর ডেটা অপরিবর্তিত।
+3. পণ্য, ক্যাটাগরি ও মিডিয়া পেজসহ form, validation ও shared dialogs।
+4. অর্ডার, shipping, payment ও checkout fields; status এবং কার্যক্রম পরীক্ষা।
+5. landing pages ও builder (উভয় AI mode, সব block controls, dialogs ও responsive preview সহ)।
+6. settings, tracking, appearance, sliders ও policy pages; login ও অন্যান্য admin shared components।
+7. সার্ভারের validation/flash message ও date formatting পর্যালোচনা, অনুপস্থিত অনুবাদ চিহ্নিতকরণ, keyboard/screen-reader ও বাস্তব মোবাইল ব্রাউজার পরীক্ষা।
+
+প্রথম ধাপে sidebar ছাড়া পেজের অভ্যন্তর এখনো অনুবাদিত নয়। অনুবাদ পর্যায়ক্রমে যুক্ত না হওয়া পর্যন্ত নির্বাচিত ভাষা সত্ত্বেও সেসব অংশে মূল ভাষা থাকবে। সার্ভারে সংরক্ষিত user-generated content স্বয়ংক্রিয়ভাবে অনুবাদ করা হবে না।

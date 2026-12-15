@@ -27,6 +27,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import type { SharedProps } from '@/types';
+import { setAdminLanguage, useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 
 interface NavigationItem {
     name: string;
@@ -47,6 +48,8 @@ const ADMIN_HOME = '/admin';
 
 export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutProps) {
     const { auth, flash } = usePage<SharedProps>().props;
+    const language = useAdminLanguage();
+    const bn = language === 'bn';
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [dismissFlash, setDismissFlash] = useState(false);
 
@@ -61,7 +64,7 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
 
     const navigation: NavigationItem[] = [
         {
-            name: 'Dashboard',
+            name: bn ? 'ড্যাশবোর্ড' : 'Dashboard',
             href: ADMIN_HOME,
             icon: LayoutDashboard,
             current: isDashboard,
@@ -69,31 +72,31 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
         ...(user?.role !== 'fulfillment_agent'
             ? [
                   {
-                      name: 'Products & Inventory',
+                      name: bn ? 'পণ্য ও ইনভেন্টরি' : 'Products & Inventory',
                       href: '/admin/products',
                       icon: Package,
                       current: pathname.startsWith('/admin/products'),
                   },
                   {
-                      name: 'Categories',
+                      name: bn ? 'ক্যাটাগরি' : 'Categories',
                       href: '/admin/categories',
                       icon: FolderTree,
                       current: window.location.pathname.startsWith('/admin/categories'),
                   },
                   {
-                      name: 'Landing Pages',
+                      name: bn ? 'ল্যান্ডিং পেজ' : 'Landing Pages',
                       href: '/admin/landing-pages',
                       icon: Layers,
                       current: window.location.pathname.startsWith('/admin/landing-pages'),
                   },
                   {
-                      name: 'Media Library',
+                      name: bn ? 'মিডিয়া লাইব্রেরি' : 'Media Library',
                       href: '/admin/media',
                       icon: ImageIcon,
                       current: window.location.pathname.startsWith('/admin/media'),
                   },
                   {
-                      name: 'Policy Pages',
+                      name: bn ? 'নীতিমালা পেজ' : 'Policy Pages',
                       href: '/admin/pages',
                       icon: FileText,
                       current: window.location.pathname.startsWith('/admin/pages'),
@@ -101,7 +104,7 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
               ]
             : []),
         {
-            name: 'Orders & COD',
+            name: bn ? 'অর্ডার ও ক্যাশ অন ডেলিভারি' : 'Orders & COD',
             href: '/admin/orders',
             icon: ShoppingCart,
             current: window.location.pathname.startsWith('/admin/orders'),
@@ -109,25 +112,25 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
         ...(user?.role !== 'fulfillment_agent'
             ? [
                   {
-                      name: 'Shipping Methods',
+                      name: bn ? 'ডেলিভারি পদ্ধতি' : 'Shipping Methods',
                       href: '/admin/shipping-methods',
                       icon: Truck,
                       current: window.location.pathname.startsWith('/admin/shipping-methods'),
                   },
                   {
-                      name: 'Payment Methods',
+                      name: bn ? 'পেমেন্ট পদ্ধতি' : 'Payment Methods',
                       href: '/admin/payment-methods',
                       icon: CreditCard,
                       current: window.location.pathname.startsWith('/admin/payment-methods'),
                   },
                   {
-                      name: 'Appearance & Theme',
+                      name: bn ? 'ডিজাইন ও থিম' : 'Appearance & Theme',
                       href: '/admin/appearance/theme',
                       icon: Palette,
                       current: window.location.pathname.startsWith('/admin/appearance'),
                   },
                   {
-                      name: 'Hero Sliders',
+                      name: bn ? 'হিরো স্লাইডার' : 'Hero Sliders',
                       href: '/admin/sliders',
                       icon: Images,
                       current: window.location.pathname.startsWith('/admin/sliders'),
@@ -137,19 +140,19 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
         ...(user?.role === 'super_admin'
             ? [
                   {
-                      name: 'Tracking & Pixels',
+                      name: bn ? 'ট্র্যাকিং ও পিক্সেল' : 'Tracking & Pixels',
                       href: '/admin/tracking',
                       icon: Activity,
                       current: window.location.pathname.startsWith('/admin/tracking'),
                   },
                   {
-                      name: 'Checkout Fields',
+                      name: bn ? 'চেকআউট ফিল্ড' : 'Checkout Fields',
                       href: '/admin/checkout-fields',
                       icon: SlidersHorizontal,
                       current: pathname.startsWith('/admin/checkout-fields'),
                   },
                   {
-                      name: 'Settings & Integrations',
+                      name: bn ? 'সেটিংস ও ইন্টিগ্রেশন' : 'Settings & Integrations',
                       href: '/admin/settings',
                       icon: Settings,
                       current: window.location.pathname.startsWith('/admin/settings'),
@@ -158,7 +161,8 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
             : []),
     ];
 
-    const roleName = user?.role
+    const roleLabels: Record<string, string> = { super_admin: 'সুপার অ্যাডমিন', admin: 'অ্যাডমিন', fulfillment_agent: 'ফুলফিলমেন্ট এজেন্ট' };
+    const roleName = bn && user?.role ? (roleLabels[user.role] || user.role) : user?.role
         ? user.role.replace('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase())
         : 'Administrator';
 
@@ -193,7 +197,7 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                             type="button"
                             className="md:hidden text-emerald-200 hover:text-white"
                             onClick={() => setSidebarOpen(false)}
-                            aria-label="Close sidebar"
+                            aria-label={bn ? 'সাইডবার বন্ধ করুন' : 'Close sidebar'}
                         >
                             <X className="w-5 h-5" />
                         </button>
@@ -202,7 +206,7 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                     {/* Navigation */}
                     <div className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
                         <div className="px-2 text-[11px] font-semibold uppercase tracking-wider text-emerald-200/70 mb-2">
-                            Commerce Core
+                            {bn ? 'কমার্স মেনু' : 'Commerce Core'}
                         </div>
                         {navigation.map((item) => {
                             const Icon = item.icon;
@@ -246,7 +250,8 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                                 type="button"
                                 onClick={() => router.post('/logout')}
                                 className="p-1.5 text-emerald-200/70 hover:text-rose-300 hover:bg-[#124D3C] rounded-lg transition-colors"
-                                title="Sign Out"
+                                title={bn ? 'সাইন আউট' : 'Sign Out'}
+                                aria-label={bn ? 'সাইন আউট' : 'Sign Out'}
                             >
                                 <LogOut className="w-4 h-4" />
                             </button>
@@ -259,37 +264,42 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
             <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
                 {/* Top header */}
                 <header className="bg-white border-b border-stone-200/80 h-16 shrink-0 flex items-center justify-between px-4 sm:px-6 lg:px-8 z-30">
-                    <div className="flex items-center space-x-3">
+                    <div className="flex min-w-0 items-center space-x-3">
                         <button
                             type="button"
-                            className="md:hidden text-gray-500 hover:text-[#0B3B2E] focus:outline-none"
+                            className="md:hidden shrink-0 text-gray-500 hover:text-[#0B3B2E] focus:outline-none"
                             onClick={() => setSidebarOpen(true)}
-                            aria-label="Open sidebar"
+                            aria-label={bn ? 'সাইডবার খুলুন' : 'Open sidebar'}
                         >
                             <Menu className="w-6 h-6" />
                         </button>
-                        <div>
+                        <div className="min-w-0">
                             {title && (
-                                <h1 className="font-serif text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+                                <h1 className="truncate font-serif text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
                                     {title}
                                 </h1>
                             )}
                             {subtitle && (
-                                <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+                                <p className="truncate text-xs sm:text-sm text-gray-500 mt-0.5">
                                     {subtitle}
                                 </p>
                             )}
                         </div>
                     </div>
 
-                    <div className="flex items-center space-x-3">
+                    <div className="flex min-w-0 shrink items-center space-x-3 overflow-x-auto">
+                        <label className="sr-only" htmlFor="admin-language">{bn ? 'অ্যাডমিন ভাষা' : 'Admin language'}</label>
+                        <select id="admin-language" value={language} onChange={(event) => setAdminLanguage(event.target.value === 'bn' ? 'bn' : 'en')}
+                            className="rounded-lg border-stone-200 py-1.5 pl-2 pr-7 text-xs font-semibold text-gray-700 focus:border-emerald-700 focus:ring-emerald-700">
+                            <option value="en">English</option><option value="bn">বাংলা</option>
+                        </select>
                         <a
                             href="/"
                             target="_blank"
                             rel="noopener noreferrer"
                             className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-stone-200 hover:border-[#0B3B2E] text-xs font-semibold text-[#0B3B2E] hover:bg-[#FAF7F2] transition"
                         >
-                            <span>View Store</span>
+                            <span>{bn ? 'স্টোর দেখুন' : 'View Store'}</span>
                             <ExternalLink className="w-3.5 h-3.5" />
                         </a>
                         {actions}
@@ -309,7 +319,7 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                                 type="button"
                                 onClick={() => setDismissFlash(true)}
                                 className="text-emerald-600 hover:text-emerald-800"
-                                aria-label="Dismiss alert"
+                                aria-label={bn ? 'বার্তা বন্ধ করুন' : 'Dismiss alert'}
                             >
                                 <X className="w-4 h-4" />
                             </button>
@@ -326,7 +336,7 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                                 type="button"
                                 onClick={() => setDismissFlash(true)}
                                 className="text-rose-600 hover:text-rose-800"
-                                aria-label="Dismiss alert"
+                                aria-label={bn ? 'বার্তা বন্ধ করুন' : 'Dismiss alert'}
                             >
                                 <X className="w-4 h-4" />
                             </button>
