@@ -217,7 +217,7 @@ export default function PolicyPagesIndex({
                         <thead>
                             <tr className="bg-gray-50 border-b border-gray-200 text-gray-600 font-medium">
                                 <th className="py-3 px-4">{t("Title")}</th>
-                                <th className="py-3 px-4">URL Path</th>
+                                <th className="py-3 px-4">{t("URL Path")}</th>
                                 <th className="py-3 px-4 text-center">{t("Published")}</th>
                                 <th className="py-3 px-4 text-center">{t("Public Link")}</th>
                                 <th className="py-3 px-4 text-right">{t("Actions")}</th>
@@ -399,7 +399,7 @@ export default function PolicyPagesIndex({
                                         onChange={(e) => setCreateIsPublished(e.target.checked)}
                                         className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
                                     />
-                                    <span>Published (accessible to customers at /pages/{createSlug || 'slug'})</span>
+                                    <span>{bn ? 'প্রকাশিত (গ্রাহক দেখতে পাবেন: ' : 'Published (accessible to customers at '}/pages/{createSlug || 'slug'})</span>
                                 </label>
                             </div>
 
@@ -426,7 +426,7 @@ export default function PolicyPagesIndex({
                         <div className="flex items-center justify-between pb-4 border-b border-gray-100 mb-5">
                             <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                                 <Pencil className="w-5 h-5 text-primary-600" />
-                                <span>Edit Policy Page: {editingPage.title}</span>
+                                <span>{t("Edit Policy Page:")} {editingPage.title}</span>
                             </h3>
                             <button
                                 type="button"
@@ -492,7 +492,7 @@ export default function PolicyPagesIndex({
                                         onChange={(e) => setEditIsPublished(e.target.checked)}
                                         className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
                                     />
-                                    <span>Published (accessible to customers at /pages/{editSlug})</span>
+                                    <span>{bn ? 'প্রকাশিত (গ্রাহক দেখতে পাবেন: ' : 'Published (accessible to customers at '}/pages/{editSlug})</span>
                                 </label>
                             </div>
 
@@ -524,9 +524,9 @@ export default function PolicyPagesIndex({
                         </div>
 
                         <p className="text-sm text-gray-600 mb-6 leading-relaxed">
-                            Are you sure you want to delete{' '}
-                            <strong className="text-gray-900">{deletingPage.title}</strong>?
-                            Customers accessing this URL will receive a 404 error.
+                            {bn ? 'মুছে ফেলতে চান: ' : 'Are you sure you want to delete '}
+                            <strong className="text-gray-900">{deletingPage.title}</strong>?{' '}
+                            {bn ? 'এই URL-এ গ্রাহক 404 error দেখতে পাবেন।' : 'Customers accessing this URL will receive a 404 error.'}
                         </p>
 
                         <div className="flex items-center justify-end gap-3">

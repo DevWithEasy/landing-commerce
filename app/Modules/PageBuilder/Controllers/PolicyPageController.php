@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\PageBuilder\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminValidationLanguage;
 use App\Modules\PageBuilder\Models\PolicyPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,8 @@ use Inertia\Response;
 
 class PolicyPageController extends Controller
 {
+    use AdminValidationLanguage;
+
     /**
      * Display a listing of policy and content pages.
      */
@@ -55,7 +58,7 @@ class PolicyPageController extends Controller
             'slug' => ['nullable', 'string', 'max:255', 'unique:policy_pages,slug'],
             'content' => ['required', 'string'],
             'is_published' => ['nullable', 'boolean'],
-        ]);
+        ], $this->adminValidationMessages($request), $this->usesBengaliAdminLanguage($request) ? ['title' => 'শিরোনাম', 'slug' => 'slug', 'content' => 'কনটেন্ট'] : []);
 
         $baseSlug = ! empty($validated['slug']) ? Str::slug($validated['slug']) : Str::slug($validated['title']);
         $slug = $this->generateUniqueSlug($baseSlug);
@@ -69,7 +72,7 @@ class PolicyPageController extends Controller
 
         return redirect()
             ->route('admin.pages.index')
-            ->with('success', "Policy page '{$page->title}' created successfully.");
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? "নীতিমালা পেজ '{$page->title}' তৈরি হয়েছে।" : "Policy page '{$page->title}' created successfully.");
     }
 
     /**
@@ -89,7 +92,7 @@ class PolicyPageController extends Controller
             ],
             'content' => ['required', 'string'],
             'is_published' => ['nullable', 'boolean'],
-        ]);
+        ], $this->adminValidationMessages($request), $this->usesBengaliAdminLanguage($request) ? ['title' => 'শিরোনাম', 'slug' => 'slug', 'content' => 'কনটেন্ট'] : []);
 
         $baseSlug = ! empty($validated['slug']) ? Str::slug($validated['slug']) : Str::slug($validated['title']);
         $slug = $page->isProtected()
@@ -105,7 +108,7 @@ class PolicyPageController extends Controller
 
         return redirect()
             ->route('admin.pages.index')
-            ->with('success', "Policy page '{$page->title}' updated successfully.");
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? "নীতিমালা পেজ '{$page->title}' আপডেট হয়েছে।" : "Policy page '{$page->title}' updated successfully.");
     }
 
     /**
@@ -118,7 +121,7 @@ class PolicyPageController extends Controller
         if ($page->isProtected()) {
             return redirect()
                 ->route('admin.pages.index')
-                ->with('error', "Required page '{$page->title}' cannot be deleted. You can update its content instead.");
+                ->with('error', $this->usesBengaliAdminLanguage(request()) ? "প্রয়োজনীয় পেজ '{$page->title}' মুছে ফেলা যাবে না। এর কনটেন্ট আপডেট করতে পারেন।" : "Required page '{$page->title}' cannot be deleted. You can update its content instead.");
         }
 
         $title = $page->title;
@@ -126,7 +129,7 @@ class PolicyPageController extends Controller
 
         return redirect()
             ->route('admin.pages.index')
-            ->with('success', "Policy page '{$title}' deleted successfully.");
+            ->with('success', $this->usesBengaliAdminLanguage(request()) ? "নীতিমালা পেজ '{$title}' মুছে ফেলা হয়েছে।" : "Policy page '{$title}' deleted successfully.");
     }
 
     /**
@@ -144,7 +147,7 @@ class PolicyPageController extends Controller
 
         return redirect()
             ->route('admin.pages.index')
-            ->with('success', "Policy page '{$page->title}' {$status}.");
+            ->with('success', $this->usesBengaliAdminLanguage(request()) ? "নীতিমালা পেজ '{$page->title}' ".($page->is_published ? 'প্রকাশিত' : 'অপ্রকাশিত').' হয়েছে।' : "Policy page '{$page->title}' {$status}.");
     }
 
     protected function generateUniqueSlug(string $baseSlug, ?int $ignoreId = null): string

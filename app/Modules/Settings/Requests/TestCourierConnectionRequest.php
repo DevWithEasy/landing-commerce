@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Settings\Requests;
 
+use App\Support\AdminValidationLanguage;
 use Illuminate\Foundation\Http\FormRequest;
 
 class TestCourierConnectionRequest extends FormRequest
 {
+    use AdminValidationLanguage;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -47,6 +50,13 @@ class TestCourierConnectionRequest extends FormRequest
      */
     public function messages(): array
     {
+        if ($this->usesBengaliAdminLanguage()) {
+            return array_merge($this->adminValidationMessages(), [
+                'driver.required' => 'পরীক্ষার জন্য কুরিয়ার বেছে নিন।',
+                'driver.in' => 'নির্বাচিত কুরিয়ার সমর্থিত নয়।',
+            ]);
+        }
+
         return [
             'driver.required' => 'Choose a courier driver to test.',
             'driver.in' => 'The selected courier driver is not supported.',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Settings\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminValidationLanguage;
 use App\Modules\Media\Services\MediaUploadService;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\Settings\Services\SettingsService;
@@ -17,6 +18,8 @@ use Inertia\Response;
 
 class AppearanceController extends Controller
 {
+    use AdminValidationLanguage;
+
     public function __construct(
         protected SettingsService $settingsService,
         protected MediaUploadService $mediaUploadService
@@ -92,7 +95,7 @@ class AppearanceController extends Controller
 
             'logo' => ['nullable', 'file', 'mimes:jpeg,png,webp', 'max:5120'],
             'favicon' => ['nullable', 'file', 'mimes:jpeg,png,webp', 'max:2048'],
-        ]);
+        ], $this->adminValidationMessages($request), []);
 
         // Save Storefront Mode
         $this->settingsService->set('storefront.mode', $validated['storefront_mode'], 'storefront');
@@ -137,6 +140,6 @@ class AppearanceController extends Controller
 
         return redirect()
             ->route('admin.appearance.theme')
-            ->with('success', 'Appearance and Theme settings updated successfully.');
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? 'Appearance ও Theme সেটিংস আপডেট হয়েছে।' : 'Appearance and Theme settings updated successfully.');
     }
 }

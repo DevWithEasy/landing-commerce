@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Auth\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,8 @@ use Inertia\Response;
 
 class AuthController extends Controller
 {
+    use AdminValidationLanguage;
+
     /**
      * Maximum login attempts before lockout.
      */
@@ -50,7 +53,7 @@ class AuthController extends Controller
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
             'remember' => ['nullable', 'boolean'],
-        ]);
+        ], $this->adminValidationMessages($request), $this->usesBengaliAdminLanguage($request) ? ['email' => 'ইমেইল', 'password' => 'পাসওয়ার্ড', 'remember' => 'মনে রাখার বিকল্প'] : []);
 
         $throttleKey = $this->throttleKey($request);
 
@@ -58,7 +61,7 @@ class AuthController extends Controller
         if (RateLimiter::tooManyAttempts($throttleKey, static::MAX_ATTEMPTS)) {
             $seconds = RateLimiter::availableIn($throttleKey);
 
-            abort(429, "Too many login attempts. Please try again in {$seconds} seconds.");
+            abort(429, $this->usesBengaliAdminLanguage($request) ? "অনেকবার লগইনের চেষ্টা হয়েছে। {$seconds} সেকেন্ড পরে আবার চেষ্টা করুন।" : "Too many login attempts. Please try again in {$seconds} seconds.");
         }
 
         $credentials = $request->only('email', 'password');
@@ -69,7 +72,7 @@ class AuthController extends Controller
 
             throw ValidationException::withMessages([
                 'email' => [
-                    'These credentials do not match our records.',
+                    $this->usesBengaliAdminLanguage($request) ? 'ইমেইল বা পাসওয়ার্ড সঠিক নয়।' : 'These credentials do not match our records.',
                 ],
             ]);
         }

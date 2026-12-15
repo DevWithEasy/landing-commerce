@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Tracking\Requests;
 
 use App\Modules\Tracking\Services\TrackingService;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateTrackingSettingsRequest extends FormRequest
 {
+    use AdminValidationLanguage;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -92,13 +95,24 @@ class UpdateTrackingSettingsRequest extends FormRequest
      */
     public function messages(): array
     {
-        return [
+        if (! $this->usesBengaliAdminLanguage()) {
+            return [
+                'meta_pixel.pixel_id.regex' => 'Meta Pixel ID must contain 8 to 20 digits.',
+                'ga4.measurement_id.regex' => 'GA4 Measurement ID must start with G-.',
+                'google_ads.conversion_id.regex' => 'Google Ads Conversion ID has an invalid format.',
+                'google_ads.conversion_label.regex' => 'Google Ads Conversion Label has an invalid format.',
+                'tiktok_pixel.pixel_id.regex' => 'TikTok Pixel ID must contain 10 to 25 alphanumeric characters.',
+                'gtm.container_id.regex' => 'GTM Container ID must start with GTM-.',
+            ];
+        }
+
+        return array_merge($this->adminValidationMessages(), [
             'meta_pixel.pixel_id.regex' => 'Meta Pixel ID শুধুমাত্র ৮ থেকে ২০ ডিজিটের সংখ্যা হতে হবে (যেমন: 123456789012345)।',
             'ga4.measurement_id.regex' => 'GA4 Measurement ID অবশ্যই "G-" দিয়ে শুরু হতে হবে (যেমন: G-XXXXXXXXXX)।',
             'google_ads.conversion_id.regex' => 'Google Ads Conversion ID ফরম্যাট সঠিক নয় (যেমন: AW-123456789 বা 123456789)।',
             'google_ads.conversion_label.regex' => 'Google Ads Conversion Label ফরম্যাট সঠিক নয়।',
             'tiktok_pixel.pixel_id.regex' => 'TikTok Pixel ID সঠিক নয় (১০ থেকে ২৫ অক্ষরের হতে হবে)।',
             'gtm.container_id.regex' => 'GTM Container ID অবশ্যই "GTM-" দিয়ে শুরু হতে হবে (যেমন: GTM-XXXXXXX)।',
-        ];
+        ]);
     }
 }

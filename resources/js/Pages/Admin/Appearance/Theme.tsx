@@ -306,8 +306,7 @@ export default function ThemeSettingsPage({
                         <div>
                             <h3 className="text-base font-bold text-gray-900">{t("Typography, Custom CSS & Legacy Palette")}</h3>
                             <p className="text-xs text-gray-500">
-                                Font family and custom CSS. The legacy palette below does not affect the storefront — use Storefront Colors above.
-                            </p>
+                                {t("Font family and custom CSS. The legacy palette below does not affect the storefront — use Storefront Colors above.")}</p>
                         </div>
                     </div>
 
@@ -423,7 +422,7 @@ export default function ThemeSettingsPage({
                             <option value="Hind Siliguri, Inter, sans-serif">Hind Siliguri (Bengali + English Modern Sans)</option>
                             <option value="Tiro Bangla, serif">Tiro Bangla (Bengali Serif Elegance)</option>
                             <option value="Inter, system-ui, sans-serif">Inter (Clean International Sans)</option>
-                            <option value="system-ui, sans-serif">System Default Sans</option>
+                            <option value="system-ui, sans-serif">{t("System Default Sans")}</option>
                         </select>
                     </div>
 

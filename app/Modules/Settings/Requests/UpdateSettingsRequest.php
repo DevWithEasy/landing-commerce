@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Settings\Requests;
 
+use App\Support\AdminValidationLanguage;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateSettingsRequest extends FormRequest
 {
+    use AdminValidationLanguage;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -63,4 +66,14 @@ class UpdateSettingsRequest extends FormRequest
             'ai_enabled' => ['nullable', 'boolean'],
         ];
     }
+    public function messages(): array
+    {
+        return $this->adminValidationMessages();
+    }
+
+    public function attributes(): array
+    {
+        return $this->usesBengaliAdminLanguage() ? ['title' => 'শিরোনাম', 'image' => 'ছবি', 'mobile_image' => 'মোবাইলের ছবি', 'sort_order' => 'সাজানোর ক্রম'] : [];
+    }
+
 }

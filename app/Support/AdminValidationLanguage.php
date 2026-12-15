@@ -22,6 +22,9 @@ trait AdminValidationLanguage
 
         return [
             'required' => ':attribute দেওয়া আবশ্যক।',
+            'required_without' => ':values না থাকলে :attribute দিতে হবে।',
+            'url' => ':attribute অবশ্যই বৈধ URL হতে হবে।',
+            'email' => ':attribute অবশ্যই বৈধ ইমেইল ঠিকানা হতে হবে।',
             'string' => ':attribute অবশ্যই টেক্সট হতে হবে।',
             'numeric' => ':attribute অবশ্যই সংখ্যা হতে হবে।',
             'integer' => ':attribute অবশ্যই পূর্ণসংখ্যা হতে হবে।',

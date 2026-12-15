@@ -484,7 +484,7 @@ export default function SliderIndex({
                         />
                     </form>
                     <div className="text-sm text-gray-500 w-full sm:w-auto text-right">
-                        Total {sliders.total} slide{sliders.total === 1 ? '' : 's'}
+                        {t("Total")}{sliders.total} {t("slide")}{sliders.total === 1 ? '' : 's'}
                     </div>
                 </div>
 
@@ -636,7 +636,7 @@ export default function SliderIndex({
                                 className="inline-flex items-center gap-2"
                             >
                                 <Save className="w-4 h-4" />
-                                {isSavingHero ? t("Saving...") : 'Save Default Hero'}
+                                {isSavingHero ? t("Saving...") : t("Save Default Hero")}
                             </Button>
                         </div>
                     </div>
@@ -650,7 +650,7 @@ export default function SliderIndex({
                                         type="text"
                                         value={heroBadge}
                                         onChange={(e) => setHeroBadge(e.target.value)}
-                                        placeholder="NEW COLLECTION"
+                                        placeholder={t("NEW COLLECTION")}
                                         className="w-full px-3.5 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                     {heroErrors.badge_text && (
@@ -665,7 +665,7 @@ export default function SliderIndex({
                                         required
                                         value={heroTitle}
                                         onChange={(e) => setHeroTitle(e.target.value)}
-                                        placeholder="Modern Fashion for Everyday Life"
+                                        placeholder={t("Modern Fashion for Everyday Life")}
                                         className="w-full px-3.5 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                     {heroErrors.title && (
@@ -680,7 +680,7 @@ export default function SliderIndex({
                                     rows={2}
                                     value={heroDescription}
                                     onChange={(e) => setHeroDescription(e.target.value)}
-                                    placeholder="Discover premium clothing, shoes, watches and accessories..."
+                                    placeholder={t("Discover premium clothing, shoes, watches and accessories...")}
                                     className="w-full px-3.5 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                 />
                                 {heroErrors.description && (
@@ -695,7 +695,7 @@ export default function SliderIndex({
                                         type="text"
                                         value={heroPrimaryText}
                                         onChange={(e) => setHeroPrimaryText(e.target.value)}
-                                        placeholder="Shop Now"
+                                        placeholder={t("Shop Now")}
                                         className="w-full px-3.5 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                 </div>
@@ -718,7 +718,7 @@ export default function SliderIndex({
                                         type="text"
                                         value={heroSecondaryText}
                                         onChange={(e) => setHeroSecondaryText(e.target.value)}
-                                        placeholder="Explore Collection"
+                                        placeholder={t("Explore Collection")}
                                         className="w-full px-3.5 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                 </div>
@@ -741,7 +741,7 @@ export default function SliderIndex({
                                         type="text"
                                         value={heroCardTitle}
                                         onChange={(e) => setHeroCardTitle(e.target.value)}
-                                        placeholder="Curated Essentials"
+                                        placeholder={t("Curated Essentials")}
                                         className="w-full px-3.5 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                 </div>
@@ -751,7 +751,7 @@ export default function SliderIndex({
                                         type="text"
                                         value={heroCardSubtitle}
                                         onChange={(e) => setHeroCardSubtitle(e.target.value)}
-                                        placeholder="100% Authentic · Fast Cash on Delivery"
+                                        placeholder={t("100% Authentic · Fast Cash on Delivery")}
                                         className="w-full px-3.5 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                 </div>
@@ -766,7 +766,7 @@ export default function SliderIndex({
                                         <div className="mx-auto w-44 h-40 rounded-t-full overflow-hidden border border-stone-200 bg-[#F5EFE6]">
                                             <img
                                                 src={heroImagePreview}
-                                                alt="Default hero preview"
+                                                alt={t("Default hero preview")}
                                                 className="w-full h-full object-cover"
                                             />
                                         </div>
@@ -804,8 +804,7 @@ export default function SliderIndex({
                                             </div>
                                             <span className="text-xs font-semibold text-gray-800">{t("Upload Default Hero Image")}</span>
                                             <span className="text-[11px] text-gray-500">
-                                                JPG, PNG or WebP (max 5MB)
-                                            </span>
+                                                {t("JPG, PNG or WebP (max 5MB)")}</span>
                                             <input
                                                 type="file"
                                                 accept="image/jpeg,image/png,image/webp"
@@ -826,8 +825,7 @@ export default function SliderIndex({
                                 <p className="text-xs text-rose-600">{heroErrors.image}</p>
                             )}
                             <p className="text-[11px] text-gray-500 leading-relaxed">
-                                If an image is uploaded, it fills the right-side arch frame on the homepage fallback hero. Otherwise, the cream brand card is shown.
-                            </p>
+                                {t("If an image is uploaded, it fills the right-side arch frame on the homepage fallback hero. Otherwise, the cream brand card is shown.")}</p>
                         </div>
                     </div>
                 </form>
@@ -867,7 +865,7 @@ export default function SliderIndex({
                                 className="inline-flex items-center gap-2"
                             >
                                 <Save className="w-4 h-4" />
-                                {isSavingPromo ? t("Saving...") : 'Save Promo Banners'}
+                                {isSavingPromo ? t("Saving...") : t("Save Promo Banners")}
                             </Button>
                         </div>
                     </div>
@@ -878,8 +876,7 @@ export default function SliderIndex({
                             <div className="flex items-center justify-between border-b border-stone-200 pb-2.5">
                                 <h3 className="text-sm font-bold text-[#0B3B2E]">{t("1. Left Banner (Seasonal Sale)")}</h3>
                                 <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#0B3B2E] text-white">
-                                    Green Card
-                                </span>
+                                    {t("Green Card")}</span>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -889,7 +886,7 @@ export default function SliderIndex({
                                         type="text"
                                         value={seasonalBadge}
                                         onChange={(e) => setSeasonalBadge(e.target.value)}
-                                        placeholder="SEASONAL SALE"
+                                        placeholder={t("SEASONAL SALE")}
                                         className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                 </div>
@@ -901,7 +898,7 @@ export default function SliderIndex({
                                         required
                                         value={seasonalTitle}
                                         onChange={(e) => setSeasonalTitle(e.target.value)}
-                                        placeholder="Up to 50% OFF"
+                                        placeholder={t("Up to 50% OFF")}
                                         className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                     {promoErrors.seasonal_title && (
@@ -916,7 +913,7 @@ export default function SliderIndex({
                                     type="text"
                                     value={seasonalSubtitle}
                                     onChange={(e) => setSeasonalSubtitle(e.target.value)}
-                                    placeholder="On Selected Items"
+                                    placeholder={t("On Selected Items")}
                                     className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                 />
                             </div>
@@ -928,7 +925,7 @@ export default function SliderIndex({
                                         type="text"
                                         value={seasonalBtnText}
                                         onChange={(e) => setSeasonalBtnText(e.target.value)}
-                                        placeholder="Shop the Sale"
+                                        placeholder={t("Shop the Sale")}
                                         className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                 </div>
@@ -950,7 +947,7 @@ export default function SliderIndex({
                                     {seasonalImagePreview && (
                                         <img
                                             src={seasonalImagePreview}
-                                            alt="Seasonal Sale preview"
+                                            alt={t("Seasonal Sale preview")}
                                             className="w-14 h-14 rounded-lg object-cover border border-stone-200 bg-white"
                                         />
                                     )}
@@ -998,8 +995,7 @@ export default function SliderIndex({
                             <div className="flex items-center justify-between border-b border-stone-200 pb-2.5">
                                 <h3 className="text-sm font-bold text-gray-900">{t("2. Right Banner (Combo Deals)")}</h3>
                                 <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F2ECE1] text-gray-800 border border-stone-300">
-                                    Cream Card
-                                </span>
+                                    {t("Cream Card")}</span>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1011,7 +1007,7 @@ export default function SliderIndex({
                                         required
                                         value={comboTitle}
                                         onChange={(e) => setComboTitle(e.target.value)}
-                                        placeholder="Combo Deals"
+                                        placeholder={t("Combo Deals")}
                                         className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                     {promoErrors.combo_title && (
@@ -1024,7 +1020,7 @@ export default function SliderIndex({
                                         type="text"
                                         value={comboSubtitle}
                                         onChange={(e) => setComboSubtitle(e.target.value)}
-                                        placeholder="Buy More, Save More"
+                                        placeholder={t("Buy More, Save More")}
                                         className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                 </div>
@@ -1037,7 +1033,7 @@ export default function SliderIndex({
                                         type="text"
                                         value={comboBadgeLabel}
                                         onChange={(e) => setComboBadgeLabel(e.target.value)}
-                                        placeholder="SAVE"
+                                        placeholder={t("SAVE")}
                                         className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                 </div>
@@ -1060,7 +1056,7 @@ export default function SliderIndex({
                                         type="text"
                                         value={comboBtnText}
                                         onChange={(e) => setComboBtnText(e.target.value)}
-                                        placeholder="Shop Combo"
+                                        placeholder={t("Shop Combo")}
                                         className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                 </div>
@@ -1082,7 +1078,7 @@ export default function SliderIndex({
                                     {comboImagePreview && (
                                         <img
                                             src={comboImagePreview}
-                                            alt="Combo Deals preview"
+                                            alt={t("Combo Deals preview")}
                                             className="w-14 h-14 rounded-lg object-cover border border-stone-200 bg-white"
                                         />
                                     )}
@@ -1203,15 +1199,14 @@ export default function SliderIndex({
                                             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#0B3B2E]/30 bg-white text-xs font-semibold text-[#0B3B2E] hover:bg-emerald-50 transition shrink-0"
                                         >
                                             <FolderOpen className="w-3.5 h-3.5" />
-                                            Media
-                                        </button>
+                                            {t("Media")}</button>
                                     </div>
-                                    <p className="text-xs text-gray-400 mt-1">Recommended: 1920x600px (WebP/JPEG/PNG)</p>
+                                    <p className="text-xs text-gray-400 mt-1">{t("Recommended: 1920x600px (WebP/JPEG/PNG)")}</p>
                                     {createImagePreview && (
                                         <div className="mt-2 w-full h-24 bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
                                             <img
                                                 src={createImagePreview}
-                                                alt="Desktop Preview"
+                                                alt={t("Desktop Preview")}
                                                 className="w-full h-full object-cover"
                                             />
                                         </div>
@@ -1233,15 +1228,14 @@ export default function SliderIndex({
                                             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#0B3B2E]/30 bg-white text-xs font-semibold text-[#0B3B2E] hover:bg-emerald-50 transition shrink-0"
                                         >
                                             <FolderOpen className="w-3.5 h-3.5" />
-                                            Media
-                                        </button>
+                                            {t("Media")}</button>
                                     </div>
-                                    <p className="text-xs text-gray-400 mt-1">Recommended: 768x600px (WebP/JPEG/PNG)</p>
+                                    <p className="text-xs text-gray-400 mt-1">{t("Recommended: 768x600px (WebP/JPEG/PNG)")}</p>
                                     {createMobileImagePreview && (
                                         <div className="mt-2 w-full h-24 bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
                                             <img
                                                 src={createMobileImagePreview}
-                                                alt="Mobile Preview"
+                                                alt={t("Mobile Preview")}
                                                 className="w-full h-full object-cover"
                                             />
                                         </div>
@@ -1257,7 +1251,7 @@ export default function SliderIndex({
                                         type="text"
                                         value={createButtonText}
                                         onChange={(e) => setCreateButtonText(e.target.value)}
-                                        placeholder="e.g. অর্ডার করুন / Shop Now"
+                                        placeholder={t("e.g. অর্ডার করুন / Shop Now")}
                                         className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                     />
                                 </div>
@@ -1268,7 +1262,7 @@ export default function SliderIndex({
                                         type="text"
                                         value={createLinkUrl}
                                         onChange={(e) => setCreateLinkUrl(e.target.value)}
-                                        placeholder="e.g. /shop or /product/slug"
+                                        placeholder={t("e.g. /shop or /product/slug")}
                                         className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                     />
                                 </div>
@@ -1307,7 +1301,7 @@ export default function SliderIndex({
                                     disabled={isSubmitting}
                                 >{t("Cancel")}</Button>
                                 <Button type="submit" variant="primary" disabled={isSubmitting}>
-                                    {isSubmitting ? 'Uploading...' : 'Save Slide'}
+                                    {isSubmitting ? 'Uploading...' : t("Save Slide")}
                                 </Button>
                             </div>
                         </form>
@@ -1384,14 +1378,13 @@ export default function SliderIndex({
                                             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#0B3B2E]/30 bg-white text-xs font-semibold text-[#0B3B2E] hover:bg-emerald-50 transition shrink-0"
                                         >
                                             <FolderOpen className="w-3.5 h-3.5" />
-                                            Media
-                                        </button>
+                                            {t("Media")}</button>
                                     </div>
                                     {editImagePreview && (
                                         <div className="mt-2 w-full h-24 bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
                                             <img
                                                 src={editImagePreview}
-                                                alt="Desktop Preview"
+                                                alt={t("Desktop Preview")}
                                                 className="w-full h-full object-cover"
                                             />
                                         </div>
@@ -1413,14 +1406,13 @@ export default function SliderIndex({
                                             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#0B3B2E]/30 bg-white text-xs font-semibold text-[#0B3B2E] hover:bg-emerald-50 transition shrink-0"
                                         >
                                             <FolderOpen className="w-3.5 h-3.5" />
-                                            Media
-                                        </button>
+                                            {t("Media")}</button>
                                     </div>
                                     {editMobileImagePreview && (
                                         <div className="mt-2 w-full h-24 bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
                                             <img
                                                 src={editMobileImagePreview}
-                                                alt="Mobile Preview"
+                                                alt={t("Mobile Preview")}
                                                 className="w-full h-full object-cover"
                                             />
                                         </div>
@@ -1484,7 +1476,7 @@ export default function SliderIndex({
                                     disabled={isSubmitting}
                                 >{t("Cancel")}</Button>
                                 <Button type="submit" variant="primary" disabled={isSubmitting}>
-                                    {isSubmitting ? 'Updating...' : 'Save Changes'}
+                                    {isSubmitting ? 'Updating...' : t("Save Changes")}
                                 </Button>
                             </div>
                         </form>
@@ -1498,7 +1490,7 @@ export default function SliderIndex({
                     <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
                         <h2 className="text-lg font-bold text-gray-900">{t("Delete Slide")}</h2>
                         <p className="mt-2 text-sm text-gray-500">
-                            Are you sure you want to delete the slide "{deletingSlider.title}"? This will permanently delete its associated images.
+                            {bn ? `“${deletingSlider.title}” slide মুছতে চান? এর সঙ্গে যুক্ত ছবিগুলো স্থায়ীভাবে মুছে যাবে।` : `Are you sure you want to delete the slide "${deletingSlider.title}"? This will permanently delete its associated images.`}
                         </p>
 
                         <div className="flex justify-end gap-3 mt-6">
@@ -1514,7 +1506,7 @@ export default function SliderIndex({
                                 onClick={handleDeleteSubmit}
                                 disabled={isSubmitting}
                             >
-                                {isSubmitting ? t("Deleting...") : 'Delete Slide'}
+                                {isSubmitting ? t("Deleting...") : t("Delete Slide")}
                             </Button>
                         </div>
                     </div>

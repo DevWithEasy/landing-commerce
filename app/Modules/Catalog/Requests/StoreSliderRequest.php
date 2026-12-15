@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Requests;
 
+use App\Support\AdminValidationLanguage;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreSliderRequest extends FormRequest
 {
+    use AdminValidationLanguage;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -36,4 +39,14 @@ class StoreSliderRequest extends FormRequest
             'is_active' => ['nullable', 'boolean'],
         ];
     }
+    public function messages(): array
+    {
+        return $this->adminValidationMessages();
+    }
+
+    public function attributes(): array
+    {
+        return $this->usesBengaliAdminLanguage() ? ['title' => 'শিরোনাম', 'image' => 'ছবি', 'mobile_image' => 'মোবাইলের ছবি', 'sort_order' => 'সাজানোর ক্রম'] : [];
+    }
+
 }

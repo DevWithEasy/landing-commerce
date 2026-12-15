@@ -74,7 +74,7 @@ const TIKTOK_PIXEL_REGEX = /^[A-Za-z0-9]{10,25}$/;
 const GTM_REGEX = /^GTM-[A-Z0-9]{5,12}$/i;
 
 export default function TrackingIndex({ settings, landingPages }: TrackingIndexProps) {
-    const { t } = useAdminPageLabels();
+    const { t, bn } = useAdminPageLabels();
     const [activeTab, setActiveTab] = useState<'global' | 'pages' | 'diagnostics'>('global');
     const [editingPage, setEditingPage] = useState<LandingPageSummary | null>(null);
     const [showMetaToken, setShowMetaToken] = useState<boolean>(false);
@@ -275,7 +275,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                         </div>
                                         <div>
                                             <h3 className="text-base font-bold text-slate-900">Meta (Facebook) Pixel</h3>
-                                            <p className="text-xs text-slate-500">Track PageView, ViewContent, InitiateCheckout & Purchase</p>
+                                            <p className="text-xs text-slate-500">{t("Track PageView, ViewContent, InitiateCheckout & Purchase")}</p>
                                         </div>
                                     </div>
                                     <label className="relative inline-flex items-center cursor-pointer">
@@ -345,8 +345,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                                 </button>
                                             </div>
                                             <p className="text-[11px] text-slate-500 mt-1">
-                                                Generated in Meta Events Manager &gt; Settings &gt; Generate Access Token. Stored securely with AES-256 encryption.
-                                            </p>
+                                                {t("Generated in Meta Events Manager > Settings > Generate Access Token. Stored securely with AES-256 encryption.")}</p>
                                         </div>
 
                                         {/* 3. Test Event Code */}
@@ -355,7 +354,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                                                     Test Event Code
                                                 </label>
-                                                <span className="text-[11px] text-amber-600 font-medium">For Events Manager Debugging</span>
+                                                <span className="text-[11px] text-amber-600 font-medium">{t("For Events Manager Debugging")}</span>
                                             </div>
                                             <input
                                                 type="text"
@@ -375,18 +374,17 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                                 </p>
                                             )}
                                             <p className="text-[11px] text-slate-500 mt-1">
-                                                Found in Meta Events Manager &gt; Test Events tab. Clear this field before launching live paid ads.
-                                            </p>
+                                                {t("Found in Meta Events Manager > Test Events tab. Clear this field before launching live paid ads.")}</p>
                                         </div>
 
                                         <div className="p-3 bg-slate-50 rounded-xl text-xs text-slate-500 space-y-1">
-                                            <p className="font-semibold text-slate-700">Supported Events:</p>
+                                            <p className="font-semibold text-slate-700">{t("Supported Events:")}</p>
                                             <div className="flex flex-wrap gap-1.5">
                                                 <span className="bg-white border px-2 py-0.5 rounded text-[11px] font-mono">PageView</span>
                                                 <span className="bg-white border px-2 py-0.5 rounded text-[11px] font-mono">ViewContent</span>
                                                 <span className="bg-white border px-2 py-0.5 rounded text-[11px] font-mono">InitiateCheckout</span>
                                                 <span className="bg-white border px-2 py-0.5 rounded text-[11px] font-mono">AddPaymentInfo</span>
-                                                <span className="bg-white border px-2 py-0.5 rounded text-[11px] font-mono">Purchase (Deduplicated)</span>
+                                                <span className="bg-white border px-2 py-0.5 rounded text-[11px] font-mono">{t("Purchase (Deduplicated)")}</span>
                                                 <span className="bg-white border px-2 py-0.5 rounded text-[11px] font-mono">Contact</span>
                                             </div>
                                         </div>
@@ -397,7 +395,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             <span className="w-2 h-2 rounded-full bg-slate-300"></span>
                                             <span>{t("Disabled")}</span>
                                         </span>
-                                        <span className="text-[11px] text-slate-400">Toggle switch to configure Pixel ID, CAPI & Test Events</span>
+                                        <span className="text-[11px] text-slate-400">{t("Toggle switch to configure Pixel ID, CAPI & Test Events")}</span>
                                     </div>
                                 )}
                             </div>
@@ -411,7 +409,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                         </div>
                                         <div>
                                             <h3 className="text-base font-bold text-slate-900">Google Analytics 4 (GA4)</h3>
-                                            <p className="text-xs text-slate-500">Universal gtag.js e-commerce tracking</p>
+                                            <p className="text-xs text-slate-500">{t("Universal gtag.js e-commerce tracking")}</p>
                                         </div>
                                     </div>
                                     <label className="relative inline-flex items-center cursor-pointer">
@@ -455,13 +453,13 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             )}
                                         </div>
                                         <div className="p-3 bg-slate-50 rounded-xl text-xs text-slate-500 space-y-1">
-                                            <p className="font-semibold text-slate-700">Supported Events:</p>
+                                            <p className="font-semibold text-slate-700">{t("Supported Events:")}</p>
                                             <div className="flex flex-wrap gap-1.5">
                                                 <span className="bg-white border px-2 py-0.5 rounded text-[11px] font-mono">page_view</span>
                                                 <span className="bg-white border px-2 py-0.5 rounded text-[11px] font-mono">view_item</span>
                                                 <span className="bg-white border px-2 py-0.5 rounded text-[11px] font-mono">begin_checkout</span>
                                                 <span className="bg-white border px-2 py-0.5 rounded text-[11px] font-mono">add_payment_info</span>
-                                                <span className="bg-white border px-2 py-0.5 rounded text-[11px] font-mono">purchase (transaction_id deduplicated)</span>
+                                                <span className="bg-white border px-2 py-0.5 rounded text-[11px] font-mono">{t("purchase (transaction_id deduplicated)")}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -471,7 +469,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             <span className="w-2 h-2 rounded-full bg-slate-300"></span>
                                             <span>{t("Disabled")}</span>
                                         </span>
-                                        <span className="text-[11px] text-slate-400">Toggle switch to configure GA4 Measurement ID</span>
+                                        <span className="text-[11px] text-slate-400">{t("Toggle switch to configure GA4 Measurement ID")}</span>
                                     </div>
                                 )}
                             </div>
@@ -485,7 +483,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                         </div>
                                         <div>
                                             <h3 className="text-base font-bold text-slate-900">Google Ads Conversion</h3>
-                                            <p className="text-xs text-slate-500">Track ROAS and successful checkout conversions</p>
+                                            <p className="text-xs text-slate-500">{t("Track ROAS and successful checkout conversions")}</p>
                                         </div>
                                     </div>
                                     <label className="relative inline-flex items-center cursor-pointer">
@@ -520,7 +518,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             </div>
                                             <div>
                                                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                                                    Conversion Label <span className="text-slate-400 font-normal">(Optional)</span>
+                                                    Conversion Label <span className="text-slate-400 font-normal">{t("(Optional)")}</span>
                                                 </label>
                                                 <input
                                                     type="text"
@@ -546,7 +544,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             <span className="w-2 h-2 rounded-full bg-slate-300"></span>
                                             <span>{t("Disabled")}</span>
                                         </span>
-                                        <span className="text-[11px] text-slate-400">Toggle switch to configure Google Ads Conversion Tracking</span>
+                                        <span className="text-[11px] text-slate-400">{t("Toggle switch to configure Google Ads Conversion Tracking")}</span>
                                     </div>
                                 )}
                             </div>
@@ -560,7 +558,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                         </div>
                                         <div>
                                             <h3 className="text-base font-bold text-slate-900">TikTok Pixel</h3>
-                                            <p className="text-xs text-slate-500">Track TikTok marketing traffic and conversions</p>
+                                            <p className="text-xs text-slate-500">{t("Track TikTok marketing traffic and conversions")}</p>
                                         </div>
                                     </div>
                                     <label className="relative inline-flex items-center cursor-pointer">
@@ -604,7 +602,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             )}
                                         </div>
                                         <div className="p-3 bg-slate-50 rounded-xl text-xs text-slate-500 space-y-1">
-                                            <p className="font-semibold text-slate-700">Supported Events:</p>
+                                            <p className="font-semibold text-slate-700">{t("Supported Events:")}</p>
                                             <div className="flex flex-wrap gap-1.5">
                                                 <span className="bg-white border px-2 py-0.5 rounded text-[11px] font-mono">ViewContent</span>
                                                 <span className="bg-white border px-2 py-0.5 rounded text-[11px] font-mono">InitiateCheckout</span>
@@ -619,7 +617,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             <span className="w-2 h-2 rounded-full bg-slate-300"></span>
                                             <span>{t("Disabled")}</span>
                                         </span>
-                                        <span className="text-[11px] text-slate-400">Toggle switch to configure TikTok Pixel ID</span>
+                                        <span className="text-[11px] text-slate-400">{t("Toggle switch to configure TikTok Pixel ID")}</span>
                                     </div>
                                 )}
                             </div>
@@ -635,10 +633,9 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             <div className="flex items-center space-x-2">
                                                 <h3 className="text-base font-bold text-slate-900">Google Tag Manager (GTM)</h3>
                                                 <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded uppercase">
-                                                    Optional
-                                                </span>
+                                                    {t("Optional")}</span>
                                             </div>
-                                            <p className="text-xs text-slate-500">Inject GTM Container script & noscript tags into public landing pages</p>
+                                            <p className="text-xs text-slate-500">{t("Inject GTM Container script & noscript tags into public landing pages")}</p>
                                         </div>
                                     </div>
                                     <label className="relative inline-flex items-center cursor-pointer">
@@ -686,7 +683,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             <span className="w-2 h-2 rounded-full bg-slate-300"></span>
                                             <span>{t("Disabled")}</span>
                                         </span>
-                                        <span className="text-[11px] text-slate-400">Toggle switch to configure GTM Container ID</span>
+                                        <span className="text-[11px] text-slate-400">{t("Toggle switch to configure GTM Container ID")}</span>
                                     </div>
                                 )}
                             </div>
@@ -876,7 +873,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                                     onClick={() => openPageEditModal(page)}
                                                 >
                                                     <Edit3 className="w-3.5 h-3.5 mr-1" />
-                                                    {hasOverride ? 'Edit Overrides' : 'Configure Override'}
+                                                    {hasOverride ? t("Edit Overrides") : t("Configure Override")}
                                                 </Button>
                                             </div>
                                         </div>
@@ -907,7 +904,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                     </div>
                                     <div className="text-xs text-slate-600 space-y-1">
                                         <p>ID: {data.meta_pixel.pixel_id || 'Not set'}</p>
-                                        <p>Standard Events: 6 events enabled</p>
+                                        <p>{t("Standard Events: 6 events enabled")}</p>
                                     </div>
                                 </div>
 
@@ -923,7 +920,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                     </div>
                                     <div className="text-xs text-slate-600 space-y-1">
                                         <p>ID: {data.ga4.measurement_id || 'Not set'}</p>
-                                        <p>gtag.js: Universal loader</p>
+                                        <p>{t("gtag.js: Universal loader")}</p>
                                     </div>
                                 </div>
 
@@ -939,7 +936,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                     </div>
                                     <div className="text-xs text-slate-600 space-y-1">
                                         <p>ID: {data.google_ads.conversion_id || 'Not set'}</p>
-                                        <p>Conversion Deduplication: Active</p>
+                                        <p>{t("Conversion Deduplication: Active")}</p>
                                     </div>
                                 </div>
 
@@ -955,7 +952,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                     </div>
                                     <div className="text-xs text-slate-600 space-y-1">
                                         <p>ID: {data.tiktok_pixel.pixel_id || 'Not set'}</p>
-                                        <p>CompletePayment: Active</p>
+                                        <p>{t("CompletePayment: Active")}</p>
                                     </div>
                                 </div>
                             </div>
@@ -967,9 +964,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                     <span>{t("Real Account Live Testing Disclaimer")}</span>
                                 </div>
                                 <p>
-                                    Script templates, XSS validation, and deduplication logic are automatically tested. 
-                                    However, live event delivery to third-party ad servers (Meta Events Manager, Google Analytics DebugView, TikTok Events Manager) requires valid merchant account credentials and live network requests from your domain.
-                                </p>
+                                    {t("Script templates, XSS validation, and deduplication logic are automatically tested. However, live event delivery to third-party ad servers (Meta Events Manager, Google Analytics DebugView, TikTok Events Manager) requires valid merchant account credentials and live network requests from your domain.")}</p>
                             </div>
                         </div>
                     </div>
@@ -983,10 +978,10 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                             <div>
                                 <h3 className="text-lg font-bold text-slate-900">
-                                    Override Tracking for "{editingPage.title}"
+                                    {bn ? `“${editingPage.title}”-এর Tracking Override` : `Override Tracking for "${editingPage.title}"`}
                                 </h3>
                                 <p className="text-xs text-slate-500">
-                                    Slug: /{editingPage.slug} &bull; Status: {editingPage.status}
+                                    Slug: /{editingPage.slug} &bull; {t('Status')}: {editingPage.status === 'published' ? t('Published') : editingPage.status === 'draft' ? t('Draft') : editingPage.status}
                                 </p>
                             </div>
                             <button
@@ -1057,7 +1052,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                                             meta_pixel: { ...pageOverrideForm.meta_pixel, pixel_id: e.target.value.trim() },
                                                         })
                                                     }
-                                                    placeholder="Custom Pixel ID (e.g. 12345...)"
+                                                    placeholder={t("Custom Pixel ID (e.g. 12345...)")}
                                                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono"
                                                 />
                                                 <input
@@ -1069,12 +1064,12 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                                             meta_pixel: { ...pageOverrideForm.meta_pixel, test_event_code: e.target.value.trim().toUpperCase() },
                                                         })
                                                     }
-                                                    placeholder="Test Event Code (e.g. TEST12345)"
+                                                    placeholder={t("Test Event Code (e.g. TEST12345)")}
                                                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono"
                                                 />
                                             </div>
                                         ) : (
-                                            <p className="text-[11px] text-slate-400">Disabled — will not override global Meta Pixel</p>
+                                            <p className="text-[11px] text-slate-400">{t("Disabled — will not override global Meta Pixel")}</p>
                                         )}
                                     </div>
 
@@ -1104,11 +1099,11 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                                         ga4: { ...pageOverrideForm.ga4, measurement_id: e.target.value.trim().toUpperCase() },
                                                     })
                                                 }
-                                                placeholder="Custom GA4 Measurement ID (e.g. G-XXXXXXX)"
+                                                placeholder={t("Custom GA4 Measurement ID (e.g. G-XXXXXXX)")}
                                                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono animate-in fade-in duration-150"
                                             />
                                         ) : (
-                                            <p className="text-[11px] text-slate-400">Disabled — will not override global GA4</p>
+                                            <p className="text-[11px] text-slate-400">{t("Disabled — will not override global GA4")}</p>
                                         )}
                                     </div>
 
@@ -1139,7 +1134,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                                             google_ads: { ...pageOverrideForm.google_ads, conversion_id: e.target.value.trim() },
                                                         })
                                                     }
-                                                    placeholder="Conversion ID (e.g. AW-12345)"
+                                                    placeholder={t("Conversion ID (e.g. AW-12345)")}
                                                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono"
                                                 />
                                                 <input
@@ -1151,12 +1146,12 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                                             google_ads: { ...pageOverrideForm.google_ads, conversion_label: e.target.value.trim() },
                                                         })
                                                     }
-                                                    placeholder="Label (optional)"
+                                                    placeholder={t("Label (optional)")}
                                                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono"
                                                 />
                                             </div>
                                         ) : (
-                                            <p className="text-[11px] text-slate-400">Disabled — will not override global Google Ads</p>
+                                            <p className="text-[11px] text-slate-400">{t("Disabled — will not override global Google Ads")}</p>
                                         )}
                                     </div>
 
@@ -1186,11 +1181,11 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                                         tiktok_pixel: { ...pageOverrideForm.tiktok_pixel, pixel_id: e.target.value.trim() },
                                                     })
                                                 }
-                                                placeholder="Custom TikTok Pixel ID (e.g. C12345...)"
+                                                placeholder={t("Custom TikTok Pixel ID (e.g. C12345...)")}
                                                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono animate-in fade-in duration-150"
                                             />
                                         ) : (
-                                            <p className="text-[11px] text-slate-400">Disabled — will not override global TikTok Pixel</p>
+                                            <p className="text-[11px] text-slate-400">{t("Disabled — will not override global TikTok Pixel")}</p>
                                         )}
                                     </div>
 
@@ -1220,11 +1215,11 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                                         gtm: { ...pageOverrideForm.gtm, container_id: e.target.value.trim().toUpperCase() },
                                                     })
                                                 }
-                                                placeholder="Custom GTM Container ID (e.g. GTM-XXXXXXX)"
+                                                placeholder={t("Custom GTM Container ID (e.g. GTM-XXXXXXX)")}
                                                 className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono animate-in fade-in duration-150"
                                             />
                                         ) : (
-                                            <p className="text-[11px] text-slate-400">Disabled — will not override global GTM Container</p>
+                                            <p className="text-[11px] text-slate-400">{t("Disabled — will not override global GTM Container")}</p>
                                         )}
                                     </div>
                                 </div>

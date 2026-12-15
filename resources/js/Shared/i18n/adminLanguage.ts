@@ -15,6 +15,7 @@ function syncServerLanguage(next: AdminLanguage) {
     try {
         const secure = window.location.protocol === 'https:' ? '; Secure' : '';
         document.cookie = `admin_language=${next}; Path=/admin; Max-Age=31536000; SameSite=Lax${secure}`;
+        document.cookie = `admin_language=${next}; Path=/login; Max-Age=31536000; SameSite=Lax${secure}`;
     } catch { /* The UI remains usable if cookies are blocked. */ }
 }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Settings\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminValidationLanguage;
 use App\Modules\Couriers\Exceptions\CourierException;
 use App\Modules\Couriers\Services\CourierManager;
 use App\Modules\Settings\Requests\TestCourierConnectionRequest;
@@ -20,6 +21,8 @@ use Throwable;
 
 class SettingController extends Controller
 {
+    use AdminValidationLanguage;
+
     public function __construct(
         protected SettingsService $settingsService,
         protected CourierManager $courierManager,
@@ -83,7 +86,7 @@ class SettingController extends Controller
 
         return redirect()
             ->route('admin.settings.index')
-            ->with('success', 'Settings and API credentials updated successfully.');
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? 'সেটিংস ও API credentials আপডেট হয়েছে।' : 'Settings and API credentials updated successfully.');
     }
 
     /**
@@ -107,7 +110,7 @@ class SettingController extends Controller
         } catch (Throwable) {
             return response()->json([
                 'success' => false,
-                'message' => 'Could not verify the courier connection. Please try again.',
+                'message' => $this->usesBengaliAdminLanguage($request) ? 'কুরিয়ার সংযোগ যাচাই করা যায়নি। আবার চেষ্টা করুন।' : 'Could not verify the courier connection. Please try again.',
             ], 500);
         }
 

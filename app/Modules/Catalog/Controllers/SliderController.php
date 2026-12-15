@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminValidationLanguage;
 use App\Modules\Catalog\Models\Slider;
 use App\Modules\Catalog\Requests\StoreSliderRequest;
 use App\Modules\Catalog\Requests\UpdateSliderRequest;
@@ -19,6 +20,8 @@ use Inertia\Response;
 
 class SliderController extends Controller
 {
+    use AdminValidationLanguage;
+
     public function __construct(
         protected MediaUploadService $mediaUploadService,
         protected SettingsService $settingsService
@@ -124,7 +127,7 @@ class SliderController extends Controller
 
         return redirect()
             ->route('admin.sliders.index')
-            ->with('success', "Slider '{$slider->title}' created successfully.");
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? "Slide '{$slider->title}' তৈরি হয়েছে।" : "Slider '{$slider->title}' created successfully.");
     }
 
     /**
@@ -181,7 +184,7 @@ class SliderController extends Controller
 
         return redirect()
             ->route('admin.sliders.index')
-            ->with('success', "Slider '{$slider->title}' updated successfully.");
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? "Slide '{$slider->title}' আপডেট হয়েছে।" : "Slider '{$slider->title}' updated successfully.");
     }
 
     /**
@@ -203,7 +206,7 @@ class SliderController extends Controller
 
         return redirect()
             ->route('admin.sliders.index')
-            ->with('success', "Slider '{$title}' deleted successfully.");
+            ->with('success', $this->usesBengaliAdminLanguage(request()) ? "Slide '{$title}' মুছে ফেলা হয়েছে।" : "Slider '{$title}' deleted successfully.");
     }
 
     /**
@@ -221,7 +224,7 @@ class SliderController extends Controller
 
         return redirect()
             ->route('admin.sliders.index')
-            ->with('success', "Slider '{$slider->title}' has been {$status}.");
+            ->with('success', $this->usesBengaliAdminLanguage(request()) ? "Slide '{$slider->title}' ".($slider->is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়').' হয়েছে।' : "Slider '{$slider->title}' has been {$status}.");
     }
 
     /**
@@ -244,7 +247,7 @@ class SliderController extends Controller
             'image' => ['nullable', 'file', 'mimes:jpeg,png,webp', 'max:5120'],
             'image_path' => ['nullable', 'string', 'max:500'],
             'remove_image' => ['nullable', 'boolean'],
-        ]);
+        ], $this->adminValidationMessages($request), []);
 
         $sanitizeUrl = static function (?string $url, string $fallback): string {
             $trimmed = trim((string) $url);
@@ -305,7 +308,7 @@ class SliderController extends Controller
 
         return redirect()
             ->route('admin.sliders.index')
-            ->with('success', 'Default fallback hero updated successfully.');
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? 'ডিফল্ট fallback hero আপডেট হয়েছে।' : 'Default fallback hero updated successfully.');
     }
 
     /**
@@ -334,7 +337,7 @@ class SliderController extends Controller
             'combo_image' => ['nullable', 'file', 'mimes:jpeg,png,webp', 'max:5120'],
             'combo_image_path' => ['nullable', 'string', 'max:500'],
             'remove_combo_image' => ['nullable', 'boolean'],
-        ]);
+        ], $this->adminValidationMessages($request), []);
 
         $sanitizeUrl = static function (?string $url, string $fallback): string {
             $trimmed = trim((string) $url);
@@ -402,6 +405,6 @@ class SliderController extends Controller
 
         return redirect()
             ->route('admin.sliders.index')
-            ->with('success', 'Homepage promo banners updated successfully.');
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? 'Homepage promo banner আপডেট হয়েছে।' : 'Homepage promo banners updated successfully.');
     }
 }
