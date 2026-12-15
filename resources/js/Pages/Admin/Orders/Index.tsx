@@ -1558,15 +1558,15 @@ export default function Index({
                             onClick={() => setDispatchModalOpen(false)}
                         />
 
-                        <div className="relative inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full p-6">
+                        <div role="dialog" aria-labelledby="courier-dialog-title" className="relative inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full p-6">
                             <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
                                 <div className="flex items-center space-x-2">
                                     <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
                                         <Truck className="w-5 h-5" />
                                     </div>
                                     <div>
-                                        <h3 className="text-base font-bold text-gray-900">
-                                            Send Order to Courier
+                                        <h3 id="courier-dialog-title" className="text-base font-bold text-gray-900">
+                                            {bn ? "অর্ডার কুরিয়ারে পাঠান" : "Send Order to Courier"}
                                         </h3>
                                         <p className="text-xs text-gray-500 font-mono">
                                             #{detailOrder.order_number}
@@ -1576,6 +1576,7 @@ export default function Index({
                                 <button
                                     type="button"
                                     onClick={() => setDispatchModalOpen(false)}
+                                    aria-label={bn ? 'কুরিয়ার ডায়ালগ বন্ধ করুন' : 'Close courier dialog'}
                                     className="text-gray-400 hover:text-gray-600"
                                 >
                                     <X className="w-5 h-5" />
@@ -1596,7 +1597,7 @@ export default function Index({
                                         htmlFor="courier-driver-select"
                                         className="block text-xs font-semibold text-gray-700 mb-1"
                                     >
-                                        Select Courier Gateway
+                                        {bn ? "কুরিয়ার গেটওয়ে নির্বাচন করুন" : "Select Courier Gateway"}
                                     </label>
                                     <select
                                         id="courier-driver-select"
@@ -1614,7 +1615,7 @@ export default function Index({
                                                             {label}{' '}
                                                             {isConfigured
                                                                 ? ''
-                                                                : '(Credentials Not Set)'}
+                                                                : (bn ? '(তথ্য সেট করা নেই)' : '(Credentials Not Set)')}
                                                         </option>
                                                     );
                                                 }
@@ -1622,7 +1623,7 @@ export default function Index({
                                         ) : (
                                             <>
                                                 <option value="mock">
-                                                    Mock Courier (Testing/Offline)
+                                                    {bn ? "Mock Courier (পরীক্ষা/অফলাইন)" : "Mock Courier (Testing/Offline)"}
                                                 </option>
                                                 <option value="steadfast">Steadfast Courier</option>
                                                 <option value="pathao">Pathao Courier</option>
@@ -1639,7 +1640,7 @@ export default function Index({
                                             htmlFor="recipient-name"
                                             className="block text-xs font-semibold text-gray-700 mb-1"
                                         >
-                                            Customer Name
+                                            {bn ? "গ্রাহকের নাম" : "Customer Name"}
                                         </label>
                                         <input
                                             id="recipient-name"
@@ -1659,7 +1660,7 @@ export default function Index({
                                             htmlFor="recipient-phone"
                                             className="block text-xs font-semibold text-gray-700 mb-1"
                                         >
-                                            Customer Phone
+                                            {bn ? "গ্রাহকের ফোন" : "Customer Phone"}
                                         </label>
                                         <input
                                             id="recipient-phone"
@@ -1680,7 +1681,7 @@ export default function Index({
                                         htmlFor="recipient-address"
                                         className="block text-xs font-semibold text-gray-700 mb-1"
                                     >
-                                        Delivery Address & District
+                                        {bn ? "ডেলিভারির ঠিকানা ও জেলা" : "Delivery Address & District"}
                                     </label>
                                     <textarea
                                         id="recipient-address"
@@ -1701,7 +1702,7 @@ export default function Index({
                                             htmlFor="cod-amount"
                                             className="block text-xs font-semibold text-gray-700 mb-1"
                                         >
-                                            COD Collection (৳ BDT)
+                                            {bn ? "COD সংগ্রহ (৳ BDT)" : "COD Collection (৳ BDT)"}
                                         </label>
                                         <input
                                             id="cod-amount"
@@ -1721,7 +1722,7 @@ export default function Index({
                                             htmlFor="parcel-weight"
                                             className="block text-xs font-semibold text-gray-700 mb-1"
                                         >
-                                            Weight (kg)
+                                            {bn ? "ওজন (কেজি)" : "Weight (kg)"}
                                         </label>
                                         <input
                                             id="parcel-weight"
@@ -1741,12 +1742,12 @@ export default function Index({
                                         htmlFor="dispatch-note"
                                         className="block text-xs font-semibold text-gray-700 mb-1"
                                     >
-                                        Delivery Instructions / Note (Optional)
+                                        {bn ? "ডেলিভারির নির্দেশনা / নোট (ঐচ্ছিক)" : "Delivery Instructions / Note (Optional)"}
                                     </label>
                                     <input
                                         id="dispatch-note"
                                         type="text"
-                                        placeholder="e.g. Call before delivery, fragile package"
+                                        placeholder={bn ? 'যেমন: ডেলিভারির আগে ফোন করুন, ভঙ্গুর প্যাকেট' : 'e.g. Call before delivery, fragile package'}
                                         value={dispatchNote}
                                         onChange={(e) => setDispatchNote(e.target.value)}
                                         className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
@@ -1760,7 +1761,7 @@ export default function Index({
                                         size="sm"
                                         onClick={() => setDispatchModalOpen(false)}
                                     >
-                                        Cancel
+                                        {bn ? "বাতিল" : "Cancel"}
                                     </Button>
                                     <Button
                                         type="submit"
@@ -1770,11 +1771,11 @@ export default function Index({
                                         className="bg-primary-600 hover:bg-primary-700 text-white"
                                     >
                                         {isDispatching ? (
-                                            'Booking Consignment...'
+                                            (bn ? 'পার্সেল বুক করা হচ্ছে...' : 'Booking Consignment...')
                                         ) : (
                                             <>
                                                 <Truck className="w-3.5 h-3.5 mr-1" />
-                                                Confirm & Dispatch
+                                                {bn ? "নিশ্চিত করে পাঠান" : "Confirm & Dispatch"}
                                             </>
                                         )}
                                     </Button>
@@ -1796,18 +1797,18 @@ export default function Index({
                             }}
                         />
 
-                        <div className="relative inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full p-6">
+                        <div role="dialog" aria-labelledby="sms-dialog-title" className="relative inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full p-6">
                             <div className="flex items-center justify-between pb-3 mb-4 border-b border-gray-100">
                                 <div className="flex items-center space-x-2">
                                     <span className="p-2 bg-emerald-100 text-emerald-700 rounded-lg">
                                         <MessageSquare className="w-5 h-5" />
                                     </span>
                                     <div>
-                                        <h3 className="text-base font-bold text-gray-900">
-                                            Send SMS Notification
+                                        <h3 id="sms-dialog-title" className="text-base font-bold text-gray-900">
+                                            {bn ? "SMS বিজ্ঞপ্তি পাঠান" : "Send SMS Notification"}
                                         </h3>
                                         <p className="text-xs text-gray-500">
-                                            Recipient: {detailOrder.customer_name} (
+                                            {bn ? 'প্রাপক:' : 'Recipient:'} {detailOrder.customer_name} (
                                             {detailOrder.customer_phone})
                                         </p>
                                     </div>
@@ -1815,6 +1816,7 @@ export default function Index({
                                 <button
                                     type="button"
                                     onClick={() => setSmsModalOpen(false)}
+                                    aria-label={bn ? 'SMS ডায়ালগ বন্ধ করুন' : 'Close SMS dialog'}
                                     className="text-gray-400 hover:text-gray-600 p-1"
                                     disabled={isSmsSending}
                                 >
@@ -1836,7 +1838,7 @@ export default function Index({
                                             htmlFor="sms-gateway-driver"
                                             className="block text-xs font-semibold text-gray-700 mb-1"
                                         >
-                                            SMS Gateway Provider
+                                            {bn ? "SMS গেটওয়ে প্রদানকারী" : "SMS Gateway Provider"}
                                         </label>
                                         <select
                                             id="sms-gateway-driver"
@@ -1857,10 +1859,10 @@ export default function Index({
                                                             >
                                                                 {driverLabel}
                                                                 {driverKey === 'mock'
-                                                                    ? ' (Simulation)'
+                                                                    ? (bn ? ' (সিমুলেশন)' : ' (Simulation)')
                                                                     : isConfigured
-                                                                      ? ' (Ready)'
-                                                                      : ' (Missing Credentials)'}
+                                                                      ? (bn ? ' (প্রস্তুত)' : ' (Ready)')
+                                                                      : (bn ? ' (তথ্য সেট করা নেই)' : ' (Missing Credentials)')}
                                                             </option>
                                                         );
                                                     }
@@ -1868,7 +1870,7 @@ export default function Index({
                                             ) : (
                                                 <>
                                                     <option value="mock">
-                                                        Mock SMS (Local Simulation)
+                                                        {bn ? "Mock SMS (স্থানীয় সিমুলেশন)" : "Mock SMS (Local Simulation)"}
                                                     </option>
                                                     <option value="greenweb">Greenweb SMS</option>
                                                     <option value="sslwireless">
@@ -1885,7 +1887,7 @@ export default function Index({
                                             htmlFor="sms-notification-template"
                                             className="block text-xs font-semibold text-gray-700 mb-1"
                                         >
-                                            Notification Template
+                                            {bn ? "বিজ্ঞপ্তির টেমপ্লেট" : "Notification Template"}
                                         </label>
                                         <select
                                             id="sms-notification-template"
@@ -1894,15 +1896,15 @@ export default function Index({
                                             className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500"
                                         >
                                             <option value="order_placed">
-                                                Order Placed Template
+                                                {bn ? "অর্ডার করা হয়েছে টেমপ্লেট" : "Order Placed Template"}
                                             </option>
                                             <option value="order_confirmed">
-                                                Order Confirmed Template
+                                                {bn ? "অর্ডার নিশ্চিত টেমপ্লেট" : "Order Confirmed Template"}
                                             </option>
                                             <option value="out_for_delivery">
-                                                Out For Delivery Template
+                                                {bn ? "ডেলিভারিতে পাঠানো হয়েছে টেমপ্লেট" : "Out For Delivery Template"}
                                             </option>
-                                            <option value="custom">Custom Message (Manual)</option>
+                                            <option value="custom">{bn ? "নিজের বার্তা (ম্যানুয়াল)" : "Custom Message (Manual)"}</option>
                                         </select>
                                     </div>
 
@@ -1912,7 +1914,7 @@ export default function Index({
                                                 htmlFor="sms-custom-message"
                                                 className="block text-xs font-semibold text-gray-700 mb-1"
                                             >
-                                                Custom Message Content
+                                                {bn ? "নিজের বার্তার বিষয়বস্তু" : "Custom Message Content"}
                                             </label>
                                             <textarea
                                                 id="sms-custom-message"
@@ -1921,7 +1923,7 @@ export default function Index({
                                                 onChange={(e) =>
                                                     setSmsCustomMessage(e.target.value)
                                                 }
-                                                placeholder="Write custom SMS message for the customer..."
+                                                placeholder={bn ? 'গ্রাহকের জন্য নিজের SMS বার্তা লিখুন...' : 'Write custom SMS message for the customer...'}
                                                 className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-emerald-500 focus:border-emerald-500"
                                                 required
                                             />
@@ -1931,7 +1933,7 @@ export default function Index({
                                     <div>
                                         <div className="flex items-center justify-between mb-1">
                                             <span className="text-xs font-semibold text-gray-700">
-                                                Message Preview
+                                                {bn ? "বার্তার প্রিভিউ" : "Message Preview"}
                                             </span>
                                             <span className="text-[11px] text-gray-400 font-mono">
                                                 {
@@ -1940,7 +1942,7 @@ export default function Index({
                                                         detailOrder
                                                     ).length
                                                 }{' '}
-                                                chars (~
+                                                {bn ? 'অক্ষর (~' : 'chars (~'}
                                                 {Math.max(
                                                     1,
                                                     Math.ceil(
@@ -1959,7 +1961,7 @@ export default function Index({
                                                 detailOrder
                                             ) || (
                                                 <span className="text-gray-400 italic">
-                                                    No message content
+                                                    {bn ? "কোনো বার্তা নেই" : "No message content"}
                                                 </span>
                                             )}
                                         </div>
@@ -1974,7 +1976,7 @@ export default function Index({
                                         onClick={() => setSmsModalOpen(false)}
                                         disabled={isSmsSending}
                                     >
-                                        Cancel
+                                        {bn ? "বাতিল" : "Cancel"}
                                     </Button>
                                     <Button
                                         type="submit"
@@ -1990,11 +1992,11 @@ export default function Index({
                                         className="bg-emerald-600 hover:bg-emerald-700 text-white"
                                     >
                                         {isSmsSending ? (
-                                            'Dispatching SMS...'
+                                            (bn ? 'SMS পাঠানো হচ্ছে...' : 'Dispatching SMS...')
                                         ) : (
                                             <>
                                                 <MessageSquare className="w-3.5 h-3.5 mr-1" />
-                                                Send SMS Now
+                                                {bn ? "এখন SMS পাঠান" : "Send SMS Now"}
                                             </>
                                         )}
                                     </Button>
