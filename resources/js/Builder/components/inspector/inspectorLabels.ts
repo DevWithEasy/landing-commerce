@@ -186,6 +186,7 @@ const labels: Record<string, string> = {
     "Delivery Truck": "ডেলিভারি ট্রাক",
     "Shield": "শিল্ড",
     "Star": "তারকা",
+    "Stars": "তারকা",
     "Gift": "উপহার",
     "Phone Call": "ফোন কল",
     "Open by Default": "শুরুতে খোলা থাকবে",

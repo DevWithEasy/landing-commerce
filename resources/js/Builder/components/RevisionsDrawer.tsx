@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useBuilderStore } from '../stores/useBuilderStore';
+import type { EditorFeedback } from '../editorFeedback';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import type { LandingPageData, LandingPageRevisionSummary } from '@/types';
 
@@ -16,7 +17,7 @@ export interface RevisionsDrawerProps {
     isOpen: boolean;
     landingPage: LandingPageData;
     onClose: () => void;
-    onRestored?: (message: string) => void;
+    onRestored?: (message: EditorFeedback) => void;
 }
 
 export function RevisionsDrawer({
@@ -70,9 +71,10 @@ export function RevisionsDrawer({
         ) {
             setAst(rev.ast_content);
             if (onRestored) {
-                onRestored(
-                    bn ? `খসড়া #${rev.revision_number} পেজে আনা হয়েছে। খসড়া সংরক্ষণ করে যাচাইয়ের পর প্রকাশ করুন।` : `Draft #${rev.revision_number} loaded into the page. Save the draft and review it before publishing.`
-                );
+                onRestored({
+                    bn: `খসড়া #${rev.revision_number} পেজে আনা হয়েছে। খসড়া সংরক্ষণ করে যাচাইয়ের পর প্রকাশ করুন।`,
+                    en: `Draft #${rev.revision_number} loaded into the page. Save the draft and review it before publishing.`,
+                });
             }
             onClose();
         }

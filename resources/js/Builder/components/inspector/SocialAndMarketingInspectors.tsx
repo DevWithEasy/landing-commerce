@@ -309,7 +309,7 @@ export function TestimonialBlockInspector({
                                     label={t("Rating")}
                                     value={String(item.rating ?? 5)}
                                     options={[5, 4, 3, 2, 1].map((value) => ({
-                                        label: `${value} Star${value === 1 ? '' : 's'}`,
+                                        label: `${value} ${t(value === 1 ? 'Star' : 'Stars')}`,
                                         value: String(value),
                                     }))}
                                     onChange={(value) =>
@@ -384,7 +384,7 @@ export function TestimonialBlockInspector({
                         label="Layout"
                         value={p.layout ?? 'card'}
                         options={[
-                            { label: 'Card', value: 'card' },
+                            { label: t('Card'), value: 'card' },
                             { label: t("Minimal"), value: 'minimal' },
                         ]}
                         onChange={(value) => onChange('layout', value)}

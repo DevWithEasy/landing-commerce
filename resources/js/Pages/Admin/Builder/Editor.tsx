@@ -1,3 +1,4 @@
+import { editorFeedbackText, type EditorFeedback } from '@/Builder/editorFeedback';
 import { applyTemplateChoice } from '@/Builder/applyTemplate';
 import { sectionInsertionIndex } from '@/Builder/presets/sectionInsertion';
 import { dragPlacementFromEvent } from '@/Builder/dragPlacement';
@@ -72,7 +73,7 @@ export default function Editor({
     const [checklistOpen, setChecklistOpen] = useState(false);
     const closeChecklist = useCallback(() => setChecklistOpen(false), []);
     const [publishing, setPublishing] = useState(false);
-    const [publishError, setPublishError] = useState<string | null>(null);
+    const [publishError, setPublishError] = useState<EditorFeedback | null>(null);
     const [reviewedAst, setReviewedAst] = useState<BuilderEditorProps['initialAst'] | null>(null);
     const dirty = JSON.stringify(ast) !== savedSignature;
     const issues = useMemo(() => buildPublishChecklist(ast, products, reviewedAst === ast, bn ? 'bn' : 'en'), [ast, products, reviewedAst, bn]);
@@ -80,8 +81,8 @@ export default function Editor({
 
     const [loadedAst, setLoadedAst] = useState<BuilderEditorProps['initialAst'] | null>(null);
     const [isSaving, setIsSaving] = useState(false);
-    const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
-    const [saveError, setSaveError] = useState<string | null>(null);
+    const [saveSuccess, setSaveSuccess] = useState<EditorFeedback | null>(null);
+    const [saveError, setSaveError] = useState<EditorFeedback | null>(null);
     const [isRevisionsOpen, setIsRevisionsOpen] = useState(false);
     const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
     const closeTemplates = useCallback(() => setIsTemplatesOpen(false), []);
@@ -200,9 +201,9 @@ export default function Editor({
             if (!response.ok) {
                 if (data.errors) {
                     const firstMsg = Object.values(data.errors).flat()[0];
-                    setSaveError(firstMsg ? `${bn ? 'সংরক্ষণ করা যায়নি' : 'Could not save'}: ${firstMsg}` : (bn ? 'সংরক্ষণ করা যায়নি। ব্লকের তথ্য যাচাই করুন।' : 'Could not save. Check the block information.'));
+                    setSaveError(firstMsg ? { en: 'Could not save', bn: 'সংরক্ষণ করা যায়নি', detail: firstMsg } : { en: 'Could not save. Check the block information.', bn: 'সংরক্ষণ করা যায়নি। ব্লকের তথ্য যাচাই করুন।' });
                 } else {
-                    setSaveError(data.message ? `${bn ? 'সংরক্ষণ করা যায়নি' : 'Could not save'}: ${data.message}` : (bn ? 'সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।' : 'Could not save. Please try again.'));
+                    setSaveError(data.message ? { en: 'Could not save', bn: 'সংরক্ষণ করা যায়নি', detail: data.message } : { en: 'Could not save. Please try again.', bn: 'সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।' });
                 }
                 return;
             }
@@ -221,7 +222,7 @@ export default function Editor({
                 setPageState(current => ({ ...current, revisions: [newRev, ...(current.revisions || [])] }));
             }
 
-            setSaveSuccess(bn ? 'খসড়া সংরক্ষিত হয়েছে; এখনো প্রকাশ করা হয়নি।' : 'Draft saved; it has not been published yet.');
+            setSaveSuccess({ en: 'Draft saved; it has not been published yet.', bn: 'খসড়া সংরক্ষিত হয়েছে; এখনো প্রকাশ করা হয়নি।' });
             setTimeout(() => setSaveSuccess(null), 3500);
 
             // Auto-reload open live preview tabs
@@ -236,12 +237,12 @@ export default function Editor({
                 localStorage.setItem(`lc_preview_reload_${landingPage.id}`, String(Date.now()));
             } catch { /* Preview reload is best effort. */ }
         } catch {
-            setSaveError(bn ? 'সংরক্ষণ করা যায়নি। ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করুন।' : 'Could not save. Check your internet connection and try again.');
+            setSaveError({ en: 'Could not save. Check your internet connection and try again.', bn: 'সংরক্ষণ করা যায়নি। ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করুন।' });
         } finally {
             saveGuard.current = false;
             setIsSaving(false);
         }
-    }, [landingPage.id, savedRevision, publishing, bn]);
+    }, [landingPage.id, savedRevision, publishing]);
 
     const handlePublish = async () => {
         if (publishing || saveGuard.current || !savedRevision || JSON.stringify(useBuilderStore.getState().ast) !== savedSignature) return;
@@ -254,11 +255,11 @@ export default function Editor({
                 body: JSON.stringify({ revision_id: savedRevision.id }),
             });
             const data = await response.json() as { message?: string; published_revision_id?: number };
-            if (!response.ok) { setPublishError(data.message || (bn ? 'প্রকাশ করা যায়নি।' : 'Could not publish.')); return; }
+            if (!response.ok) { setPublishError(data.message || { en: 'Could not publish.', bn: 'প্রকাশ করা যায়নি।' }); return; }
             setPageState(current => ({ ...current, status: 'published', published_revision_id: data.published_revision_id ?? savedRevision.id }));
             setChecklistOpen(false);
-            setSaveSuccess(data.message || (bn ? 'প্রকাশ হয়েছে।' : 'Published.'));
-        } catch { setPublishError(bn ? 'সংযোগ বিচ্ছিন্ন হয়েছে। পেজটি প্রকাশ হয়েছে কি না যাচাই করে আবার চেষ্টা করুন।' : 'Connection lost. Check whether the page was published before trying again.'); }
+            setSaveSuccess({ en: `Published revision #${savedRevision.revision_number}.`, bn: `সংস্করণ #${savedRevision.revision_number} প্রকাশিত হয়েছে।` });
+        } catch { setPublishError({ en: 'Connection lost. Check whether the page was published before trying again.', bn: 'সংযোগ বিচ্ছিন্ন হয়েছে। পেজটি প্রকাশ হয়েছে কি না যাচাই করে আবার চেষ্টা করুন।' }); }
         finally { setPublishing(false); }
     };
 
@@ -510,8 +511,8 @@ export default function Editor({
                     hasUnsavedChanges={dirty}
                     savedRevisionNumber={savedRevision?.revision_number ?? null}
                     hasUnpublishedDraft={!!savedRevision && (pageState.status !== 'published' || pageState.published_revision_id !== savedRevision.id)}
-                    saveSuccess={saveSuccess}
-                    saveError={saveError}
+                    saveSuccess={editorFeedbackText(saveSuccess, bn)}
+                    saveError={editorFeedbackText(saveError, bn)}
                     onSave={handleSave}
                     onOpenPublish={() => { if (document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable) document.activeElement.blur(); setPublishError(null); setChecklistOpen(true); }}
                     onOpenRevisions={() => setIsRevisionsOpen(true)}
@@ -601,7 +602,7 @@ export default function Editor({
                     }}
                 />
 
-                {checklistOpen && <PublishChecklist issues={issues} dirty={dirty} revisionNumber={savedRevision?.revision_number ?? null} isPublishing={publishing} error={publishError} onClose={closeChecklist} onPublish={handlePublish} onReviewMobile={() => { setSmallScreenPane('canvas'); setViewport('mobile'); setChecklistOpen(false); }} onSelectBlock={(id) => { setSelectedBlockId(id); setSmallScreenPane('panel'); setChecklistOpen(false); requestAnimationFrame(() => { const element = [...document.querySelectorAll<HTMLElement>('[data-lc-block-id]')].find(node => node.dataset.lcBlockId === id); element?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); }); }} />}
+                {checklistOpen && <PublishChecklist issues={issues} dirty={dirty} revisionNumber={savedRevision?.revision_number ?? null} isPublishing={publishing} error={editorFeedbackText(publishError, bn)} onClose={closeChecklist} onPublish={handlePublish} onReviewMobile={() => { setSmallScreenPane('canvas'); setViewport('mobile'); setChecklistOpen(false); }} onSelectBlock={(id) => { setSelectedBlockId(id); setSmallScreenPane('panel'); setChecklistOpen(false); requestAnimationFrame(() => { const element = [...document.querySelectorAll<HTMLElement>('[data-lc-block-id]')].find(node => node.dataset.lcBlockId === id); element?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); }); }} />}
 
                 <TemplatesModal
                     isOpen={isTemplatesOpen}

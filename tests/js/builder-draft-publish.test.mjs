@@ -33,6 +33,13 @@ test('builder saves a draft then explicitly publishes its saved revision', async
         await act(async () => find('Save Draft').click());
         assert.equal(requests.length, 1); assert.equal(requests[0].body.base_revision_id, 11); assert.equal(requests[0].body.ast.blocks[0].props.content, 'Changed');
         assert.ok(document.body.textContent.includes('Draft #2 not live')); assert.equal(page.published_revision_id, 11);
+        assert.match(document.body.textContent, /Draft saved; it has not been published yet/);
+        const language = document.getElementById('builder-language');
+        await act(async () => { language.value = 'bn'; language.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+        assert.match(document.body.textContent, /খসড়া সংরক্ষিত হয়েছে; এখনো প্রকাশ করা হয়নি/);
+        assert.equal(useBuilderStore.getState().ast.blocks[0].props.content, 'Changed');
+        await act(async () => { language.value = 'en'; language.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+        assert.match(document.body.textContent, /Draft saved; it has not been published yet/);
         await act(async () => find('Publish').click()); assert.equal(find('Confirm and publish').disabled, false);
         await act(async () => find('Confirm and publish').click());
         assert.equal(requests[1].url, '/admin/landing-pages/3/publish'); assert.deepEqual(requests[1].body, { revision_id: 12 });
