@@ -35,10 +35,10 @@ test('policy inspector separates visibility, layout and warns on unsafe URL', as
         await act(async () => root.render(h(App)));
         const layout = document.querySelector('[aria-label="Layout"]');
         await act(async () => { layout.value = 'compact'; layout.dispatchEvent(new dom.window.Event('change', { bubbles: true })); }); assert.equal(latest.policyLayout, 'compact');
-        await act(async () => button('Delivery policy ·').click()); assert.ok(document.querySelector('[role="alert"]'));
+        await act(async () => button('Delivery policy').click()); assert.ok(document.querySelector('[role="alert"]'));
         const toggle = [...document.querySelectorAll('label')].find(label => label.textContent.includes('Show delivery policy')).querySelector('input');
         await act(async () => toggle.click()); assert.equal(latest.showDelivery, false); assert.equal(latest.returnText, 'Real return policy');
-        await act(async () => button('Return policy ·').click());
+        await act(async () => button('Return policy').click());
         assert.ok(document.querySelector('[aria-label="Return terms"]'));
     } finally { await act(async () => root.unmount()); dom.window.close(); delete globalThis.window; delete globalThis.document; delete globalThis.IS_REACT_ACT_ENVIRONMENT; }
 });

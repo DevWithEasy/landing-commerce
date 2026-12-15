@@ -401,6 +401,7 @@ function SortableBlockWrapper({
     onAddBlockToContainer,
     onAddSectionNear,
 }: SortableBlockWrapperProps) {
+    const bn = useAdminLanguage() === 'bn';
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
         id: block.id,
         data: { block, parentId },
@@ -765,7 +766,7 @@ function SortableBlockWrapper({
                     <p className="text-[10px] text-slate-500">Product-linked buttons retain their product selection.</p>
                 </div>
             )}
-            {imagePickerOpen && <MediaPickerModal open onClose={() => setImagePickerOpen(false)} onSelect={(item) => { useBuilderStore.getState().updateBlockProps(block.id, { imageUrl: item.url }); setImagePickerOpen(false); }} title="Replace image" />}
+            {imagePickerOpen && <MediaPickerModal open onClose={() => setImagePickerOpen(false)} onSelect={(item) => { useBuilderStore.getState().updateBlockProps(block.id, { imageUrl: item.url }); setImagePickerOpen(false); }} language={bn ? 'bn' : 'en'} title={bn ? 'ছবি পরিবর্তন করুন' : 'Replace image'} />}
 
             {/* Block Content Component */}
             {isContainer ? (

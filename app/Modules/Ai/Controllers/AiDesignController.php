@@ -10,6 +10,7 @@ use App\Modules\Ai\Requests\GenerateDesignRequest;
 use App\Modules\Ai\Requests\TestAiConnectionRequest;
 use App\Modules\Ai\Services\AiBlockGenerator;
 use App\Modules\Ai\Services\GeminiClient;
+use App\Modules\Ai\Support\AdminAiGenerationLanguage;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Http\JsonResponse;
@@ -41,7 +42,7 @@ class AiDesignController extends Controller
             if (! $file || ! $realPath || ! is_file($realPath)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Could not read the uploaded reference image.',
+                    'message' => $request->cookie('admin_language') === 'bn' ? 'আপলোড করা নমুনা ছবিটি পড়া যায়নি।' : 'Could not read the uploaded reference image.',
                 ], 422);
             }
 
@@ -54,7 +55,7 @@ class AiDesignController extends Controller
             if (! in_array($detectedMime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Only JPEG, PNG, and WebP reference images are supported.',
+                    'message' => $request->cookie('admin_language') === 'bn' ? 'শুধু JPEG, PNG ও WebP নমুনা ছবি সমর্থিত।' : 'Only JPEG, PNG, and WebP reference images are supported.',
                 ], 422);
             }
 
@@ -62,7 +63,7 @@ class AiDesignController extends Controller
             if ($bytes === false || $bytes === '') {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Could not read the uploaded reference image.',
+                    'message' => $request->cookie('admin_language') === 'bn' ? 'আপলোড করা নমুনা ছবিটি পড়া যায়নি।' : 'Could not read the uploaded reference image.',
                 ], 422);
             }
 
@@ -81,18 +82,18 @@ class AiDesignController extends Controller
         } catch (AiGenerationException $exception) {
             return response()->json([
                 'success' => false,
-                'message' => $exception->getMessage(),
+                'message' => AdminAiGenerationLanguage::translate($exception->getMessage(), $request->cookie('admin_language') === 'bn'),
             ], $exception->status());
         } catch (Throwable) {
             return response()->json([
                 'success' => false,
-                'message' => 'AI generation failed unexpectedly. Please try again.',
+                'message' => $request->cookie('admin_language') === 'bn' ? 'AI generation অপ্রত্যাশিতভাবে ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'AI generation failed unexpectedly. Please try again.',
             ], 500);
         }
 
         return response()->json([
             'success' => true,
-            'message' => 'Design generated successfully.',
+            'message' => $request->cookie('admin_language') === 'bn' ? 'ডিজাইন সফলভাবে তৈরি হয়েছে।' : 'Design generated successfully.',
             'blocks' => $blocks,
             'count' => count($blocks),
             'landing_page_id' => $landingPage->id,

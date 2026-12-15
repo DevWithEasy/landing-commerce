@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SafeImage } from '@/Shared/SafeImage';
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import type { MediaLibraryItem } from '@/types';
 
 interface MediaPickerResponse {
@@ -424,6 +425,8 @@ export function MediaField({
     compact = false,
     hint,
 }: MediaFieldProps) {
+    const language = useAdminLanguage();
+    const bn = language === 'bn';
     const [isPickerOpen, setIsPickerOpen] = useState(false);
 
     return (
@@ -436,7 +439,7 @@ export function MediaField({
                     className="inline-flex items-center gap-1 rounded-md bg-primary-50 px-1.5 py-0.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-100"
                 >
                     <Images className="h-3 w-3" />
-                    Media Library
+                    {bn ? 'মিডিয়া লাইব্রেরি' : 'Media Library'}
                 </button>
             </div>
 
@@ -473,7 +476,7 @@ export function MediaField({
                     />
                     <div className="flex items-center justify-between gap-2">
                         <span className="truncate text-[9px] text-slate-400">
-                            {hint || 'Paste a URL or choose an uploaded image.'}
+                            {hint || (bn ? 'URL দিন অথবা আপলোড করা ছবি বেছে নিন।' : 'Paste a URL or choose an uploaded image.')}
                         </span>
                         {value && (
                             <button
@@ -481,7 +484,7 @@ export function MediaField({
                                 onClick={() => onChange('')}
                                 className="shrink-0 text-[9px] font-semibold text-rose-500 hover:text-rose-700"
                             >
-                                Clear
+                                {bn ? 'মুছুন' : 'Clear'}
                             </button>
                         )}
                     </div>
@@ -492,7 +495,8 @@ export function MediaField({
                 open={isPickerOpen}
                 onClose={() => setIsPickerOpen(false)}
                 onSelect={(item) => onChange(item.url)}
-                title={`${label} - Media Library`}
+                language={language}
+                title={`${label} - ${bn ? 'মিডিয়া লাইব্রেরি' : 'Media Library'}`}
             />
         </div>
     );
@@ -504,9 +508,11 @@ export interface MediaLibraryAddButtonProps {
 }
 
 export function MediaLibraryAddButton({
-    label = 'Add from Library',
+    label,
     onSelect,
 }: MediaLibraryAddButtonProps) {
+    const language = useAdminLanguage();
+    const bn = language === 'bn';
     const [isPickerOpen, setIsPickerOpen] = useState(false);
 
     return (
@@ -517,7 +523,7 @@ export function MediaLibraryAddButton({
                 className="inline-flex items-center gap-1 text-xs font-semibold text-primary-600 transition hover:text-primary-700"
             >
                 <Images className="h-3.5 w-3.5" />
-                <span>{label}</span>
+                <span>{label || (bn ? 'লাইব্রেরি থেকে যোগ করুন' : 'Add from Library')}</span>
             </button>
             <MediaPickerModal
                 open={isPickerOpen}
@@ -525,7 +531,8 @@ export function MediaLibraryAddButton({
                 onSelect={() => undefined}
                 onSelectMany={onSelect}
                 multiple
-                title="Add Images from Media Library"
+                language={language}
+                title={bn ? 'মিডিয়া লাইব্রেরি থেকে ছবি যোগ করুন' : 'Add Images from Media Library'}
             />
         </>
     );

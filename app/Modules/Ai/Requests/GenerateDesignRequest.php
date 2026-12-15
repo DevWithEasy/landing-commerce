@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Ai\Requests;
 
+use App\Support\AdminValidationLanguage;
 use Illuminate\Foundation\Http\FormRequest;
 
 class GenerateDesignRequest extends FormRequest
 {
+    use AdminValidationLanguage;
+
     public function authorize(): bool
     {
         return $this->user()?->canManageLandingPages() ?? false;
@@ -26,6 +29,15 @@ class GenerateDesignRequest extends FormRequest
         ];
     }
 
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return $this->usesBengaliAdminLanguage() ? [
+            'mode' => 'ডিজাইনের ধরন', 'prompt' => 'ডিজাইনের নির্দেশনা',
+            'landing_page_id' => 'ল্যান্ডিং পেজ', 'reference_image' => 'নমুনা ছবি',
+        ] : [];
+    }
+
     protected function prepareForValidation(): void
     {
         if (is_string($this->input('prompt'))) {
@@ -38,6 +50,19 @@ class GenerateDesignRequest extends FormRequest
      */
     public function messages(): array
     {
+        if ($this->usesBengaliAdminLanguage()) {
+            return [...$this->adminValidationMessages(),
+                'prompt.required' => 'কেমন ডিজাইন চান তা লিখুন।',
+                'prompt.min' => 'ডিজাইনের নির্দেশনা আরেকটু বিস্তারিত লিখুন।',
+                'prompt.max' => 'ডিজাইনের নির্দেশনা সর্বোচ্চ ২,০০০ অক্ষরের হতে হবে।',
+                'landing_page_id.required' => 'ডিজাইন তৈরির আগে একটি ল্যান্ডিং পেজ খুলুন।',
+                'landing_page_id.exists' => 'নির্বাচিত ল্যান্ডিং পেজ পাওয়া যায়নি।',
+                'reference_image.file' => 'নমুনা ছবিটি বৈধ ফাইল হতে হবে।',
+                'reference_image.mimes' => 'শুধু JPEG, PNG ও WebP নমুনা ছবি সমর্থিত।',
+                'reference_image.max' => 'নমুনা ছবির আকার সর্বোচ্চ ৪ MB হতে হবে।',
+            ];
+        }
+
         return [
             'prompt.required' => 'Describe the design you want to generate.',
             'prompt.min' => 'Please write a slightly more detailed design prompt.',

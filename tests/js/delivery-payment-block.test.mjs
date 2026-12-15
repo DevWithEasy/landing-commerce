@@ -50,7 +50,7 @@ test('inspector adds, reorders, hides and removes information', async () => {
     const findButton = text => [...container.querySelectorAll('button')].find(button => button.textContent.includes(text));
     try {
         await act(async () => root.render(h(App)));
-        await act(async () => findButton('Information · তথ্য').click());
+        await act(async () => findButton('Information').click());
         await act(async () => findButton('Add information').click());
         assert.equal(latest.items.length, 3);
         await act(async () => container.querySelector('[aria-label="Move item 2 up"]').click());

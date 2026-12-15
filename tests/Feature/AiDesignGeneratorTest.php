@@ -1012,3 +1012,21 @@ it('generates an editable delivery return policy block without inventing terms',
         ->assertJsonPath('blocks.0.props.deliveryLink', '')
         ->assertJsonPath('blocks.0.props.returnLink', '');
 });
+
+test('AI generation validation and safe errors follow the admin language', function (): void {
+    Http::fake();
+    aiTestConfigure(enabled: false);
+    $this->actingAs($this->storeManager)->withUnencryptedCookie('admin_language', 'bn');
+    $this->postJson(route('admin.ai.generate-design'), ['landing_page_id' => $this->landingPage->id, 'prompt' => 'abc'])
+        ->assertUnprocessable()->assertJsonValidationErrors('prompt')
+        ->assertJsonPath('errors.prompt.0', 'ডিজাইনের নির্দেশনা আরেকটু বিস্তারিত লিখুন।');
+    $payload = ['landing_page_id' => $this->landingPage->id, 'prompt' => 'Create a product design', 'mode' => 'blocks'];
+    $this->postJson(route('admin.ai.generate-design'), $payload)
+        ->assertUnprocessable()->assertJsonPath('message', 'AI generation বন্ধ আছে। ডিজাইন তৈরির আগে Admin Settings থেকে চালু করুন।');
+    $this->withUnencryptedCookie('admin_language', 'en')->postJson(route('admin.ai.generate-design'), $payload)
+        ->assertUnprocessable()->assertJsonPath('message', 'AI generation is currently disabled. Enable it in Admin Settings before generating a design.');
+    $this->withUnencryptedCookie('admin_language', 'unexpected')->postJson(route('admin.ai.generate-design'), $payload)
+        ->assertUnprocessable()->assertJsonPath('message', 'AI generation is currently disabled. Enable it in Admin Settings before generating a design.');
+    expect($this->landingPage->fresh()->revisions()->count())->toBe(0);
+    Http::assertNothingSent();
+});

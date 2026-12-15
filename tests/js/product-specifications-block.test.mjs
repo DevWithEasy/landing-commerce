@@ -54,7 +54,7 @@ test('inspector adds, reorders, hides and removes specification rows', async () 
     const button = text => [...container.querySelectorAll('button')].find(element => element.textContent.includes(text));
     try {
         await act(async () => root.render(h(App)));
-        await act(async () => button('Specifications · বিবরণ').click());
+        await act(async () => button('Specifications').click());
         assert.ok(container.querySelector('[aria-label="Specification 1 name"]'));
         assert.ok(container.querySelector('[aria-label="Specification 1 value"]'));
         const labelInput = container.querySelector('[aria-label="Specification 1 name"]');
