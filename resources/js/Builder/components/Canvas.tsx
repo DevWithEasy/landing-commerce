@@ -24,6 +24,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, PointerEvent as ReactPointerEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { BuilderStartChoices } from './BuilderStartChoices';
 import { MediaPickerModal } from './MediaPickerModal';
+import { CtaDestinationControl } from './CtaDestinationControl';
 import { ContainerBlock } from '../blocks/ContainerBlock';
 import { GridBlock } from '../blocks/GridBlock';
 import { renderAstBlock } from '../blocks';
@@ -709,9 +710,7 @@ function SortableBlockWrapper({
                     <label className="block text-xs font-semibold">Button text
                         <input className="mt-1 w-full rounded border-slate-300 text-sm" value={String((block.props as unknown as Record<string, unknown>).text ?? '')} onChange={(event) => useBuilderStore.getState().updateBlockProps(block.id, { text: event.target.value })} />
                     </label>
-                    <label className="block text-xs font-semibold">Link / target
-                        <input className="mt-1 w-full rounded border-slate-300 text-sm" value={String((block.props as unknown as Record<string, unknown>).target ?? '')} onChange={(event) => useBuilderStore.getState().updateBlockProps(block.id, { target: event.target.value })} placeholder="#cod-checkout or https://..." />
-                    </label>
+                    <CtaDestinationControl value={String((block.props as unknown as Record<string, unknown>).target ?? '')} onChange={(target) => useBuilderStore.getState().updateBlockProps(block.id, { target })} />
                     <p className="text-[10px] text-slate-500">Product-linked buttons retain their product selection.</p>
                 </div>
             )}

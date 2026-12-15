@@ -1,3 +1,5 @@
+import { safeContactPhone } from './businessContactLinks';
+import { whatsappTarget } from './ctaLinks';
 import { Mail, MessageCircle, MessageSquare, Phone, Send, X } from 'lucide-react';
 import { useState, type CSSProperties } from 'react';
 import { useBuilderStore } from '../stores/useBuilderStore';
@@ -53,7 +55,7 @@ export function FloatingChatBlock({
     const channels: ChatChannelItem[] = [];
 
     if (props.showCall !== false && (props.phoneNumber || '').trim() !== '') {
-        const cleanPhone = (props.phoneNumber || '').replace(/[^0-9+]/g, '');
+        const cleanPhone = safeContactPhone(props.phoneNumber);
         if (cleanPhone) {
             channels.push({
                 key: 'call',
@@ -67,14 +69,13 @@ export function FloatingChatBlock({
     }
 
     if (props.showWhatsApp !== false && (props.whatsappNumber || '').trim() !== '') {
-        const waDigits = (props.whatsappNumber || '').replace(/[^0-9]/g, '');
-        if (waDigits) {
-            const msg = (props.whatsappMessage || '').trim();
+        const waHref = whatsappTarget(props.whatsappNumber, props.whatsappMessage);
+        if (waHref) {
             channels.push({
                 key: 'whatsapp',
                 label: props.whatsappLabel || 'WhatsApp মেসেজ',
                 sublabel: 'তাৎক্ষণিক রিপ্লাই',
-                href: `https://wa.me/${waDigits}${msg ? `?text=${encodeURIComponent(msg)}` : ''}`,
+                href: waHref,
                 bgColor: '#16a34a',
                 icon: 'whatsapp',
             });

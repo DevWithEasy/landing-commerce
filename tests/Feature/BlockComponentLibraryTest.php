@@ -1875,3 +1875,44 @@ test('container base styles render safely alongside layout and preserve responsi
     ]);
     expect($html)->toContain('padding: 0px', 'background-color: #ffeecc', 'padding: 8px !important', 'Title')->not->toContain('red;position:fixed');
 });
+
+test('CTA destination allowlist and phone normalization match the editor', function () {
+    $vectors = json_decode(file_get_contents(base_path('tests/fixtures/cta-targets.json')), true, flags: JSON_THROW_ON_ERROR);
+    foreach ($vectors as [$input, $expected]) {
+        expect(\App\Modules\PageBuilder\Services\CtaLinks::target($input))->toBe($expected, $input);
+    }
+    expect(\App\Modules\PageBuilder\Services\CtaLinks::whatsappTarget('+880 1700 000000', 'Hi! (test)'))
+        ->toBe('https://wa.me/8801700000000?text=Hi%21%20%28test%29')
+        ->and(\App\Modules\PageBuilder\Services\CtaLinks::whatsappTarget('01700000000'))->toBe('');
+});
+
+test('published CTA blocks preserve safe destinations and disable unsafe links', function () {
+    $button = fn (string $target) => $this->renderer->renderBlock([
+        'id' => 'cta-button', 'type' => 'ButtonBlock',
+        'props' => ['text' => 'Buy', 'target' => $target, 'productId' => 12], 'styles' => [],
+    ]);
+    expect($button('https://example.com/?a=1&b=2'))->toContain('href="https://example.com/?a=1&amp;b=2"')
+        ->and($button('mailto:shop@example.com'))->toContain('href="mailto:shop@example.com"');
+    $unsafe = $button('//evil.example');
+    expect($unsafe)->toContain('aria-disabled="true"')->not->toContain('href=', 'data-lc-order-product-id');
+    $sticky = $this->renderer->renderBlock(['id' => 'cta-sticky', 'type' => 'StickyBarBlock', 'styles' => [], 'props' => [
+        'buttonTarget' => 'tel:+8801700000000', 'secondaryActionType' => 'whatsapp', 'secondaryActionTarget' => '//evil.example',
+    ]]);
+    expect($sticky)->toContain('href="tel:+8801700000000"', 'aria-disabled="true"')->not->toContain('//evil.example');
+    $contact = $this->renderer->renderBlock(['id' => 'cta-contact', 'type' => 'WhatsAppCallCtaBlock', 'styles' => [], 'props' => [
+        'phoneNumber' => 'oops123', 'whatsappNumber' => '01700000000',
+    ]]);
+    expect($contact)->not->toContain('href="tel:', 'href="https://wa.me/');
+    $hero = $this->renderer->renderBlock(['id' => 'cta-hero', 'type' => 'HeroBlock', 'styles' => [], 'props' => [
+        'headline' => 'Hello', 'ctaText' => 'Order', 'ctaTarget' => 'mailto:shop@example.com', 'secondaryCtaText' => 'More', 'secondaryCtaTarget' => '//evil.example',
+    ]]);
+    expect($hero)->toContain('href="mailto:shop@example.com"', 'aria-disabled="true"')->not->toContain('//evil.example');
+    $imageText = $this->renderer->renderBlock(['id' => 'cta-image-text', 'type' => 'ImageTextBlock', 'styles' => [], 'props' => [
+        'title' => 'Hello', 'buttonText' => 'Call', 'buttonTarget' => 'tel:+8801700000000',
+    ]]);
+    expect($imageText)->toContain('href="tel:+8801700000000"');
+    $bundle = $this->renderer->renderBlock(['id' => 'cta-bundle', 'type' => 'OfferBundleBlock', 'styles' => [], 'props' => [
+        'bundles' => [['id' => 'one', 'ctaText' => 'Order', 'ctaTarget' => '//evil.example']],
+    ]]);
+    expect($bundle)->toContain('aria-disabled="true"')->not->toContain('//evil.example');
+});

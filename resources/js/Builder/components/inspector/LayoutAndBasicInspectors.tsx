@@ -11,6 +11,7 @@ import {
 import { DEVICE_LABELS } from '../../styleSystem';
 import { useBuilderStore } from '../../stores/useBuilderStore';
 import { MediaField } from '../MediaPickerModal';
+import { CtaDestinationControl } from '../CtaDestinationControl';
 import {
     AlignmentControl,
     ColorControl,
@@ -400,7 +401,7 @@ export function ImageTextBlockInspector({ props: p, onChange }: BlockInspectorPr
                 <ToggleControl label="Show button" checked={p.showButton !== false} onChange={(value) => onChange('showButton', value)} />
                 {p.showButton !== false && <>
                     <TextControl label="Button text" value={p.buttonText || ''} onChange={(value) => onChange('buttonText', value)} />
-                    <TextControl label="Button destination" value={p.buttonTarget || ''} placeholder="#cod-checkout or https://..." onChange={(value) => onChange('buttonTarget', value)} hint="Use a page anchor, relative path, HTTPS link, tel: or mailto:." />
+                    <CtaDestinationControl value={p.buttonTarget || ''} emptyMeansCheckout={false} allowClear onChange={(value) => onChange('buttonTarget', value)} />
                     <ColorControl label="Button background" value={p.buttonBgColor || ''} fallback="#16a34a" onChange={(value) => onChange('buttonBgColor', value)} />
                     <ColorControl label="Button text color" value={p.buttonTextColor || ''} fallback="#ffffff" onChange={(value) => onChange('buttonTextColor', value)} />
                 </>}
@@ -533,29 +534,8 @@ export function ButtonBlockInspector({
                     }}
                 />
 
-                <TextControl
-                    label="Link / Target"
-                    value={p.target || ''}
-                    placeholder="#cod-checkout or https://..."
-                    hint="Use #cod-checkout to scroll to the order form, or enter a full URL."
-                    onChange={(value) => onChange('target', value)}
-                />
-
-                <div className="flex flex-wrap gap-1">
-                    {[
-                        { label: 'Scroll to Checkout', value: '#cod-checkout' },
-                        { label: 'Scroll to Top', value: '#top' },
-                    ].map((preset) => (
-                        <button
-                            key={preset.value}
-                            type="button"
-                            onClick={() => onChange('target', preset.value)}
-                            className="rounded border border-gray-200 bg-gray-50 px-2 py-0.5 text-[9.5px] font-medium text-gray-600 transition hover:border-primary-400 hover:bg-primary-50 hover:text-primary-800"
-                        >
-                            {preset.label}
-                        </button>
-                    ))}
-                </div>
+                <CtaDestinationControl value={p.target || ''} onChange={(value) => onChange('target', value)} />
+                {Number(p.productId || 0) > 0 && <p className="text-[11px] text-amber-800">পণ্য সংযুক্ত থাকলে যেকোনো গন্তব্যে ক্লিকেও পণ্য নির্বাচন হবে। শুধু checkout-এর জন্য চাইলে অন্য গন্তব্য দেওয়ার আগে পণ্য সংযোগ সরান।</p>}
 
                 <ControlGrid>
                     <SelectControl

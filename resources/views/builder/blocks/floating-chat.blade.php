@@ -13,7 +13,7 @@
     $channels = [];
 
     if (($props['showCall'] ?? true) !== false) {
-        $cleanPhone = preg_replace('/[^0-9+]/', '', (string) ($props['phoneNumber'] ?? '')) ?? '';
+        $cleanPhone = \App\Modules\PageBuilder\Services\BusinessContactLinks::phone($props['phoneNumber'] ?? '');
         if ($cleanPhone !== '') {
             $channels[] = [
                 'key' => 'call',
@@ -28,14 +28,13 @@
     }
 
     if (($props['showWhatsApp'] ?? true) !== false) {
-        $waDigits = preg_replace('/[^0-9]/', '', (string) ($props['whatsappNumber'] ?? '')) ?? '';
-        if ($waDigits !== '') {
-            $waMsg = trim((string) ($props['whatsappMessage'] ?? ''));
+        $waHref = \App\Modules\PageBuilder\Services\CtaLinks::whatsappTarget($props['whatsappNumber'] ?? '', (string) ($props['whatsappMessage'] ?? ''));
+        if ($waHref !== '') {
             $channels[] = [
                 'key' => 'whatsapp',
                 'label' => (string) ($props['whatsappLabel'] ?? 'WhatsApp মেসেজ'),
                 'sublabel' => 'তাৎক্ষণিক রিপ্লাই',
-                'href' => 'https://wa.me/' . $waDigits . ($waMsg !== '' ? '?text=' . rawurlencode($waMsg) : ''),
+                'href' => $waHref,
                 'bg' => '#16a34a',
                 'external' => true,
                 'svg' => '<svg class="h-4 w-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>',

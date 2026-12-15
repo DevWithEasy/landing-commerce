@@ -2,24 +2,8 @@
     $placement = $props['placement'] ?? 'bottom';
     $isTop = $placement === 'top';
 
-    $sanitizeHref = static function (?string $raw, string $fallback): string {
-        $value = trim((string) $raw);
-        if ($value === '') {
-            return $fallback;
-        }
-        if (
-            str_starts_with($value, '#') ||
-            str_starts_with($value, 'https://') ||
-            str_starts_with($value, 'http://') ||
-            str_starts_with($value, 'tel:') ||
-            str_starts_with($value, '/')
-        ) {
-            return $value;
-        }
-        return $fallback;
-    };
-
-    $buttonTarget = $sanitizeHref($props['buttonTarget'] ?? '#cod-checkout', '#cod-checkout');
+    $rawTarget = trim((string) ($props['buttonTarget'] ?? ''));
+    $buttonTarget = \App\Modules\PageBuilder\Services\CtaLinks::target($rawTarget !== '' ? $rawTarget : '#cod-checkout');
     $priceText = trim((string) ($props['priceText'] ?? ''));
     $oldPriceText = trim((string) ($props['oldPriceText'] ?? ''));
     $discountBadge = trim((string) ($props['discountBadge'] ?? ''));
@@ -27,7 +11,7 @@
         ? $props['secondaryActionType']
         : 'none';
     $secondaryLabel = trim((string) ($props['secondaryActionLabel'] ?? ''));
-    $secondaryTarget = $sanitizeHref($props['secondaryActionTarget'] ?? '#', '#');
+    $secondaryTarget = \App\Modules\PageBuilder\Services\CtaLinks::target($props['secondaryActionTarget'] ?? '');
 
     $buttonBg = $styles['buttonBgColor'] ?? null;
     $buttonTextColor = $styles['buttonTextColor'] ?? null;
@@ -63,7 +47,7 @@
         <div class="flex items-center gap-2 shrink-0">
             @if($secondaryType !== 'none')
                 <a
-                    href="{{ e($secondaryTarget) }}"
+                    @if($secondaryTarget !== '') href="{{ $secondaryTarget }}" @else aria-disabled="true" @endif
                     @if($secondaryType === 'whatsapp') target="_blank" rel="noopener noreferrer" @endif
                     data-lc-el="secondary-button"
                     aria-label="{{ e($secondaryLabel !== '' ? $secondaryLabel : ($secondaryType === 'whatsapp' ? 'WhatsApp' : 'Call')) }}"
@@ -80,7 +64,7 @@
                 </a>
             @endif
 
-            <a href="{{ e($buttonTarget) }}" data-lc-el="button" style="{{ $btnCustomStyle }}" class="inline-flex items-center justify-center px-4 sm:px-6 py-2.5 text-xs sm:text-sm font-extrabold rounded-lg text-white bg-primary-600 hover:bg-primary-500 shadow-md shadow-primary-600/40 transition {{ $buttonPulse ? 'animate-pulse' : '' }}">
+            <a @if($buttonTarget !== '') href="{{ $buttonTarget }}" @else aria-disabled="true" @endif data-lc-el="button" style="{{ $btnCustomStyle }}" class="inline-flex items-center justify-center px-4 sm:px-6 py-2.5 text-xs sm:text-sm font-extrabold rounded-lg text-white bg-primary-600 hover:bg-primary-500 shadow-md shadow-primary-600/40 transition {{ $buttonPulse ? 'animate-pulse' : '' }}">
                 <span>{{ $props['buttonText'] ?? 'Order Now' }}</span>
                 <svg class="w-4 h-4 ml-1.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />

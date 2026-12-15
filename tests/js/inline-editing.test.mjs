@@ -57,7 +57,7 @@ test('heading double click, keyboard commit and quick controls keep nested selec
         await act(async () => wrapper('button').click());
         const quick = [...wrapper('button').querySelectorAll('button')].find(el => el.textContent === 'Text & link'); assert.ok(quick);
         await act(async () => quick.click());
-        assert.ok([...wrapper('button').querySelectorAll('label')].some(el => el.textContent.includes('Link / target')));
+        assert.ok([...wrapper('button').querySelectorAll('label')].some(el => el.textContent.includes('বাটনের গন্তব্য')));
         await act(async () => wrapper('image').click());
         assert.ok([...wrapper('image').querySelectorAll('button')].some(el => el.textContent === 'Replace image'));
         await act(async () => useBuilderStore.getState().setViewport('mobile'));

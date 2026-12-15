@@ -1974,7 +1974,7 @@
 
                 var href = btn.getAttribute('href') || '#cod-checkout';
                 if (href.charAt(0) === '#') {
-                    var targetEl = document.getElementById(href.slice(1)) || document.getElementById('cod-checkout');
+                    var targetEl = document.getElementById(href.slice(1));
                     if (targetEl) {
                         ev.preventDefault();
                         targetEl.scrollIntoView({ behavior: 'smooth' });

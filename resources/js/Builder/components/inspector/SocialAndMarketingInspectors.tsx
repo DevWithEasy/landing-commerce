@@ -11,6 +11,7 @@ import {
 import { createTestimonialItem, resolveTestimonialItems } from '../../blocks/testimonialItems';
 import { CodeEditor } from '../CodeEditor';
 import { MediaField } from '../MediaPickerModal';
+import { CtaDestinationControl } from '../CtaDestinationControl';
 import {
     ColorControl,
     ControlGrid,
@@ -766,12 +767,7 @@ export function StickyBarBlockInspector({
                     onChange={(value) => onChange('buttonText', value)}
                 />
 
-                <TextControl
-                    label="Button Target"
-                    value={p.buttonTarget || ''}
-                    placeholder="#cod-checkout"
-                    onChange={(value) => onChange('buttonTarget', value)}
-                />
+                <CtaDestinationControl value={p.buttonTarget || ''} onChange={(value) => onChange('buttonTarget', value)} />
 
                 <SelectControl
                     label="Screen Placement"
@@ -820,24 +816,11 @@ export function StickyBarBlockInspector({
                 />
 
                 {p.secondaryActionType && p.secondaryActionType !== 'none' && (
-                    <ControlGrid>
-                        <TextControl
-                            label="Label (Desktop)"
-                            value={p.secondaryActionLabel || ''}
-                            placeholder={p.secondaryActionType === 'whatsapp' ? 'WhatsApp' : 'কল করুন'}
-                            onChange={(value) => onChange('secondaryActionLabel', value)}
-                        />
-                        <TextControl
-                            label="Link / Number"
-                            value={p.secondaryActionTarget || ''}
-                            placeholder={
-                                p.secondaryActionType === 'whatsapp'
-                                    ? 'https://wa.me/88017...'
-                                    : 'tel:+88017...'
-                            }
-                            onChange={(value) => onChange('secondaryActionTarget', value)}
-                        />
-                    </ControlGrid>
+                    <div className="space-y-2">
+                        <TextControl label="Label (Desktop)" value={p.secondaryActionLabel || ''} placeholder={p.secondaryActionType === 'whatsapp' ? 'WhatsApp' : 'কল করুন'} onChange={(value) => onChange('secondaryActionLabel', value)} />
+                        <CtaDestinationControl key={p.secondaryActionType} label="যোগাযোগের গন্তব্য" value={p.secondaryActionTarget || ''} emptyMeansCheckout={false} allowClear allowedModes={[p.secondaryActionType, 'custom']} onChange={(value) => onChange('secondaryActionTarget', value)} />
+                        <p className="text-[11px] text-slate-600">ধরন বদলালে আগের লিংক মুছে যায় না; প্রয়োজন হলে নতুন গন্তব্য Apply করুন।</p>
+                    </div>
                 )}
             </ControlSection>
         </div>

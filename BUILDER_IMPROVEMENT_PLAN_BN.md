@@ -82,8 +82,8 @@
 **শেষ হলে:** নন-কোডার মূল content খুঁজে বের করে সহজে বদলাতে পারবেন।
 
 ### ১২. সহজ CTA গন্তব্য নির্বাচন
-- [ ] Checkout, call, WhatsApp ও নিরাপদ custom link-এর অর্থবোধক নির্বাচন; উপযোগী নম্বর/URL validation।
-- [ ] বাটন ও প্রযোজ্য CTA blocks-এ existing targets বজায় রেখে consistent editor ও published আচরণ।
+- [x] Checkout, call, WhatsApp ও নিরাপদ custom link-এর অর্থবোধক নির্বাচন; উপযোগী নম্বর/URL validation।
+- [x] বাটন ও প্রযোজ্য CTA blocks-এ existing targets বজায় রেখে consistent editor ও published আচরণ।
 **শেষ হলে:** ব্যবহারকারী anchor বা URL না বুঝেও সাধারণ CTA নির্ধারণ করতে পারবেন।
 
 ### ১৩. সহজ ও Advanced controls
@@ -133,4 +133,4 @@
 
 ## অগ্রগতি নোট
 - পরিকল্পনা প্রস্তুত; উপরের কোনো নম্বরের পূর্ণাঙ্গ কাজ এই ফাইল তৈরির সঙ্গে সম্পন্ন বলে দাবি করা হচ্ছে না।
-- ১–১১ নম্বরের implementation করা হয়েছে; পূর্ণ PHP/backend ও বাস্তব browser যাচাই এখনো বাকি। ১১ নম্বরে heading/text-এ double-click বা নির্বাচিত block-এর Edit text দিয়ে edit, Enter (heading)/blur-এ commit এবং Escape-এ বাতিল; edit চলাকালে native undo, পরে builder undo/redo। Save-এর আগে সক্রিয় edit commit হয়। Image-এর Replace image ও Button-এর Text & link quick controls যোগ করা হয়েছে। JS DOM tests পাস হলেও বাস্তব browser-এ drag, IME, paste, keyboard ও সব responsive preview যাচাই বাকি। পরবর্তী নির্দেশ `next` পেলে শুধু **১২. সহজ CTA গন্তব্য নির্বাচন** শুরু করতে হবে।
+- ১–১২ নম্বরের implementation করা হয়েছে; পূর্ণ PHP/backend ও বাস্তব browser যাচাই এখনো বাকি। ১১ নম্বরে heading/text-এ double-click বা নির্বাচিত block-এর Edit text দিয়ে edit, Enter (heading)/blur-এ commit এবং Escape-এ বাতিল; edit চলাকালে native undo, পরে builder undo/redo। Save-এর আগে সক্রিয় edit commit হয়। Image-এর Replace image ও Button-এর Text & link quick controls যোগ করা হয়েছে। JS DOM tests পাস হলেও বাস্তব browser-এ drag, IME, paste, keyboard ও সব responsive preview যাচাই বাকি। ১২ নম্বরে Button, Hero (উভয় CTA), Image + Text, Offer Bundle ও Sticky Bar-এ checkout, ফোন, WhatsApp এবং custom নিরাপদ গন্তব্য বেছে Apply করা যায়; অসম্পূর্ণ draft আগের target বদলায় না। Call/WhatsApp CTA ও Floating Chat-এ নম্বরের সতর্কতা এবং React/Blade-এ একই নম্বর যাচাই আছে। বিদ্যমান নিরাপদ target রাখা হয়; অবৈধ target checkout-এ পাঠানোর বদলে নিষ্ক্রিয় থাকে। JS ও standalone PHP-WASM helper পরীক্ষা এবং font-fetch বাদে offline build পাস; পূর্ণ Laravel ও বাস্তব browser/publish পরীক্ষা বাকি। পরবর্তী নির্দেশ `next` পেলে শুধু **১৩. সহজ ও Advanced controls** শুরু করতে হবে।

@@ -1,5 +1,8 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { MediaField } from '../MediaPickerModal';
+import { CtaDestinationControl } from '../CtaDestinationControl';
+import { safeContactPhone } from '../../blocks/businessContactLinks';
+import { whatsappNumber } from '../../blocks/ctaLinks';
 import type {
     AnnouncementBarBlockProps,
     BeforeAfterBlockProps,
@@ -24,6 +27,12 @@ import type {
 const inputClass =
     'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-primary-500 focus:ring-primary-500';
 const labelClass = 'mb-1 block text-[11px] font-semibold text-slate-700';
+
+function ContactNumberHint({ value, whatsapp = false }: { value?: string; whatsapp?: boolean }) {
+    if (!value?.trim()) return <p className="text-[10px] text-slate-500">নম্বর খালি থাকলে বাটন দেখানো হবে না।</p>;
+    if (whatsapp ? !whatsappNumber(value) : !safeContactPhone(value)) return <p role="alert" className="text-[10px] text-amber-800">{whatsapp ? 'দেশের কোডসহ ইংরেজি অঙ্কে ৮–১৫ সংখ্যার WhatsApp নম্বর দিন; শুরুতে ০ নয়।' : 'ইংরেজি অঙ্কে ৩–২০ সংখ্যার বৈধ ফোন নম্বর দিন।'} সঠিক না হলে বাটন দেখানো হবে না।</p>;
+    return null;
+}
 
 export function PriceBoxBlockInspector({
     props,
@@ -1152,6 +1161,7 @@ export function WhatsAppCallCtaBlockInspector({
                         placeholder="+8801700000000"
                         className={inputClass}
                     />
+                    <ContactNumberHint value={props.phoneNumber} />
                 </div>
                 <div>
                     <label className={labelClass}>Call Button Label</label>
@@ -1175,6 +1185,7 @@ export function WhatsAppCallCtaBlockInspector({
                         placeholder="8801700000000"
                         className={inputClass}
                     />
+                    <ContactNumberHint value={props.whatsappNumber} whatsapp />
                 </div>
                 <div>
                     <label className={labelClass}>WhatsApp Label</label>
@@ -1714,14 +1725,8 @@ export function OfferBundleBlockInspector({
                                 placeholder="এখনই অর্ডার করুন"
                                 className={inputClass}
                             />
-                            <input
-                                type="text"
-                                value={bundle.ctaTarget || ''}
-                                onChange={(e) => updateBundle(idx, 'ctaTarget', e.target.value)}
-                                placeholder="#cod-checkout"
-                                className={inputClass}
-                            />
                         </div>
+                        <CtaDestinationControl value={bundle.ctaTarget || ''} onChange={(value) => updateBundle(idx, 'ctaTarget', value)} />
                     </div>
                 ))}
             </div>
@@ -1844,6 +1849,7 @@ export function FloatingChatBlockInspector({
                             value={props.phoneNumber || ''}
                             onChange={(e) => onChange('phoneNumber', e.target.value)}
                             placeholder="+8801700000000"
+                            aria-label="ফোন নম্বর"
                             className={inputClass}
                         />
                         <input
@@ -1853,6 +1859,7 @@ export function FloatingChatBlockInspector({
                             placeholder="সরাসরি কল করুন"
                             className={inputClass}
                         />
+                        <div className="col-span-2"><ContactNumberHint value={props.phoneNumber} /></div>
                     </div>
                 )}
             </div>
@@ -1876,6 +1883,7 @@ export function FloatingChatBlockInspector({
                                 value={props.whatsappNumber || ''}
                                 onChange={(e) => onChange('whatsappNumber', e.target.value)}
                                 placeholder="8801700000000"
+                                aria-label="WhatsApp নম্বর"
                                 className={inputClass}
                             />
                             <input
@@ -1886,6 +1894,7 @@ export function FloatingChatBlockInspector({
                                 className={inputClass}
                             />
                         </div>
+                        <ContactNumberHint value={props.whatsappNumber} whatsapp />
                         <input
                             type="text"
                             value={props.whatsappMessage || ''}

@@ -1,9 +1,6 @@
 @php
-    $rawTarget = (string) ($props['target'] ?? '#cod-checkout');
-    $target = \App\Modules\PageBuilder\Services\BlockRendererService::sanitizeUrl($rawTarget);
-    if (empty($target)) {
-        $target = '#cod-checkout';
-    }
+    $rawTarget = trim((string) ($props['target'] ?? ''));
+    $target = \App\Modules\PageBuilder\Services\CtaLinks::target($rawTarget !== '' ? $rawTarget : '#cod-checkout');
     $linkedProductId = (int) ($props['productId'] ?? 0);
 
     $text = (string) ($props['text'] ?? 'Order Now');
@@ -62,7 +59,7 @@
 @endphp
 
 <div id="{{ $id }}" {!! $styleAttribute !!} class="lc-block-root lc-button-wrapper flex {{ $containerAlign }} my-2 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0">
-    <a href="{{ e($target) }}" data-lc-el="button"@if($linkedProductId > 0) data-lc-order-product-id="{{ $linkedProductId }}"@endif style="{{ $btnStyle }}" class="lc-button {{ $sizeClasses }} {{ $widthClass }} items-center justify-center text-center font-bold shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 cursor-pointer active:scale-98 {{ $pulse ? 'animate-pulse' : '' }}">
+    <a @if($target !== '') href="{{ $target }}" @else aria-disabled="true" @endif data-lc-el="button"@if($target !== '' && $linkedProductId > 0) data-lc-order-product-id="{{ $linkedProductId }}"@endif style="{{ $btnStyle }}" class="lc-button {{ $sizeClasses }} {{ $widthClass }} items-center justify-center text-center font-bold shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 cursor-pointer active:scale-98 {{ $pulse ? 'animate-pulse' : '' }}">
         <span class="inline-flex flex-col items-center justify-center leading-tight">
             <span class="inline-flex items-center justify-center gap-2">
                 @if($iconSvg !== '' && $iconPosition === 'left')

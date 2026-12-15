@@ -1,3 +1,4 @@
+import { safeCtaTarget } from './ctaLinks';
 import { ArrowRight, Image as ImageIcon, ShieldCheck, Sparkles } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import type { BlockStyles, HeroBlockProps } from '@/types/builder';
@@ -8,22 +9,7 @@ export interface HeroBlockComponentProps {
     isEditor?: boolean;
 }
 
-function sanitizeHref(raw: string | undefined, fallback: string): string {
-    const value = (raw || '').trim();
-    if (!value) {
-        return fallback;
-    }
-    if (
-        value.startsWith('#') ||
-        value.startsWith('https://') ||
-        value.startsWith('http://') ||
-        value.startsWith('tel:') ||
-        value.startsWith('/')
-    ) {
-        return value;
-    }
-    return fallback;
-}
+
 
 export function HeroBlock({ props, styles = {}, isEditor = false }: HeroBlockComponentProps) {
     const imagePosition = props.imagePosition || 'right';
@@ -119,8 +105,8 @@ export function HeroBlock({ props, styles = {}, isEditor = false }: HeroBlockCom
             : 'border-2 border-slate-300 text-slate-800 hover:border-slate-400 hover:bg-slate-50';
     })();
 
-    const ctaHref = sanitizeHref(props.ctaTarget, '#cod-checkout');
-    const secondaryHref = sanitizeHref(props.secondaryCtaTarget, '#');
+    const ctaHref = safeCtaTarget(props.ctaTarget?.trim() ? props.ctaTarget : '#cod-checkout');
+    const secondaryHref = safeCtaTarget(props.secondaryCtaTarget?.trim() ? props.secondaryCtaTarget : '#');
     const isCentered = !showSplitMedia;
     const alignJustify = isCentered
         ? 'justify-center'
@@ -225,7 +211,8 @@ export function HeroBlock({ props, styles = {}, isEditor = false }: HeroBlockCom
                                 </button>
                             ) : (
                                 <a
-                                    href={ctaHref}
+                                    href={ctaHref || undefined}
+                                    aria-disabled={!ctaHref || undefined}
                                     style={buttonCustomStyle}
                                     data-lc-el="cta"
                                     className={`inline-flex items-center justify-center rounded-xl text-white bg-primary-600 hover:bg-primary-700 shadow-lg shadow-primary-600/25 transition-all transform hover:-translate-y-0.5 ${buttonSizeClasses} ${buttonWidthClass} ${buttonPulseClass}`}
@@ -249,7 +236,8 @@ export function HeroBlock({ props, styles = {}, isEditor = false }: HeroBlockCom
                                     </button>
                                 ) : (
                                     <a
-                                        href={secondaryHref}
+                                        href={secondaryHref || undefined}
+                                        aria-disabled={!secondaryHref || undefined}
                                         style={{
                                             borderRadius: props.buttonBorderRadius || styles.buttonBorderRadius || '12px',
                                         }}

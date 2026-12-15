@@ -1,3 +1,4 @@
+import { safeCtaTarget } from './ctaLinks';
 import { ArrowRight, Check, Sparkles } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import type { BlockStyles, OfferBundleBlockProps } from '@/types/builder';
@@ -8,20 +9,7 @@ export interface OfferBundleBlockComponentProps {
     isEditor?: boolean;
 }
 
-function sanitizeHref(raw: string | undefined, fallback: string): string {
-    const value = (raw || '').trim();
-    if (!value) return fallback;
-    if (
-        value.startsWith('#') ||
-        value.startsWith('https://') ||
-        value.startsWith('http://') ||
-        value.startsWith('tel:') ||
-        value.startsWith('/')
-    ) {
-        return value;
-    }
-    return fallback;
-}
+
 
 export function OfferBundleBlock({
     props,
@@ -87,7 +75,7 @@ export function OfferBundleBlock({
                             .split('\n')
                             .map((line) => line.trim())
                             .filter(Boolean);
-                        const href = sanitizeHref(bundle.ctaTarget, '#cod-checkout');
+                        const href = safeCtaTarget(bundle.ctaTarget?.trim() ? bundle.ctaTarget : '#cod-checkout');
 
                         return (
                             <div
@@ -200,7 +188,8 @@ export function OfferBundleBlock({
                                         </button>
                                     ) : (
                                         <a
-                                            href={href}
+                                            href={href || undefined}
+                                            aria-disabled={!href || undefined}
                                             data-lc-el="button"
                                             style={
                                                 isHighlighted

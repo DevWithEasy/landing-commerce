@@ -9,15 +9,9 @@
     $waBg = $cleanCss($props['whatsappButtonBgColor'] ?? null, '#16a34a');
 
     $rawPhone = (string) ($props['phoneNumber'] ?? '');
-    $cleanPhone = preg_replace('/[^0-9+]/', '', $rawPhone) ?? '';
+    $cleanPhone = \App\Modules\PageBuilder\Services\BusinessContactLinks::phone($rawPhone);
     $telHref = $cleanPhone !== '' ? 'tel:' . $cleanPhone : '';
-
-    $rawWa = (string) ($props['whatsappNumber'] ?? '');
-    $cleanWa = preg_replace('/[^0-9]/', '', $rawWa) ?? '';
-    $waMessage = trim((string) ($props['whatsappMessage'] ?? ''));
-    $waHref = $cleanWa !== ''
-        ? 'https://wa.me/' . $cleanWa . ($waMessage !== '' ? '?text=' . rawurlencode($waMessage) : '')
-        : '';
+    $waHref = \App\Modules\PageBuilder\Services\CtaLinks::whatsappTarget($props['whatsappNumber'] ?? '', (string) ($props['whatsappMessage'] ?? ''));
 
     $headline = (string) ($props['headline'] ?? 'অর্ডার করতে বা যেকোনো প্রশ্নে সরাসরি কথা বলুন');
     $subtitle = trim((string) ($props['subtitle'] ?? ''));

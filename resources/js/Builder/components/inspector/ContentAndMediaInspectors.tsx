@@ -17,6 +17,7 @@ import {
 import { BENEFIT_ICON_OPTIONS } from '../../blocks/BenefitsGridBlock';
 import { DEVICE_LABELS } from '../../styleSystem';
 import { MediaField, MediaLibraryAddButton } from '../MediaPickerModal';
+import { CtaDestinationControl } from '../CtaDestinationControl';
 import {
     AlignmentControl,
     ColorControl,
@@ -165,12 +166,6 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                         placeholder="Order Now"
                         onChange={(value) => onChange('ctaText', value)}
                     />
-                    <TextControl
-                        label="Action Target"
-                        value={p.ctaTarget || ''}
-                        placeholder="#cod-checkout"
-                        onChange={(value) => onChange('ctaTarget', value)}
-                    />
                     <SelectControl
                         label="Button Size"
                         value={p.buttonSize || 'lg'}
@@ -206,6 +201,8 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                     />
                 </ControlGrid>
 
+                <CtaDestinationControl value={p.ctaTarget || ''} onChange={(value) => onChange('ctaTarget', value)} />
+
                 <SelectControl
                     label="Corner Radius"
                     value={p.buttonBorderRadius || '12px'}
@@ -233,13 +230,8 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                             placeholder="e.g. ভিডিও দেখুন"
                             onChange={(value) => onChange('secondaryCtaText', value)}
                         />
-                        <TextControl
-                            label="Secondary Target"
-                            value={p.secondaryCtaTarget || ''}
-                            placeholder="#video or tel:01..."
-                            onChange={(value) => onChange('secondaryCtaTarget', value)}
-                        />
                     </ControlGrid>
+                    {p.secondaryCtaText && <CtaDestinationControl label="দ্বিতীয় বাটনের গন্তব্য" value={p.secondaryCtaTarget || '#'} emptyMeansCheckout={false} onChange={(value) => onChange('secondaryCtaTarget', value)} />}
                     {p.secondaryCtaText && (
                         <SelectControl
                             label="Secondary Style"

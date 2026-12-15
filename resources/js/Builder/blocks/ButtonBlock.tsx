@@ -1,3 +1,4 @@
+import { safeCtaTarget } from './ctaLinks';
 import { ArrowRight, MessageCircle, Phone, ShoppingCart, Sparkles } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { BlockStyles, ButtonBlockProps } from '@/types/builder';
@@ -8,22 +9,7 @@ export interface ButtonBlockComponentProps {
     isEditor?: boolean;
 }
 
-function sanitizeHref(raw: string | undefined, fallback: string): string {
-    const value = (raw || '').trim();
-    if (!value) {
-        return fallback;
-    }
-    if (
-        value.startsWith('#') ||
-        value.startsWith('https://') ||
-        value.startsWith('http://') ||
-        value.startsWith('tel:') ||
-        value.startsWith('/')
-    ) {
-        return value;
-    }
-    return fallback;
-}
+
 
 function renderButtonIcon(icon: ButtonBlockProps['icon']): ReactNode {
     switch (icon) {
@@ -87,10 +73,10 @@ export function ButtonBlock({ props, styles = {}, isEditor = false }: ButtonBloc
     const iconNode = renderButtonIcon(props.icon);
     const iconPosition = props.iconPosition || (props.icon === 'arrow' ? 'right' : 'left');
     const linkedProductId = Number(props.productId || 0);
-    const href = sanitizeHref(props.target, '#cod-checkout');
+    const href = safeCtaTarget(props.target?.trim() ? props.target : '#cod-checkout');
 
     const handleProductOrderClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-        if (isEditor || linkedProductId <= 0) return;
+        if (isEditor || linkedProductId <= 0 || !href) return;
 
         window.dispatchEvent(
             new CustomEvent('landing-selection-updated', {
@@ -99,7 +85,7 @@ export function ButtonBlock({ props, styles = {}, isEditor = false }: ButtonBloc
         );
 
         if (href.startsWith('#')) {
-            const targetEl = document.getElementById(href.slice(1)) || document.getElementById('cod-checkout');
+            const targetEl = document.getElementById(href.slice(1));
             if (targetEl) {
                 e.preventDefault();
                 targetEl.scrollIntoView({ behavior: 'smooth' });
@@ -134,10 +120,11 @@ export function ButtonBlock({ props, styles = {}, isEditor = false }: ButtonBloc
                 </button>
             ) : (
                 <a
-                    href={href}
+                    href={href || undefined}
+                    aria-disabled={!href || undefined}
                     style={btnStyle}
                     data-lc-el="button"
-                    data-lc-order-product-id={linkedProductId > 0 ? linkedProductId : undefined}
+                    data-lc-order-product-id={href && linkedProductId > 0 ? linkedProductId : undefined}
                     onClick={handleProductOrderClick}
                     className={commonClasses}
                 >

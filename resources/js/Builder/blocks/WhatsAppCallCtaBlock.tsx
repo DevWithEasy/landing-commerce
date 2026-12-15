@@ -1,3 +1,5 @@
+import { safeContactPhone } from './businessContactLinks';
+import { whatsappTarget } from './ctaLinks';
 import { Clock, MessageCircle, Phone } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import type { BlockStyles, WhatsAppCallCtaBlockProps } from '@/types/builder';
@@ -6,18 +8,6 @@ export interface WhatsAppCallCtaBlockComponentProps {
     props: WhatsAppCallCtaBlockProps;
     styles?: BlockStyles;
     isEditor?: boolean;
-}
-
-function sanitizeTelHref(raw: string | undefined): string {
-    const cleaned = (raw || '').replace(/[^0-9+]/g, '');
-    return cleaned ? `tel:${cleaned}` : '#';
-}
-
-function buildWhatsappHref(rawNumber: string | undefined, rawMessage: string | undefined): string {
-    const digits = (rawNumber || '').replace(/[^0-9]/g, '');
-    if (!digits) return '#';
-    const msg = (rawMessage || '').trim();
-    return msg ? `https://wa.me/${digits}?text=${encodeURIComponent(msg)}` : `https://wa.me/${digits}`;
 }
 
 export function WhatsAppCallCtaBlock({
@@ -32,10 +22,11 @@ export function WhatsAppCallCtaBlock({
     const callBg = props.callButtonBgColor || '#0f172a';
     const waBg = props.whatsappButtonBgColor || '#16a34a';
 
-    const hasPhone = Boolean((props.phoneNumber || '').replace(/[^0-9+]/g, ''));
-    const hasWhatsapp = Boolean((props.whatsappNumber || '').replace(/[^0-9]/g, ''));
-    const telHref = sanitizeTelHref(props.phoneNumber);
-    const waHref = buildWhatsappHref(props.whatsappNumber, props.whatsappMessage);
+    const phone = safeContactPhone(props.phoneNumber);
+    const telHref = phone ? `tel:${phone}` : '';
+    const waHref = whatsappTarget(props.whatsappNumber, props.whatsappMessage);
+    const hasPhone = Boolean(telHref);
+    const hasWhatsapp = Boolean(waHref);
 
     const inlineStyles: CSSProperties = {
         backgroundColor: styles.backgroundColor,

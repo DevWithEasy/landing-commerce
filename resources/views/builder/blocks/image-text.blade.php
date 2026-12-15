@@ -9,7 +9,7 @@
     };
     $color = static fn (mixed $value, string $fallback): string => is_string($value) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $value) ? $value : $fallback;
     $imageUrl = $safeUrl($props['imageUrl'] ?? '', true);
-    $target = $safeUrl($props['buttonTarget'] ?? '');
+    $target = \App\Modules\PageBuilder\Services\CtaLinks::target($props['buttonTarget'] ?? '');
     $desktopPosition = ($props['imagePosition'] ?? 'left') === 'right' ? 'right' : 'left';
     $mobileLast = ($props['mobileImagePosition'] ?? 'first') === 'last';
     $buttonBg = $color($props['buttonBgColor'] ?? null, '#16a34a');

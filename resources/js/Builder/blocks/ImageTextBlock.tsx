@@ -1,3 +1,4 @@
+import { safeCtaTarget } from './ctaLinks';
 import type { ImageTextBlockProps } from '@/types/builder';
 
 // The same allowlist is applied by the published renderer. Do not render arbitrary schemes.
@@ -28,7 +29,7 @@ const layoutCss = `
 
 export function ImageTextBlock({ props, isEditor = false }: { props: ImageTextBlockProps; isEditor?: boolean }) {
     const imageUrl = safeImageTextUrl(props.imageUrl, true);
-    const target = safeImageTextUrl(props.buttonTarget);
+    const target = safeCtaTarget(props.buttonTarget);
     const layout = `lc-image-text-layout lc-image-text-desktop-${props.imagePosition === 'right' ? 'right' : 'left'} ${props.mobileImagePosition === 'last' ? 'lc-image-text-mobile-last' : ''}`;
     const buttonStyle = { backgroundColor: safeColor(props.buttonBgColor, '#16a34a'), color: safeColor(props.buttonTextColor, '#ffffff') };
     const buttonClass = 'inline-flex items-center justify-center rounded-xl px-6 py-3 font-bold transition hover:opacity-90';

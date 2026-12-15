@@ -1,3 +1,4 @@
+import { safeCtaTarget } from './ctaLinks';
 import { ArrowRight, MessageCircle, Phone, ShoppingCart } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import type { BlockStyles, StickyBarBlockProps } from '@/types/builder';
@@ -8,22 +9,7 @@ export interface StickyBarBlockComponentProps {
     isEditor?: boolean;
 }
 
-function sanitizeHref(raw: string | undefined, fallback: string): string {
-    const value = (raw || '').trim();
-    if (!value) {
-        return fallback;
-    }
-    if (
-        value.startsWith('#') ||
-        value.startsWith('https://') ||
-        value.startsWith('http://') ||
-        value.startsWith('tel:') ||
-        value.startsWith('/')
-    ) {
-        return value;
-    }
-    return fallback;
-}
+
 
 export function StickyBarBlock({
     props,
@@ -50,8 +36,8 @@ export function StickyBarBlock({
     const hasPrice = Boolean(props.priceText);
     const secondaryType = props.secondaryActionType || 'none';
     const showSecondary = secondaryType === 'call' || secondaryType === 'whatsapp';
-    const secondaryHref = sanitizeHref(props.secondaryActionTarget, '#');
-    const primaryHref = sanitizeHref(props.buttonTarget, '#cod-checkout');
+    const secondaryHref = safeCtaTarget(props.secondaryActionTarget);
+    const primaryHref = safeCtaTarget(props.buttonTarget?.trim() ? props.buttonTarget : '#cod-checkout');
 
     return (
         <aside
@@ -118,7 +104,8 @@ export function StickyBarBlock({
                             </button>
                         ) : (
                             <a
-                                href={secondaryHref}
+                                href={secondaryHref || undefined}
+                                aria-disabled={!secondaryHref || undefined}
                                 target={secondaryType === 'whatsapp' ? '_blank' : undefined}
                                 rel={
                                     secondaryType === 'whatsapp' ? 'noopener noreferrer' : undefined
@@ -159,7 +146,8 @@ export function StickyBarBlock({
                         </button>
                     ) : (
                         <a
-                            href={primaryHref}
+                            href={primaryHref || undefined}
+                            aria-disabled={!primaryHref || undefined}
                             style={buttonCustomStyle}
                             data-lc-el="button"
                             className={`inline-flex items-center justify-center px-4 @min-[640px]:px-5 py-2.5 rounded-xl font-bold text-xs @min-[640px]:text-sm text-white bg-primary-600 hover:bg-primary-700 shadow-md transform hover:-translate-y-0.5 transition-transform ${buttonPulseClass}`}

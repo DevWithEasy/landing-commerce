@@ -7,26 +7,11 @@
     $showSplitMedia = !$isBackground && ($hasImage || !empty($props['showImagePlaceholder']));
     $overlayOpacity = min(95, max(20, (int) ($props['overlayOpacity'] ?? 75))) / 100;
 
-    $sanitizeHref = static function (?string $raw, string $fallback): string {
-        $value = trim((string) $raw);
-        if ($value === '') {
-            return $fallback;
-        }
-        if (
-            str_starts_with($value, '#') ||
-            str_starts_with($value, 'https://') ||
-            str_starts_with($value, 'http://') ||
-            str_starts_with($value, 'tel:') ||
-            str_starts_with($value, '/')
-        ) {
-            return $value;
-        }
-        return $fallback;
-    };
-
-    $ctaTarget = $sanitizeHref($props['ctaTarget'] ?? '#cod-checkout', '#cod-checkout');
+    $rawCtaTarget = trim((string) ($props['ctaTarget'] ?? ''));
+    $ctaTarget = \App\Modules\PageBuilder\Services\CtaLinks::target($rawCtaTarget !== '' ? $rawCtaTarget : '#cod-checkout');
     $secondaryCtaText = trim((string) ($props['secondaryCtaText'] ?? ''));
-    $secondaryCtaTarget = $sanitizeHref($props['secondaryCtaTarget'] ?? '#', '#');
+    $rawSecondaryTarget = trim((string) ($props['secondaryCtaTarget'] ?? ''));
+    $secondaryCtaTarget = \App\Modules\PageBuilder\Services\CtaLinks::target($rawSecondaryTarget !== '' ? $rawSecondaryTarget : '#');
     $secondaryCtaStyle = $props['secondaryCtaStyle'] ?? 'outline';
     $trustNote = trim((string) ($props['trustNote'] ?? ''));
 
@@ -131,7 +116,7 @@
                 @endif
 
                 <div class="flex flex-wrap gap-3 items-center {{ $ctaJustify }} {{ $buttonWidth === 'full' ? 'w-full' : '' }}">
-                    <a href="{{ e($ctaTarget) }}" data-lc-el="cta" style="{{ $btnCustomStyle }}" class="inline-flex items-center justify-center rounded-xl text-white bg-primary-600 hover:bg-primary-700 shadow-lg shadow-primary-600/30 transition-all transform hover:-translate-y-0.5 active:translate-y-0 {{ $sizeClasses }} {{ $widthClass }} {{ $buttonPulse ? 'animate-pulse' : '' }}">
+                    <a @if($ctaTarget !== '') href="{{ $ctaTarget }}" @else aria-disabled="true" @endif data-lc-el="cta" style="{{ $btnCustomStyle }}" class="inline-flex items-center justify-center rounded-xl text-white bg-primary-600 hover:bg-primary-700 shadow-lg shadow-primary-600/30 transition-all transform hover:-translate-y-0.5 active:translate-y-0 {{ $sizeClasses }} {{ $widthClass }} {{ $buttonPulse ? 'animate-pulse' : '' }}">
                         <span>{{ $props['ctaText'] ?? 'Order Now - Cash on Delivery' }}</span>
                         <svg class="ml-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
@@ -139,7 +124,7 @@
                     </a>
 
                     @if($secondaryCtaText !== '')
-                        <a href="{{ e($secondaryCtaTarget) }}" data-lc-el="secondary-cta" style="{{ $secondaryRadiusStyle }}" class="inline-flex items-center justify-center font-semibold transition-all {{ $sizeClasses }} {{ $widthClass }} {{ $secondaryClasses }}">
+                        <a @if($secondaryCtaTarget !== '') href="{{ $secondaryCtaTarget }}" @else aria-disabled="true" @endif data-lc-el="secondary-cta" style="{{ $secondaryRadiusStyle }}" class="inline-flex items-center justify-center font-semibold transition-all {{ $sizeClasses }} {{ $widthClass }} {{ $secondaryClasses }}">
                             <span>{{ $secondaryCtaText }}</span>
                         </a>
                     @endif

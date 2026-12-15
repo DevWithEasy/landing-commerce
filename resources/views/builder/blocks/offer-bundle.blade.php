@@ -33,7 +33,8 @@
                 @php
                     $isHighlighted = !empty($bundle['highlighted']);
                     $features = array_values(array_filter(array_map('trim', explode("\n", (string) ($bundle['featuresText'] ?? '')))));
-                    $ctaTarget = \App\Modules\PageBuilder\Services\BlockRendererService::sanitizeUrl($bundle['ctaTarget'] ?? '#cod-checkout') ?: '#cod-checkout';
+                    $rawTarget = trim((string) ($bundle['ctaTarget'] ?? ''));
+                    $ctaTarget = \App\Modules\PageBuilder\Services\CtaLinks::target($rawTarget !== '' ? $rawTarget : '#cod-checkout');
                     $ctaText = trim((string) ($bundle['ctaText'] ?? '')) ?: 'এখনই অর্ডার করুন';
                 @endphp
                 <div
@@ -89,7 +90,7 @@
 
                     <div class="mt-auto pt-2">
                         <a
-                            href="{{ $ctaTarget }}"
+                            @if($ctaTarget !== '') href="{{ $ctaTarget }}" @else aria-disabled="true" @endif
                             data-lc-el="button"
                             style="{{ $isHighlighted ? 'background-color: ' . e($accentColor) . '; color: #ffffff;' : 'border-color: ' . e($accentColor) . '; color: ' . e($accentColor) . ';' }}"
                             class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold transition {{ $isHighlighted ? 'shadow-md hover:opacity-95 hover:-translate-y-0.5' : 'border-2 bg-transparent hover:bg-slate-50' }}"
