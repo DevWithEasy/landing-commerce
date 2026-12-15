@@ -20,6 +20,7 @@ export interface ImageUploaderProps {
     onGalleryLibraryAdd?: (items: MediaLibraryItem[]) => void;
     onRemoveGalleryLibraryItem?: (index: number) => void;
     error?: string;
+    language?: 'en' | 'bn';
 }
 
 export function ImageUploader({
@@ -37,7 +38,10 @@ export function ImageUploader({
     onGalleryLibraryAdd,
     onRemoveGalleryLibraryItem,
     error,
+    language = 'en',
 }: ImageUploaderProps) {
+    const bn = language === 'bn';
+    const number = (value: number) => value.toLocaleString(bn ? 'bn-BD' : 'en-IN');
     const [isDragging, setIsDragging] = useState(false);
     const [isFeaturedPickerOpen, setIsFeaturedPickerOpen] = useState(false);
     const [isGalleryPickerOpen, setIsGalleryPickerOpen] = useState(false);
@@ -118,10 +122,10 @@ export function ImageUploader({
                     <div>
                         <h4 className="text-sm font-bold text-gray-900 flex items-center gap-1.5">
                             <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
-                            <span>Product Image (মূল প্রোডাক্টের ছবি — ১টি)</span>
+                            <span>{bn ? "পণ্যের মূল ছবি (১টি)" : "Product Image (one primary image)"}</span>
                         </h4>
                         <p className="text-xs text-gray-500 mt-0.5">
-                            এই ছবিটি প্রোডাক্ট কার্ড এবং মেইন থাম্বনেইল হিসেবে সবার আগে দেখাবে।
+                            {bn ? "এই ছবিটি পণ্যের কার্ড ও প্রধান থাম্বনেইল হিসেবে দেখাবে।" : "This image appears first on product cards and as the main thumbnail."}
                         </p>
                     </div>
 
@@ -139,7 +143,7 @@ export function ImageUploader({
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold shadow-2xs transition cursor-pointer"
                         >
                             <UploadCloud className="w-3.5 h-3.5" />
-                            <span>Upload Image</span>
+                            <span>{bn ? "ছবি আপলোড করুন" : "Upload Image"}</span>
                         </button>
                         <button
                             type="button"
@@ -147,7 +151,7 @@ export function ImageUploader({
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary-300 bg-white hover:bg-primary-50 text-primary-700 text-xs font-semibold transition cursor-pointer"
                         >
                             <Images className="w-3.5 h-3.5" />
-                            <span>Select from Gallery</span>
+                            <span>{bn ? "মিডিয়া লাইব্রেরি থেকে বাছুন" : "Select from Gallery"}</span>
                         </button>
                     </div>
                 </div>
@@ -157,13 +161,13 @@ export function ImageUploader({
                         <div className="relative w-24 h-24 rounded-lg overflow-hidden bg-gray-100 border border-gray-200 shrink-0">
                             <SafeImage
                                 src={featuredPreviewUrl}
-                                alt="Product Primary Image"
+                                alt={bn ? "পণ্যের প্রধান ছবি" : "Product Primary Image"}
                                 className="w-full h-full object-cover"
                                 fallbackIconSize="w-6 h-6"
                                 fallbackText=""
                             />
                             <span className="absolute top-1 left-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-primary-600 text-white">
-                                <Star className="w-2.5 h-2.5 fill-current" /> Primary
+                                <Star className="w-2.5 h-2.5 fill-current" /> {bn ? "প্রধান" : "Primary"}
                             </span>
                         </div>
                         <div className="flex-1 min-w-0 space-y-1">
@@ -172,14 +176,14 @@ export function ImageUploader({
                                     ? featuredFile.name
                                     : featuredLibraryItem
                                     ? featuredLibraryItem.name
-                                    : 'Current Primary Product Image'}
+                                    : (bn ? 'পণ্যের বর্তমান প্রধান ছবি' : 'Current Primary Product Image')}
                             </p>
                             <p className="text-[11px] text-gray-500">
                                 {featuredFile
-                                    ? 'New file selected (will be saved as Primary Image)'
+                                    ? (bn ? 'নতুন ফাইল বাছাই করা হয়েছে (প্রধান ছবি হিসেবে সংরক্ষিত হবে)' : 'New file selected (will be saved as Primary Image)')
                                     : featuredLibraryItem
-                                    ? 'Picked from Media Library (will be saved as Primary Image)'
-                                    : 'Saved as main product thumbnail'}
+                                    ? (bn ? 'মিডিয়া লাইব্রেরি থেকে বাছাই করা হয়েছে (প্রধান ছবি হিসেবে সংরক্ষিত হবে)' : 'Picked from Media Library (will be saved as Primary Image)')
+                                    : (bn ? 'প্রধান থাম্বনেইল হিসেবে সংরক্ষিত' : 'Saved as main product thumbnail')}
                             </p>
                             <div className="flex items-center gap-2 pt-1">
                                 {(featuredFile || featuredLibraryItem) && (
@@ -192,7 +196,7 @@ export function ImageUploader({
                                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition"
                                     >
                                         <Trash2 className="w-3.5 h-3.5" />
-                                        <span>Clear Selection</span>
+                                        <span>{bn ? "নির্বাচন সরান" : "Clear Selection"}</span>
                                     </button>
                                 )}
                                 {!featuredFile &&
@@ -205,7 +209,7 @@ export function ImageUploader({
                                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition"
                                         >
                                             <Trash2 className="w-3.5 h-3.5" />
-                                            <span>Remove Primary Image</span>
+                                            <span>{bn ? "প্রধান ছবি সরান" : "Remove Primary Image"}</span>
                                         </button>
                                     )}
                             </div>
@@ -219,7 +223,7 @@ export function ImageUploader({
                         <div className="flex flex-col items-center justify-center space-y-1.5">
                             <ImageIcon className="w-6 h-6 text-gray-400" />
                             <p className="text-xs font-semibold text-gray-700">
-                                কোনো মূল প্রোডাক্ট ছবি সিলেক্ট করা হয়নি — আপলোড করুন অথবা গ্যালারি থেকে সিলেক্ট করুন
+                                {bn ? "কোনো প্রধান ছবি বাছাই করা হয়নি — আপলোড করুন অথবা মিডিয়া লাইব্রেরি থেকে বাছুন।" : "No primary image selected. Upload one or choose from the media library."}
                             </p>
                         </div>
                     </div>
@@ -234,10 +238,10 @@ export function ImageUploader({
                     <div>
                         <h4 className="text-sm font-bold text-gray-900 flex items-center gap-1.5">
                             <Images className="w-4 h-4 text-primary-600" />
-                            <span>Product Gallery Images (একাধিক গ্যালারি ছবি)</span>
+                            <span>{bn ? "পণ্যের গ্যালারির ছবি (একাধিক)" : "Product Gallery Images (multiple images)"}</span>
                         </h4>
                         <p className="text-xs text-gray-500 mt-0.5">
-                            প্রোডাক্ট ডিটেইলস পেজে দেখানোর জন্য একসাথে একাধিক ছবি আপলোড বা গ্যালারি থেকে সিলেক্ট করতে পারবেন।
+                            {bn ? "পণ্যের বিস্তারিত পেজে দেখানোর জন্য একাধিক ছবি আপলোড করুন বা মিডিয়া লাইব্রেরি থেকে বাছুন।" : "Upload multiple images or choose from the media library for the product details page."}
                         </p>
                     </div>
 
@@ -256,7 +260,7 @@ export function ImageUploader({
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold shadow-2xs transition cursor-pointer"
                         >
                             <UploadCloud className="w-3.5 h-3.5" />
-                            <span>Upload Multiple</span>
+                            <span>{bn ? "একাধিক ছবি আপলোড" : "Upload Multiple"}</span>
                         </button>
                         <button
                             type="button"
@@ -264,7 +268,7 @@ export function ImageUploader({
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary-300 bg-white hover:bg-primary-50 text-primary-700 text-xs font-semibold transition cursor-pointer"
                         >
                             <Images className="w-3.5 h-3.5" />
-                            <span>Select from Gallery</span>
+                            <span>{bn ? "মিডিয়া লাইব্রেরি থেকে বাছুন" : "Select from Gallery"}</span>
                         </button>
                     </div>
                 </div>
@@ -287,12 +291,12 @@ export function ImageUploader({
                         </div>
                         <div>
                             <span className="text-xs font-semibold text-primary-600 hover:text-primary-500">
-                                Click to upload multiple gallery images
+                                {bn ? "একাধিক গ্যালারির ছবি আপলোড করতে ক্লিক করুন" : "Click to upload multiple gallery images"}
                             </span>
-                            <span className="text-xs text-gray-500"> or drag and drop</span>
+                            <span className="text-xs text-gray-500"> {bn ? "অথবা টেনে আনুন" : "or drag and drop"}</span>
                         </div>
                         <p className="text-[11px] text-gray-400">
-                            WebP, PNG, or JPEG raster formats (max 10MB each)
+                            {bn ? "WebP, PNG বা JPEG (প্রতিটি সর্বোচ্চ ১০ MB)" : "WebP, PNG, or JPEG raster formats (max 10MB each)"}
                         </p>
                     </div>
                 </div>
@@ -303,7 +307,7 @@ export function ImageUploader({
                 {existingGalleryImages.length > 0 && (
                     <div>
                         <h5 className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">
-                            Saved Gallery Images ({existingGalleryImages.length})
+                            {bn ? 'সংরক্ষিত গ্যালারির ছবি' : 'Saved Gallery Images'} ({number(existingGalleryImages.length)})
                         </h5>
                         <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
                             {existingGalleryImages.map((img) => (
@@ -314,14 +318,14 @@ export function ImageUploader({
                                     <div className="aspect-square bg-gray-100 overflow-hidden">
                                         <SafeImage
                                             src={img.thumb_url || img.url}
-                                            alt={img.alt_text || 'Product gallery image'}
+                                            alt={img.alt_text || (bn ? 'পণ্যের গ্যালারির ছবি' : 'Product gallery image')}
                                             className="w-full h-full object-cover object-center"
                                             fallbackIconSize="w-6 h-6"
-                                            fallbackText="Missing File"
+                                            fallbackText={bn ? "ফাইল পাওয়া যায়নি" : "Missing File"}
                                         />
                                     </div>
 
-                                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 p-2">
+                                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center justify-center gap-2 p-2">
                                         {onSetPrimaryExistingImage && (
                                             <button
                                                 type="button"
@@ -329,7 +333,8 @@ export function ImageUploader({
                                                     e.stopPropagation();
                                                     onSetPrimaryExistingImage(img);
                                                 }}
-                                                title="Make Primary Product Image"
+                                                title={bn ? "পণ্যের প্রধান ছবি করুন" : "Make Primary Product Image"}
+                                                aria-label={bn ? "পণ্যের প্রধান ছবি করুন" : "Make Primary Product Image"}
                                                 className="p-1.5 rounded bg-white text-gray-700 hover:bg-gray-100 shadow-xs"
                                             >
                                                 <Star className="w-4 h-4 text-amber-500" />
@@ -343,7 +348,8 @@ export function ImageUploader({
                                                     e.stopPropagation();
                                                     onDeleteExistingImage(img);
                                                 }}
-                                                title="Delete image"
+                                                title={bn ? "ছবি মুছুন" : "Delete image"}
+                                                aria-label={bn ? "ছবি মুছুন" : "Delete image"}
                                                 className="p-1.5 rounded bg-white text-rose-600 hover:bg-rose-50 shadow-xs"
                                             >
                                                 <Trash2 className="w-4 h-4" />
@@ -360,7 +366,7 @@ export function ImageUploader({
                 {(newFiles.length > 0 || galleryLibraryItems.length > 0) && (
                     <div>
                         <h5 className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">
-                            Selected Gallery Images to Save ({newFiles.length + galleryLibraryItems.length})
+                            {bn ? 'সংরক্ষণের জন্য বাছাই করা ছবি' : 'Selected Gallery Images to Save'} ({number(newFiles.length + galleryLibraryItems.length)})
                         </h5>
                         <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3">
                             {newFiles.map((file, idx) => {
@@ -385,7 +391,8 @@ export function ImageUploader({
                                         <button
                                             type="button"
                                             onClick={() => onRemoveNewFile(idx)}
-                                            title="Remove"
+                                            title={bn ? "সরান" : "Remove"}
+                                            aria-label={bn ? "সরান" : "Remove"}
                                             className="absolute top-1.5 right-1.5 p-1 rounded-full bg-white/90 text-rose-600 hover:bg-rose-50 shadow-sm"
                                         >
                                             <Trash2 className="w-3.5 h-3.5" />
@@ -414,7 +421,8 @@ export function ImageUploader({
                                     <button
                                         type="button"
                                         onClick={() => onRemoveGalleryLibraryItem?.(idx)}
-                                        title="Remove"
+                                        title={bn ? "সরান" : "Remove"}
+                                        aria-label={bn ? "সরান" : "Remove"}
                                         className="absolute top-1.5 right-1.5 p-1 rounded-full bg-white/90 text-rose-600 hover:bg-rose-50 shadow-sm"
                                     >
                                         <Trash2 className="w-3.5 h-3.5" />
@@ -428,6 +436,7 @@ export function ImageUploader({
 
             {/* Media Library Modal for Single Featured Image */}
             <MediaPickerModal
+                language={language}
                 open={isFeaturedPickerOpen}
                 onClose={() => setIsFeaturedPickerOpen(false)}
                 onSelect={(item) => {
@@ -435,17 +444,18 @@ export function ImageUploader({
                     onFeaturedFileChange?.(null);
                 }}
                 multiple={false}
-                title="Select Product Primary Image"
+                title={bn ? "পণ্যের প্রধান ছবি বাছুন" : "Select Product Primary Image"}
             />
 
             {/* Media Library Modal for Multiple Gallery Images */}
             <MediaPickerModal
+                language={language}
                 open={isGalleryPickerOpen}
                 onClose={() => setIsGalleryPickerOpen(false)}
                 onSelect={(item) => onGalleryLibraryAdd?.([item])}
                 onSelectMany={(items) => onGalleryLibraryAdd?.(items)}
                 multiple={true}
-                title="Select Product Gallery Images"
+                title={bn ? "পণ্যের গ্যালারির ছবি বাছুন" : "Select Product Gallery Images"}
             />
         </div>
     );

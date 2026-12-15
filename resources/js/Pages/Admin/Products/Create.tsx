@@ -41,7 +41,8 @@ export default function Create({
 }: {
     categories?: Array<{ id: number; name: string; parent_id: number | null }>;
 }) {
-    const bn = useAdminLanguage() === 'bn';
+    const language = useAdminLanguage();
+    const bn = language === 'bn';
     const [featuredFile, setFeaturedFile] = useState<File | null>(null);
     const [featuredLibraryItem, setFeaturedLibraryItem] = useState<MediaLibraryItem | null>(null);
     const [galleryLibraryItems, setGalleryLibraryItems] = useState<MediaLibraryItem[]>([]);
@@ -553,6 +554,7 @@ export default function Create({
                     </div>
 
                     <ImageUploader
+                        language={language}
                         newFiles={data.images}
                         onFilesSelected={handleFilesSelected}
                         onRemoveNewFile={handleRemoveFile}

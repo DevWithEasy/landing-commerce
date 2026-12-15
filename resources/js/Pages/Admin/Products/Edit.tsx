@@ -43,7 +43,8 @@ export default function Edit({
 }: ProductEditProps & {
     categories?: Array<{ id: number; name: string; parent_id: number | null }>;
 }) {
-    const bn = useAdminLanguage() === 'bn';
+    const language = useAdminLanguage();
+    const bn = language === 'bn';
     const initialVariants: VariantRowItem[] = (product.variants || []).map((v) => ({
         id: v.id,
         name: v.name,
@@ -559,6 +560,7 @@ export default function Edit({
                     </div>
 
                     <ImageUploader
+                        language={language}
                         existingImages={product.images}
                         newFiles={data.images}
                         onFilesSelected={handleFilesSelected}
