@@ -28,6 +28,7 @@ import { TemplatesModal } from '@/Builder/components/TemplatesModal';
 import { TopBar } from '@/Builder/components/TopBar';
 import { PublishChecklist } from '@/Builder/components/PublishChecklist';
 import { buildPublishChecklist } from '@/Builder/publishChecklist';
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import {
     findBlockInTree,
     findParentInTree,
@@ -43,6 +44,7 @@ export default function Editor({
     categories,
     ai = { configured: false, enabled: false, model: null },
 }: BuilderEditorProps) {
+    const bn = useAdminLanguage() === 'bn';
     const {
         ast,
         setAst,
@@ -482,13 +484,13 @@ export default function Editor({
     const handleInsertAiDesign = (generatedBlocks: Block[]) => {
         // Insert the reviewed design at the page root in either generation mode.
         if (addBlocks(generatedBlocks, null)) { setIsAiOpen(false); return; }
-        return useBuilderStore.getState().operationError || 'ডিজাইন যোগ করা যায়নি।';
+        return useBuilderStore.getState().operationError || (bn ? 'ডিজাইন যোগ করা যায়নি।' : 'Could not add the design.');
     };
 
     const handleApplyTemplate = (templateBlocks: Block[], mode: 'replace' | 'append') => {
         applyTemplateChoice(templateBlocks, mode, {
             hasContent: () => useBuilderStore.getState().ast.blocks.length > 0,
-            confirmReplace: () => window.confirm('এই template দিলে canvas-এর বর্তমান সব block প্রতিস্থাপিত হবে, অসংরক্ষিত কাজসহ। পেজের settings থাকবে এবং Undo দিয়ে আগের canvas ফেরানো যাবে। চালিয়ে যাবেন?'),
+            confirmReplace: () => window.confirm(bn ? 'এই টেমপ্লেট দিলে ক্যানভাসের বর্তমান সব ব্লক প্রতিস্থাপিত হবে, অসংরক্ষিত কাজসহ। পেজের সেটিংস থাকবে এবং Undo দিয়ে আগের ক্যানভাস ফেরানো যাবে। চালিয়ে যাবেন?' : 'Applying this template will replace all current canvas blocks, including unsaved work. Page settings remain, and Undo can restore the previous canvas. Continue?'),
             replace: replaceBlocks,
             append: (blocks) => addBlocks(blocks, null),
             close: () => setIsTemplatesOpen(false),
@@ -497,7 +499,7 @@ export default function Editor({
 
     return (
         <>
-            <Head title={`Builder - ${landingPage.title}`} />
+            <Head title={`${bn ? 'বিল্ডার' : 'Builder'} - ${landingPage.title}`} />
 
             <div className="h-screen flex flex-col bg-slate-100 overflow-hidden font-sans">
                 {/* Header TopBar */}
@@ -525,9 +527,9 @@ export default function Editor({
                     onDragCancel={handleDragCancel}
                 >
                     <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
-                        <div className="flex shrink-0 gap-2 border-b border-slate-200 bg-white px-3 py-2 md:hidden" aria-label="Workspace view">
-                            <button type="button" aria-pressed={smallScreenPane === 'panel'} onClick={() => setSmallScreenPane('panel')} className="rounded border border-slate-300 px-3 py-1 text-xs font-bold aria-pressed:bg-primary-700 aria-pressed:text-white">Blocks &amp; Settings</button>
-                            <button type="button" aria-pressed={smallScreenPane === 'canvas'} onClick={() => setSmallScreenPane('canvas')} className="rounded border border-slate-300 px-3 py-1 text-xs font-bold aria-pressed:bg-primary-700 aria-pressed:text-white">Canvas</button>
+                        <div className="flex shrink-0 gap-2 border-b border-slate-200 bg-white px-3 py-2 md:hidden" aria-label={bn ? 'কাজের জায়গার ভিউ' : 'Workspace view'}>
+                            <button type="button" aria-pressed={smallScreenPane === 'panel'} onClick={() => setSmallScreenPane('panel')} className="rounded border border-slate-300 px-3 py-1 text-xs font-bold aria-pressed:bg-primary-700 aria-pressed:text-white">{bn ? 'ব্লক ও সেটিংস' : 'Blocks & Settings'}</button>
+                            <button type="button" aria-pressed={smallScreenPane === 'canvas'} onClick={() => setSmallScreenPane('canvas')} className="rounded border border-slate-300 px-3 py-1 text-xs font-bold aria-pressed:bg-primary-700 aria-pressed:text-white">{bn ? 'ক্যানভাস' : 'Canvas'}</button>
                         </div>
                         <div className="flex min-h-0 flex-1 overflow-hidden">
                         <div className={`${smallScreenPane === 'panel' ? 'flex' : 'hidden'} w-full min-w-0 md:flex md:w-auto`}>
@@ -549,7 +551,7 @@ export default function Editor({
                         {/* Left Panel Resize Handle (Mouse Drag) */}
                         <div
                             onMouseDown={startResizingLeft}
-                            title="Drag to resize panel (মাউস দিয়ে টেনে প্রস্থ পরিবর্তন করুন)"
+                            title={bn ? 'প্যানেলের প্রস্থ পরিবর্তন করতে টানুন' : 'Drag to resize panel'}
                             className="hidden md:flex w-1.5 hover:w-2 bg-transparent hover:bg-primary-500/30 active:bg-primary-600 transition-all cursor-col-resize items-center justify-center relative select-none z-20 shrink-0 group"
                         >
                             <div className="w-0.5 h-8 bg-gray-300 group-hover:bg-primary-600 rounded-full transition-colors" />

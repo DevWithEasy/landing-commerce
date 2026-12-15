@@ -43,6 +43,8 @@ test('blank page, template insertion, editing, undo, device preview and save/pub
         const selector = document.getElementById('builder-language');
         await act(async () => { selector.value = 'bn'; selector.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
         assert.equal(JSON.stringify(ast()), beforeLanguageSwitch); assert.ok(document.querySelector('[aria-label="খসড়া সংরক্ষণ করুন"]'));
+        await act(async () => find('ব্লক ও সেটিংস').click()); assert.equal(find('ব্লক ও সেটিংস').getAttribute('aria-pressed'), 'true');
+        await act(async () => find('ক্যানভাস').click()); assert.equal(find('ক্যানভাস').getAttribute('aria-pressed'), 'true');
         await act(async () => { selector.value = 'en'; selector.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
         assert.equal(JSON.stringify(ast()), beforeLanguageSwitch);
         for (const [name, mode] of [['Tablet preview','tablet'], ['Mobile preview','mobile'], ['Desktop','desktop']]) { await act(async () => document.querySelector(`[aria-label="${name}"]`).click()); assert.ok(document.querySelector(`[data-lc-device="${mode}"]`)); }
@@ -102,4 +104,26 @@ test('loading an old revision into the editor never publishes it and requires a 
         assert.equal(requests.length, 1); assert.equal(requests[0].body.base_revision_id, 12); assert.equal(requests[0].body.ast.blocks[0].props.content, 'Old version');
         assert.ok(requests.every(request => !request.url.endsWith('/publish')));
     } finally { globalThis.fetch = previousFetch; await act(async () => root.unmount()); dom.window.close(); }
+});
+
+
+test('template replacement confirmation follows builder language without mutating cancelled work', async () => {
+    const dom = setup(); const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root'));
+    const initial = { version: 1, blocks: [{ id: 'keep', type: 'TextBlock', props: { content: 'Merchant content' }, styles: {} }] };
+    let confirmation = ''; dom.window.confirm = message => { confirmation = message; return false; };
+    try {
+        await act(async () => root.render(h(Editor, { landingPage: page, initialAst: initial, blockDefinitions: definitions, products: [] })));
+        const before = JSON.stringify(ast());
+        await act(async () => document.querySelector('[aria-label="Templates"]').click());
+        await act(async () => find('Replace Canvas').click());
+        assert.match(confirmation, /replace all current canvas blocks/); assert.equal(JSON.stringify(ast()), before);
+        await act(async () => document.querySelector('[aria-label="Close templates"]').click());
+        const select = document.getElementById('builder-language');
+        await act(async () => { select.value = 'bn'; select.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+        await act(async () => document.querySelector('[aria-label="টেমপ্লেট"]').click());
+        await act(async () => find('Replace Canvas').click());
+        assert.match(confirmation, /বর্তমান সব ব্লক প্রতিস্থাপিত/); assert.equal(JSON.stringify(ast()), before);
+        await act(async () => document.querySelector('[aria-label="Close templates"]').click());
+        await act(async () => { select.value = 'en'; select.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
 });
