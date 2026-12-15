@@ -709,3 +709,17 @@ test('draft and publication messages follow admin language without changing revi
     $this->withUnencryptedCookie('admin_language', 'en')->postJson("/admin/landing-pages/{$page->id}/publish", [])
         ->assertStatus(422)->assertJsonPath('message', 'Choose the saved revision to publish.');
 });
+
+test('admin AST errors are localized without changing paths or accepting unsafe input', function (): void {
+    $page = LandingPage::create(['title' => 'Merchant Page', 'slug' => 'ast-language', 'status' => 'draft']);
+    $url = "/admin/landing-pages/{$page->id}/revisions";
+    $ast = ['version' => 1, 'blocks' => [['id' => 'x', 'type' => 'HtmlBlock', 'props' => ['html' => '<script>alert(1)</script>']]]];
+    $bn = $this->actingAs($this->storeManager)->withUnencryptedCookie('admin_language', 'bn')
+        ->postJson($url, ['ast' => $ast])->assertUnprocessable()->assertJsonValidationErrors('blocks.0.props.html');
+    expect($bn->json('errors')['blocks.0.props.html'][0])->toBe('HTML block-এ <script> ট্যাগ অনুমোদিত নয়।');
+    $en = $this->withUnencryptedCookie('admin_language', 'en')->postJson($url, ['ast' => $ast])
+        ->assertUnprocessable()->assertJsonValidationErrors('blocks.0.props.html');
+    expect($en->json('errors')['blocks.0.props.html'][0])->toBe('Unsanitized <script> tags are strictly forbidden in HTML block.');
+    expect($page->revisions()->count())->toBe(0);
+    expect(\App\Modules\PageBuilder\Support\AdminAstValidation::translate('unknown merchant value'))->toBe('unknown merchant value');
+});

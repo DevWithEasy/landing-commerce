@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\PageBuilder\Requests;
 
 use App\Modules\PageBuilder\Services\PageAstValidator;
+use App\Modules\PageBuilder\Support\AdminAstValidation;
 use App\Support\AdminValidationLanguage;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -55,6 +56,6 @@ class StoreRevisionRequest extends FormRequest
             ? $this->input('ast')
             : $this->all();
 
-        app(PageAstValidator::class)->validate($payload);
+        AdminAstValidation::validate(app(PageAstValidator::class), $payload, $this->usesBengaliAdminLanguage());
     }
 }

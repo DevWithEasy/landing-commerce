@@ -30,8 +30,9 @@ const inputClass =
 const labelClass = 'mb-1 block text-[11px] font-semibold text-slate-700';
 
 function ContactNumberHint({ value, whatsapp = false }: { value?: string; whatsapp?: boolean }) {
-    if (!value?.trim()) return <p className="text-[10px] text-slate-500">নম্বর খালি থাকলে বাটন দেখানো হবে না।</p>;
-    if (whatsapp ? !whatsappNumber(value) : !safeContactPhone(value)) return <p role="alert" className="text-[10px] text-amber-800">{whatsapp ? 'দেশের কোডসহ ইংরেজি অঙ্কে ৮–১৫ সংখ্যার WhatsApp নম্বর দিন; শুরুতে ০ নয়।' : 'ইংরেজি অঙ্কে ৩–২০ সংখ্যার বৈধ ফোন নম্বর দিন।'} সঠিক না হলে বাটন দেখানো হবে না।</p>;
+    const { bn } = useInspectorLabels();
+    if (!value?.trim()) return <p className="text-[10px] text-slate-500">{bn ? 'নম্বর খালি থাকলে বাটন দেখানো হবে না।' : 'The button will not appear when the number is empty.'}</p>;
+    if (whatsapp ? !whatsappNumber(value) : !safeContactPhone(value)) return <p role="alert" className="text-[10px] text-amber-800">{whatsapp ? (bn ? 'দেশের কোডসহ ইংরেজি অঙ্কে ৮–১৫ সংখ্যার WhatsApp নম্বর দিন; শুরুতে ০ নয়।' : 'Enter 8–15 digits including the country code for WhatsApp; do not start with 0.') : (bn ? 'ইংরেজি অঙ্কে ৩–২০ সংখ্যার বৈধ ফোন নম্বর দিন।' : 'Enter a valid phone number with 3–20 digits.')} {bn ? 'সঠিক না হলে বাটন দেখানো হবে না।' : 'The button will not appear if the number is invalid.'}</p>;
     return null;
 }
 

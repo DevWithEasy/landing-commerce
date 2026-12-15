@@ -13,6 +13,7 @@ use App\Modules\PageBuilder\Requests\StoreLandingPageRequest;
 use App\Modules\PageBuilder\Requests\UpdateLandingPageRequest;
 use App\Modules\PageBuilder\Services\BlockRegistry;
 use App\Modules\PageBuilder\Services\PageAstValidator;
+use App\Modules\PageBuilder\Support\AdminAstValidation;
 use App\Modules\PageBuilder\Services\PrimaryProductFromAst;
 use App\Support\AdminValidationLanguage;
 use Illuminate\Http\JsonResponse;
@@ -188,7 +189,7 @@ class LandingPageController extends Controller
             if (! $latest || ! is_array($latest->ast_content)) {
                 abort(422, $this->usesBengaliAdminLanguage($request) ? 'প্রকাশের আগে বৈধ সংস্করণ সংরক্ষণ করুন।' : 'Save a valid revision before publishing.');
             }
-            $ast = app(PageAstValidator::class)->validate($latest->ast_content);
+            $ast = AdminAstValidation::validate(app(PageAstValidator::class), $latest->ast_content, $this->usesBengaliAdminLanguage($request));
             $updates = ['status' => 'published', 'published_revision_id' => $latest->id];
             $productId = PrimaryProductFromAst::extract($ast['blocks'] ?? []);
             if ($productId !== null) {

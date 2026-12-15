@@ -9,6 +9,7 @@ use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Models\LandingPageRevision;
 use App\Modules\PageBuilder\Requests\StoreRevisionRequest;
 use App\Modules\PageBuilder\Services\PageAstValidator;
+use App\Modules\PageBuilder\Support\AdminAstValidation;
 use App\Support\AdminValidationLanguage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,7 +34,7 @@ class LandingPageRevisionController extends Controller
             : $request->all();
 
         // Perform validation and get sanitized AST
-        $validatedAst = $this->astValidator->validate($payload);
+        $validatedAst = AdminAstValidation::validate($this->astValidator, $payload, $this->usesBengaliAdminLanguage($request));
 
         $revision = DB::transaction(function () use ($landingPage, $request, $validatedAst) {
             $page = LandingPage::query()->whereKey($landingPage->id)->lockForUpdate()->firstOrFail();
@@ -64,7 +65,7 @@ class LandingPageRevisionController extends Controller
         if ($revision->landing_page_id !== $landingPage->id) {
             abort(404, $this->usesBengaliAdminLanguage($request) ? 'সংস্করণটি এই ল্যান্ডিং পেজের নয়।' : 'Revision does not belong to this landing page.');
         }
-        $validatedAst = $this->astValidator->validate($revision->ast_content);
+        $validatedAst = AdminAstValidation::validate($this->astValidator, $revision->ast_content, $this->usesBengaliAdminLanguage($request));
         $newRevision = DB::transaction(function () use ($landingPage, $request, $validatedAst) {
             $page = LandingPage::query()->whereKey($landingPage->id)->lockForUpdate()->firstOrFail();
             $latest = $page->revisions()->first();

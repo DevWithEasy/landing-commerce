@@ -233,7 +233,7 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                             onChange={(value) => onChange('secondaryCtaText', value)}
                         />
                     </ControlGrid>
-                    {p.secondaryCtaText && <CtaDestinationControl label="দ্বিতীয় বাটনের গন্তব্য" value={p.secondaryCtaTarget || '#'} emptyMeansCheckout={false} onChange={(value) => onChange('secondaryCtaTarget', value)} />}
+                    {p.secondaryCtaText && <CtaDestinationControl label={t('Secondary button destination')} value={p.secondaryCtaTarget || '#'} emptyMeansCheckout={false} onChange={(value) => onChange('secondaryCtaTarget', value)} />}
                     {p.secondaryCtaText && (
                         <SelectControl
                             label="Secondary Style"

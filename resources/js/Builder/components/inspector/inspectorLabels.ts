@@ -2,6 +2,7 @@ import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 
 const labels: Record<string, string> = {
     "Headline": "মূল শিরোনাম",
+    "Secondary button destination": "দ্বিতীয় বাটনের গন্তব্য",
     "Text Content": "লেখার কনটেন্ট",
     "Subheadline": "উপশিরোনাম",
     "Badge Tag": "ব্যাজ",
