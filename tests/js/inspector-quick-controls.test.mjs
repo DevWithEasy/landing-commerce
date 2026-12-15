@@ -171,17 +171,18 @@ test('responsive copy, indicators, confirmation, reset and undo keep unrelated d
         await act(async () => tab('Style').click());
         const details = document.querySelector('details'); assert.equal(details.open, false);
         await act(async () => details.querySelector('summary').click()); assert.equal(details.open, true);
-        assert.ok(document.querySelector('[aria-label="Device style indicators"]').textContent.includes('Tablet: 2'));
+        assert.ok(document.querySelector('[aria-label="Tablet: 2 explicit styles (1 block, 1 elements)"]'));
+        assert.match(document.querySelector('[aria-label="Device style indicators"]').className, /grid-cols-3/);
         await act(async () => document.querySelector('[aria-label="Mobile view"]').click());
         let confirm = false; dom.window.confirm = () => confirm;
-        await act(async () => reactChange(document.querySelector('#copy-device-source'), 'tablet'));
-        await act(async () => button('Copy to Mobile').click());
+        await act(async () => reactChange(document.querySelector('[aria-label="Copy styles from"]'), 'tablet'));
+        await act(async () => document.querySelector('[aria-label="Copy to Mobile"]').click());
         assert.equal(useBuilderStore.getState().ast.blocks[0].styles.responsive.mobile.color, '#445566');
-        confirm = true; await act(async () => button('Copy to Mobile').click());
+        confirm = true; await act(async () => document.querySelector('[aria-label="Copy to Mobile"]').click());
         let styles = useBuilderStore.getState().ast.blocks[0].styles;
         assert.deepEqual(styles.responsive.mobile, { fontSize: '30px' }); assert.equal(styles.elements.title.responsive.mobile.color, '#abcdef');
         await act(async () => useBuilderStore.getState().undo()); assert.equal(useBuilderStore.getState().ast.blocks[0].styles.responsive.mobile.color, '#445566');
-        await act(async () => button('Reset all Mobile').click()); styles = useBuilderStore.getState().ast.blocks[0].styles;
+        await act(async () => document.querySelector('[aria-label="Reset all Mobile"]').click()); styles = useBuilderStore.getState().ast.blocks[0].styles;
         assert.equal(styles.responsive.mobile, undefined); assert.equal(styles.responsive.tablet.fontSize, '30px');
     } finally { await act(async () => root.unmount()); dom.window.close(); }
 });
@@ -214,14 +215,53 @@ test('compact device options retain separate block and element resets with undo'
         await act(async () => tab('Style').click());
         await act(async () => document.querySelector('[aria-label="Mobile view"]').click());
         await act(async () => document.querySelector('details > summary').click());
-        await act(async () => button('Reset Mobile block').click());
+        await act(async () => document.querySelector('[aria-label="Reset Mobile block"]').click());
         let styles = useBuilderStore.getState().ast.blocks[0].styles;
         assert.equal(styles.responsive.mobile, undefined); assert.equal(styles.elements.title.responsive.mobile.color, '#778899'); assert.equal(styles.responsive.tablet.fontSize, '30px');
         await act(async () => useBuilderStore.getState().undo());
-        await act(async () => button('Reset Mobile elements').click());
+        await act(async () => document.querySelector('[aria-label="Reset Mobile elements"]').click());
         styles = useBuilderStore.getState().ast.blocks[0].styles;
         assert.equal(styles.responsive.mobile.color, '#445566'); assert.equal(styles.elements, undefined); assert.equal(styles.responsive.tablet.fontSize, '30px');
         await act(async () => useBuilderStore.getState().undo());
         assert.equal(useBuilderStore.getState().ast.blocks[0].styles.elements.title.responsive.mobile.color, '#778899');
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
+
+test('device options stay compact and identify actions and counts accessibly', async () => {
+    const dom = setup('HeadingBlock', { text: 'Heading' }, { color: '#112233', responsive: { mobile: { fontSize: '20px' } } }); const root = await render();
+    try {
+        await act(async () => tab('Style').click());
+        const details = document.querySelector('details'); assert.equal(details.open, false);
+        await act(async () => details.querySelector('summary').click());
+        const indicators = document.querySelector('[aria-label="Device style indicators"]');
+        assert.equal(indicators.children.length, 3); assert.match(indicators.className, /grid-cols-3/);
+        assert.ok(indicators.querySelector('[aria-label="Desktop: 1 explicit styles (1 block, 0 elements)"]'));
+        assert.ok(indicators.querySelector('[aria-label="Mobile: 1 explicit styles (1 block, 0 elements)"]'));
+        assert.equal(document.querySelector('[aria-label="Copy styles from"]').value, 'tablet');
+        assert.equal(document.querySelector('[aria-label="Copy to Desktop"]').textContent.trim(), 'Copy');
+        assert.equal(document.querySelector('[aria-label="Reset all Desktop"]').textContent.trim(), 'Reset');
+        assert.match(document.querySelector('[aria-label="Copy to Desktop"]').title, /replacing existing overrides/);
+        await act(async () => document.querySelector('[aria-label="Tablet view"]').click());
+        assert.equal(document.querySelector('[aria-label="Copy styles from"]').value, 'desktop');
+        assert.equal(document.querySelector('[aria-label="Reset all Tablet"]').disabled, true);
+        assert.equal(document.querySelector('[aria-label="Reset Tablet block"]').disabled, true);
+        assert.equal(document.querySelector('[aria-label="Reset Tablet elements"]').disabled, true);
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
+test('compact desktop copy confirms inheritance impact and remains undoable', async () => {
+    const dom = setup('HeadingBlock', { text: 'Heading' }, { color: '#112233', responsive: { tablet: { fontSize: '30px' } } }); const root = await render();
+    let message = ''; dom.window.confirm = value => { message = value; return true; };
+    try {
+        await act(async () => tab('Style').click());
+        await act(async () => document.querySelector('details > summary').click());
+        await act(async () => document.querySelector('[aria-label="Copy to Desktop"]').click());
+        assert.match(message, /Tablet and Mobile may inherit/);
+        let styles = useBuilderStore.getState().ast.blocks[0].styles;
+        assert.equal(styles.fontSize, '30px'); assert.equal(styles.color, undefined); assert.equal(styles.responsive.tablet.fontSize, '30px');
+        await act(async () => useBuilderStore.getState().undo());
+        styles = useBuilderStore.getState().ast.blocks[0].styles;
+        assert.equal(styles.color, '#112233'); assert.equal(styles.fontSize, undefined);
     } finally { await act(async () => root.unmount()); dom.window.close(); }
 });
