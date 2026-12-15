@@ -76,9 +76,9 @@
 **শেষ হলে:** একাধিক ব্লক হাতে সাজানো ছাড়াই সাধারণ section তৈরি ও পরিবর্তন করা যাবে।
 
 ### ১১. সরাসরি কনটেন্ট সম্পাদনা
-- [ ] ক্যানভাসে heading/text সরাসরি edit, নির্ভরযোগ্য save, undo/redo ও keyboard accessibility।
-- [ ] ছবিতে সহজ Replace Image এবং বাটনের লেখা/লিংক বদলের সহজ access।
-- [ ] সাধারণ block selection, drag, nested selection ও responsive preview-তে বাধা না দেওয়া।
+- [x] ক্যানভাসে heading/text সরাসরি edit, নির্ভরযোগ্য save, undo/redo ও keyboard accessibility।
+- [x] ছবিতে সহজ Replace Image এবং বাটনের লেখা/লিংক বদলের সহজ access।
+- [x] সাধারণ block selection, drag, nested selection ও responsive preview-তে বাধা না দেওয়া।
 **শেষ হলে:** নন-কোডার মূল content খুঁজে বের করে সহজে বদলাতে পারবেন।
 
 ### ১২. সহজ CTA গন্তব্য নির্বাচন
@@ -133,4 +133,4 @@
 
 ## অগ্রগতি নোট
 - পরিকল্পনা প্রস্তুত; উপরের কোনো নম্বরের পূর্ণাঙ্গ কাজ এই ফাইল তৈরির সঙ্গে সম্পন্ন বলে দাবি করা হচ্ছে না।
-- ১–১০ নম্বরের implementation করা হয়েছে; পূর্ণ PHP/backend ও browser যাচাই এখনো বাকি। পরবর্তী নির্দেশ `next` পেলে **১১. সরাসরি কনটেন্ট সম্পাদনা** শুরু করার আগে এই সীমাবদ্ধতা খেয়াল করতে হবে। একটি নম্বর শেষ হলে ফল জানিয়ে আবার `next`-এর জন্য অপেক্ষা করতে হবে।
+- ১–১১ নম্বরের implementation করা হয়েছে; পূর্ণ PHP/backend ও বাস্তব browser যাচাই এখনো বাকি। ১১ নম্বরে heading/text-এ double-click বা নির্বাচিত block-এর Edit text দিয়ে edit, Enter (heading)/blur-এ commit এবং Escape-এ বাতিল; edit চলাকালে native undo, পরে builder undo/redo। Save-এর আগে সক্রিয় edit commit হয়। Image-এর Replace image ও Button-এর Text & link quick controls যোগ করা হয়েছে। JS DOM tests পাস হলেও বাস্তব browser-এ drag, IME, paste, keyboard ও সব responsive preview যাচাই বাকি। পরবর্তী নির্দেশ `next` পেলে শুধু **১২. সহজ CTA গন্তব্য নির্বাচন** শুরু করতে হবে।

@@ -23,6 +23,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, PointerEvent as ReactPointerEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { BuilderStartChoices } from './BuilderStartChoices';
+import { MediaPickerModal } from './MediaPickerModal';
 import { ContainerBlock } from '../blocks/ContainerBlock';
 import { GridBlock } from '../blocks/GridBlock';
 import { renderAstBlock } from '../blocks';
@@ -370,6 +371,79 @@ function SortableBlockWrapper({
     const wrapperRef = useRef<HTMLDivElement | null>(null);
     const resizeRef = useRef<{ pointerId: number; startX: number; startPercent: number; parentWidth: number; scale: number; latest: number; viewport: typeof viewport; alignment?: string } | null>(null);
     const [liveWidth, setLiveWidth] = useState<number | null>(null);
+    const [editingText, setEditingText] = useState(false);
+    const [imagePickerOpen, setImagePickerOpen] = useState(false);
+    const [buttonControlsOpen, setButtonControlsOpen] = useState(false);
+
+    useEffect(() => {
+        if (!editingText || !isSelected || cleanView) return;
+        const key = block.type === 'HeadingBlock' ? 'text' : 'content';
+        const element = wrapperRef.current?.querySelector<HTMLElement>(
+            block.type === 'HeadingBlock' ? '[data-lc-el="title"]' : '[data-lc-el="text"]'
+        );
+        if (!element) return;
+        const original = String((block.props as unknown as Record<string, unknown>)[key] ?? '');
+        let cancelled = false;
+        let finished = false;
+        element.textContent = original;
+        element.setAttribute('contenteditable', 'plaintext-only');
+        element.setAttribute('role', 'textbox');
+        element.setAttribute('aria-label', block.type === 'HeadingBlock' ? 'Edit heading' : 'Edit text');
+        element.setAttribute('aria-multiline', block.type === 'TextBlock' ? 'true' : 'false');
+        element.style.cursor = 'text';
+        element.style.whiteSpace = 'pre-wrap';
+        element.focus();
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        range.collapse(false);
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        const finish = () => {
+            if (finished) return;
+            finished = true;
+            const value = element.innerText.replace(/\r\n?/g, '\n');
+            if (cancelled) element.textContent = original;
+            const store = useBuilderStore.getState();
+            const current = findBlockInTree(store.ast.blocks, block.id);
+            if (!cancelled && current && value !== original) store.updateBlockProps(block.id, { [key]: value });
+            setEditingText(false);
+        };
+        const keydown = (event: KeyboardEvent) => {
+            if (event.isComposing) return;
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                cancelled = true;
+                element.blur();
+            } else if (event.key === 'Enter' && block.type === 'HeadingBlock') {
+                event.preventDefault();
+                element.blur();
+            }
+        };
+        const paste = (event: ClipboardEvent) => {
+            event.preventDefault();
+            const text = event.clipboardData?.getData('text/plain') ?? '';
+            document.execCommand('insertText', false, block.type === 'HeadingBlock' ? text.replace(/[\r\n]+/g, ' ') : text);
+        };
+        element.addEventListener('blur', finish);
+        element.addEventListener('keydown', keydown);
+        element.addEventListener('paste', paste);
+        return () => {
+            finish();
+            element.removeEventListener('blur', finish);
+            element.removeEventListener('keydown', keydown);
+            element.removeEventListener('paste', paste);
+            element.removeAttribute('contenteditable');
+            element.removeAttribute('role');
+            element.removeAttribute('aria-label');
+            element.removeAttribute('aria-multiline');
+            element.style.cursor = '';
+            element.style.whiteSpace = '';
+        };
+    // Snapshot the value when editing starts; other store changes must not reset the caret.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [editingText, isSelected, cleanView, block.id, block.type]);
+
 
     useEffect(() => {
         resizeRef.current = null;
@@ -483,6 +557,13 @@ function SortableBlockWrapper({
             style={style}
             data-lc-block-scope={scopeClass}
             data-lc-block-id={block.id}
+            onDoubleClick={(e) => {
+                if (!cleanView && (block.type === 'HeadingBlock' || block.type === 'TextBlock')) {
+                    e.stopPropagation();
+                    onSelect(block.id);
+                    setEditingText(true);
+                }
+            }}
             onMouseOver={(e) => {
                 if (cleanView) return;
                 e.stopPropagation();
@@ -556,6 +637,15 @@ function SortableBlockWrapper({
                         {blockDefinition?.name || block.type}
                     </span>
 
+                    {(block.type === 'HeadingBlock' || block.type === 'TextBlock') && (
+                        <button type="button" onClick={() => setEditingText(true)} className="rounded px-1.5 py-1 hover:bg-slate-700" title="Edit directly on canvas">Edit text</button>
+                    )}
+                    {block.type === 'ImageBlock' && (
+                        <button type="button" onClick={() => setImagePickerOpen(true)} className="rounded px-1.5 py-1 hover:bg-slate-700">Replace image</button>
+                    )}
+                    {block.type === 'ButtonBlock' && (
+                        <button type="button" onClick={() => setButtonControlsOpen((open) => !open)} aria-expanded={buttonControlsOpen} className="rounded px-1.5 py-1 hover:bg-slate-700">Text & link</button>
+                    )}
                     {isContainer && onAddBlockToContainer && (
                         <button
                             type="button"
@@ -614,6 +704,19 @@ function SortableBlockWrapper({
                 </div>
             )}
 
+            {isSelected && buttonControlsOpen && block.type === 'ButtonBlock' && (
+                <div className="absolute right-2 top-5 z-40 w-64 space-y-2 rounded-lg bg-white p-3 text-slate-900 shadow-xl ring-1 ring-slate-200" onClick={(event) => event.stopPropagation()}>
+                    <label className="block text-xs font-semibold">Button text
+                        <input className="mt-1 w-full rounded border-slate-300 text-sm" value={String((block.props as unknown as Record<string, unknown>).text ?? '')} onChange={(event) => useBuilderStore.getState().updateBlockProps(block.id, { text: event.target.value })} />
+                    </label>
+                    <label className="block text-xs font-semibold">Link / target
+                        <input className="mt-1 w-full rounded border-slate-300 text-sm" value={String((block.props as unknown as Record<string, unknown>).target ?? '')} onChange={(event) => useBuilderStore.getState().updateBlockProps(block.id, { target: event.target.value })} placeholder="#cod-checkout or https://..." />
+                    </label>
+                    <p className="text-[10px] text-slate-500">Product-linked buttons retain their product selection.</p>
+                </div>
+            )}
+            {imagePickerOpen && <MediaPickerModal open onClose={() => setImagePickerOpen(false)} onSelect={(item) => { useBuilderStore.getState().updateBlockProps(block.id, { imageUrl: item.url }); setImagePickerOpen(false); }} title="Replace image" />}
+
             {/* Block Content Component */}
             {isContainer ? (
                 <ContainerWrapper
@@ -634,7 +737,7 @@ function SortableBlockWrapper({
                     onAddBlockToContainer={onAddBlockToContainer}
                 />
             ) : (
-                <div data-lc-preview-content className={cleanView ? '' : 'pointer-events-none select-none'}>{renderAstBlock(block, !cleanView)}</div>
+                <div data-lc-preview-content className={cleanView || editingText ? '' : 'pointer-events-none select-none'}>{renderAstBlock(block, !cleanView)}</div>
             )}
         </div>
     );

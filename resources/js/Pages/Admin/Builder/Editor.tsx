@@ -136,6 +136,8 @@ export default function Editor({
 
     // Handle saving current AST to backend revision endpoint
     const handleSave = useCallback(async () => {
+        if (document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable) document.activeElement.blur();
+        const savedAst = useBuilderStore.getState().ast;
         setIsSaving(true);
         setSaveSuccess(null);
         setSaveError(null);
@@ -152,7 +154,7 @@ export default function Editor({
                     Accept: 'application/json',
                     'X-CSRF-TOKEN': csrfToken,
                 },
-                body: JSON.stringify({ ast }),
+                body: JSON.stringify({ ast: savedAst }),
             });
 
             const data = (await response.json()) as {
@@ -183,7 +185,7 @@ export default function Editor({
                     id: data.revision.id,
                     landing_page_id: landingPage.id,
                     revision_number: data.revision.revision_number,
-                    ast_content: ast,
+                    ast_content: savedAst,
                     created_by: data.revision.created_by,
                     created_at: data.revision.created_at || new Date().toISOString(),
                 };
@@ -210,7 +212,7 @@ export default function Editor({
         } finally {
             setIsSaving(false);
         }
-    }, [ast, landingPage]);
+    }, [landingPage]);
 
     // Global keyboard shortcuts (Save, Undo, Redo)
     useEffect(() => {
@@ -220,6 +222,8 @@ export default function Editor({
             if (isModifier && e.key.toLowerCase() === 's') {
                 e.preventDefault();
                 handleSave();
+            } else if (isModifier && (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLElement && (e.target.isContentEditable || !!e.target.closest('[contenteditable="true"], [contenteditable="plaintext-only"]'))))) {
+                return; // Let the browser undo/redo within the focused editor.
             } else if (isModifier && e.key.toLowerCase() === 'z') {
                 if (e.shiftKey) {
                     e.preventDefault();

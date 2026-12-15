@@ -111,7 +111,7 @@ export function ButtonBlock({ props, styles = {}, isEditor = false }: ButtonBloc
         <span className="inline-flex flex-col items-center justify-center leading-tight">
             <span className="inline-flex items-center justify-center gap-2">
                 {iconNode && iconPosition === 'left' && iconNode}
-                <span>{props.text || 'Order Now — Cash on Delivery'}</span>
+                <span>{props.text ?? 'Order Now'}</span>
                 {iconNode && iconPosition === 'right' && iconNode}
             </span>
             {props.subText && (

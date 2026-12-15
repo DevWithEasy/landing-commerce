@@ -1,0 +1,66 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+import React, { act } from 'react';
+import { JSDOM } from 'jsdom';
+import { resolve } from 'node:path';
+const output = new URL('../../node_modules/.cache/inline-editing-test.mjs', import.meta.url);
+await build({ stdin: { contents: `export { Canvas } from './resources/js/Builder/components/Canvas'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore';`, resolveDir: resolve('.'), sourcefile: 'inline-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
+const { Canvas, useBuilderStore } = await import(output.href);
+const { DndContext } = await import('@dnd-kit/core');
+const h = React.createElement;
+
+test('nested canvas text editing commits once, supports undo/redo and Escape', async () => {
+    const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'https://example.test' });
+    Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, IS_REACT_ACT_ENVIRONMENT: true });
+    Object.defineProperty(dom.window.HTMLElement.prototype, 'innerText', { configurable: true, get() { return this.textContent; }, set(value) { this.textContent = value; } });
+    const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root'));
+    const block = { id: 'text', type: 'TextBlock', props: { content: 'Original' }, styles: {} };
+    useBuilderStore.getState().setAst({ version: 1, settings: {}, blocks: [{ id: 'container', type: 'ContainerBlock', props: {}, styles: {}, children: [block] }] });
+    useBuilderStore.getState().setSelectedBlockId('text');
+    try {
+        await act(async () => root.render(h(DndContext, null, h(Canvas, { blockDefinitions: {}, onOpenTemplates() {}, onOpenAi() {} }))));
+        const edit = () => [...document.querySelectorAll('button')].find(el => el.textContent === 'Edit text');
+        await act(async () => edit().click());
+        let textbox = document.querySelector('[role="textbox"][aria-label="Edit text"]');
+        assert.equal(document.activeElement, textbox);
+        textbox.textContent = 'New\nparagraph';
+        await act(async () => textbox.blur());
+        assert.equal(useBuilderStore.getState().ast.blocks[0].children[0].props.content, 'New\nparagraph');
+        await act(async () => useBuilderStore.getState().undo());
+        assert.equal(useBuilderStore.getState().ast.blocks[0].children[0].props.content, 'Original');
+        await act(async () => useBuilderStore.getState().redo());
+        assert.equal(useBuilderStore.getState().ast.blocks[0].children[0].props.content, 'New\nparagraph');
+        await act(async () => edit().click()); textbox = document.querySelector('[role="textbox"][aria-label="Edit text"]'); textbox.textContent = 'Discard';
+        await act(async () => textbox.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })));
+        assert.equal(useBuilderStore.getState().ast.blocks[0].children[0].props.content, 'New\nparagraph');
+        assert.equal(document.querySelector('[data-lc-el="text"]').textContent, 'New\nparagraph');
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
+test('heading double click, keyboard commit and quick controls keep nested selection', async () => {
+    const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'https://example.test' });
+    Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, IS_REACT_ACT_ENVIRONMENT: true });
+    Object.defineProperty(dom.window.HTMLElement.prototype, 'innerText', { configurable: true, get() { return this.textContent; }, set(value) { this.textContent = value; } });
+    const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root'));
+    const children = [{ id: 'head', type: 'HeadingBlock', props: { text: 'Heading' }, styles: {} }, { id: 'button', type: 'ButtonBlock', props: { text: 'Buy', target: '#cod-checkout' }, styles: {} }, { id: 'image', type: 'ImageBlock', props: { imageUrl: '' }, styles: {} }];
+    useBuilderStore.getState().setAst({ version: 1, settings: {}, blocks: [{ id: 'container', type: 'ContainerBlock', props: {}, styles: {}, children }] });
+    try {
+        await act(async () => root.render(h(DndContext, null, h(Canvas, { blockDefinitions: {}, onOpenTemplates() {}, onOpenAi() {} }))));
+        const wrapper = id => document.querySelector(`[data-lc-block-id="${id}"]`);
+        await act(async () => wrapper('head').dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true })));
+        const textbox = document.querySelector('[role="textbox"][aria-label="Edit heading"]'); assert.ok(textbox); assert.equal(useBuilderStore.getState().selectedBlockId, 'head');
+        textbox.textContent = '';
+        await act(async () => textbox.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
+        assert.equal(useBuilderStore.getState().ast.blocks[0].children[0].props.text, '');
+        assert.equal(wrapper('head').querySelector('[data-lc-el="title"]').textContent, '');
+        await act(async () => wrapper('button').click());
+        const quick = [...wrapper('button').querySelectorAll('button')].find(el => el.textContent === 'Text & link'); assert.ok(quick);
+        await act(async () => quick.click());
+        assert.ok([...wrapper('button').querySelectorAll('label')].some(el => el.textContent.includes('Link / target')));
+        await act(async () => wrapper('image').click());
+        assert.ok([...wrapper('image').querySelectorAll('button')].some(el => el.textContent === 'Replace image'));
+        await act(async () => useBuilderStore.getState().setViewport('mobile'));
+        assert.equal(useBuilderStore.getState().selectedBlockId, 'image');
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});

@@ -7,7 +7,7 @@ export interface HeadingBlockComponentProps {
     isEditor?: boolean;
 }
 
-export function HeadingBlock({ props, styles = {} }: HeadingBlockComponentProps) {
+export function HeadingBlock({ props, styles = {}, isEditor }: HeadingBlockComponentProps) {
     const allowedTags = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const;
     type ValidTag = (typeof allowedTags)[number];
     const rawTag = (props.tag?.toLowerCase() || 'h2') as ValidTag;
@@ -53,9 +53,9 @@ export function HeadingBlock({ props, styles = {} }: HeadingBlockComponentProps)
             <Tag
                 style={inlineStyles}
                 data-lc-el="title"
-                className={`lc-block-root lc-heading font-bold tracking-tight ${alignClass} break-words ${isAutoWidth ? 'w-auto' : 'w-full [.lc-row-container_&]:w-auto'}`}
+                className={`lc-block-root lc-heading ${isEditor ? 'min-h-[1em]' : ''} font-bold tracking-tight ${alignClass} break-words ${isAutoWidth ? 'w-auto' : 'w-full [.lc-row-container_&]:w-auto'}`}
             >
-                {props.text || 'Heading Title'}
+                {props.text ?? ''}
             </Tag>
         </div>
     );

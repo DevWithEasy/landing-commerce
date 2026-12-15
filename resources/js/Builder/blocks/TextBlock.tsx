@@ -7,7 +7,7 @@ export interface TextBlockComponentProps {
     isEditor?: boolean;
 }
 
-export function TextBlock({ props, styles = {} }: TextBlockComponentProps) {
+export function TextBlock({ props, styles = {}, isEditor }: TextBlockComponentProps) {
     const isAutoWidth = styles.width === 'auto';
 
     const inlineStyles: CSSProperties = {
@@ -50,9 +50,9 @@ export function TextBlock({ props, styles = {} }: TextBlockComponentProps) {
             <div
                 style={inlineStyles}
                 data-lc-el="text"
-                className={`lc-block-root lc-text text-base ${alignClass} whitespace-pre-line break-words ${isAutoWidth ? 'w-auto' : 'w-full [.lc-row-container_&]:w-auto'}`}
+                className={`lc-block-root lc-text ${isEditor ? 'min-h-[1em]' : ''} text-base ${alignClass} whitespace-pre-line break-words ${isAutoWidth ? 'w-auto' : 'w-full [.lc-row-container_&]:w-auto'}`}
             >
-                {props.content || 'Write your paragraph or product description here.'}
+                {props.content ?? ''}
             </div>
         </div>
     );
