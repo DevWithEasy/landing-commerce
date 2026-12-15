@@ -37,6 +37,7 @@ class BlockRendererService
         'ImageTextBlock' => 'builder.blocks.image-text',
         'DeliveryPaymentBlock' => 'builder.blocks.delivery-payment',
         'ProductSpecificationsBlock' => 'builder.blocks.product-specifications',
+        'SizeGuideBlock' => 'builder.blocks.size-guide',
         'ButtonBlock' => 'builder.blocks.button',
         'IconListBlock' => 'builder.blocks.icon-list',
         'ImageCarouselBlock' => 'builder.blocks.image-carousel',

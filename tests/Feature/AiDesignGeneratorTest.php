@@ -777,6 +777,7 @@ it('rejects invalid nested plans and invented media', function (array $blocks) {
     [[['type' => 'TextBlock', 'props' => ['content' => 'X']], ['type' => 'ButtonBlock', 'props' => ['text' => 'X'], 'parentIndex' => 0]]],
     [[['type' => 'ImageBlock', 'props' => ['imageUrl' => 'https://example.com/invented.jpg']]]],
     [[['type' => 'ImageTextBlock', 'props' => ['title' => 'Product', 'imageUrl' => 'https://example.com/invented.jpg']]]],
+    [[['type' => 'SizeGuideBlock', 'props' => ['title' => 'Size', 'imageUrl' => 'https://example.com/invented.jpg']]]],
     [[['type' => 'CountdownTimerBlock', 'props' => ['targetDate' => '2030-01-01']]]],
 ]);
 
@@ -957,4 +958,16 @@ it('generates an editable product specifications block without invented values',
     ])->assertOk()->assertJsonPath('blocks.0.type', 'ProductSpecificationsBlock')
         ->assertJsonPath('blocks.0.props.specLayout', 'cards')
         ->assertJsonPath('blocks.0.props.specRows.0.value', '');
+});
+
+it('generates an editable size guide without inventing measurements', function () {
+    aiTestConfigure();
+    Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => [[
+        'type' => 'SizeGuideBlock', 'props' => ['title' => 'Size guide', 'guideImagePosition' => 'below', 'accentColor' => '#e11d48'],
+    ]]]), 200)]);
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'Create a product page', 'mode' => 'blocks',
+    ])->assertOk()->assertJsonPath('blocks.0.type', 'SizeGuideBlock')
+        ->assertJsonPath('blocks.0.props.sizeChart.rows.0.cells.0', '')
+        ->assertJsonPath('blocks.0.props.sizeUnit', '');
 });

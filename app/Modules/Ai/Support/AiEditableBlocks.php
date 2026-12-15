@@ -55,6 +55,7 @@ class AiEditableBlocks
         'GridBlock' => ['columns', 'tabletColumns', 'mobileColumns', 'columnGap', 'rowGap', 'alignItems', 'justifyItems'],
         'HeadingBlock' => ['text', 'tag', 'align', 'color', 'fontSize', 'fontWeight'],
         'TextBlock' => ['content', 'align', 'color', 'fontSize', 'lineHeight'],
+        'SizeGuideBlock' => ['title', 'imageUrl', 'altText', 'guideImagePosition', 'accentColor'],
         'ProductSpecificationsBlock' => ['title', 'specLayout', 'accentColor'],
         'DeliveryPaymentBlock' => ['title', 'displayLayout', 'accentColor'],
         'ImageTextBlock' => ['title', 'description', 'imageUrl', 'altText', 'imagePosition', 'mobileImagePosition', 'buttonText', 'buttonTarget', 'buttonBgColor', 'buttonTextColor'],
@@ -107,6 +108,7 @@ class AiEditableBlocks
     ];
 
     private const ENUM_PROPS = [
+        'guideImagePosition' => ['above', 'below'],
         'specLayout' => ['table', 'cards'],
         'displayLayout' => ['cards', 'list'],
         'mobileImagePosition' => ['first', 'last'],

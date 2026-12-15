@@ -23,12 +23,12 @@ beforeEach(function () {
     ]);
 });
 
-test('block registry returns all 36 approved blocks with complete schema definitions', function () {
+test('block registry returns all 37 approved blocks with complete schema definitions', function () {
     $blocks = BlockRegistry::APPROVED_BLOCKS;
-    expect($blocks)->toHaveCount(36);
+    expect($blocks)->toHaveCount(37);
 
     $definitions = BlockRegistry::getAllBlockDefinitions();
-    expect($definitions)->toHaveCount(36);
+    expect($definitions)->toHaveCount(37);
 
     foreach ($blocks as $blockType) {
         expect(BlockRegistry::isApproved($blockType))->toBeTrue();
@@ -1627,4 +1627,51 @@ test('product specifications escape unsafe text and color even without validatio
         ]],
     ]);
     expect($html)->not->toContain('<script>', '<img src=x', 'red;display:none')->toContain('&lt;script&gt;');
+});
+
+test('size guide renders merchant measurements and accessible scrollable chart', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'size-guide-1', 'type' => 'SizeGuideBlock',
+        'props' => ['title' => 'Size Guide', 'instructions' => 'Measure before purchase.', 'sizeUnit' => 'cm', 'imageUrl' => '/media/guide.jpg', 'altText' => 'How to measure', 'guideImagePosition' => 'above', 'accentColor' => '#e11d48', 'sizeChart' => [
+            'columns' => [['id' => 'size', 'label' => 'Size'], ['id' => 'chest', 'label' => 'Chest']],
+            'rows' => [['id' => 'm', 'cells' => ['M', '38'], 'visible' => true], ['id' => 'l', 'cells' => ['L', '40'], 'visible' => false], ['id' => 'empty', 'cells' => ['', '99'], 'visible' => true]],
+        ]],
+        'styles' => ['elements' => ['cell' => ['responsive' => ['mobile' => ['fontSize' => '14px']]]]],
+    ]);
+    expect($html)->toContain('Measure before purchase.', 'মাপের একক: cm', 'alt="How to measure"', 'scope="col"', 'scope="row"', 'role="region"', 'tabindex="0"', 'overflow-x-auto', 'font-size: 14px !important', '>M</th>', '>38</td>')
+        ->not->toContain('>L</th>', '>99</td>');
+    expect(strpos($html, 'src="/media/guide.jpg"'))->toBeLessThan(strpos($html, '<table'));
+});
+
+test('size guide validation rejects invalid chart shapes and unsafe input', function () {
+    $validator = app(\App\Modules\PageBuilder\Services\PageAstValidator::class);
+    $props = BlockRegistry::getDefaultProps('SizeGuideBlock', '#e11d48');
+    $props['sizeChart']['rows'][0]['cells'] = ['Size: M', '38', '28'];
+    $ast = ['version' => 1, 'blocks' => [['id' => 'size-guide', 'type' => 'SizeGuideBlock', 'props' => $props, 'styles' => []]]];
+    expect($props['accentColor'])->toBe('#e11d48')->and($validator->validate($ast))->toBeArray();
+    $invalid = $ast;
+    $invalid['blocks'][0]['props']['sizeChart']['rows'][0]['cells'] = ['M'];
+    expect(fn () => $validator->validate($invalid))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $invalid = $ast;
+    $invalid['blocks'][0]['props']['sizeChart']['columns'][1]['id'] = 'size';
+    expect(fn () => $validator->validate($invalid))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $invalid = $ast;
+    $invalid['blocks'][0]['props']['sizeChart']['columns'] = 'not a list';
+    expect(fn () => $validator->validate($invalid))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $invalid = $ast;
+    $invalid['blocks'][0]['props']['sizeChart']['rows'][0]['cells'][0] = '<script>alert(1)</script>';
+    expect(fn () => $validator->validate($invalid))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $invalid = $ast;
+    $invalid['blocks'][0]['props']['imageUrl'] = 'javascript:alert(1)';
+    expect(fn () => $validator->validate($invalid))->toThrow(\Illuminate\Validation\ValidationException::class);
+});
+
+test('size guide escapes text and rejects unsafe image URLs even without validation', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'size-unsafe', 'type' => 'SizeGuideBlock', 'props' => ['imageUrl' => 'javascript:alert(1)', 'accentColor' => 'red;display:none', 'sizeChart' => [
+            'columns' => [['id' => 'c', 'label' => '<script>bad</script>']],
+            'rows' => [['id' => 'r', 'cells' => ['<img src=x onerror=alert(1)>'], 'visible' => true]],
+        ]],
+    ]);
+    expect($html)->not->toContain('<script>', '<img src=x', 'src="javascript:', 'red;display:none')->toContain('&lt;script&gt;');
 });

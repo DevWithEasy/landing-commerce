@@ -33,6 +33,7 @@ class BlockRegistry
         'ImageTextBlock',
         'DeliveryPaymentBlock',
         'ProductSpecificationsBlock',
+        'SizeGuideBlock',
         'ButtonBlock',
         'IconListBlock',
         'ImageCarouselBlock',
@@ -617,6 +618,25 @@ class BlockRegistry
                 'fontSize' => '16px',
                 'lineHeight' => '1.6',
             ],
+            'SizeGuideBlock' => [
+                'title' => 'সাইজ গাইড',
+                'instructions' => '',
+                'sizeUnit' => '',
+                'imageUrl' => '',
+                'altText' => '',
+                'guideImagePosition' => 'below',
+                'accentColor' => $primary,
+                'sizeChart' => [
+                    'columns' => [
+                        ['id' => 'size', 'label' => 'সাইজ'],
+                        ['id' => 'measure-1', 'label' => 'মাপ ১'],
+                        ['id' => 'measure-2', 'label' => 'মাপ ২'],
+                    ],
+                    'rows' => [
+                        ['id' => 'size-row-1', 'cells' => ['', '', ''], 'visible' => true],
+                    ],
+                ],
+            ],
             'ProductSpecificationsBlock' => [
                 'title' => 'পণ্যের বিস্তারিত',
                 'description' => '',
@@ -1179,6 +1199,12 @@ class BlockRegistry
                 'description' => 'Paragraph text block for descriptions, bullet features, and specifications.',
                 'category' => 'Basic',
                 'icon' => 'FileText',
+            ],
+            'SizeGuideBlock' => [
+                'name' => 'Size Guide',
+                'description' => 'Editable size chart, measurement instructions and optional image.',
+                'category' => 'Commerce',
+                'icon' => 'LayoutGrid',
             ],
             'ProductSpecificationsBlock' => [
                 'name' => 'Product Specifications',

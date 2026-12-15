@@ -280,6 +280,62 @@ class PageAstValidator
             return;
         }
 
+        if ($blockType === 'SizeGuideBlock') {
+            foreach (['title' => 120, 'instructions' => 2000, 'altText' => 200] as $field => $maxLength) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $maxLength)) {
+                    $errors["{$prefix}.props.{$field}"] = ["Text must be at most {$maxLength} characters."];
+                }
+            }
+            if (isset($props['sizeUnit']) && ! in_array($props['sizeUnit'], ['', 'cm', 'in'], true)) {
+                $errors["{$prefix}.props.sizeUnit"] = ['Choose cm, inches, or no unit.'];
+            }
+            if (isset($props['guideImagePosition']) && ! in_array($props['guideImagePosition'], ['above', 'below'], true)) {
+                $errors["{$prefix}.props.guideImagePosition"] = ['Choose above or below.'];
+            }
+            if (isset($props['accentColor']) && (! is_string($props['accentColor']) || ($props['accentColor'] !== '' && ! preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $props['accentColor'])))) {
+                $errors["{$prefix}.props.accentColor"] = ['Accent color must be a hex color.'];
+            }
+            if (isset($props['imageUrl'])) {
+                $url = $props['imageUrl'];
+                if (! is_string($url) || ($url !== '' && (preg_match('/[\s\x00-\x1f\x7f\\\\]/', $url) || ! preg_match('~^(?:/(?!/)|https?://[^/]+)~i', $url)))) {
+                    $errors["{$prefix}.props.imageUrl"] = ['Choose a safe image URL.'];
+                }
+            }
+            if (isset($props['sizeChart'])) {
+                $chart = $props['sizeChart'];
+                $cols = is_array($chart) ? ($chart['columns'] ?? null) : null;
+                $rows = is_array($chart) ? ($chart['rows'] ?? null) : null;
+                if (! is_array($chart) || array_diff(array_keys($chart), ['columns', 'rows']) || ! is_array($cols) || ! array_is_list($cols) || count($cols) < 1 || count($cols) > 8 || ! is_array($rows) || ! array_is_list($rows) || count($rows) > 30) {
+                    $errors["{$prefix}.props.sizeChart"] = ['Chart needs 1–8 columns and at most 30 rows.'];
+                } else {
+                    $seenCols = [];
+                    foreach ($cols as $index => $col) {
+                        $path = "{$prefix}.props.sizeChart.columns.{$index}";
+                        if (! is_array($col) || array_diff(array_keys($col), ['id', 'label']) || ! is_string($col['id'] ?? null) || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $col['id']) || ! is_string($col['label'] ?? null) || mb_strlen($col['label']) > 120) {
+                            $errors[$path] = ['Invalid size column.'];
+                        } elseif (isset($seenCols[$col['id']])) {
+                            $errors[$path] = ['Column IDs must be unique.'];
+                        } else {
+                            $seenCols[$col['id']] = true;
+                        }
+                    }
+                    $seenRows = [];
+                    foreach ($rows as $index => $row) {
+                        $path = "{$prefix}.props.sizeChart.rows.{$index}";
+                        if (! is_array($row) || array_diff(array_keys($row), ['id', 'cells', 'visible']) || ! is_string($row['id'] ?? null) || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $row['id']) || ! is_bool($row['visible'] ?? null) || ! is_array($row['cells'] ?? null) || ! array_is_list($row['cells']) || count($row['cells']) !== count($cols)) {
+                            $errors[$path] = ['Invalid size row or mismatched cell count.'];
+                            continue;
+                        }
+                        if (isset($seenRows[$row['id']])) $errors[$path] = ['Row IDs must be unique.'];
+                        $seenRows[$row['id']] = true;
+                        foreach ($row['cells'] as $cellIndex => $cell) {
+                            if (! is_string($cell) || mb_strlen($cell) > 120) $errors["{$path}.cells.{$cellIndex}"] = ['Cell must be text of at most 120 characters.'];
+                        }
+                    }
+                }
+            }
+        }
+
         if ($blockType === 'ProductSpecificationsBlock') {
             foreach (['title' => 120, 'description' => 2000] as $field => $maxLength) {
                 if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $maxLength)) {
@@ -355,6 +411,28 @@ class PageAstValidator
 
             // These fields are rendered as escaped plain text, never as URLs.
             // Do not interpret ordinary headings such as "Payment: cash" as URI schemes.
+            if ($blockType === 'SizeGuideBlock' && in_array($key, ['title', 'instructions', 'altText'], true) && is_string($value)) {
+                $this->assertSafeString($value, $propPath, $errors);
+                continue;
+            }
+            if ($blockType === 'SizeGuideBlock' && $key === 'sizeChart' && is_array($value)) {
+                foreach (is_array($value['columns'] ?? null) ? array_slice($value['columns'], 0, 8) : [] as $index => $col) {
+                    if (! is_array($col)) continue;
+                    foreach (['id', 'label'] as $field) {
+                        if (is_string($col[$field] ?? null)) $this->assertSafeString($col[$field], "{$propPath}.columns.{$index}.{$field}", $errors);
+                    }
+                }
+                foreach (is_array($value['rows'] ?? null) ? array_slice($value['rows'], 0, 30) : [] as $index => $row) {
+                    if (! is_array($row)) continue;
+                    if (is_string($row['id'] ?? null)) $this->assertSafeString($row['id'], "{$propPath}.rows.{$index}.id", $errors);
+                    if (is_array($row['cells'] ?? null)) {
+                        foreach (array_slice($row['cells'], 0, 8) as $cellIndex => $cell) {
+                            if (is_string($cell)) $this->assertSafeString($cell, "{$propPath}.rows.{$index}.cells.{$cellIndex}", $errors);
+                        }
+                    }
+                }
+                continue;
+            }
             if ($blockType === 'ProductSpecificationsBlock' && in_array($key, ['title', 'description'], true) && is_string($value)) {
                 $this->assertSafeString($value, $propPath, $errors);
                 continue;

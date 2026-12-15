@@ -32,6 +32,7 @@ import type {
     ProductsBlockProps,
     ReviewsBlockProps,
     StatsCounterBlockProps,
+    SizeGuideBlockProps,
     StepsTimelineBlockProps,
     StickyBarBlockProps,
     TestimonialBlockProps,
@@ -70,6 +71,7 @@ import { ProductSpecificationsBlock } from './ProductSpecificationsBlock';
 import { ProductsBlock } from './ProductsBlock';
 import { ReviewsBlock } from './ReviewsBlock';
 import { StatsCounterBlock } from './StatsCounterBlock';
+import { SizeGuideBlock } from './SizeGuideBlock';
 import { StepsTimelineBlock } from './StepsTimelineBlock';
 import { StickyBarBlock } from './StickyBarBlock';
 import { TestimonialBlock } from './TestimonialBlock';
@@ -121,6 +123,7 @@ export const BLOCK_COMPONENTS = {
     GuaranteeBannerBlock,
     WhatsAppCallCtaBlock,
     StatsCounterBlock,
+    SizeGuideBlock,
     BeforeAfterBlock,
     OfferBundleBlock,
     FloatingChatBlock,
@@ -184,6 +187,8 @@ export function renderAstBlock(
                     isEditor={isEditor}
                 />
             );
+        case 'SizeGuideBlock':
+            return <SizeGuideBlock key={block.id} props={block.props as unknown as SizeGuideBlockProps} isEditor={isEditor} />;
         case 'ProductSpecificationsBlock':
             return <ProductSpecificationsBlock key={block.id} props={block.props as unknown as ProductSpecificationsBlockProps} isEditor={isEditor} />;
         case 'DeliveryPaymentBlock':

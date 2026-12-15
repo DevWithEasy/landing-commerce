@@ -28,6 +28,7 @@ export type BlockType =
     | 'ImageTextBlock'
     | 'DeliveryPaymentBlock'
     | 'ProductSpecificationsBlock'
+    | 'SizeGuideBlock'
     | 'ButtonBlock'
     | 'IconListBlock'
     | 'ImageCarouselBlock'
@@ -950,6 +951,28 @@ export interface FloatingChatBlockProps {
     emailLabel?: string;
 }
 
+export interface SizeGuideColumn {
+    id: string;
+    label: string;
+}
+
+export interface SizeGuideRow {
+    id: string;
+    cells: string[];
+    visible: boolean;
+}
+
+export interface SizeGuideBlockProps {
+    title?: string;
+    instructions?: string;
+    sizeUnit?: '' | 'cm' | 'in';
+    imageUrl?: string;
+    altText?: string;
+    guideImagePosition?: 'above' | 'below';
+    accentColor?: string;
+    sizeChart?: { columns: SizeGuideColumn[]; rows: SizeGuideRow[] };
+}
+
 export interface ProductSpecificationRow {
     id: string;
     label: string;
@@ -1013,6 +1036,7 @@ export type BlockProps =
     | ImageTextBlockProps
     | DeliveryPaymentBlockProps
     | ProductSpecificationsBlockProps
+    | SizeGuideBlockProps
     | ButtonBlockProps
     | IconListBlockProps
     | ImageCarouselBlockProps

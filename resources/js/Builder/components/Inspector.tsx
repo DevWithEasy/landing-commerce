@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { PageSettingsInspector } from './PageSettingsInspector';
 import { DeliveryPaymentInspector } from './inspector/DeliveryPaymentInspector';
 import { ProductSpecificationsInspector } from './inspector/ProductSpecificationsInspector';
+import { SizeGuideInspector } from './inspector/SizeGuideInspector';
 import { CodCheckoutDesignSettings } from './CodCheckoutDesignSettings';
 import {
     BlockAdvancedForm,
@@ -99,6 +100,7 @@ import type {
     ProductsBlockProps,
     ReviewsBlockProps,
     StatsCounterBlockProps,
+    SizeGuideBlockProps,
     StepsTimelineBlockProps,
     StickyBarBlockProps,
     TestimonialBlockProps,
@@ -695,6 +697,9 @@ function BlockPropsForm({ block, products, viewport, onChange }: BlockPropsFormP
                     onChange={onChange}
                 />
             );
+
+        case 'SizeGuideBlock':
+            return <SizeGuideInspector props={props as unknown as SizeGuideBlockProps} onChange={onChange} />;
 
         case 'ProductSpecificationsBlock':
             return <ProductSpecificationsInspector props={props as unknown as ProductSpecificationsBlockProps} onChange={onChange} />;
