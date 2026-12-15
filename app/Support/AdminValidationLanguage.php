@@ -36,6 +36,7 @@ trait AdminValidationLanguage
             'exists' => 'নির্বাচিত :attribute পাওয়া যায়নি।',
             'unique' => ':attribute ইতিমধ্যে ব্যবহৃত হয়েছে।',
             'regex' => ':attribute-এর বিন্যাস বৈধ নয়।',
+            'alpha_dash' => ':attribute-এ শুধু অক্ষর, সংখ্যা, ড্যাশ ও আন্ডারস্কোর ব্যবহার করুন।',
             'min' => [
                 'numeric' => ':attribute কমপক্ষে :min হতে হবে।',
                 'file' => ':attribute কমপক্ষে :min কিলোবাইট হতে হবে।',
@@ -76,6 +77,8 @@ trait AdminValidationLanguage
             'remove_variant_images.*' => 'সরানোর ছবির আইডি', 'parent_id' => 'মূল ক্যাটাগরি', 'sort_order' => 'সাজানোর ক্রম',
             'is_active' => 'সক্রিয় অবস্থা', 'image' => 'ছবি', 'image_path' => 'ছবির পথ', 'remove_image' => 'ছবি সরানোর বিকল্প',
             'items' => 'ছবি', 'items.*' => 'নির্বাচিত ছবি', 'attributes' => 'অ্যাট্রিবিউট', 'attributes.*' => 'অ্যাট্রিবিউট',
+            'instructions' => 'গ্রাহকের জন্য নির্দেশনা', 'account_number' => 'অ্যাকাউন্ট নম্বর',
+            'is_online' => 'অনলাইন পেমেন্টের অবস্থা', 'requires_transaction_id' => 'ট্রানজ্যাকশন আইডির প্রয়োজনীয়তা',
             'code' => 'কোড', 'zone_code' => 'ডেলিভারি এলাকা', 'shipping_zone_id' => 'ডেলিভারি এলাকা',
             'rate' => 'ডেলিভারি ফি', 'delivery_time' => 'আনুমানিক ডেলিভারি সময়', 'is_default' => 'ডিফল্ট অবস্থা',
             'scope' => 'প্রযোজ্য ক্ষেত্র', 'landing_page_id' => 'ল্যান্ডিং পেজ', 'mode' => 'ফিল্ডের উৎস',
