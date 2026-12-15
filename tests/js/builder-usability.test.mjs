@@ -54,6 +54,31 @@ test('toolbar keeps responsive controls accessible and invokes each action', asy
     } finally { await act(async () => root.unmount()); dom.window.close(); }
 });
 
+test('builder language selector updates toolbar while preserving viewport and actions', async () => {
+    const dom = setup(); window.history.replaceState({}, '', '/admin/landing-pages/1/builder'); const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root'));
+    const calls = []; const props = { landingPage: { ...page, title: 'Merchant page', slug: 'merchant-slug' }, isSaving: false, saveSuccess: 'Original server feedback', saveError: null,
+        onSave: () => calls.push('save'), onOpenPublish: () => calls.push('publish'), onOpenAi: () => calls.push('ai'),
+        onOpenTemplates: () => calls.push('templates'), onOpenRevisions: () => calls.push('revisions'), savedRevisionNumber: 4, hasUnpublishedDraft: true };
+    try {
+        await act(async () => root.render(h(TopBar, props)));
+        await act(async () => document.querySelector('[aria-label="Tablet preview"]').click());
+        const select = document.getElementById('builder-language');
+        await act(async () => { select.value = 'bn'; select.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+        assert.equal(window.localStorage.getItem('admin-language'), 'bn'); assert.match(document.cookie, /admin_language=bn/);
+        assert.match(document.querySelector('header').textContent, /Merchant page/); assert.match(document.querySelector('header').textContent, /খসড়া #4 প্রকাশিত নয়/);
+        assert.equal(document.querySelector('[aria-label="ট্যাবলেট প্রিভিউ"]').getAttribute('aria-pressed'), 'true');
+        assert.equal(document.querySelector('a[href="/p/merchant-slug?preview=1"]').getAttribute('href'), '/p/merchant-slug?preview=1');
+        assert.equal(document.querySelector('[role=status]').textContent, 'Original server feedback');
+        for (const label of ['খসড়া সংরক্ষণ করুন', 'প্রকাশনার চেকলিস্ট', 'AI দিয়ে তৈরি করুন', 'টেমপ্লেট', 'সংস্করণ (0)']) {
+            await act(async () => document.querySelector(`[aria-label="${label}"]`).click());
+        }
+        assert.deepEqual(calls, ['save', 'publish', 'ai', 'templates', 'revisions']);
+        await act(async () => { select.value = 'en'; select.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+        assert.equal(document.querySelector('[aria-label="Tablet preview"]').getAttribute('aria-pressed'), 'true');
+        assert.match(document.querySelector('header').textContent, /Draft #4 not live/);
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
 test('AI dialog traps keyboard focus, restores it on close and keeps both design modes', async () => {
     const dom = setup(); const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root')); let closed = 0;
     const props = { isOpen: true, onClose: () => closed++, onInsert() {}, landingPageId: 1, aiConfig: { configured: false, enabled: false, model: null } };

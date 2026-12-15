@@ -39,6 +39,12 @@ test('blank page, template insertion, editing, undo, device preview and save/pub
         await act(async () => useBuilderStore.getState().updateBlockProps(ast().blocks[0].id, { headline: 'আমার বাস্তব পণ্য' })); assert.equal(ast().blocks[0].props.headline, 'আমার বাস্তব পণ্য');
         await act(async () => document.querySelector('[aria-label="Undo"]').click()); assert.notEqual(ast().blocks[0].props.headline, 'আমার বাস্তব পণ্য');
         await act(async () => document.querySelector('[aria-label="Redo"]').click()); assert.equal(ast().blocks[0].props.headline, 'আমার বাস্তব পণ্য');
+        const beforeLanguageSwitch = JSON.stringify(ast());
+        const selector = document.getElementById('builder-language');
+        await act(async () => { selector.value = 'bn'; selector.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+        assert.equal(JSON.stringify(ast()), beforeLanguageSwitch); assert.ok(document.querySelector('[aria-label="খসড়া সংরক্ষণ করুন"]'));
+        await act(async () => { selector.value = 'en'; selector.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+        assert.equal(JSON.stringify(ast()), beforeLanguageSwitch);
         for (const [name, mode] of [['Tablet preview','tablet'], ['Mobile preview','mobile'], ['Desktop','desktop']]) { await act(async () => document.querySelector(`[aria-label="${name}"]`).click()); assert.ok(document.querySelector(`[data-lc-device="${mode}"]`)); }
         await act(async () => find('Save Draft').click()); assert.equal(requests[0].body.ast.blocks[0].props.headline, 'আমার বাস্তব পণ্য'); assert.equal(requests[0].body.base_revision_id, 0);
         await act(async () => find('Publish').click()); assert.equal(find('নিশ্চিত করে প্রকাশ করুন').disabled, false);
