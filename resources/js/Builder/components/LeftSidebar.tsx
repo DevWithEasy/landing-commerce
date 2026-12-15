@@ -336,9 +336,9 @@ export function LeftSidebar({
                             <div className="space-y-1.5">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Ready sections · তৈরি সেকশন</span>
                                 <p className="text-[10px] leading-relaxed text-slate-500">প্রস্তুত section পেজের মূল স্তরে যোগ হয়। ক্লিক বা drag করুন; আলাদা heading ও native block সম্পাদনা করুন। Footer-এ heading-এর বদলে divider আছে।</p>
-                                <div className="grid grid-cols-2 gap-1.5">
+                                <div className="grid grid-cols-3 gap-1.5">
                                     {matchingPresets.map((preset) => (
-                                        <SectionPresetItem key={preset.id} preset={preset} onAdd={onAddSection} />
+                                        <SectionPresetItem key={preset.id} preset={preset} definition={blockDefinitions[preset.blockType]} onAdd={onAddSection} />
                                     ))}
                                 </div>
                             </div>
@@ -435,11 +435,16 @@ export function LeftSidebar({
     );
 }
 
-export function SectionPresetItem({ preset, onAdd }: { preset: SectionPreset; onAdd: (id: SectionPresetId) => void }) {
+const paletteTileClass = 'group relative flex min-h-[64px] w-full cursor-grab flex-col items-center justify-center gap-1.5 rounded border border-slate-200 bg-white px-1.5 py-2 text-center transition-all hover:border-primary-400 hover:shadow-sm active:cursor-grabbing';
+const paletteIconClass = 'h-5 w-5 shrink-0 stroke-[1.5] text-slate-600 transition-colors group-hover:text-primary-600';
+const paletteLabelClass = 'line-clamp-2 text-[10px] font-medium leading-tight text-slate-700 transition-colors group-hover:text-primary-700';
+
+export function SectionPresetItem({ preset, definition, onAdd }: { preset: SectionPreset; definition?: BlockDefinition; onAdd: (id: SectionPresetId) => void }) {
     const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
         id: `section_${preset.id}`, data: { source: 'section-preset', presetId: preset.id },
     });
     const pointerStart = useRef<{ x: number; y: number } | null>(null);
+    const IconComponent = definition ? ICON_MAP[definition.icon] || FileText : FileText;
     return (
         <button ref={setNodeRef} type="button" {...attributes} {...listeners}
             onPointerDownCapture={(event) => { pointerStart.current = { x: event.clientX, y: event.clientY }; }}
@@ -450,11 +455,10 @@ export function SectionPresetItem({ preset, onAdd }: { preset: SectionPreset; on
                 onAdd(preset.id);
             }}
             title={`${preset.name}: ${preset.description} Native block: ${preset.blockType}.`}
-            className={`min-h-14 rounded border border-slate-200 bg-white p-2 text-left text-xs hover:border-primary-400 cursor-grab ${isDragging ? 'opacity-40' : ''}`}>
-            <span className="block font-semibold">{preset.label}</span>
-            <span className="block text-[10px] text-slate-500">{preset.name}</span>
-            <span className="mt-1 block text-[10px] leading-snug text-slate-600">{preset.description}</span>
-            <span className="mt-1 block text-[9px] text-primary-700">Native block + {preset.id === 'footer' ? 'divider' : 'heading'}</span>
+            aria-label={`${preset.label} — ${preset.name}`}
+            className={`${paletteTileClass} ${isDragging ? 'opacity-40' : ''}`}>
+            <IconComponent aria-hidden="true" className={paletteIconClass} />
+            <span className={paletteLabelClass}>{preset.label}</span>
         </button>
     );
 }
@@ -500,12 +504,10 @@ function PaletteItem({ definition, targetContainerId, onAddBlock }: PaletteItemP
             }}
             onClick={handleClick}
             title={`${definition.name} - ${definition.description}\nDrag onto the canvas or click to insert.`}
-            className={`group relative flex min-h-[64px] w-full cursor-grab flex-col items-center justify-center gap-1.5 rounded border border-slate-200 bg-white px-1.5 py-2 text-center transition-all hover:border-primary-400 hover:shadow-sm active:cursor-grabbing ${
-                isDragging ? 'opacity-40' : ''
-            }`}
+            className={`${paletteTileClass} ${isDragging ? 'opacity-40' : ''}`}
         >
-            <IconComponent className="h-5 w-5 shrink-0 stroke-[1.5] text-slate-600 transition-colors group-hover:text-primary-600" />
-            <span className="line-clamp-2 text-[10px] font-medium leading-tight text-slate-700 transition-colors group-hover:text-primary-700">
+            <IconComponent className={paletteIconClass} />
+            <span className={paletteLabelClass}>
                 {definition.name}
             </span>
         </button>
