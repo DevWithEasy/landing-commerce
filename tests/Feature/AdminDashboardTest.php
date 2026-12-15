@@ -140,5 +140,6 @@ test('authenticated admin receives accurate today and overall ecommerce summary 
             ->where('summary.topProducts.0.units_sold', 3)
             ->has('summary.lowStockAlerts', 1)
             ->has('summary.recentOrders', 3)
+            ->has('summary.recentOrders.0.created_at_local')
         );
 });

@@ -201,6 +201,7 @@ class DashboardMetricsService
                 'payment_method' => $order->payment_method,
                 'items_count' => (int) ($order->items_count ?? 0),
                 'created_at_human' => $order->created_at?->diffForHumans() ?? '',
+                'created_at_local' => $order->created_at?->format('Y-m-d H:i:s'),
             ])
             ->values()
             ->all();

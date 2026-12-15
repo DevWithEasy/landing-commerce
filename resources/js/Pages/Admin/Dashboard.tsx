@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { AdminLayout } from '@/Layouts/AdminLayout';
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import type { SharedProps } from '@/types';
 
 interface TodaySummary {
@@ -79,6 +80,7 @@ interface RecentOrderItem {
     payment_method: string;
     items_count: number;
     created_at_human: string;
+    created_at_local?: string | null;
 }
 
 interface DashboardSummary {
@@ -146,8 +148,18 @@ const STATUS_META: Record<
     },
 };
 
-function formatBdt(amount: number): string {
-    return `৳${Math.round(amount).toLocaleString('en-IN')}`;
+const BN_STATUS: Record<string, string> = {
+    pending: 'অপেক্ষমাণ', confirmed: 'নিশ্চিত', processing: 'প্রক্রিয়াধীন',
+    handed_to_courier: 'কুরিয়ারে হস্তান্তর', in_transit: 'পথে আছে', delivered: 'ডেলিভারি সম্পন্ন',
+    returned: 'ফেরত', cancelled: 'বাতিল', spam: 'স্প্যাম',
+};
+
+// Format server-provided calendar values without shifting them to the browser's time zone.
+function formatCalendar(value: string, options: Intl.DateTimeFormatOptions): string {
+    const parts = /^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?/.exec(value);
+    if (!parts) return value;
+    const date = new Date(Date.UTC(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]), Number(parts[4] || 0), Number(parts[5] || 0)));
+    return new Intl.DateTimeFormat('bn-BD', { ...options, timeZone: 'UTC' }).format(date);
 }
 
 function calcGrowth(current: number, previous: number): { pct: number; up: boolean } | null {
@@ -159,6 +171,9 @@ function calcGrowth(current: number, previous: number): { pct: number; up: boole
 
 export default function Dashboard({ summary }: AdminDashboardProps) {
     const { auth } = usePage<SharedProps>().props;
+    const bn = useAdminLanguage() === 'bn';
+    const number = (value: number) => value.toLocaleString(bn ? 'bn-BD' : 'en-IN');
+    const formatBdt = (amount: number) => `৳${number(Math.round(amount))}`;
     const isFulfillmentOnly = auth.user?.role === 'fulfillment_agent';
     const [chartMetric, setChartMetric] = useState<'sales' | 'orders'>('sales');
 
@@ -173,8 +188,8 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
 
     return (
         <AdminLayout
-            title="Store Dashboard"
-            subtitle="Live overview of today's performance, sales, order pipeline, and inventory health."
+            title={bn ? 'স্টোর ড্যাশবোর্ড' : 'Store Dashboard'}
+            subtitle={bn ? 'আজকের বিক্রি, অর্ডার ও ইনভেন্টরির সারসংক্ষেপ।' : "Live overview of today's performance, sales, order pipeline, and inventory health."}
             actions={
                 <div className="flex items-center gap-2">
                     <Link
@@ -182,7 +197,7 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                         className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
                     >
                         <ShoppingCart className="h-3.5 w-3.5" />
-                        <span>Orders</span>
+                        <span>{bn ? 'অর্ডার' : "Orders"}</span>
                     </Link>
                     {!isFulfillmentOnly && (
                         <>
@@ -191,14 +206,14 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                                 className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
                             >
                                 <Layers className="h-3.5 w-3.5" />
-                                <span>Landing Pages</span>
+                                <span>{bn ? 'ল্যান্ডিং পেজ' : "Landing Pages"}</span>
                             </Link>
                             <Link
                                 href="/admin/products/create"
                                 className="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-primary-700 transition"
                             >
                                 <Plus className="h-3.5 w-3.5" />
-                                <span>Add Product</span>
+                                <span>{bn ? 'পণ্য যোগ করুন' : "Add Product"}</span>
                             </Link>
                         </>
                     )}
@@ -212,7 +227,7 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                     <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                                Today&apos;s Sales
+                                {bn ? 'আজকের বিক্রি' : "Today's Sales"}
                             </span>
                             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                                 <Banknote className="h-5 w-5" />
@@ -235,15 +250,15 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                                     ) : (
                                         <TrendingDown className="h-3 w-3" />
                                     )}
-                                    {salesGrowth.pct}%
+                                    {number(salesGrowth.pct)}%
                                 </span>
                             )}
                         </div>
                         <p className="mt-1.5 text-xs text-slate-500">
                             <strong className="font-semibold text-slate-700">
-                                {today.orders}
+                                {number(today.orders)}
                             </strong>{' '}
-                            orders today • Yesterday: {formatBdt(today.yesterday_sales)}
+                            {bn ? 'আজকের অর্ডার • গতকাল:' : 'orders today • Yesterday:'} {formatBdt(today.yesterday_sales)}
                         </p>
                     </div>
 
@@ -251,7 +266,7 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                     <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                                Total Sales
+                                {bn ? 'মোট বিক্রি' : "Total Sales"}
                             </span>
                             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
                                 <TrendingUp className="h-5 w-5" />
@@ -263,11 +278,11 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                             </span>
                         </div>
                         <p className="mt-1.5 text-xs text-slate-500">
-                            Delivered:{' '}
+                            {bn ? 'ডেলিভারি সম্পন্ন:' : 'Delivered:'}{' '}
                             <strong className="font-semibold text-emerald-700">
                                 {formatBdt(overall.delivered_revenue)}
                             </strong>{' '}
-                            • AOV: {formatBdt(overall.average_order_value)}
+                            • {bn ? 'গড় অর্ডার মূল্য:' : 'AOV:'} {formatBdt(overall.average_order_value)}
                         </p>
                     </div>
 
@@ -275,7 +290,7 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                     <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                                Total Orders
+                                {bn ? 'মোট অর্ডার' : "Total Orders"}
                             </span>
                             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
                                 <ShoppingBag className="h-5 w-5" />
@@ -283,7 +298,7 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                         </div>
                         <div className="mt-3 flex items-baseline gap-2">
                             <span className="text-2xl font-black tracking-tight text-slate-900">
-                                {overall.total_orders.toLocaleString('en-IN')}
+                                {number(overall.total_orders)}
                             </span>
                             {pipeline.pending > 0 && (
                                 <Link
@@ -291,14 +306,14 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                                     className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 hover:bg-amber-200 transition"
                                 >
                                     <Clock className="h-3 w-3" />
-                                    {pipeline.pending} pending
+                                    {number(pipeline.pending)} {bn ? 'অপেক্ষমাণ' : 'pending'}
                                 </Link>
                             )}
                         </div>
                         <p className="mt-1.5 text-xs text-slate-500">
-                            Delivery success rate:{' '}
+                            {bn ? 'ডেলিভারি সফলতার হার:' : 'Delivery success rate:'}{' '}
                             <strong className="font-semibold text-slate-700">
-                                {overall.delivery_rate}%
+                                {number(overall.delivery_rate)}%
                             </strong>
                         </p>
                     </div>
@@ -307,7 +322,7 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                     <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                                Active Products
+                                {bn ? 'সক্রিয় পণ্য' : "Active Products"}
                             </span>
                             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
                                 <Package className="h-5 w-5" />
@@ -315,24 +330,24 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                         </div>
                         <div className="mt-3 flex items-baseline gap-2">
                             <span className="text-2xl font-black tracking-tight text-slate-900">
-                                {overall.active_products}
+                                {number(overall.active_products)}
                             </span>
                             <span className="text-xs font-medium text-slate-400">
-                                / {overall.total_products} total
+                                / {number(overall.total_products)} {bn ? 'মোট' : 'total'}
                             </span>
                         </div>
                         <p className="mt-1.5 text-xs text-slate-500">
                             {overall.low_stock_variants > 0 ? (
                                 <span className="font-semibold text-amber-700">
-                                    {overall.low_stock_variants} low-stock variants
+                                    {number(overall.low_stock_variants)} {bn ? 'টি ভ্যারিয়েন্টে কম স্টক' : 'low-stock variants'}
                                 </span>
                             ) : (
                                 <span className="text-emerald-700 font-medium">
-                                    Inventory healthy
+                                    {bn ? 'স্টক পর্যাপ্ত আছে' : "Inventory healthy"}
                                 </span>
                             )}
                             {' • '}
-                            {overall.published_landing_pages} live pages
+                            {number(overall.published_landing_pages)} {bn ? 'টি প্রকাশিত পেজ' : 'live pages'}
                         </p>
                     </div>
                 </div>
@@ -341,13 +356,13 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                 <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs">
                     <div className="mb-3 flex items-center justify-between">
                         <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                            Order Pipeline Status
+                            {bn ? 'অর্ডারের অবস্থা' : "Order Pipeline Status"}
                         </h2>
                         <Link
                             href="/admin/orders"
                             className="inline-flex items-center gap-1 text-xs font-semibold text-primary-600 hover:text-primary-700"
                         >
-                            <span>Manage all orders</span>
+                            <span>{bn ? 'সব অর্ডার পরিচালনা' : "Manage all orders"}</span>
                             <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
                     </div>
@@ -362,10 +377,10 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                                 >
                                     <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
                                         <span className={`h-2 w-2 rounded-full ${meta.dotClass}`} />
-                                        <span className="truncate">{meta.label}</span>
+                                        <span className="truncate">{bn ? (BN_STATUS[statusKey] ?? meta.label) : meta.label}</span>
                                     </span>
                                     <span className="mt-1 text-lg font-extrabold text-slate-900">
-                                        {count}
+                                        {number(count)}
                                     </span>
                                 </Link>
                             );
@@ -380,10 +395,10 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                             <div>
                                 <h2 className="text-base font-bold text-slate-900">
-                                    Last 7 Days Performance
+                                    {bn ? 'গত ৭ দিনের কার্যক্রম' : "Last 7 Days Performance"}
                                 </h2>
                                 <p className="text-xs text-slate-500">
-                                    Daily {chartMetric === 'sales' ? 'valid sales (BDT)' : 'orders received'} over the past week
+                                    {bn ? (chartMetric === 'sales' ? 'গত সপ্তাহে দৈনিক বৈধ বিক্রি (টাকা)' : 'গত সপ্তাহে প্রতিদিন প্রাপ্ত অর্ডার') : `Daily ${chartMetric === 'sales' ? 'valid sales (BDT)' : 'orders received'} over the past week`}
                                 </p>
                             </div>
                             <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
@@ -396,7 +411,7 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                                             : 'text-slate-500 hover:text-slate-800'
                                     }`}
                                 >
-                                    Sales (৳)
+                                    {bn ? 'বিক্রি (৳)' : "Sales (৳)"}
                                 </button>
                                 <button
                                     type="button"
@@ -407,7 +422,7 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                                             : 'text-slate-500 hover:text-slate-800'
                                     }`}
                                 >
-                                    Orders
+                                    {bn ? 'অর্ডার' : "Orders"}
                                 </button>
                             </div>
                         </div>
@@ -425,12 +440,12 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                                             {chartMetric === 'sales'
                                                 ? val > 0
                                                     ? formatBdt(val)
-                                                    : '৳0'
-                                                : val}
+                                                    : formatBdt(0)
+                                                : number(val)}
                                         </span>
                                         <div className="w-full max-w-[44px] flex-1 flex items-end">
                                             <div
-                                                title={`${day.label}: ${formatBdt(day.sales)} (${day.orders} orders)`}
+                                                title={`${bn ? formatCalendar(day.date, { weekday: 'short', day: 'numeric', month: 'short' }) : day.label}: ${formatBdt(day.sales)} (${number(day.orders)} ${bn ? 'অর্ডার' : 'orders'})`}
                                                 style={{ height: `${pct}%` }}
                                                 className={`w-full rounded-t-lg transition-all duration-300 ${
                                                     val > 0
@@ -440,7 +455,7 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                                             />
                                         </div>
                                         <span className="mt-2 text-[10px] font-semibold text-slate-500">
-                                            {day.short_label}
+                                            {bn ? formatCalendar(day.date, { day: 'numeric', month: 'short' }) : day.short_label}
                                         </span>
                                     </div>
                                 );
@@ -452,47 +467,47 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                     <div className="space-y-4 lg:col-span-4">
                         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
                             <h2 className="text-sm font-bold text-slate-900 mb-3">
-                                Store Snapshot
+                                {bn ? 'স্টোরের সারসংক্ষেপ' : "Store Snapshot"}
                             </h2>
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="rounded-xl bg-slate-50 p-3">
                                     <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
                                         <Users className="h-3.5 w-3.5 text-indigo-500" />
-                                        <span>Customers</span>
+                                        <span>{bn ? 'গ্রাহক' : "Customers"}</span>
                                     </div>
                                     <p className="mt-1 text-xl font-extrabold text-slate-900">
-                                        {overall.total_customers}
+                                        {number(overall.total_customers)}
                                     </p>
                                 </div>
                                 <div className="rounded-xl bg-slate-50 p-3">
                                     <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
                                         <Layers className="h-3.5 w-3.5 text-emerald-500" />
-                                        <span>Live Pages</span>
+                                        <span>{bn ? 'প্রকাশিত পেজ' : "Live Pages"}</span>
                                     </div>
                                     <p className="mt-1 text-xl font-extrabold text-slate-900">
-                                        {overall.published_landing_pages}
+                                        {number(overall.published_landing_pages)}
                                         <span className="text-xs font-normal text-slate-400">
-                                            /{overall.total_landing_pages}
+                                            /{number(overall.total_landing_pages)}
                                         </span>
                                     </p>
                                 </div>
                                 <div className="rounded-xl bg-slate-50 p-3">
                                     <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
                                         <Truck className="h-3.5 w-3.5 text-violet-500" />
-                                        <span>In Transit</span>
+                                        <span>{bn ? 'পথে আছে' : "In Transit"}</span>
                                     </div>
                                     <p className="mt-1 text-xl font-extrabold text-slate-900">
-                                        {(pipeline.handed_to_courier ?? 0) +
-                                            (pipeline.in_transit ?? 0)}
+                                        {number((pipeline.handed_to_courier ?? 0) +
+                                            (pipeline.in_transit ?? 0))}
                                     </p>
                                 </div>
                                 <div className="rounded-xl bg-slate-50 p-3">
                                     <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
                                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                                        <span>Delivered</span>
+                                        <span>{bn ? 'ডেলিভারি সম্পন্ন' : "Delivered"}</span>
                                     </div>
                                     <p className="mt-1 text-xl font-extrabold text-slate-900">
-                                        {pipeline.delivered ?? 0}
+                                        {number(pipeline.delivered ?? 0)}
                                     </p>
                                 </div>
                             </div>
@@ -503,20 +518,20 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                             <div className="flex items-center justify-between mb-3">
                                 <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
                                     <AlertTriangle className="h-4 w-4 text-amber-500" />
-                                    <span>Low Stock Alerts</span>
+                                    <span>{bn ? 'কম স্টকের সতর্কতা' : "Low Stock Alerts"}</span>
                                 </h2>
                                 {!isFulfillmentOnly && (
                                     <Link
                                         href="/admin/products"
                                         className="text-xs font-semibold text-primary-600 hover:underline"
                                     >
-                                        Inventory
+                                        {bn ? 'ইনভেন্টরি' : "Inventory"}
                                     </Link>
                                 )}
                             </div>
                             {lowStockAlerts.length === 0 ? (
                                 <p className="text-xs text-slate-500 py-2">
-                                    All active products have healthy stock levels.
+                                    {bn ? 'সব সক্রিয় পণ্যের স্টক পর্যাপ্ত আছে।' : "All active products have healthy stock levels."}
                                 </p>
                             ) : (
                                 <div className="space-y-2">
@@ -541,8 +556,8 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                                                 }`}
                                             >
                                                 {item.stock_quantity === 0
-                                                    ? 'Out'
-                                                    : `${item.stock_quantity} left`}
+                                                    ? (bn ? 'শেষ' : 'Out')
+                                                    : `${number(item.stock_quantity)} ${bn ? 'বাকি' : 'left'}`}
                                             </span>
                                         </div>
                                     ))}
@@ -557,31 +572,31 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                     {/* Recent Orders */}
                     <div className="rounded-2xl border border-slate-200/80 bg-white shadow-2xs overflow-hidden lg:col-span-8">
                         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-                            <h2 className="text-base font-bold text-slate-900">Recent Orders</h2>
+                            <h2 className="text-base font-bold text-slate-900">{bn ? 'সাম্প্রতিক অর্ডার' : "Recent Orders"}</h2>
                             <Link
                                 href="/admin/orders"
                                 className="inline-flex items-center gap-1 text-xs font-semibold text-primary-600 hover:text-primary-700"
                             >
-                                <span>View all</span>
+                                <span>{bn ? 'সব দেখুন' : "View all"}</span>
                                 <ArrowUpRight className="h-3.5 w-3.5" />
                             </Link>
                         </div>
 
                         {recentOrders.length === 0 ? (
                             <div className="p-8 text-center text-sm text-slate-500">
-                                No orders yet. Once customers place orders, they will appear here.
+                                {bn ? 'এখনো কোনো অর্ডার নেই। গ্রাহক অর্ডার করলে এখানে দেখা যাবে।' : "No orders yet. Once customers place orders, they will appear here."}
                             </div>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left text-xs">
                                     <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
                                         <tr>
-                                            <th className="px-5 py-3 font-semibold">Order</th>
-                                            <th className="px-4 py-3 font-semibold">Customer</th>
-                                            <th className="px-4 py-3 font-semibold">Total</th>
-                                            <th className="px-4 py-3 font-semibold">Status</th>
+                                            <th className="px-5 py-3 font-semibold">{bn ? 'অর্ডার' : "Order"}</th>
+                                            <th className="px-4 py-3 font-semibold">{bn ? 'গ্রাহক' : "Customer"}</th>
+                                            <th className="px-4 py-3 font-semibold">{bn ? 'মোট' : "Total"}</th>
+                                            <th className="px-4 py-3 font-semibold">{bn ? 'অবস্থা' : "Status"}</th>
                                             <th className="px-5 py-3 font-semibold text-right">
-                                                Time
+                                                {bn ? 'সময়' : "Time"}
                                             </th>
                                         </tr>
                                     </thead>
@@ -602,10 +617,8 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                                                             {order.order_number}
                                                         </Link>
                                                         <span className="block text-[10px] font-normal text-slate-400">
-                                                            {order.items_count}{' '}
-                                                            {order.items_count === 1
-                                                                ? 'item'
-                                                                : 'items'}
+                                                            {number(order.items_count)}{' '}
+                                                            {bn ? 'টি পণ্য' : order.items_count === 1 ? 'item' : 'items'}
                                                         </span>
                                                     </td>
                                                     <td className="px-4 py-3">
@@ -629,11 +642,11 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                                                             <span
                                                                 className={`h-1.5 w-1.5 rounded-full ${meta.dotClass}`}
                                                             />
-                                                            {meta.label}
+                                                            {bn ? (BN_STATUS[order.status] ?? meta.label) : meta.label}
                                                         </span>
                                                     </td>
                                                     <td className="px-5 py-3 text-right text-[11px] text-slate-500 whitespace-nowrap">
-                                                        {order.created_at_human}
+                                                        {bn && order.created_at_local ? formatCalendar(order.created_at_local, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : order.created_at_human}
                                                     </td>
                                                 </tr>
                                             );
@@ -648,21 +661,21 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                     <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs lg:col-span-4">
                         <div className="flex items-center justify-between mb-4">
                             <h2 className="text-base font-bold text-slate-900">
-                                Top Selling Products
+                                {bn ? 'সবচেয়ে বেশি বিক্রি হওয়া পণ্য' : "Top Selling Products"}
                             </h2>
                             {!isFulfillmentOnly && (
                                 <Link
                                     href="/admin/products"
                                     className="text-xs font-semibold text-primary-600 hover:underline"
                                 >
-                                    All
+                                    {bn ? 'সব' : "All"}
                                 </Link>
                             )}
                         </div>
 
                         {topProducts.length === 0 ? (
                             <p className="text-xs text-slate-500 py-4 text-center">
-                                No sales data recorded yet.
+                                {bn ? 'এখনো বিক্রির তথ্য নেই।' : "No sales data recorded yet."}
                             </p>
                         ) : (
                             <div className="space-y-3">
@@ -673,14 +686,14 @@ export default function Dashboard({ summary }: AdminDashboardProps) {
                                     >
                                         <div className="flex items-center gap-2.5 min-w-0">
                                             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-200/80 text-[11px] font-extrabold text-slate-700">
-                                                #{idx + 1}
+                                                #{number(idx + 1)}
                                             </span>
                                             <div className="min-w-0">
                                                 <p className="truncate text-xs font-bold text-slate-900">
                                                     {prod.title}
                                                 </p>
                                                 <p className="text-[11px] text-slate-500">
-                                                    {prod.units_sold} units sold
+                                                    {number(prod.units_sold)} {bn ? 'টি বিক্রি' : 'units sold'}
                                                 </p>
                                             </div>
                                         </div>
