@@ -472,6 +472,7 @@ export default function Create({
 
                     {data.combo_pack_size > 1 ? (
                         <ComboOptionsEditor
+                            language={language}
                             comboPackSize={data.combo_pack_size}
                             colors={data.combo_colors}
                             onChangeColors={(colors) => setData('combo_colors', colors)}
