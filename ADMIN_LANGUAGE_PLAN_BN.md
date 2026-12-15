@@ -5,7 +5,7 @@
 1. ভাষা নির্বাচন ও ব্রাউজারে পছন্দ সংরক্ষণ; sidebar ও সাধারণ layout নিয়ন্ত্রণ অনুবাদ। **সম্পন্ন**।
 2. Dashboard-এর static লেখা, status ও উপযুক্ত সংখ্যা/তারিখের ভাষা; server থেকে আসা ব্যবহারকারীর ডেটা অপরিবর্তিত। **সম্পন্ন** (বাংলায় সাম্প্রতিক অর্ডারের নির্দিষ্ট তারিখ ও সময় দেখানো হয়)।
 3. পণ্য, ক্যাটাগরি ও মিডিয়া পেজসহ form, validation ও shared dialogs। **চলমান:** ক্যাটাগরি, মিডিয়া, পণ্যের তালিকা ও পণ্য তৈরি/সম্পাদনার মূল ফর্ম এবং ক্যাটাগরি ও পণ্য ফর্মের মিডিয়া পিকার image uploader, combo, variant ও পণ্য ফর্মের rich-text controls অনুবাদ হয়েছে। পণ্য, ক্যাটাগরি ও মিডিয়ার FormRequest validation-এর বাংলা বার্তা যোগ হয়েছে; পণ্যের image upload ও matrix preview controller validation-ও অনুবাদ হয়েছে; Laravel feature test চালানো বাকি। অন্যান্য dialogs ও server flash messages বাকি।
-4. অর্ডার, shipping, payment ও checkout fields; status এবং কার্যক্রম পরীক্ষা। **চলমান:** অর্ডার তালিকা, ফিল্টার, bulk status, delete confirmation, বিস্তারিত drawer, courier/SMS dialogs ও shipping methods পেজ অনূদিত। payment, checkout fields এবং server বার্তা বাকি।
+4. অর্ডার, shipping, payment ও checkout fields; status এবং কার্যক্রম পরীক্ষা। **চলমান:** অর্ডার তালিকা, ফিল্টার, bulk status, delete confirmation, বিস্তারিত drawer, courier/SMS dialogs এবং shipping ও payment methods পেজ অনূদিত। checkout fields এবং server বার্তা বাকি।
 5. landing pages ও builder (উভয় AI mode, সব block controls, dialogs ও responsive preview সহ)।
 6. settings, tracking, appearance, sliders ও policy pages; login ও অন্যান্য admin shared components।
 7. সার্ভারের validation/flash message ও date formatting পর্যালোচনা, অনুপস্থিত অনুবাদ চিহ্নিতকরণ, keyboard/screen-reader ও বাস্তব মোবাইল ব্রাউজার পরীক্ষা।
