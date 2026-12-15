@@ -122,19 +122,8 @@
 
 ### ১৯. অতিরিক্ত ভবিষ্যৎ ব্লক — পুনর্মূল্যায়ন
 - [x] logo/brand strip এবং “কাদের জন্য” section বাস্তব প্রয়োজন অনুযায়ী native editable block বা উপযুক্ত preset হিসেবে সম্পূর্ণ করা।
-- [ ] প্রশ্ন পাঠানোর form যোগ করার আগে submission destination, server-side validation, spam protection, privacy ও data handling সম্পূর্ণ নকশা ও বাস্তবায়ন। শুধু দেখানোর form দেওয়া যাবে না। (নিচে নিরাপদ নকশা ও সিদ্ধান্তের প্রয়োজন লেখা আছে; কোনো form, endpoint বা তথ্য সংগ্রহ চালু করা হয়নি।)
-**শেষ হলে:** অতিরিক্ত ফিচারগুলো বাস্তব কাজ করবে এবং বিদ্যমান security অক্ষত থাকবে।
-
-#### প্রশ্ন পাঠানোর form — বাস্তবায়নের পূর্বশর্ত ও সিদ্ধান্ত
-
-বর্তমান অ্যাপে নিরাপদ inquiry inbox বা সম্মত নির্দিষ্ট submission destination পাওয়া যায়নি। ব্যবসার পক্ষ থেকে destination ও তথ্য রাখার মেয়াদ নির্ধারণ ছাড়া ব্যক্তিগত তথ্য সংগ্রহ করা হবে না। প্রশ্নের form-কে HTML-only preset হিসেবে যোগ করা হয়নি। সিদ্ধান্তের জন্য: (১) admin inbox, নাকি নির্দিষ্ট সেবায় প্রেরণ; (২) প্রয়োজনীয় field ও privacy notice; (৩) retention ও deletion নীতি; (৪) কে inquiry দেখতে/মুছতে পারবেন এবং notification চাই কি না। বিদ্যমান ফোন/WhatsApp/contact block প্রয়োজন অনুসারে ব্যবহার করা যায়।
-
-প্রস্তাবিত বাস্তবায়ন নকশা (এখনো বাস্তবায়িত নয়):
-- **গন্তব্য ও নিরাপদ জীবনচক্র:** যদি admin inbox নির্বাচিত হয়, পৃথক server-side table-এ শুধু প্রয়োজনীয় তথ্য ও সংশ্লিষ্ট প্রকাশিত page reference থাকবে। সঠিক authorization-সহ তালিকা/বিস্তারিত/মোছা, retention policy অনুযায়ী নির্ধারিত পরিশোধন এবং backup-এ data retention সম্পর্কিত স্পষ্ট নীতি দরকার। Email notification ঐচ্ছিক; email পাঠানোকে সফল সংরক্ষণ বলে ধরে নেওয়া যাবে না।
-- **পাবলিক submission:** শুধু প্রথম-পক্ষের POST route, CSRF ও server-side validation; নাম ও যোগাযোগের নির্বাচিত মাধ্যমের bounded length/format, bounded message, সর্বোচ্চ request size, unexpected field বাতিল, নির্দিষ্ট published page ও enabled form server থেকে যাচাই। Draft/preview বা নিষ্ক্রিয় form থেকে লেখা গ্রহণ নয়। কোনো merchant-defined script বা arbitrary action URL নয়।
-- **Spam ও অপব্যবহার:** route-level rate limit, আলাদা network ও page ভিত্তিক সীমা, honeypot এবং প্রয়োজনে কার্যকর additional challenge; নকল সফলতার বদলে নিরাপদ 429/validation বার্তা। Rate limiter-এর cache ও trusted proxy বাস্তব deployment-এ যাচাই করতে হবে; নির্ভরযোগ্য deduplication ও concurrency test পরিকল্পনার অংশ।
-- **Privacy ও নিরাপত্তা:** জমা দেওয়ার আগে বাস্তব privacy notice ও নীতির লিংক; প্রয়োজন না হলে sensitive fields, raw IP, attachments ও raw request log সংরক্ষণ নয়। Output escaped; input থেকে HTML/script চালানো যাবে না। Admin route-এ authentication, role/policy এবং CSRF, প্রয়োজনমতো audit log (message body ছাড়া) ও deletion প্রয়োজন। তথ্য বিক্রেতার দায়িত্বে কোথায় ও কতদিন থাকবে তা জানাতে হবে।
-- **Builder ও testing:** allowlisted native block-এ কেবল safe content/style; editor preview-তে বাস্তব submission নয়, published Blade form-এ বাস্তব endpoint; loading, failure, success, keyboard ও screen reader state। Form destination/capability সক্রিয় না থাকলে submission বন্ধ ও স্পষ্ট ব্যাখ্যা। Laravel feature tests-এ validation, auth, ownership, CSRF, disabled/draft, escaping, throttling, deletion/retention; বাস্তব browser, MySQL এবং deployment/cache test আবশ্যক। পূর্ণ বাস্তবায়ন ও নিরাপত্তা যাচাই ছাড়া checkbox সম্পন্ন হবে না।
+- **পরিকল্পনার বাইরে:** ব্যবহারকারীর সিদ্ধান্ত অনুযায়ী ল্যান্ডিং পেজে প্রশ্ন পাঠানোর form বা inquiry inbox প্রয়োজন নেই; এ জন্য form, endpoint বা তথ্য সংগ্রহ তৈরি করা হবে না। এটি আর অসমাপ্ত কাজ নয়। বিদ্যমান ফোন/WhatsApp/contact সুবিধা এই সিদ্ধান্তে পরিবর্তিত হচ্ছে না।
+**অবস্থা:** এই ধাপের অনুমোদিত কাজ সম্পন্ন।
 
 ### ২০. শেষ থেকে শেষ যাচাই
 - [ ] খালি পেজ, template ও উভয় AI mode থেকে সম্পূর্ণ পেজ তৈরি; ব্লক যোগ/বদল/সরানো, undo, save, preview, publish ও revision পরীক্ষা। (React/jsdom-এ সমন্বিত পরীক্ষা করা হয়েছে; বাস্তব browser/backend এখনো বাকি।)
