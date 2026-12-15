@@ -1,3 +1,5 @@
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
+import { styleLabel } from './styleLabels';
 import {
     AlignCenter,
     AlignLeft,
@@ -74,6 +76,8 @@ const SHADOW_PRESETS = [
 ];
 
 export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStylesFormProps) {
+    const bn = useAdminLanguage() === 'bn';
+    const t = (text: string) => styleLabel(text, bn);
     const batch = (updates: Partial<BlockStyles>) => {
         if (onBatchChange) {
             onBatchChange(updates);
@@ -88,15 +92,15 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
     return (
         <div className="space-y-2">
             <ControlSection
-                title="Background"
+                title={t('Background')}
                 icon={Palette}
-                description="Set a solid color or a two-color gradient for the selected device."
+                description={t('Set a solid color or a two-color gradient for the selected device.')}
                 defaultOpen
             >
                 <BackgroundControls styles={styles} onChange={batch} />
 
                 <ColorControl
-                    label="Text Color"
+                    label={t('Text Color')}
                     value={styles.color || ''}
                     fallback="#0f172a"
                     presets={TEXT_SWATCHES}
@@ -105,53 +109,53 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
             </ControlSection>
 
             <ControlSection
-                title="Typography & Alignment"
+                title={t('Typography & Alignment')}
                 icon={Type}
-                description="Alignment, size, weight and spacing"
+                description={t('Alignment, size, weight and spacing')}
                 defaultOpen
             >
                 <AlignmentControl
-                    label="Content Alignment"
+                    label={t('Content Alignment')}
                     value={styles.textAlign || 'left'}
                     onChange={(value) => onChange('textAlign', value as BlockStyles['textAlign'])}
                 />
 
                 <SliderControl
-                    label="Font Size"
+                    label={t('Font Size')}
                     value={styles.fontSize || ''}
                     unit="px"
                     min={10}
                     max={96}
-                    placeholder="Default"
+                    placeholder={t('Default')}
                     onChange={(value) => onChange('fontSize', value)}
                 />
 
                 <div className="grid grid-cols-2 gap-1.5">
                     <SelectControl
-                        label="Font Weight"
+                        label={t('Font Weight')}
                         value={styles.fontWeight || ''}
                         options={[
-                            { label: 'Default', value: '' },
-                            { label: 'Regular (400)', value: '400' },
-                            { label: 'Medium (500)', value: '500' },
-                            { label: 'Semibold (600)', value: '600' },
-                            { label: 'Bold (700)', value: '700' },
-                            { label: 'Extra Bold (800)', value: '800' },
+                            { label: t('Default'), value: '' },
+                            { label: t('Regular (400)'), value: '400' },
+                            { label: t('Medium (500)'), value: '500' },
+                            { label: t('Semibold (600)'), value: '600' },
+                            { label: t('Bold (700)'), value: '700' },
+                            { label: t('Extra Bold (800)'), value: '800' },
                         ]}
                         onChange={(value) => onChange('fontWeight', value)}
                     />
                     <NumberUnitControl
-                        label="Line Height"
+                        label={t('Line Height')}
                         value={styles.lineHeight || ''}
                         unit={null}
                         min={0.8}
                         max={3}
                         step={0.05}
-                        placeholder="Default"
+                        placeholder={t('Default')}
                         onChange={(value) => onChange('lineHeight', value)}
                     />
                     <NumberUnitControl
-                        label="Letter Spacing"
+                        label={t('Letter Spacing')}
                         value={styles.letterSpacing || ''}
                         units={['px', 'em']}
                         step={0.01}
@@ -162,13 +166,13 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
             </ControlSection>
 
             <ControlSection
-                title="Borders & Corners"
+                title={t('Borders & Corners')}
                 icon={Square}
-                description="Width, style, color and radius"
+                description={t('Width, style, color and radius')}
             >
                 <div className="grid grid-cols-2 gap-1.5">
                     <NumberUnitControl
-                        label="Border Width"
+                        label={t('Border Width')}
                         value={styles.borderWidth || ''}
                         unit="px"
                         min={0}
@@ -178,13 +182,13 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
                         onChange={(value) => onChange('borderWidth', value)}
                     />
                     <SelectControl
-                        label="Border Style"
+                        label={t('Border Style')}
                         value={styles.borderStyle || 'solid'}
                         options={[
-                            { label: 'Solid', value: 'solid' },
-                            { label: 'Dashed', value: 'dashed' },
-                            { label: 'Dotted', value: 'dotted' },
-                            { label: 'None', value: 'none' },
+                            { label: t('Solid'), value: 'solid' },
+                            { label: t('Dashed'), value: 'dashed' },
+                            { label: t('Dotted'), value: 'dotted' },
+                            { label: t('None'), value: 'none' },
                         ]}
                         onChange={(value) =>
                             onChange('borderStyle', value as BlockStyles['borderStyle'])
@@ -193,23 +197,23 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
                 </div>
 
                 <ColorControl
-                    label="Border Color"
+                    label={t('Border Color')}
                     value={styles.borderColor || ''}
                     fallback="#e2e8f0"
                     onChange={(value) => onChange('borderColor', value)}
                 />
 
                 <BorderRadiusControl
-                    label="Border Radius"
+                    label={t('Border Radius')}
                     value={styles.borderRadius || ''}
                     onChange={(value) => onChange('borderRadius', value)}
                 />
             </ControlSection>
 
             <ControlSection
-                title="Box Shadow & Depth"
+                title={t('Box Shadow & Depth')}
                 icon={Box}
-                description="Elevation presets or a custom shadow"
+                description={t('Elevation presets or a custom shadow')}
             >
                 <div className="grid grid-cols-3 gap-1">
                     {SHADOW_PRESETS.map((shadow) => {
@@ -225,13 +229,13 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
                                         : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
                                 }`}
                             >
-                                {shadow.label}
+                                {t(shadow.label)}
                             </button>
                         );
                     })}
                 </div>
                 <TextControl
-                    label="Custom Shadow"
+                    label={t('Custom Shadow')}
                     value={styles.boxShadow || ''}
                     placeholder="0 10px 25px -5px rgba(0, 0, 0, 0.1)"
                     onChange={(value) => onChange('boxShadow', value)}
@@ -239,27 +243,27 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
             </ControlSection>
 
             <ControlSection
-                title="Action Button & CTA"
+                title={t('Action Button & CTA')}
                 icon={Zap}
-                description="Button colors, radius and pulse effect"
+                description={t('Button colors, radius and pulse effect')}
                 defaultOpen
             >
                 <div className="grid grid-cols-2 gap-1.5">
                     <ColorControl
-                        label="Button Background"
+                        label={t('Button Background')}
                         value={styles.buttonBgColor || ''}
                         fallback="#059669"
                         presets={BUTTON_SWATCHES}
                         onChange={(value) => onChange('buttonBgColor', value)}
                     />
                     <ColorControl
-                        label="Button Text Color"
+                        label={t('Button Text Color')}
                         value={styles.buttonTextColor || ''}
                         fallback="#ffffff"
                         onChange={(value) => onChange('buttonTextColor', value)}
                     />
                     <NumberUnitControl
-                        label="Button Radius"
+                        label={t('Button Radius')}
                         value={styles.buttonBorderRadius || ''}
                         units={['px', '%']}
                         min={0}
@@ -269,10 +273,10 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
                     />
                 </div>
                 <ToggleControl
-                    label="Pulse Animation"
+                    label={t('Pulse Animation')}
                     checked={Boolean(styles.buttonPulseAnimation)}
                     onChange={(checked) => onChange('buttonPulseAnimation', checked)}
-                    hint="Adds a subtle attention animation to the button."
+                    hint={t('Adds a subtle attention animation to the button.')}
                 />
             </ControlSection>
         </div>
@@ -280,6 +284,8 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
 }
 
 export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyles = styles, viewport = 'desktop' }: BlockStylesFormProps) {
+    const bn = useAdminLanguage() === 'bn';
+    const t = (text: string) => styleLabel(text, bn);
     const batch = (updates: Partial<BlockStyles>) => {
         if (onBatchChange) {
             onBatchChange(updates);
@@ -295,23 +301,23 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyle
     const margin = spacingForViewport(sourceStyles, 'margin', viewport);
 
     const WIDTH_PRESETS = [
-        { label: 'Full', val: '100%' },
-        { label: '1280', val: '1280px' },
-        { label: '1024', val: '1024px' },
-        { label: '768', val: '768px' },
+        { label: t('Full'), val: '100%' },
+        { label: t('1280'), val: '1280px' },
+        { label: t('1024'), val: '1024px' },
+        { label: t('768'), val: '768px' },
     ];
 
     return (
         <div className="space-y-2">
             <ControlSection
-                title="Margin & Padding"
+                title={t('Margin & Padding')}
                 icon={Maximize2}
-                description="বাইরের ফাঁক (margin) ও ভেতরের ফাঁক (padding) বদলান।"
+                description={bn ? 'বাইরের ফাঁক (margin) ও ভেতরের ফাঁক (padding) বদলান।' : 'Adjust the outer margin and inner padding.'}
                 defaultOpen
             >
-                {(expandSpacingShorthand(styles.padding) === null || expandSpacingShorthand(styles.margin) === null) && <p className="text-[10px] text-amber-800">একটি custom shorthand অক্ষত রাখা হয়েছে; তার পৃথক মান জানা না গেলে ঘর ফাঁকা থাকে।</p>}
+                {(expandSpacingShorthand(styles.padding) === null || expandSpacingShorthand(styles.margin) === null) && <p className="text-[10px] text-amber-800">{bn ? 'একটি custom shorthand অক্ষত রাখা হয়েছে; তার পৃথক মান জানা না গেলে ঘর ফাঁকা থাকে।' : 'A custom shorthand is preserved; fields remain blank when individual values cannot be determined.'}</p>}
                 <SpacingControl
-                    label="Margin"
+                    label={t('Margin')}
                     values={margin}
                     onChange={(values) =>
                         batch({
@@ -325,7 +331,7 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyle
                 />
 
                 <SpacingControl
-                    label="Padding"
+                    label={t('Padding')}
                     values={padding}
                     onChange={(values) =>
                         batch({
@@ -340,21 +346,21 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyle
             </ControlSection>
 
             <ControlSection
-                title="Size & Alignment"
+                title={t('Size & Alignment')}
                 icon={Box}
-                description="ব্লকের প্রস্থ, সর্বোচ্চ প্রস্থ ও উচ্চতা নির্ধারণ করুন।"
+                description={bn ? 'ব্লকের প্রস্থ, সর্বোচ্চ প্রস্থ ও উচ্চতা নির্ধারণ করুন।' : 'Set block width, maximum width and height.'}
                 defaultOpen
             >
                 <div>
                     <span className="mb-1 block text-[10px] font-semibold text-gray-600">
-                        Block Width
+                        {bn ? 'ব্লকের প্রস্থ' : 'Block Width'}
                     </span>
                     <div className="grid grid-cols-4 gap-1">
                         {[
-                            { label: 'Full', val: '100%' },
-                            { label: '3/4', val: '75%' },
-                            { label: '1/2', val: '50%' },
-                            { label: '1/3', val: '33.333%' },
+                            { label: t('Full'), val: '100%' },
+                            { label: t('3/4'), val: '75%' },
+                            { label: t('1/2'), val: '50%' },
+                            { label: t('1/3'), val: '33.333%' },
                         ].map((preset) => (
                             <button
                                 key={preset.val}
@@ -374,7 +380,7 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyle
 
                 <div className="grid grid-cols-2 gap-1.5">
                     <NumberUnitControl
-                        label="Custom Width"
+                        label={t('Custom Width')}
                         value={styles.width || ''}
                         units={['px', '%']}
                         min={0}
@@ -384,13 +390,13 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyle
                     />
                     <div>
                         <span className="mb-1 block text-[10px] font-semibold text-gray-600">
-                            Self Alignment
+                            {bn ? 'নিজস্ব অ্যালাইনমেন্ট' : 'Self Alignment'}
                         </span>
                         <div className="grid grid-cols-3 gap-1">
                             {[
-                                { mode: 'left', icon: AlignLeft, label: 'Left' },
-                                { mode: 'center', icon: AlignCenter, label: 'Center' },
-                                { mode: 'right', icon: AlignRight, label: 'Right' },
+                                { mode: 'left', icon: AlignLeft, label: t('Left') },
+                                { mode: 'center', icon: AlignCenter, label: t('Center') },
+                                { mode: 'right', icon: AlignRight, label: t('Right') },
                             ].map((item) => {
                                 const Icon = item.icon;
                                 const selected = (styles.selfAlign || 'left') === item.mode;
@@ -399,7 +405,7 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyle
                                     <button
                                         key={item.mode}
                                         type="button"
-                                        title={item.label}
+                                        title={t(item.label)}
                                         onClick={() =>
                                             onChange(
                                                 'selfAlign',
@@ -422,7 +428,7 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyle
 
                 <div>
                     <span className="mb-1 block text-[10px] font-semibold text-gray-600">
-                        Content Max Width
+                        {bn ? 'কনটেন্টের সর্বোচ্চ প্রস্থ' : 'Content Max Width'}
                     </span>
                     <div className="grid grid-cols-4 gap-1">
                         {WIDTH_PRESETS.map((preset) => (
@@ -444,7 +450,7 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyle
 
                 <div className="grid grid-cols-2 gap-1.5">
                     <NumberUnitControl
-                        label="Max Width"
+                        label={t('Max Width')}
                         value={styles.maxWidth || ''}
                         units={['px', '%']}
                         min={0}
@@ -453,24 +459,24 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyle
                         onChange={(value) => onChange('maxWidth', value)}
                     />
                     <NumberUnitControl
-                        label="Min Height"
+                        label={t('Min Height')}
                         value={styles.minHeight || ''}
                         unit="px"
                         min={0}
                         max={2400}
-                        placeholder="Optional"
+                        placeholder={t('Optional')}
                         onChange={(value) => onChange('minHeight', value)}
                     />
                 </div>
             </ControlSection>
 
             <ControlSection
-                title="Effects & Visibility"
+                title={t('Effects & Visibility')}
                 icon={SlidersHorizontal}
-                description="Opacity, overflow, layer order and device visibility"
+                description={t('Opacity, overflow, layer order and device visibility')}
             >
                 <SliderControl
-                    label="Opacity"
+                    label={t('Opacity')}
                     value={styles.opacity !== undefined ? String(styles.opacity) : ''}
                     unit={null}
                     min={0}
@@ -482,18 +488,18 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyle
 
                 <div className="grid grid-cols-2 gap-1.5">
                     <SelectControl
-                        label="Overflow"
+                        label={t('Overflow')}
                         value={styles.overflow || ''}
                         options={[
-                            { label: 'Default', value: '' },
-                            { label: 'Visible', value: 'visible' },
-                            { label: 'Hidden', value: 'hidden' },
-                            { label: 'Auto', value: 'auto' },
+                            { label: t('Default'), value: '' },
+                            { label: t('Visible'), value: 'visible' },
+                            { label: t('Hidden'), value: 'hidden' },
+                            { label: t('Auto'), value: 'auto' },
                         ]}
                         onChange={(value) => onChange('overflow', value)}
                     />
                     <NumberUnitControl
-                        label="Z-Index (0–50)"
+                        label={t('Z-Index (0–50)')}
                         value={styles.zIndex !== undefined ? String(styles.zIndex) : ''}
                         unit={null}
                         min={0}
@@ -512,10 +518,10 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyle
                 </div>
 
                 <ToggleControl
-                    label="Hide on current device"
+                    label={t('Hide on current device')}
                     checked={styles.display === 'none'}
                     onChange={(checked) => onChange('display', checked ? 'none' : '')}
-                    hint="Use the device switcher above to hide on Mobile, Tablet, or Desktop."
+                    hint={t('Use the device switcher above to hide on Mobile, Tablet, or Desktop.')}
                 />
             </ControlSection>
         </div>
@@ -592,6 +598,8 @@ export function ElementStylesPanel({
     onChange,
     onBatchChange,
 }: ElementStylesPanelProps) {
+    const bn = useAdminLanguage() === 'bn';
+    const t = (text: string) => styleLabel(text, bn);
     const options = BLOCK_ELEMENT_STYLE_OPTIONS[blockType] || [];
     const [selectedElement, setSelectedElement] = useState(options[0]?.key || '');
     const [customProperty, setCustomProperty] = useState<keyof BlockStyles>('fontSize');
@@ -613,54 +621,54 @@ export function ElementStylesPanel({
 
     return (
         <ControlSection
-            title="Inner Element Styles"
+            title={t('Inner Element Styles')}
             icon={Type}
             defaultOpen
         >
             <SelectControl
-                label="Element"
+                label={t('Element')}
                 value={selectedElement}
                 options={options.map((option) => ({
-                    label: option.label,
+                    label: t(option.label),
                     value: option.key,
                 }))}
                 onChange={setSelectedElement}
             />
 
-            <ControlSection title="Typography" icon={Type} defaultOpen>
+            <ControlSection title={t('Typography')} icon={Type} defaultOpen>
                 <div className="grid grid-cols-2 gap-1.5">
                     <ColorControl
-                        label="Text Color"
+                        label={t('Text Color')}
                         value={elementStyles.color || ''}
                         fallback="#0f172a"
                         onChange={(value) => set('color', value)}
                     />
                     <NumberUnitControl
-                        label="Font Size"
+                        label={t('Font Size')}
                         value={elementStyles.fontSize || ''}
                         units={['px', 'rem', 'em']}
                         placeholder="16"
                         onChange={(value) => set('fontSize', value)}
                     />
                     <SelectControl
-                        label="Font Weight"
+                        label={t('Font Weight')}
                         value={elementStyles.fontWeight || ''}
                         options={[
-                            { label: 'Default', value: '' },
-                            { label: 'Thin (100)', value: '100' },
-                            { label: 'Extra Light (200)', value: '200' },
-                            { label: 'Light (300)', value: '300' },
-                            { label: 'Regular (400)', value: '400' },
-                            { label: 'Medium (500)', value: '500' },
-                            { label: 'Semibold (600)', value: '600' },
-                            { label: 'Bold (700)', value: '700' },
-                            { label: 'Extra Bold (800)', value: '800' },
-                            { label: 'Black (900)', value: '900' },
+                            { label: t('Default'), value: '' },
+                            { label: t('Thin (100)'), value: '100' },
+                            { label: t('Extra Light (200)'), value: '200' },
+                            { label: t('Light (300)'), value: '300' },
+                            { label: t('Regular (400)'), value: '400' },
+                            { label: t('Medium (500)'), value: '500' },
+                            { label: t('Semibold (600)'), value: '600' },
+                            { label: t('Bold (700)'), value: '700' },
+                            { label: t('Extra Bold (800)'), value: '800' },
+                            { label: t('Black (900)'), value: '900' },
                         ]}
                         onChange={(value) => set('fontWeight', value)}
                     />
                     <NumberUnitControl
-                        label="Line Height"
+                        label={t('Line Height')}
                         value={elementStyles.lineHeight || ''}
                         units={['', 'px', 'rem']}
                         step={0.05}
@@ -668,7 +676,7 @@ export function ElementStylesPanel({
                         onChange={(value) => set('lineHeight', value)}
                     />
                     <NumberUnitControl
-                        label="Letter Spacing"
+                        label={t('Letter Spacing')}
                         value={elementStyles.letterSpacing || ''}
                         units={['px', 'em']}
                         step={0.01}
@@ -676,14 +684,14 @@ export function ElementStylesPanel({
                         onChange={(value) => set('letterSpacing', value)}
                     />
                     <TextControl
-                        label="Font Family"
+                        label={t('Font Family')}
                         value={elementStyles.fontFamily || ''}
-                        placeholder="Inter, sans-serif"
+                        placeholder={t('Inter, sans-serif')}
                         onChange={(value) => set('fontFamily', value)}
                     />
                 </div>
                 <AlignmentControl
-                    label="Text Align"
+                    label={t('Text Align')}
                     value={elementStyles.textAlign || 'left'}
                     onChange={(value) =>
                         set('textAlign', value as BlockStyles['textAlign'])
@@ -691,40 +699,40 @@ export function ElementStylesPanel({
                 />
                 <div className="grid grid-cols-2 gap-1.5">
                     <SelectControl
-                        label="Text Transform"
+                        label={t('Text Transform')}
                         value={elementStyles.textTransform || ''}
                         options={[
-                            { label: 'Default', value: '' },
-                            { label: 'None', value: 'none' },
-                            { label: 'Uppercase', value: 'uppercase' },
-                            { label: 'Lowercase', value: 'lowercase' },
-                            { label: 'Capitalize', value: 'capitalize' },
+                            { label: t('Default'), value: '' },
+                            { label: t('None'), value: 'none' },
+                            { label: t('Uppercase'), value: 'uppercase' },
+                            { label: t('Lowercase'), value: 'lowercase' },
+                            { label: t('Capitalize'), value: 'capitalize' },
                         ]}
                         onChange={(value) => set('textTransform', value)}
                     />
                     <SelectControl
-                        label="Font Style"
+                        label={t('Font Style')}
                         value={elementStyles.fontStyle || ''}
                         options={[
-                            { label: 'Default', value: '' },
-                            { label: 'Normal', value: 'normal' },
-                            { label: 'Italic', value: 'italic' },
+                            { label: t('Default'), value: '' },
+                            { label: t('Normal'), value: 'normal' },
+                            { label: t('Italic'), value: 'italic' },
                         ]}
                         onChange={(value) => set('fontStyle', value)}
                     />
                     <SelectControl
-                        label="Decoration"
+                        label={t('Decoration')}
                         value={elementStyles.textDecoration || ''}
                         options={[
-                            { label: 'Default', value: '' },
-                            { label: 'None', value: 'none' },
-                            { label: 'Underline', value: 'underline' },
-                            { label: 'Line Through', value: 'line-through' },
+                            { label: t('Default'), value: '' },
+                            { label: t('None'), value: 'none' },
+                            { label: t('Underline'), value: 'underline' },
+                            { label: t('Line Through'), value: 'line-through' },
                         ]}
                         onChange={(value) => set('textDecoration', value)}
                     />
                     <ColorControl
-                        label="Decoration Color"
+                        label={t('Decoration Color')}
                         value={elementStyles.textDecorationColor || ''}
                         fallback="#0f172a"
                         onChange={(value) => set('textDecorationColor', value)}
@@ -732,22 +740,22 @@ export function ElementStylesPanel({
                 </div>
             </ControlSection>
 
-            <ControlSection title="Background & Effects" icon={Palette}>
+            <ControlSection title={t('Background & Effects')} icon={Palette}>
                 <div className="grid grid-cols-2 gap-1.5">
                     <ColorControl
-                        label="Background Color"
+                        label={t('Background Color')}
                         value={elementStyles.backgroundColor || ''}
                         fallback="#ffffff"
                         onChange={(value) => set('backgroundColor', value)}
                     />
                     <TextControl
-                        label="Background"
+                        label={t('Background')}
                         value={elementStyles.background || ''}
-                        placeholder="linear-gradient(...)"
+                        placeholder={t('linear-gradient(...)')}
                         onChange={(value) => set('background', value)}
                     />
                     <NumberUnitControl
-                        label="Opacity"
+                        label={t('Opacity')}
                         value={elementStyles.opacity || ''}
                         unit={null}
                         min={0}
@@ -758,54 +766,54 @@ export function ElementStylesPanel({
                     />
                 </div>
                 <BorderRadiusControl
-                    label="Border Radius"
+                    label={t('Border Radius')}
                     value={elementStyles.borderRadius || ''}
                     onChange={(value) => set('borderRadius', value)}
                 />
                 <TextControl
-                    label="Box Shadow"
+                    label={t('Box Shadow')}
                     value={elementStyles.boxShadow || ''}
                     placeholder="0 10px 25px rgba(0,0,0,.15)"
                     onChange={(value) => set('boxShadow', value)}
                 />
                 <div className="grid grid-cols-2 gap-1.5">
                     <TextControl
-                        label="Transform"
+                        label={t('Transform')}
                         value={elementStyles.transform || ''}
-                        placeholder="translateY(-2px)"
+                        placeholder={t('translateY(-2px)')}
                         onChange={(value) => set('transform', value)}
                     />
                     <TextControl
-                        label="Filter"
+                        label={t('Filter')}
                         value={elementStyles.filter || ''}
-                        placeholder="blur(4px)"
+                        placeholder={t('blur(4px)')}
                         onChange={(value) => set('filter', value)}
                     />
                     <SelectControl
-                        label="Object Fit"
+                        label={t('Object Fit')}
                         value={elementStyles.objectFit || ''}
                         options={[
-                            { label: 'Default', value: '' },
-                            { label: 'Cover', value: 'cover' },
-                            { label: 'Contain', value: 'contain' },
-                            { label: 'Fill', value: 'fill' },
-                            { label: 'None', value: 'none' },
+                            { label: t('Default'), value: '' },
+                            { label: t('Cover'), value: 'cover' },
+                            { label: t('Contain'), value: 'contain' },
+                            { label: t('Fill'), value: 'fill' },
+                            { label: t('None'), value: 'none' },
                         ]}
                         onChange={(value) => set('objectFit', value)}
                     />
                     <TextControl
-                        label="Object Position"
+                        label={t('Object Position')}
                         value={elementStyles.objectPosition || ''}
-                        placeholder="center center"
+                        placeholder={t('center center')}
                         onChange={(value) => set('objectPosition', value)}
                     />
                 </div>
             </ControlSection>
 
-            <ControlSection title="Spacing" icon={Maximize2}>
-                {(expandSpacingShorthand(elementStyles.padding) === null || expandSpacingShorthand(elementStyles.margin) === null) && <p className="text-[10px] text-amber-800">একটি custom shorthand অক্ষত রাখা হয়েছে; তার পৃথক মান জানা না গেলে ঘর ফাঁকা থাকে।</p>}
+            <ControlSection title={t('Spacing')} icon={Maximize2}>
+                {(expandSpacingShorthand(elementStyles.padding) === null || expandSpacingShorthand(elementStyles.margin) === null) && <p className="text-[10px] text-amber-800">{bn ? 'একটি custom shorthand অক্ষত রাখা হয়েছে; তার পৃথক মান জানা না গেলে ঘর ফাঁকা থাকে।' : 'A custom shorthand is preserved; fields remain blank when individual values cannot be determined.'}</p>}
                 <SpacingControl
-                    label="Padding"
+                    label={t('Padding')}
                     values={padding}
                     onChange={(values) =>
                         batch({
@@ -818,7 +826,7 @@ export function ElementStylesPanel({
                     }
                 />
                 <SpacingControl
-                    label="Margin"
+                    label={t('Margin')}
                     values={margin}
                     onChange={(values) =>
                         batch({
@@ -832,144 +840,144 @@ export function ElementStylesPanel({
                 />
             </ControlSection>
 
-            <ControlSection title="Size & Layout" icon={LayoutGrid}>
+            <ControlSection title={t('Size & Layout')} icon={LayoutGrid}>
                 <div className="grid grid-cols-2 gap-1.5">
                     <NumberUnitControl
-                        label="Width"
+                        label={t('Width')}
                         value={elementStyles.width || ''}
                         units={['px', '%']}
-                        placeholder="auto"
+                        placeholder={t('auto')}
                         onChange={(value) => set('width', value)}
                     />
                     <NumberUnitControl
-                        label="Height"
+                        label={t('Height')}
                         value={elementStyles.height || ''}
                         units={['px', '%']}
-                        placeholder="auto"
+                        placeholder={t('auto')}
                         onChange={(value) => set('height', value)}
                     />
                     <NumberUnitControl
-                        label="Min Width"
+                        label={t('Min Width')}
                         value={elementStyles.minWidth || ''}
                         units={['px', '%']}
                         placeholder="0"
                         onChange={(value) => set('minWidth', value)}
                     />
                     <NumberUnitControl
-                        label="Max Width"
+                        label={t('Max Width')}
                         value={elementStyles.maxWidth || ''}
                         units={['px', '%']}
-                        placeholder="none"
+                        placeholder={t('none')}
                         onChange={(value) => set('maxWidth', value)}
                     />
                     <NumberUnitControl
-                        label="Min Height"
+                        label={t('Min Height')}
                         value={elementStyles.minHeight || ''}
                         units={['px', '%']}
                         placeholder="0"
                         onChange={(value) => set('minHeight', value)}
                     />
                     <NumberUnitControl
-                        label="Max Height"
+                        label={t('Max Height')}
                         value={elementStyles.maxHeight || ''}
                         units={['px', '%']}
-                        placeholder="none"
+                        placeholder={t('none')}
                         onChange={(value) => set('maxHeight', value)}
                     />
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
                     <SelectControl
-                        label="Display"
+                        label={t('Display')}
                         value={elementStyles.display || ''}
                         options={[
-                            { label: 'Default', value: '' },
-                            { label: 'Block', value: 'block' },
-                            { label: 'Inline Block', value: 'inline-block' },
-                            { label: 'Flex', value: 'flex' },
-                            { label: 'Inline Flex', value: 'inline-flex' },
-                            { label: 'Grid', value: 'grid' },
-                            { label: 'None', value: 'none' },
+                            { label: t('Default'), value: '' },
+                            { label: t('Block'), value: 'block' },
+                            { label: t('Inline Block'), value: 'inline-block' },
+                            { label: t('Flex'), value: 'flex' },
+                            { label: t('Inline Flex'), value: 'inline-flex' },
+                            { label: t('Grid'), value: 'grid' },
+                            { label: t('None'), value: 'none' },
                         ]}
                         onChange={(value) => set('display', value)}
                     />
                     <SelectControl
-                        label="Flex Direction"
+                        label={t('Flex Direction')}
                         value={elementStyles.flexDirection || ''}
                         options={[
-                            { label: 'Default', value: '' },
-                            { label: 'Row', value: 'row' },
-                            { label: 'Column', value: 'column' },
+                            { label: t('Default'), value: '' },
+                            { label: t('Row'), value: 'row' },
+                            { label: t('Column'), value: 'column' },
                         ]}
                         onChange={(value) => set('flexDirection', value)}
                     />
                     <SelectControl
-                        label="Justify Content"
+                        label={t('Justify Content')}
                         value={elementStyles.justifyContent || ''}
                         options={[
-                            { label: 'Default', value: '' },
-                            { label: 'Start', value: 'flex-start' },
-                            { label: 'Center', value: 'center' },
-                            { label: 'End', value: 'flex-end' },
-                            { label: 'Space Between', value: 'space-between' },
+                            { label: t('Default'), value: '' },
+                            { label: t('Start'), value: 'flex-start' },
+                            { label: t('Center'), value: 'center' },
+                            { label: t('End'), value: 'flex-end' },
+                            { label: t('Space Between'), value: 'space-between' },
                         ]}
                         onChange={(value) => set('justifyContent', value)}
                     />
                     <SelectControl
-                        label="Align Items"
+                        label={t('Align Items')}
                         value={elementStyles.alignItems || ''}
                         options={[
-                            { label: 'Default', value: '' },
-                            { label: 'Stretch', value: 'stretch' },
-                            { label: 'Start', value: 'flex-start' },
-                            { label: 'Center', value: 'center' },
-                            { label: 'End', value: 'flex-end' },
+                            { label: t('Default'), value: '' },
+                            { label: t('Stretch'), value: 'stretch' },
+                            { label: t('Start'), value: 'flex-start' },
+                            { label: t('Center'), value: 'center' },
+                            { label: t('End'), value: 'flex-end' },
                         ]}
                         onChange={(value) => set('alignItems', value)}
                     />
                     <SelectControl
-                        label="Align Self"
+                        label={t('Align Self')}
                         value={elementStyles.alignSelf || ''}
                         options={[
-                            { label: 'Default', value: '' },
-                            { label: 'Auto', value: 'auto' },
-                            { label: 'Start', value: 'flex-start' },
-                            { label: 'Center', value: 'center' },
-                            { label: 'End', value: 'flex-end' },
-                            { label: 'Stretch', value: 'stretch' },
+                            { label: t('Default'), value: '' },
+                            { label: t('Auto'), value: 'auto' },
+                            { label: t('Start'), value: 'flex-start' },
+                            { label: t('Center'), value: 'center' },
+                            { label: t('End'), value: 'flex-end' },
+                            { label: t('Stretch'), value: 'stretch' },
                         ]}
                         onChange={(value) => set('alignSelf', value)}
                     />
                     <SelectControl
-                        label="Overflow"
+                        label={t('Overflow')}
                         value={elementStyles.overflow || ''}
                         options={[
-                            { label: 'Default', value: '' },
-                            { label: 'Visible', value: 'visible' },
-                            { label: 'Hidden', value: 'hidden' },
-                            { label: 'Auto', value: 'auto' },
-                            { label: 'Scroll', value: 'scroll' },
+                            { label: t('Default'), value: '' },
+                            { label: t('Visible'), value: 'visible' },
+                            { label: t('Hidden'), value: 'hidden' },
+                            { label: t('Auto'), value: 'auto' },
+                            { label: t('Scroll'), value: 'scroll' },
                         ]}
                         onChange={(value) => set('overflow', value)}
                     />
                     <TextControl
-                        label="Gap"
+                        label={t('Gap')}
                         value={elementStyles.gap || ''}
                         placeholder="16px"
                         onChange={(value) => set('gap', value)}
                     />
                     <TextControl
-                        label="Grid Column"
+                        label={t('Grid Column')}
                         value={elementStyles.gridColumn || ''}
-                        placeholder="span 2"
+                        placeholder={t('span 2')}
                         onChange={(value) => set('gridColumn', value)}
                     />
                 </div>
             </ControlSection>
 
-            <ControlSection title="Borders" icon={Square}>
+            <ControlSection title={t('Borders')} icon={Square}>
                 <div className="grid grid-cols-2 gap-1.5">
                     <NumberUnitControl
-                        label="Border Width"
+                        label={t('Border Width')}
                         value={elementStyles.borderWidth || ''}
                         unit="px"
                         min={0}
@@ -979,21 +987,21 @@ export function ElementStylesPanel({
                         onChange={(value) => set('borderWidth', value)}
                     />
                     <SelectControl
-                        label="Border Style"
+                        label={t('Border Style')}
                         value={elementStyles.borderStyle || ''}
                         options={[
-                            { label: 'Default', value: '' },
-                            { label: 'Solid', value: 'solid' },
-                            { label: 'Dashed', value: 'dashed' },
-                            { label: 'Dotted', value: 'dotted' },
-                            { label: 'None', value: 'none' },
+                            { label: t('Default'), value: '' },
+                            { label: t('Solid'), value: 'solid' },
+                            { label: t('Dashed'), value: 'dashed' },
+                            { label: t('Dotted'), value: 'dotted' },
+                            { label: t('None'), value: 'none' },
                         ]}
                         onChange={(value) =>
                             set('borderStyle', value as BlockStyles['borderStyle'])
                         }
                     />
                     <ColorControl
-                        label="Border Color"
+                        label={t('Border Color')}
                         value={elementStyles.borderColor || ''}
                         fallback="#e5e7eb"
                         onChange={(value) => set('borderColor', value)}
@@ -1002,23 +1010,23 @@ export function ElementStylesPanel({
             </ControlSection>
 
             <ControlSection
-                title="Any CSS Property"
+                title={t('Any CSS Property')}
                 icon={Code}
-                description="Every allowlisted property for this element"
+                description={t('Every allowlisted property for this element')}
             >
                 <SelectControl
-                    label="Property"
+                    label={t('Property')}
                     value={String(customProperty)}
                     options={ADVANCED_CSS_PROPERTIES.map((property) => ({
-                        label: property.label,
+                        label: t(property.label),
                         value: property.value,
                     }))}
                     onChange={(value) => setCustomProperty(value as keyof BlockStyles)}
                 />
                 <TextControl
-                    label="Value"
+                    label={t('Value')}
                     value={customValue}
-                    placeholder="e.g. 18px, #16a34a, 0 8px 24px rgba(0,0,0,.12)"
+                    placeholder={t('e.g. 18px, #16a34a, 0 8px 24px rgba(0,0,0,.12)')}
                     onChange={(value) => set(customProperty, value)}
                 />
                 <p className="text-[9px] leading-relaxed text-gray-400">

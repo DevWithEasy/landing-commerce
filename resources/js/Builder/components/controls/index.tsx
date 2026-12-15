@@ -85,6 +85,7 @@ export function NumberUnitInput({
     showUnitLabel = true,
     className = '',
 }: NumberUnitInputProps) {
+    const bn = useAdminLanguage() === 'bn';
     const defaultUnit = forcedUnit === null ? '' : forcedUnit || units[0] || 'px';
     const [number, setNumber] = useState(() => parseDimension(value, defaultUnit).number);
     const [unit, setUnit] = useState(() => parseDimension(value, defaultUnit).unit);
@@ -183,7 +184,7 @@ export function NumberUnitInput({
                 <select
                     value={unit}
                     disabled={disabled}
-                    aria-label={ariaLabel ? `${ariaLabel} unit` : 'Unit'}
+                    aria-label={ariaLabel ? (bn ? `${ariaLabel}-এর একক` : `${ariaLabel} unit`) : (bn ? 'একক' : 'Unit')}
                     onChange={(event) => handleUnitChange(event.target.value)}
                     className="h-full shrink-0 cursor-pointer border-0 border-l border-gray-200 bg-gray-50/70 pl-1.5 pr-5 py-0 text-left text-[10px] font-semibold text-gray-500 outline-none"
                 >
@@ -201,8 +202,8 @@ export function NumberUnitInput({
                     tabIndex={-1}
                     disabled={disabled}
                     onClick={() => handleStep(1)}
-                    title="Increase"
-                    aria-label={ariaLabel ? `Increase ${ariaLabel}` : 'Increase value'}
+                    title={bn ? 'বাড়ান' : 'Increase'}
+                    aria-label={ariaLabel ? (bn ? `${ariaLabel} বাড়ান` : `Increase ${ariaLabel}`) : (bn ? 'মান বাড়ান' : 'Increase value')}
                     className="flex flex-1 items-center justify-center text-gray-400 transition hover:bg-gray-200/70 hover:text-gray-800 disabled:cursor-not-allowed"
                 >
                     <ChevronUp className="h-2.5 w-2.5" />
@@ -212,8 +213,8 @@ export function NumberUnitInput({
                     tabIndex={-1}
                     disabled={disabled}
                     onClick={() => handleStep(-1)}
-                    title="Decrease"
-                    aria-label={ariaLabel ? `Decrease ${ariaLabel}` : 'Decrease value'}
+                    title={bn ? 'কমান' : 'Decrease'}
+                    aria-label={ariaLabel ? (bn ? `${ariaLabel} কমান` : `Decrease ${ariaLabel}`) : (bn ? 'মান কমান' : 'Decrease value')}
                     className="flex flex-1 items-center justify-center border-t border-gray-200 text-gray-400 transition hover:bg-gray-200/70 hover:text-gray-800 disabled:cursor-not-allowed"
                 >
                     <ChevronDown className="h-2.5 w-2.5" />
@@ -452,6 +453,7 @@ const ALIGNMENT_OPTIONS = [
 ];
 
 export function AlignmentControl({ label, value = 'left', onChange }: AlignmentControlProps) {
+    const bn = useAdminLanguage() === 'bn';
     return (
         <div className="flex items-center justify-between gap-2">
             {label && (
@@ -466,8 +468,8 @@ export function AlignmentControl({ label, value = 'left', onChange }: AlignmentC
                         <button
                             key={option.value}
                             type="button"
-                            title={option.label}
-                            aria-label={option.label}
+                            title={bn ? ({ Left: 'বামে', Center: 'মাঝে', Right: 'ডানে', Justify: 'জাস্টিফাই' } as Record<string, string>)[option.label] : option.label}
+                            aria-label={bn ? ({ Left: 'বামে', Center: 'মাঝে', Right: 'ডানে', Justify: 'জাস্টিফাই' } as Record<string, string>)[option.label] : option.label}
                             aria-pressed={active}
                             onClick={() => onChange(option.value)}
                             className={`flex h-7 w-8 items-center justify-center transition ${
@@ -594,6 +596,7 @@ export function SliderControl({
     placeholder,
     hint,
 }: SliderControlProps) {
+    const bn = useAdminLanguage() === 'bn';
     const defaultUnit = unit === null ? '' : unit || units?.[0] || 'px';
     const parsed = parseDimension(value, defaultUnit);
     const numericValue = Number.parseFloat(parsed.number);
@@ -615,7 +618,7 @@ export function SliderControl({
                         const nextUnit = parsed.unit || defaultUnit;
                         onChange(`${event.target.value}${nextUnit}`);
                     }}
-                    aria-label={`${label} slider`}
+                    aria-label={bn ? `${label} স্লাইডার` : `${label} slider`}
                     className="h-1.5 flex-1 cursor-pointer appearance-none rounded-lg bg-gray-200 accent-primary-600"
                 />
                 <NumberUnitInput
@@ -715,6 +718,7 @@ export function SpacingControl({
     sides = SPACING_LABELS,
     defaultLinked = false,
 }: SpacingControlProps) {
+    const bn = useAdminLanguage() === 'bn';
     const [linked, setLinked] = useState(defaultLinked);
     const [activeUnit, setActiveUnit] = useState(() => spacingUnit(values, initialUnit));
     const displayedUnit = activeUnit === 'mixed' ? initialUnit : activeUnit;
@@ -744,11 +748,11 @@ export function SpacingControl({
                 {units.length > 1 && (
                     <select
                         value={activeUnit}
-                        aria-label={`${label} unit`}
+                        aria-label={bn ? `${label}-এর একক` : `${label} unit`}
                         onChange={(event) => setActiveUnit(event.target.value)}
                         className="h-5 cursor-pointer border-0 bg-transparent px-1 py-0 text-[10px] font-semibold text-gray-500 outline-none hover:text-gray-800 focus:ring-0"
                     >
-                        {activeUnit === 'mixed' && <option value="mixed" disabled>Mixed</option>}
+                        {activeUnit === 'mixed' && <option value="mixed" disabled>{bn ? 'মিশ্র' : 'Mixed'}</option>}
                         {activeUnit !== 'mixed' && !units.includes(activeUnit) && <option value={activeUnit}>{activeUnit}</option>}
                         {units.map((u) => (
                             <option key={u} value={u}>
@@ -768,7 +772,7 @@ export function SpacingControl({
                                 inputMode="decimal"
                                 value={spacingInputValue(values[index])}
                                 placeholder="0"
-                                aria-label={`${label} ${side}`}
+                                aria-label={`${label} ${bn ? ({ Top: 'ওপরে', Right: 'ডানে', Bottom: 'নিচে', Left: 'বামে', TL: 'ওপরে বামে', TR: 'ওপরে ডানে', BR: 'নিচে ডানে', BL: 'নিচে বামে' } as Record<string, string>)[side] ?? side : side}`}
                                 onChange={(event) => update(index, event.target.value)}
                                 onKeyDown={(event) => {
                                     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
@@ -782,7 +786,7 @@ export function SpacingControl({
                                 }`}
                             />
                             <span className="mt-1 text-[9px] font-medium text-gray-400">
-                                {side}
+                                {bn ? ({ Top: 'ওপরে', Right: 'ডানে', Bottom: 'নিচে', Left: 'বামে', TL: 'ওপরে বামে', TR: 'ওপরে ডানে', BR: 'নিচে ডানে', BL: 'নিচে বামে' } as Record<string, string>)[side] ?? side : side}
                             </span>
                         </div>
                     );
@@ -791,9 +795,9 @@ export function SpacingControl({
                     <button
                         type="button"
                         onClick={() => setLinked((current) => !current)}
-                        title={linked ? 'Unlink values' : 'Link values together'}
+                        title={linked ? (bn ? 'মান আলাদা করুন' : 'Unlink values') : (bn ? 'মান একসঙ্গে যুক্ত করুন' : 'Link values together')}
                         aria-pressed={linked}
-                        aria-label={linked ? `Unlink ${label} values` : `Link ${label} values`}
+                        aria-label={linked ? (bn ? `${label}-এর মান আলাদা করুন` : `Unlink ${label} values`) : (bn ? `${label}-এর মান যুক্ত করুন` : `Link ${label} values`)}
                         className={`-ml-px flex h-8 w-8 shrink-0 items-center justify-center rounded-r-md border border-gray-300 transition ${
                             linked
                                 ? 'bg-gray-200 text-gray-900'
