@@ -7,9 +7,12 @@ export interface PaginationProps {
     from: number | null;
     to: number | null;
     total: number;
+    language?: 'en' | 'bn';
+    resultLabel?: string;
 }
 
-export function Pagination({ links, from, to, total }: PaginationProps) {
+export function Pagination({ links, from, to, total, language = 'en', resultLabel }: PaginationProps) {
+    const bn = language === 'bn';
     if (links.length <= 3) {
         return null;
     }
@@ -19,15 +22,15 @@ export function Pagination({ links, from, to, total }: PaginationProps) {
             <div className="text-xs sm:text-sm text-gray-500">
                 {from && to ? (
                     <span>
-                        Showing <span className="font-semibold text-gray-800">{from}–{to}</span> of{' '}
-                        <span className="font-semibold text-gray-800">{total}</span> products
+                        {bn ? 'দেখানো হচ্ছে' : 'Showing'} <span className="font-semibold text-gray-800">{from}–{to}</span> {bn ? 'মোট' : 'of'}{' '}
+                        <span className="font-semibold text-gray-800">{total}</span> {resultLabel ?? (bn ? 'টি ফলাফল' : 'products')}
                     </span>
                 ) : (
-                    <span>No results found</span>
+                    <span>{bn ? 'কোনো ফলাফল পাওয়া যায়নি' : 'No results found'}</span>
                 )}
             </div>
 
-            <nav className="inline-flex items-center gap-1.5" aria-label="Pagination">
+            <nav className="inline-flex items-center gap-1.5" aria-label={bn ? 'পৃষ্ঠা নির্বাচন' : 'Pagination'}>
                 {links.map((link, index) => {
                     const isPrev = link.label.includes('Previous') || link.label.includes('&laquo;');
                     const isNext = link.label.includes('Next') || link.label.includes('&raquo;');
