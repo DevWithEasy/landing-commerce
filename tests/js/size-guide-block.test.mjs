@@ -69,7 +69,7 @@ test('inspector edits, adds, moves, hides and removes rows and columns', async (
         await act(async () => { unit.value = 'in'; unit.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
         assert.equal(latest.sizeUnit, 'in');
         assert.deepEqual(latest.sizeChart.rows[0].cells, ['M', '38', '28']);
-        await act(async () => button('Columns · কলাম').click());
+        await act(async () => button('Columns (').click());
         const updatesBeforeColumn = updates.length;
         await act(async () => button('Add column').click());
         assert.equal(updates.length, updatesBeforeColumn + 1);
@@ -79,7 +79,7 @@ test('inspector edits, adds, moves, hides and removes rows and columns', async (
         assert.deepEqual(latest.sizeChart.rows[0].cells, ['M', '28', '38', '']);
         await act(async () => container.querySelector('[aria-label="Remove column 3"]').click());
         assert.deepEqual(latest.sizeChart.rows[0].cells, ['M', '28', '']);
-        await act(async () => button('Size chart · সাইজ চার্ট').click());
+        await act(async () => button('Size chart (').click());
         const first = container.querySelector('[aria-label="Row 1, column 1: Size"]');
         await act(async () => { Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set.call(first, 'XL'); first.dispatchEvent(new dom.window.Event('input', { bubbles: true })); });
         assert.equal(latest.sizeChart.rows[0].cells[0], 'XL');

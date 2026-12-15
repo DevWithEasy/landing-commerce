@@ -35,7 +35,7 @@ test('gallery inspector adds, reorders, hides and removes images', async () => {
     function App() { const [props, setProps] = useState({ galleryImages: [] }); latest = props; return h(ImageGalleryInspector, { props, onChange: (key, value) => setProps(prev => ({ ...prev, [key]: value })) }); }
     const button = text => [...document.querySelectorAll('button')].find(el => el.textContent.includes(text));
     try {
-        await act(async () => root.render(h(App))); await act(async () => button('Images · ছবি').click());
+        await act(async () => root.render(h(App))); await act(async () => button('Images (').click());
         assert.ok(button('Choose images'));
         await act(async () => button('Add image').click()); await act(async () => button('Add image').click());
         const ids = latest.galleryImages.map(image => image.id); assert.equal(new Set(ids).size, 2);
@@ -43,7 +43,7 @@ test('gallery inspector adds, reorders, hides and removes images', async () => {
         const toggle = [...document.querySelectorAll('label')].find(label => label.textContent.includes('Show image 1')).querySelector('input');
         await act(async () => toggle.click()); assert.equal(latest.galleryImages[0].visible, false);
         await act(async () => document.querySelector('[aria-label="Remove image 1"]').click()); assert.equal(latest.galleryImages.length, 1);
-        await act(async () => button('Layout · লেআউট').click());
+        await act(async () => button('Layout').click());
         const mobile = document.querySelector('[aria-label="Mobile columns"]');
         await act(async () => { mobile.value = '2'; mobile.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
         assert.equal(latest.mobileColumns, '2');
@@ -61,13 +61,13 @@ test('gallery multi-picker adds selected media with alt text and enforces capaci
     function App() { const [props, setProps] = useState({ galleryImages: Array.from({ length: 23 }, (_, i) => item(`id${i}`, `/media/${i}.jpg`, '')) }); latest = props; return h(ImageGalleryInspector, { props, onChange: (key, value) => setProps(prev => ({ ...prev, [key]: value })) }); }
     const button = text => [...document.querySelectorAll('button')].find(el => el.textContent.includes(text));
     try {
-        await act(async () => root.render(h(App))); await act(async () => button('Images · ছবি').click());
+        await act(async () => root.render(h(App))); await act(async () => button('Images (').click());
         await act(async () => button('Choose images').click());
         await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
         await act(async () => document.querySelector('button[title="Front view"]').click());
         await act(async () => document.querySelector('button[title="Back view"]').click());
         await act(async () => button('Add Selected').click());
         assert.equal(latest.galleryImages.length, 24); assert.equal(latest.galleryImages[23].imageUrl, '/media/a.jpg'); assert.equal(latest.galleryImages[23].altText, 'Front view');
-        assert.equal(button('Add image').disabled, true); assert.match(document.querySelector('[role=status]').textContent, /1টি/);
+        assert.equal(button('Add image').disabled, true); assert.match(document.querySelector('[role=status]').textContent, /1 selected images/);
     } finally { await act(async () => root.unmount()); globalThis.fetch = originalFetch; dom.window.close(); delete globalThis.window; delete globalThis.document; delete globalThis.IS_REACT_ACT_ENVIRONMENT; }
 });
