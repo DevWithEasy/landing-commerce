@@ -30,8 +30,14 @@ test('blank page, template insertion, editing, undo, device preview and save/pub
     const previousFetch = globalThis.fetch; globalThis.fetch = async (url, options) => { requests.push({ url, body: JSON.parse(options.body) }); return { ok: true, json: async () => url.endsWith('/publish') ? { published_revision_id: 21, message: 'Published' } : { revision: { id: 21, revision_number: 1, created_at: '2026-01-01T00:00:00Z' } } }; };
     try {
         await act(async () => root.render(h(Editor, { landingPage: page, initialAst: { version: 1, blocks: [] }, blockDefinitions: definitions, products: [], ai: { configured: true, enabled: true, model: null } })));
-        assert.ok(find('Blank page')); await act(async () => find('Blank page').click()); assert.match(document.body.textContent, /আপনার canvas খালি/);
-        await act(async () => find('শুরুর অপশন দেখুন').click()); await act(async () => find('Template দিয়ে শুরু').click());
+        assert.ok(find('Blank page')); await act(async () => find('Blank page').click()); assert.match(document.body.textContent, /Your canvas is empty/);
+        const languageSelect = document.getElementById('builder-language');
+        await act(async () => { languageSelect.value = 'bn'; languageSelect.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+        assert.match(document.body.textContent, /আপনার ক্যানভাস খালি/); assert.equal(ast().blocks.length, 0);
+        await act(async () => find('শুরুর অপশন দেখুন').click()); assert.ok(find('টেমপ্লেট দিয়ে শুরু'));
+        await act(async () => { languageSelect.value = 'en'; languageSelect.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+        assert.ok(find('Start with a template')); assert.equal(ast().blocks.length, 0);
+        await act(async () => find('Start with a template').click());
         assert.ok(document.querySelector('[role=dialog]')); await act(async () => find('Use Template').click()); assert.equal(ast().blocks.length, 10);
         assert.equal(ast().blocks[0].type, 'HeroBlock');
         const lastBlock = ast().blocks.at(-1); await act(async () => useBuilderStore.getState().removeBlock(lastBlock.id)); assert.equal(ast().blocks.length, 9);

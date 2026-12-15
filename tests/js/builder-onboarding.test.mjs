@@ -5,8 +5,8 @@ import React, { act, useState } from 'react';
 import { JSDOM } from 'jsdom';
 import { resolve } from 'node:path';
 const output = new URL('../../node_modules/.cache/builder-onboarding-test.mjs', import.meta.url);
-await build({ stdin: { contents: `export { BuilderStartChoices } from './resources/js/Builder/components/BuilderStartChoices'; export { TemplatesModal } from './resources/js/Builder/components/TemplatesModal'; export { AiGenerateModal } from './resources/js/Builder/components/AiGenerateModal'; export { applyTemplateChoice } from './resources/js/Builder/applyTemplate'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore';`, resolveDir: resolve('.'), sourcefile: 'onboarding-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
-const { BuilderStartChoices, TemplatesModal, AiGenerateModal, applyTemplateChoice, useBuilderStore } = await import(output.href); const h = React.createElement;
+await build({ stdin: { contents: `export { BuilderStartChoices } from './resources/js/Builder/components/BuilderStartChoices'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage'; export { TemplatesModal } from './resources/js/Builder/components/TemplatesModal'; export { AiGenerateModal } from './resources/js/Builder/components/AiGenerateModal'; export { applyTemplateChoice } from './resources/js/Builder/applyTemplate'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore';`, resolveDir: resolve('.'), sourcefile: 'onboarding-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
+const { BuilderStartChoices, setAdminLanguage, TemplatesModal, AiGenerateModal, applyTemplateChoice, useBuilderStore } = await import(output.href); const h = React.createElement;
 const original = { version: 1, settings: { primaryColor: '#123456' }, blocks: [{ id: 'old', type: 'TextBlock', props: { content: 'Existing work' }, styles: {} }] };
 
 function domSetup() { const dom = new JSDOM('<!doctype html><div id="root"></div>'); globalThis.window = dom.window; globalThis.document = dom.window.document; globalThis.HTMLElement = dom.window.HTMLElement; globalThis.IS_REACT_ACT_ENVIRONMENT = true; return dom; }
@@ -16,10 +16,14 @@ test('onboarding offers template, AI and blank choices without changing content'
     const dom = domSetup(); const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root')); const selected = [];
     try {
         await act(async () => root.render(h(BuilderStartChoices, { onTemplates: () => selected.push('template'), onAi: () => selected.push('ai'), onBlank: () => selected.push('blank') })));
-        assert.match(document.body.textContent, /HTML\/CSS অথবা editable blocks/);
-        for (const text of ['Template দিয়ে শুরু', 'AI দিয়ে ডিজাইন', 'Blank page']) await act(async () => [...document.querySelectorAll('button')].find(el => el.textContent.includes(text)).click());
-        assert.deepEqual(selected, ['template', 'ai', 'blank']);
-    } finally { await act(async () => root.unmount()); cleanup(dom); }
+        assert.match(document.body.textContent, /HTML\/CSS or editable blocks/);
+        for (const text of ['Start with a template', 'Design with AI', 'Blank page']) await act(async () => [...document.querySelectorAll('button')].find(el => el.textContent.includes(text)).click());
+        await act(async () => setAdminLanguage('bn'));
+        assert.match(document.body.textContent, /HTML\/CSS অথবা সম্পাদনাযোগ্য ব্লক/);
+        for (const text of ['টেমপ্লেট দিয়ে শুরু', 'AI দিয়ে ডিজাইন', 'খালি পেজ']) await act(async () => [...document.querySelectorAll('button')].find(el => el.textContent.includes(text)).click());
+        assert.deepEqual(selected, ['template', 'ai', 'blank', 'template', 'ai', 'blank']);
+        await act(async () => setAdminLanguage('en'));
+    } finally { await act(async () => { setAdminLanguage('en'); root.unmount(); }); cleanup(dom); }
 });
 
 test('template replace asks before discarding, cancellation keeps modal and undo restores prior work', async () => {

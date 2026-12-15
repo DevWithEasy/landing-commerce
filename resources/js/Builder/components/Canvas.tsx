@@ -23,6 +23,7 @@ import {
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, PointerEvent as ReactPointerEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { BuilderStartChoices } from './BuilderStartChoices';
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { MediaPickerModal } from './MediaPickerModal';
 import { CtaDestinationControl } from './CtaDestinationControl';
 import { ContainerBlock } from '../blocks/ContainerBlock';
@@ -61,6 +62,7 @@ export interface CanvasProps {
 }
 
 export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplates, onOpenAi, onAddSectionNear }: CanvasProps) {
+    const bn = useAdminLanguage() === 'bn';
     const [showStartChoices, setShowStartChoices] = useState(true);
     const {
         ast,
@@ -285,13 +287,13 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplate
                             }`}
                         >
                             {showStartChoices && !cleanView ? (
-                                <p className="text-sm text-slate-500">এখানে block টেনে আনুন বা উপরে একটি শুরুর পথ বেছে নিন।</p>
+                                <p className="text-sm text-slate-500">{bn ? 'এখানে ব্লক টেনে আনুন বা উপরে একটি শুরুর পথ বেছে নিন।' : 'Drag a block here or choose a starting point above.'}</p>
                             ) : !cleanView ? (
                                 <>
                                     <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mb-4"><Layers className="w-8 h-8 text-gray-400" /></div>
-                                    <h3 className="font-bold text-gray-700 text-base">আপনার canvas খালি</h3>
-                                    <p className="text-xs text-gray-500 max-w-sm mt-1">বাম পাশ থেকে section বা block টেনে আনুন অথবা ক্লিক করে যোগ করুন।</p>
-                                    <button type="button" onClick={() => setShowStartChoices(true)} className="mt-4 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">শুরুর অপশন দেখুন</button>
+                                    <h3 className="font-bold text-gray-700 text-base">{bn ? 'আপনার ক্যানভাস খালি' : 'Your canvas is empty'}</h3>
+                                    <p className="text-xs text-gray-500 max-w-sm mt-1">{bn ? 'বাম পাশ থেকে সেকশন বা ব্লক টেনে আনুন অথবা ক্লিক করে যোগ করুন।' : 'Drag sections or blocks from the left panel, or click to add them.'}</p>
+                                    <button type="button" onClick={() => setShowStartChoices(true)} className="mt-4 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">{bn ? 'শুরুর অপশন দেখুন' : 'Show starting options'}</button>
                                 </>
                             ) : null}
                         </div>
