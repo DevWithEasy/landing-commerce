@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useBuilderStore } from '../stores/useBuilderStore';
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import type { LandingPageData, LandingPageRevisionSummary } from '@/types';
 
 export interface RevisionsDrawerProps {
@@ -24,15 +25,16 @@ export function RevisionsDrawer({
     onClose,
     onRestored,
 }: RevisionsDrawerProps) {
+    const bn = useAdminLanguage() === 'bn';
     const { setAst } = useBuilderStore();
-    const [restoreError, setRestoreError] = useState<string | null>(null);
+    const [restoreError, setRestoreError] = useState(false);
     const dialog = useRef<HTMLElement>(null);
     const close = useRef<HTMLButtonElement>(null);
     const onCloseRef = useRef(onClose);
     onCloseRef.current = onClose;
     useEffect(() => {
         if (!isOpen) return;
-        setRestoreError(null);
+        setRestoreError(false);
         const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         close.current?.focus();
         const key = (event: KeyboardEvent) => {
@@ -57,19 +59,19 @@ export function RevisionsDrawer({
     // Handle 1: Quick restore directly into builder canvas
     const handleRestoreToCanvas = (rev: LandingPageRevisionSummary) => {
         if (!rev.ast_content) {
-            setRestoreError('এই খসড়ায় কোনো তথ্য নেই।');
+            setRestoreError(true);
             return;
         }
 
         if (
             window.confirm(
-                `খসড়া #${rev.revision_number} পেজে আনবেন? বর্তমান অসংরক্ষিত পরিবর্তন প্রতিস্থাপিত হবে।`
+                bn ? `খসড়া #${rev.revision_number} পেজে আনবেন? বর্তমান অসংরক্ষিত পরিবর্তন প্রতিস্থাপিত হবে।` : `Load draft #${rev.revision_number} into the page? Current unsaved changes will be replaced.`
             )
         ) {
             setAst(rev.ast_content);
             if (onRestored) {
                 onRestored(
-                    `খসড়া #${rev.revision_number} পেজে আনা হয়েছে। খসড়া সংরক্ষণ করে যাচাইয়ের পর প্রকাশ করুন।`
+                    bn ? `খসড়া #${rev.revision_number} পেজে আনা হয়েছে। খসড়া সংরক্ষণ করে যাচাইয়ের পর প্রকাশ করুন।` : `Draft #${rev.revision_number} loaded into the page. Save the draft and review it before publishing.`
                 );
             }
             onClose();
@@ -94,10 +96,10 @@ export function RevisionsDrawer({
                             </div>
                             <div>
                                 <h3 id="revision-title" className="text-sm font-bold text-gray-900">
-                                    পূর্বের খসড়া
+                                    {bn ? 'পূর্বের খসড়া' : 'Previous drafts'}
                                 </h3>
                                 <p className="text-[11px] text-gray-500">
-                                    {revisions.length}টি সংরক্ষিত সংস্করণ
+                                    {revisions.length} {bn ? 'টি সংরক্ষিত সংস্করণ' : 'saved revisions'}
                                 </p>
                             </div>
                         </div>
@@ -105,7 +107,7 @@ export function RevisionsDrawer({
                         <button
                             type="button"
                             ref={close}
-                            aria-label="পূর্বের খসড়া বন্ধ করুন"
+                            aria-label={bn ? 'পূর্বের খসড়া বন্ধ করুন' : 'Close previous drafts'}
                             onClick={onClose}
                             className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition"
                         >
@@ -116,7 +118,7 @@ export function RevisionsDrawer({
                     {/* Error Notice */}
                     {restoreError && (
                         <div role="alert" className="p-3 bg-rose-50 border-b border-rose-200 text-xs text-rose-700 font-medium">
-                            {restoreError}
+                            {bn ? 'এই খসড়ায় কোনো তথ্য নেই।' : 'This draft has no content.'}
                         </div>
                     )}
 
@@ -125,14 +127,14 @@ export function RevisionsDrawer({
                         {revisions.length === 0 ? (
                             <div className="text-center py-12 text-gray-400 text-xs">
                                 <Clock className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-                                <p>এখনো কোনো খসড়া সংরক্ষণ করা হয়নি। পেজে কাজ করে খসড়া সংরক্ষণ করুন।</p>
+                                <p>{bn ? 'এখনো কোনো খসড়া সংরক্ষণ করা হয়নি। পেজে কাজ করে খসড়া সংরক্ষণ করুন।' : 'No drafts have been saved yet. Edit the page and save a draft.'}</p>
                             </div>
                         ) : (
                             revisions.map((rev) => {
                                 const isCurrentLive = landingPage.status === 'published' && rev.id === activeRevisionId;
                                 const blockCount = rev.ast_content?.blocks?.length || 0;
                                 const formattedDate = new Date(rev.created_at).toLocaleString(
-                                    undefined,
+                                    bn ? 'bn-BD' : 'en',
                                     {
                                         month: 'short',
                                         day: 'numeric',
@@ -154,19 +156,19 @@ export function RevisionsDrawer({
                                         <div className="flex items-center justify-between mb-2">
                                             <div className="flex items-center space-x-2">
                                                 <span className="font-extrabold text-sm text-gray-900">
-                                                    খসড়া #{rev.revision_number}
+                                                    {bn ? 'খসড়া' : 'Draft'} #{rev.revision_number}
                                                 </span>
                                                 {isCurrentLive && (
                                                     <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
                                                         <CheckCircle2 className="w-3 h-3 mr-1" />
-                                                        বর্তমানে প্রকাশিত
+                                                        {bn ? 'বর্তমানে প্রকাশিত' : 'Currently live'}
                                                     </span>
                                                 )}
                                             </div>
 
                                             <span className="inline-flex items-center text-[11px] text-gray-500 font-medium bg-gray-100 px-2 py-0.5 rounded-md">
                                                 <Layers className="w-3 h-3 mr-1 text-gray-400" />
-                                                {blockCount} blocks
+                                                {blockCount} {bn ? 'টি ব্লক' : 'blocks'}
                                             </span>
                                         </div>
 
@@ -177,7 +179,7 @@ export function RevisionsDrawer({
                                             </div>
                                             <div className="flex items-center space-x-1.5">
                                                 <User className="w-3.5 h-3.5 text-gray-400" />
-                                                <span>{rev.created_by || 'Store Administrator'}</span>
+                                                <span>{rev.created_by || (bn ? 'স্টোর অ্যাডমিন' : 'Store Administrator')}</span>
                                             </div>
                                         </div>
 
@@ -187,10 +189,10 @@ export function RevisionsDrawer({
                                                 type="button"
                                                 onClick={() => handleRestoreToCanvas(rev)}
                                                 className="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition cursor-pointer"
-                                                title="এই খসড়া পেজে আনুন"
+                                                title={bn ? 'এই খসড়া পেজে আনুন' : 'Load this draft into the page'}
                                             >
                                                 <RotateCcw className="w-3.5 h-3.5 mr-1" />
-                                                <span>পেজে আনুন</span>
+                                                <span>{bn ? 'পেজে আনুন' : 'Load into page'}</span>
                                             </button>
 
                                         </div>

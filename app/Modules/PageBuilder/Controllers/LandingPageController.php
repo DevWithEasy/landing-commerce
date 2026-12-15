@@ -175,18 +175,18 @@ class LandingPageController extends Controller
     public function publish(LandingPage $landingPage, Request $request): RedirectResponse|JsonResponse
     {
         Gate::authorize('manage-landing-pages');
-        $request->validate(['revision_id' => ['sometimes', 'required', 'integer', 'min:1']]);
+        $request->validate(['revision_id' => ['sometimes', 'required', 'integer', 'min:1']], $this->adminValidationMessages($request), $this->usesBengaliAdminLanguage($request) ? ['revision_id' => 'সংরক্ষিত সংস্করণ'] : []);
         $revision = DB::transaction(function () use ($landingPage, $request) {
             $page = LandingPage::query()->whereKey($landingPage->id)->lockForUpdate()->firstOrFail();
             $latest = $page->revisions()->first();
             if ($request->expectsJson() && ! $request->has('revision_id')) {
-                abort(422, 'Choose the saved revision to publish.');
+                abort(422, $this->usesBengaliAdminLanguage($request) ? 'প্রকাশের জন্য সংরক্ষিত সংস্করণ নির্বাচন করুন।' : 'Choose the saved revision to publish.');
             }
             if ($request->has('revision_id') && (int) $request->input('revision_id') !== (int) ($latest?->id ?? 0)) {
-                abort(409, 'A newer draft exists. Reload and review it before publishing.');
+                abort(409, $this->usesBengaliAdminLanguage($request) ? 'আরও নতুন খসড়া আছে। প্রকাশের আগে আবার লোড করে যাচাই করুন।' : 'A newer draft exists. Reload and review it before publishing.');
             }
             if (! $latest || ! is_array($latest->ast_content)) {
-                abort(422, 'Save a valid revision before publishing.');
+                abort(422, $this->usesBengaliAdminLanguage($request) ? 'প্রকাশের আগে বৈধ সংস্করণ সংরক্ষণ করুন।' : 'Save a valid revision before publishing.');
             }
             $ast = app(PageAstValidator::class)->validate($latest->ast_content);
             $updates = ['status' => 'published', 'published_revision_id' => $latest->id];
@@ -199,10 +199,10 @@ class LandingPageController extends Controller
         });
 
         if ($request->expectsJson()) {
-            return response()->json(['success' => true, 'message' => "Revision #{$revision->revision_number} published.", 'published_revision_id' => $revision->id, 'status' => 'published']);
+            return response()->json(['success' => true, 'message' => $this->usesBengaliAdminLanguage($request) ? "সংস্করণ #{$revision->revision_number} প্রকাশিত হয়েছে।" : "Revision #{$revision->revision_number} published.", 'published_revision_id' => $revision->id, 'status' => 'published']);
         }
         return redirect()->route('admin.landing-pages.index')
-            ->with('success', "Landing page '{$landingPage->title}' is now published and live at /{$landingPage->slug}.");
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? "ল্যান্ডিং পেজ '{$landingPage->title}' প্রকাশিত হয়েছে: /p/{$landingPage->slug}।" : "Landing page '{$landingPage->title}' is now published and live at /p/{$landingPage->slug}.");
     }
 
     /**

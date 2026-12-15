@@ -55,8 +55,8 @@ test('blank page, template insertion, editing, undo, device preview and save/pub
         assert.equal(JSON.stringify(ast()), beforeLanguageSwitch);
         for (const [name, mode] of [['Tablet preview','tablet'], ['Mobile preview','mobile'], ['Desktop','desktop']]) { await act(async () => document.querySelector(`[aria-label="${name}"]`).click()); assert.ok(document.querySelector(`[data-lc-device="${mode}"]`)); }
         await act(async () => find('Save Draft').click()); assert.equal(requests[0].body.ast.blocks[0].props.headline, 'আমার বাস্তব পণ্য'); assert.equal(requests[0].body.base_revision_id, 0);
-        await act(async () => find('Publish').click()); assert.equal(find('নিশ্চিত করে প্রকাশ করুন').disabled, false);
-        await act(async () => find('নিশ্চিত করে প্রকাশ করুন').click()); assert.deepEqual(requests[1].body, { revision_id: 21 });
+        await act(async () => find('Publish').click()); assert.equal(find('Confirm and publish').disabled, false);
+        await act(async () => find('Confirm and publish').click()); assert.deepEqual(requests[1].body, { revision_id: 21 });
     } finally { globalThis.fetch = previousFetch; await act(async () => root.unmount()); dom.window.close(); }
 });
 
@@ -70,9 +70,14 @@ test('both AI modes request, preview and insert generated blocks without replaci
             const dialog = document.querySelector('[role=dialog]'); assert.ok(dialog);
             if (mode === 'blocks') await act(async () => dialog.querySelector('input[value="blocks"]').click());
             await act(async () => reactChange(dialog.querySelector('textarea'), 'পণ্যের জন্য একটি আকর্ষণীয় ডিজাইন'));
+            const selector = document.getElementById('builder-language');
+            await act(async () => { selector.value = 'bn'; selector.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+            assert.equal(dialog.querySelector('textarea').value, 'পণ্যের জন্য একটি আকর্ষণীয় ডিজাইন'); assert.ok(dialog.querySelector(`input[value="${mode}"]`).checked);
             await act(async () => [...dialog.querySelectorAll('button')].find(button => button.textContent.includes('ডিজাইন তৈরি করুন')).click());
-            assert.equal(requests.at(-1).mode, mode); assert.ok([...dialog.querySelectorAll('button')].some(button => button.textContent.includes('পেজে যোগ করুন')));
-            await act(async () => [...dialog.querySelectorAll('button')].find(button => button.textContent.includes('পেজে যোগ করুন')).click());
+            assert.ok([...dialog.querySelectorAll('button')].some(button => button.textContent.includes('পেজে যোগ করুন')));
+            await act(async () => { selector.value = 'en'; selector.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+            assert.equal(requests.at(-1).mode, mode); assert.ok([...dialog.querySelectorAll('button')].some(button => button.textContent.includes('Add to page')));
+            await act(async () => [...dialog.querySelectorAll('button')].find(button => button.textContent.includes('Add to page')).click());
             assert.equal(ast().blocks[0].props.content, 'Existing'); assert.equal(ast().blocks.at(-1).type, mode === 'html' ? 'HtmlBlock' : 'TextBlock');
         }
         assert.equal(ast().blocks.length, 3);
@@ -89,7 +94,7 @@ test('stale draft save reports error and does not discard edits or enable publis
         await act(async () => useBuilderStore.getState().updateBlockProps('a', { content: 'Unsaved customer edits' }));
         await act(async () => find('Save Draft').click()); assert.equal(calls, 1);
         assert.match(document.querySelector('[role=alert]').textContent, /Revision conflict/); assert.equal(ast().blocks[0].props.content, 'Unsaved customer edits');
-        await act(async () => find('Publish').click()); assert.equal(find('নিশ্চিত করে প্রকাশ করুন').disabled, true);
+        await act(async () => find('Publish').click()); assert.equal(find('Confirm and publish').disabled, true);
     } finally { globalThis.fetch = previousFetch; await act(async () => root.unmount()); dom.window.close(); }
 });
 
@@ -102,11 +107,11 @@ test('loading an old revision into the editor never publishes it and requires a 
     try {
         await act(async () => root.render(h(Editor, { landingPage: { ...page, status: 'published', published_revision_id: 12, revisions }, initialAst: currentAst, blockDefinitions: definitions, products: [] })));
         await act(async () => find('Revisions (2)').click());
-        const buttons = [...document.querySelector('[role=dialog]').querySelectorAll('button')].filter(button => button.textContent.includes('পেজে আনুন'));
+        const buttons = [...document.querySelector('[role=dialog]').querySelectorAll('button')].filter(button => button.textContent.includes('Load into page'));
         assert.equal(buttons.length, 2); await act(async () => buttons[1].click());
         assert.equal(ast().blocks[0].props.content, 'Old version'); assert.equal(requests.length, 0);
-        await act(async () => find('Publish').click()); assert.equal(find('নিশ্চিত করে প্রকাশ করুন').disabled, true);
-        await act(async () => find('ফিরে যান').click()); await act(async () => find('Save Draft').click());
+        await act(async () => find('Publish').click()); assert.equal(find('Confirm and publish').disabled, true);
+        await act(async () => find('Back').click()); await act(async () => find('Save Draft').click());
         assert.equal(requests.length, 1); assert.equal(requests[0].body.base_revision_id, 12); assert.equal(requests[0].body.ast.blocks[0].props.content, 'Old version');
         assert.ok(requests.every(request => !request.url.endsWith('/publish')));
     } finally { globalThis.fetch = previousFetch; await act(async () => root.unmount()); dom.window.close(); }

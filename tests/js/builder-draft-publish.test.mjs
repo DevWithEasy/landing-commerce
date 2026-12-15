@@ -28,13 +28,13 @@ test('builder saves a draft then explicitly publishes its saved revision', async
         await act(async () => find('Blocks & Settings').click()); assert.equal(find('Blocks & Settings').getAttribute('aria-pressed'), 'true');
         await act(async () => find('Canvas').click()); assert.equal(find('Canvas').getAttribute('aria-pressed'), 'true');
         await act(async () => useBuilderStore.getState().updateBlockProps('t', { content: 'Changed' }));
-        await act(async () => find('Publish').click()); assert.equal(find('নিশ্চিত করে প্রকাশ করুন').disabled, true);
-        await act(async () => find('ফিরে যান').click());
+        await act(async () => find('Publish').click()); assert.equal(find('Confirm and publish').disabled, true);
+        await act(async () => find('Back').click());
         await act(async () => find('Save Draft').click());
         assert.equal(requests.length, 1); assert.equal(requests[0].body.base_revision_id, 11); assert.equal(requests[0].body.ast.blocks[0].props.content, 'Changed');
         assert.ok(document.body.textContent.includes('Draft #2 not live')); assert.equal(page.published_revision_id, 11);
-        await act(async () => find('Publish').click()); assert.equal(find('নিশ্চিত করে প্রকাশ করুন').disabled, false);
-        await act(async () => find('নিশ্চিত করে প্রকাশ করুন').click());
+        await act(async () => find('Publish').click()); assert.equal(find('Confirm and publish').disabled, false);
+        await act(async () => find('Confirm and publish').click());
         assert.equal(requests[1].url, '/admin/landing-pages/3/publish'); assert.deepEqual(requests[1].body, { revision_id: 12 });
         assert.ok(document.body.textContent.includes('Published'));
     } finally { await act(async () => root.unmount()); dom.window.close(); }

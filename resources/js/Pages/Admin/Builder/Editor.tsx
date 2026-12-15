@@ -74,7 +74,7 @@ export default function Editor({
     const [publishError, setPublishError] = useState<string | null>(null);
     const [reviewedAst, setReviewedAst] = useState<BuilderEditorProps['initialAst'] | null>(null);
     const dirty = JSON.stringify(ast) !== savedSignature;
-    const issues = useMemo(() => buildPublishChecklist(ast, products, reviewedAst === ast), [ast, products, reviewedAst]);
+    const issues = useMemo(() => buildPublishChecklist(ast, products, reviewedAst === ast, bn ? 'bn' : 'en'), [ast, products, reviewedAst, bn]);
     useEffect(() => { if (viewport === 'mobile') setReviewedAst(ast); }, [viewport, ast]);
 
     const [loadedAst, setLoadedAst] = useState<BuilderEditorProps['initialAst'] | null>(null);
@@ -199,9 +199,9 @@ export default function Editor({
             if (!response.ok) {
                 if (data.errors) {
                     const firstMsg = Object.values(data.errors).flat()[0];
-                    setSaveError(firstMsg ? `সংরক্ষণ করা যায়নি: ${firstMsg}` : 'সংরক্ষণ করা যায়নি। ব্লকের তথ্য যাচাই করুন।');
+                    setSaveError(firstMsg ? `${bn ? 'সংরক্ষণ করা যায়নি' : 'Could not save'}: ${firstMsg}` : (bn ? 'সংরক্ষণ করা যায়নি। ব্লকের তথ্য যাচাই করুন।' : 'Could not save. Check the block information.'));
                 } else {
-                    setSaveError(data.message ? `সংরক্ষণ করা যায়নি: ${data.message}` : 'সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।');
+                    setSaveError(data.message ? `${bn ? 'সংরক্ষণ করা যায়নি' : 'Could not save'}: ${data.message}` : (bn ? 'সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।' : 'Could not save. Please try again.'));
                 }
                 return;
             }
@@ -220,7 +220,7 @@ export default function Editor({
                 setPageState(current => ({ ...current, revisions: [newRev, ...(current.revisions || [])] }));
             }
 
-            setSaveSuccess('খসড়া সংরক্ষিত হয়েছে; এখনো প্রকাশ করা হয়নি।');
+            setSaveSuccess(bn ? 'খসড়া সংরক্ষিত হয়েছে; এখনো প্রকাশ করা হয়নি।' : 'Draft saved; it has not been published yet.');
             setTimeout(() => setSaveSuccess(null), 3500);
 
             // Auto-reload open live preview tabs
@@ -235,12 +235,12 @@ export default function Editor({
                 localStorage.setItem(`lc_preview_reload_${landingPage.id}`, String(Date.now()));
             } catch { /* Preview reload is best effort. */ }
         } catch {
-            setSaveError('সংরক্ষণ করা যায়নি। ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করুন।');
+            setSaveError(bn ? 'সংরক্ষণ করা যায়নি। ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করুন।' : 'Could not save. Check your internet connection and try again.');
         } finally {
             saveGuard.current = false;
             setIsSaving(false);
         }
-    }, [landingPage.id, savedRevision, publishing]);
+    }, [landingPage.id, savedRevision, publishing, bn]);
 
     const handlePublish = async () => {
         if (publishing || saveGuard.current || !savedRevision || JSON.stringify(useBuilderStore.getState().ast) !== savedSignature) return;
@@ -253,11 +253,11 @@ export default function Editor({
                 body: JSON.stringify({ revision_id: savedRevision.id }),
             });
             const data = await response.json() as { message?: string; published_revision_id?: number };
-            if (!response.ok) { setPublishError(data.message || 'প্রকাশ করা যায়নি।'); return; }
+            if (!response.ok) { setPublishError(data.message || (bn ? 'প্রকাশ করা যায়নি।' : 'Could not publish.')); return; }
             setPageState(current => ({ ...current, status: 'published', published_revision_id: data.published_revision_id ?? savedRevision.id }));
             setChecklistOpen(false);
-            setSaveSuccess(data.message || 'প্রকাশ হয়েছে।');
-        } catch { setPublishError('সংযোগ বিচ্ছিন্ন হয়েছে। পেজটি প্রকাশ হয়েছে কি না যাচাই করে আবার চেষ্টা করুন।'); }
+            setSaveSuccess(data.message || (bn ? 'প্রকাশ হয়েছে।' : 'Published.'));
+        } catch { setPublishError(bn ? 'সংযোগ বিচ্ছিন্ন হয়েছে। পেজটি প্রকাশ হয়েছে কি না যাচাই করে আবার চেষ্টা করুন।' : 'Connection lost. Check whether the page was published before trying again.'); }
         finally { setPublishing(false); }
     };
 

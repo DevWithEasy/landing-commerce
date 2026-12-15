@@ -5,11 +5,24 @@ declare(strict_types=1);
 namespace App\Modules\PageBuilder\Requests;
 
 use App\Modules\PageBuilder\Services\PageAstValidator;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreRevisionRequest extends FormRequest
 {
+    use AdminValidationLanguage;
+
+    public function messages(): array
+    {
+        return $this->adminValidationMessages();
+    }
+
+    public function attributes(): array
+    {
+        return $this->usesBengaliAdminLanguage() ? ['base_revision_id' => 'মূল খসড়ার সংস্করণ', 'version' => 'সংস্করণ', 'blocks' => 'ব্লক'] : [];
+    }
+
     /**
      * Determine if the user is authorized to make this request.
      */

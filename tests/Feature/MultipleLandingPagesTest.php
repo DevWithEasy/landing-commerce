@@ -693,3 +693,19 @@ test('landing page list flash messages follow preference while preserving page a
     $this->withUnencryptedCookie('admin_language', 'unexpected')->post('/admin/landing-pages', ['title' => 'Builder Campaign', 'slug' => 'builder-campaign', 'status' => 'draft', 'open_builder' => true])
         ->assertSessionHas('success', 'Landing page created! Start designing your blocks.');
 });
+
+test('draft and publication messages follow admin language without changing revision semantics', function (): void {
+    $page = LandingPage::create(['title' => 'Merchant page', 'slug' => 'merchant-page', 'status' => 'draft']);
+    $ast = ['version' => 1, 'blocks' => []];
+    $this->actingAs($this->storeManager)->withUnencryptedCookie('admin_language', 'bn');
+    $saved = $this->postJson("/admin/landing-pages/{$page->id}/revisions", ['ast' => $ast, 'base_revision_id' => 0])
+        ->assertCreated()->assertJsonPath('message', 'খসড়া সংস্করণ #1 সংরক্ষিত হয়েছে। প্রকাশ না করা পর্যন্ত লাইভ পেজ অপরিবর্তিত থাকবে।');
+    expect($page->fresh()->published_revision_id)->toBeNull();
+    $this->postJson("/admin/landing-pages/{$page->id}/revisions", ['ast' => $ast, 'base_revision_id' => 0])
+        ->assertStatus(409)->assertJsonPath('message', 'আরও নতুন খসড়া আছে। সেটি প্রতিস্থাপন এড়াতে সংরক্ষণের আগে বিল্ডার আবার লোড করুন।');
+    $this->postJson("/admin/landing-pages/{$page->id}/publish", ['revision_id' => $saved->json('revision.id')])
+        ->assertOk()->assertJsonPath('message', 'সংস্করণ #1 প্রকাশিত হয়েছে।');
+    expect($page->fresh()->published_revision_id)->toBe($saved->json('revision.id'));
+    $this->withUnencryptedCookie('admin_language', 'en')->postJson("/admin/landing-pages/{$page->id}/publish", [])
+        ->assertStatus(422)->assertJsonPath('message', 'Choose the saved revision to publish.');
+});

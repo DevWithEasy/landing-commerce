@@ -5,8 +5,8 @@ import React, { act } from 'react';
 import { JSDOM } from 'jsdom';
 import { resolve } from 'node:path';
 const output = new URL('../../node_modules/.cache/builder-usability-test.mjs', import.meta.url);
-await build({ stdin: { contents: `export { TopBar } from './resources/js/Builder/components/TopBar'; export { AiGenerateModal } from './resources/js/Builder/components/AiGenerateModal'; export { RevisionsDrawer } from './resources/js/Builder/components/RevisionsDrawer'; export { LeftSidebar } from './resources/js/Builder/components/LeftSidebar'; export { DndContext } from '@dnd-kit/core';`, resolveDir: resolve('.'), sourcefile: 'usability-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
-const { TopBar, AiGenerateModal, RevisionsDrawer, LeftSidebar, DndContext } = await import(output.href);
+await build({ stdin: { contents: `export { TopBar } from './resources/js/Builder/components/TopBar'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage'; export { AiGenerateModal } from './resources/js/Builder/components/AiGenerateModal'; export { RevisionsDrawer } from './resources/js/Builder/components/RevisionsDrawer'; export { LeftSidebar } from './resources/js/Builder/components/LeftSidebar'; export { DndContext } from '@dnd-kit/core';`, resolveDir: resolve('.'), sourcefile: 'usability-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
+const { TopBar, setAdminLanguage, AiGenerateModal, RevisionsDrawer, LeftSidebar, DndContext } = await import(output.href);
 const h = React.createElement;
 function setup() {
     const dom = new JSDOM('<!doctype html><button id="opener">Open</button><div id="root"></div>', { url: 'https://example.test' });
@@ -84,10 +84,10 @@ test('AI dialog traps keyboard focus, restores it on close and keeps both design
     const props = { isOpen: true, onClose: () => closed++, onInsert() {}, landingPageId: 1, aiConfig: { configured: false, enabled: false, model: null } };
     try {
         const opener = document.getElementById('opener'); opener.focus(); await act(async () => root.render(h(AiGenerateModal, props)));
-        const dialog = document.querySelector('[role=dialog]'); assert.equal(dialog.getAttribute('aria-modal'), 'true'); assert.equal(document.activeElement.getAttribute('aria-label'), 'AI ডিজাইনার বন্ধ করুন');
-        assert.ok(dialog.querySelector('input[value=html]')); assert.ok(dialog.querySelector('input[value=blocks]')); assert.match(dialog.textContent, /API key প্রয়োজন/);
-        await act(async () => key(dom, 'Tab', true)); assert.ok(dialog.contains(document.activeElement)); assert.notEqual(document.activeElement.getAttribute('aria-label'), 'AI ডিজাইনার বন্ধ করুন');
-        await act(async () => key(dom, 'Tab')); assert.equal(document.activeElement.getAttribute('aria-label'), 'AI ডিজাইনার বন্ধ করুন');
+        const dialog = document.querySelector('[role=dialog]'); assert.equal(dialog.getAttribute('aria-modal'), 'true'); assert.equal(document.activeElement.getAttribute('aria-label'), 'Close AI designer');
+        assert.ok(dialog.querySelector('input[value=html]')); assert.ok(dialog.querySelector('input[value=blocks]')); assert.match(dialog.textContent, /API key required/);
+        await act(async () => key(dom, 'Tab', true)); assert.ok(dialog.contains(document.activeElement)); assert.notEqual(document.activeElement.getAttribute('aria-label'), 'Close AI designer');
+        await act(async () => key(dom, 'Tab')); assert.equal(document.activeElement.getAttribute('aria-label'), 'Close AI designer');
         await act(async () => key(dom, 'Escape')); assert.equal(closed, 1);
         await act(async () => root.render(h(AiGenerateModal, { ...props, isOpen: false }))); assert.equal(document.activeElement, opener);
     } finally { await act(async () => root.unmount()); dom.window.close(); }
@@ -100,9 +100,12 @@ test('revision drawer exposes focus-managed dialog and warns before replacing un
     const props = { isOpen: true, landingPage: { ...page, revisions: [revision] }, onClose: () => closed++ };
     try {
         const opener = document.getElementById('opener'); opener.focus(); await act(async () => root.render(h(RevisionsDrawer, props)));
-        const dialog = document.querySelector('[role=dialog]'); assert.ok(dialog); assert.equal(document.activeElement.getAttribute('aria-label'), 'পূর্বের খসড়া বন্ধ করুন');
+        const dialog = document.querySelector('[role=dialog]'); assert.ok(dialog); assert.equal(document.activeElement.getAttribute('aria-label'), 'Close previous drafts');
+        await act(async () => [...dialog.querySelectorAll('button')].find(el => el.textContent.includes('Load into page')).click()); assert.match(confirmMessage, /unsaved changes/); assert.equal(closed, 0);
+        await act(async () => setAdminLanguage('bn')); assert.ok(dialog.querySelector('[aria-label="পূর্বের খসড়া বন্ধ করুন"]'));
         await act(async () => [...dialog.querySelectorAll('button')].find(el => el.textContent.includes('পেজে আনুন')).click()); assert.match(confirmMessage, /অসংরক্ষিত পরিবর্তন/); assert.equal(closed, 0);
-        await act(async () => key(dom, 'Tab', true)); assert.match(document.activeElement.textContent, /পেজে আনুন/);
+        await act(async () => setAdminLanguage('en'));
+        await act(async () => key(dom, 'Tab', true)); assert.match(document.activeElement.textContent, /Load into page/);
         await act(async () => key(dom, 'Escape')); assert.equal(closed, 1);
         await act(async () => root.render(h(RevisionsDrawer, { ...props, isOpen: false }))); assert.equal(document.activeElement, opener);
     } finally { await act(async () => root.unmount()); dom.window.close(); }
@@ -126,7 +129,7 @@ test('Escape cancels an in-flight AI request without inserting anything', async 
         await act(async () => root.render(h(AiGenerateModal, { isOpen: true, onClose: () => closed++, onInsert: () => inserted++, landingPageId: 1, aiConfig: { configured: true, enabled: true, model: null } })));
         const prompt = document.getElementById('ai-design-prompt');
         await act(async () => prompt[Object.keys(prompt).find(key => key.startsWith('__reactProps$'))].onChange({ target: { value: 'একটি নতুন পেজ তৈরি করুন' } }));
-        await act(async () => [...document.querySelectorAll('button')].find(button => button.textContent.includes('ডিজাইন তৈরি করুন')).click());
+        await act(async () => [...document.querySelectorAll('button')].find(button => button.textContent.includes('Generate design')).click());
         assert.ok(signal); assert.equal(signal.aborted, false);
         await act(async () => key(dom, 'Escape'));
         assert.equal(signal.aborted, true); assert.equal(closed, 1); assert.equal(inserted, 0);
