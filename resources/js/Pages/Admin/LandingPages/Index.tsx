@@ -556,15 +556,16 @@ export default function LandingPagesIndex({
             {/* Create Landing Page Modal */}
             {isCreateOpen && (
                 <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
-                    <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-150">
+                    <div role="dialog" aria-labelledby="landing-create-title" className="bg-white rounded-2xl max-w-lg max-h-[90vh] overflow-y-auto w-full p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-150">
                         <div className="flex items-center justify-between pb-3 border-b border-gray-200 mb-4">
                             <div className="flex items-center space-x-2">
                                 <Sparkles className="w-5 h-5 text-primary-600" />
-                                <h3 className="text-lg font-bold text-gray-900">Create New Landing Page</h3>
+                                <h3 id="landing-create-title" className="text-lg font-bold text-gray-900">{bn ? "নতুন ল্যান্ডিং পেজ তৈরি করুন" : "Create New Landing Page"}</h3>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setIsCreateOpen(false)}
+                                aria-label={bn ? 'বন্ধ করুন' : 'Close'}
                                 className="text-gray-400 hover:text-gray-600 p-1 rounded-md"
                             >
                                 <X className="w-5 h-5" />
@@ -573,15 +574,15 @@ export default function LandingPagesIndex({
 
                         <form onSubmit={handleCreateSubmit} className="space-y-4">
                             <div>
-                                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                                    Page Title *
+                                <label htmlFor="landing-create-title-input" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                                    {bn ? "পেজের শিরোনাম *" : "Page Title *"}
                                 </label>
-                                <input
+                                <input id="landing-create-title-input"
                                     type="text"
                                     required
                                     value={createTitle}
                                     onChange={(e) => handleTitleChange(e.target.value)}
-                                    placeholder="e.g. Premium Smartwatch Offer"
+                                    placeholder={bn ? "যেমন: প্রিমিয়াম স্মার্টওয়াচ অফার" : "e.g. Premium Smartwatch Offer"}
                                     className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                                 />
                                 {formErrors.title && (
@@ -590,14 +591,14 @@ export default function LandingPagesIndex({
                             </div>
 
                             <div>
-                                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                                    URL Slug *
+                                <label htmlFor="landing-create-slug" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                                    {bn ? "URL স্লাগ *" : "URL Slug *"}
                                 </label>
                                 <div className="flex items-center rounded-lg border border-gray-300 overflow-hidden focus-within:ring-2 focus-within:ring-primary-500">
                                     <span className="px-3 py-2 bg-gray-100 text-xs font-mono text-gray-500 border-r border-gray-300">
                                         /p/
                                     </span>
-                                    <input
+                                    <input id="landing-create-slug"
                                         type="text"
                                         required
                                         value={createSlug}
@@ -611,23 +612,24 @@ export default function LandingPagesIndex({
                                     />
                                 </div>
                                 <p className="text-[11px] text-gray-500 mt-1">
-                                    Public URL: <span className="font-mono text-gray-700">/p/{createSlug || 'your-slug'}</span>
+                                    {bn ? 'পাবলিক URL:' : 'Public URL:'} <span className="font-mono text-gray-700">/p/{createSlug || 'your-slug'}</span>
                                 </p>
+                                <p className="text-[11px] text-gray-500 mt-1">{bn ? 'স্লাগে ইংরেজি অক্ষর, সংখ্যা, হাইফেন বা আন্ডারস্কোর ব্যবহার করুন। বাংলা শিরোনামের জন্য নিজে স্লাগ লিখুন।' : 'Use English letters, numbers, hyphens or underscores. Enter a slug manually for Bengali titles.'}</p>
                                 {formErrors.slug && (
                                     <p className="text-xs text-rose-600 mt-1">{formErrors.slug}</p>
                                 )}
                             </div>
 
                             <div>
-                                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                                    Linked Product
+                                <label htmlFor="landing-create-product" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                                    {bn ? "সংযুক্ত পণ্য" : "Linked Product"}
                                 </label>
-                                <select
+                                <select id="landing-create-product"
                                     value={createProductId}
                                     onChange={(e) => setCreateProductId(e.target.value)}
                                     className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 focus:outline-hidden focus:ring-2 focus:ring-primary-500 bg-white"
                                 >
-                                    <option value="">-- No product linked (Standalone) --</option>
+                                    <option value="">{bn ? "-- কোনো পণ্য সংযুক্ত নয় (স্বতন্ত্র) --" : "-- No product linked (Standalone) --"}</option>
                                     {products.map((p) => (
                                         <option key={p.id} value={p.id}>
                                             {p.title} (৳{p.sale_price ?? p.regular_price})
@@ -635,17 +637,17 @@ export default function LandingPagesIndex({
                                     ))}
                                 </select>
                                 <p className="text-[11px] text-gray-500 mt-1">
-                                    Prepopulates checkout and variant selectors on the landing page canvas.
+                                    {bn ? "ল্যান্ডিং পেজ ক্যানভাসে চেকআউট ও ভ্যারিয়েন্ট নির্বাচনে পণ্যটি আগে থেকে যুক্ত হবে।" : "Prepopulates checkout and variant selectors on the landing page canvas."}
                                 </p>
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                                        Primary Theme Color
+                                    <label htmlFor="landing-create-color" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                                        {bn ? "থিমের প্রধান রঙ" : "Primary Theme Color"}
                                     </label>
                                     <div className="flex items-center space-x-2">
-                                        <input
+                                        <input id="landing-create-color"
                                             type="color"
                                             value={createPrimaryColor}
                                             onChange={(e) => setCreatePrimaryColor(e.target.value)}
@@ -653,6 +655,7 @@ export default function LandingPagesIndex({
                                         />
                                         <input
                                             type="text"
+                                            aria-label={bn ? 'থিমের প্রধান রঙের কোড' : 'Primary theme color code'}
                                             value={createPrimaryColor}
                                             onChange={(e) => setCreatePrimaryColor(e.target.value)}
                                             className="w-full px-2 py-1.5 text-xs font-mono rounded border border-gray-300"
@@ -661,10 +664,10 @@ export default function LandingPagesIndex({
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                                        Font Family
+                                    <label htmlFor="landing-create-font" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                                        {bn ? "ফন্ট ফ্যামিলি" : "Font Family"}
                                     </label>
-                                    <select
+                                    <select id="landing-create-font"
                                         value={createFontFamily}
                                         onChange={(e) => setCreateFontFamily(e.target.value)}
                                         className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 focus:outline-hidden bg-white"
@@ -679,18 +682,19 @@ export default function LandingPagesIndex({
 
                             <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                                 <div>
-                                    <span className="text-xs font-bold text-gray-800 block">Publication Status</span>
+                                    <span className="text-xs font-bold text-gray-800 block">{bn ? "প্রকাশনার অবস্থা" : "Publication Status"}</span>
                                     <span className="text-[11px] text-gray-500">
-                                        Draft pages are invisible to public visitors (returns 404).
+                                        {bn ? "খসড়া পেজ দর্শকদের কাছে দৃশ্যমান নয় (404 দেখায়)।" : "Draft pages are invisible to public visitors (returns 404)."}
                                     </span>
                                 </div>
                                 <select
+                                    aria-label={bn ? 'প্রকাশনার অবস্থা' : 'Publication Status'}
                                     value={createStatus}
                                     onChange={(e) => setCreateStatus(e.target.value as 'draft' | 'published')}
                                     className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-gray-300 bg-white"
                                 >
-                                    <option value="draft">Draft</option>
-                                    <option value="published">Published</option>
+                                    <option value="draft">{bn ? "খসড়া" : "Draft"}</option>
+                                    <option value="published">{bn ? "প্রকাশিত" : "Published"}</option>
                                 </select>
                             </div>
 
@@ -699,36 +703,38 @@ export default function LandingPagesIndex({
                                 <button
                                     type="button"
                                     onClick={() => setShowAdvancedSeo(!showAdvancedSeo)}
+                                    aria-expanded={showAdvancedSeo}
+                                    aria-controls={showAdvancedSeo ? 'create-seo-options' : undefined}
                                     className="w-full flex items-center justify-between text-xs font-bold text-gray-700"
                                 >
-                                    <span>SEO & Meta Configuration</span>
+                                    <span>{bn ? "SEO ও মেটা সেটিংস" : "SEO & Meta Configuration"}</span>
                                     <span className="text-primary-600">
-                                        {showAdvancedSeo ? 'Collapse' : 'Expand'}
+                                        {showAdvancedSeo ? (bn ? 'বন্ধ করুন' : 'Collapse') : (bn ? 'খুলুন' : 'Expand')}
                                     </span>
                                 </button>
                                 {showAdvancedSeo && (
-                                    <div className="space-y-3 mt-3 pt-3 border-t border-gray-100">
+                                    <div id="create-seo-options" className="space-y-3 mt-3 pt-3 border-t border-gray-100">
                                         <div>
-                                            <label className="block text-[11px] font-bold text-gray-600 mb-1">
-                                                Meta Title
+                                            <label htmlFor="landing-create-seo-title" className="block text-[11px] font-bold text-gray-600 mb-1">
+                                                {bn ? "মেটা শিরোনাম" : "Meta Title"}
                                             </label>
-                                            <input
+                                            <input id="landing-create-seo-title"
                                                 type="text"
                                                 value={createSeoTitle}
                                                 onChange={(e) => setCreateSeoTitle(e.target.value)}
-                                                placeholder="Custom browser tab title"
+                                                placeholder={bn ? "ব্রাউজার ট্যাবের নিজস্ব শিরোনাম" : "Custom browser tab title"}
                                                 className="w-full px-3 py-1.5 text-xs rounded border border-gray-300 focus:outline-hidden"
                                             />
                                         </div>
                                         <div>
-                                            <label className="block text-[11px] font-bold text-gray-600 mb-1">
-                                                Meta Description
+                                            <label htmlFor="landing-create-seo-desc" className="block text-[11px] font-bold text-gray-600 mb-1">
+                                                {bn ? "মেটা বিবরণ" : "Meta Description"}
                                             </label>
-                                            <textarea
+                                            <textarea id="landing-create-seo-desc"
                                                 rows={2}
                                                 value={createSeoDesc}
                                                 onChange={(e) => setCreateSeoDesc(e.target.value)}
-                                                placeholder="Short summary for Google search results and social previews"
+                                                placeholder={bn ? "Google অনুসন্ধান ও সোশ্যাল প্রিভিউয়ের সংক্ষিপ্ত বিবরণ" : "Short summary for Google search results and social previews"}
                                                 className="w-full px-3 py-1.5 text-xs rounded border border-gray-300 focus:outline-hidden"
                                             />
                                         </div>
@@ -744,7 +750,7 @@ export default function LandingPagesIndex({
                                     className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                                 />
                                 <span className="font-medium">
-                                    Open Visual Page Builder immediately after saving
+                                    {bn ? "সংরক্ষণের পরই ভিজ্যুয়াল পেজ বিল্ডার খুলুন" : "Open Visual Page Builder immediately after saving"}
                                 </span>
                             </label>
 
@@ -755,10 +761,10 @@ export default function LandingPagesIndex({
                                     onClick={() => setIsCreateOpen(false)}
                                     disabled={isSubmitting}
                                 >
-                                    Cancel
+                                    {bn ? "বাতিল" : "Cancel"}
                                 </Button>
                                 <Button type="submit" disabled={isSubmitting}>
-                                    {isSubmitting ? 'Creating...' : 'Create Page'}
+                                    {isSubmitting ? (bn ? 'তৈরি হচ্ছে...' : 'Creating...') : (bn ? 'পেজ তৈরি করুন' : 'Create Page')}
                                 </Button>
                             </div>
                         </form>

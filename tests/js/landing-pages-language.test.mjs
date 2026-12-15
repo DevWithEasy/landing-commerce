@@ -23,7 +23,7 @@ test('landing page list language keeps data, search, publish and deletion workfl
     Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: text => { copied = text; return Promise.resolve(); } } } });
     const page = { id: 7, title: 'Merchant Campaign', slug: 'my-campaign', product_id: 2, status: 'published', is_default: true, revisions_count: 2, updated_at: '2026-03-02T12:00:00Z', product: { id: 2, title: 'Merchant Product', regular_price: '1500.00', sale_price: '1200.00' } };
     const draft = { id: 8, title: 'Draft Campaign', slug: 'draft-abc', status: 'draft', is_default: false, revisions_count: 1, updated_at: '2026-03-02T12:00:00Z', product: null };
-    const data = { landingPages: { data: [page, draft], from: 1, to: 2, total: 2, links: [{ label: '&laquo; Previous', url: null }, { label: '1', url: '/admin/landing-pages?page=1', active: true }, { label: '2', url: '/admin/landing-pages?page=2' }, { label: 'Next &raquo;', url: '/admin/landing-pages?page=2' }] }, filters: { search: '', status: '' }, products: [] };
+    const data = { landingPages: { data: [page, draft], from: 1, to: 2, total: 2, links: [{ label: '&laquo; Previous', url: null }, { label: '1', url: '/admin/landing-pages?page=1', active: true }, { label: '2', url: '/admin/landing-pages?page=2' }, { label: 'Next &raquo;', url: '/admin/landing-pages?page=2' }] }, filters: { search: '', status: '' }, products: [{ id: 2, title: 'Merchant Product', regular_price: '1500.00', sale_price: '1200.00' }] };
     const root = createRoot(document.getElementById('root'));
     try {
         await act(async () => root.render(React.createElement(Page, data)));
@@ -49,5 +49,36 @@ test('landing page list language keeps data, search, publish and deletion workfl
         await act(async () => button('Delete Page').click()); assert.equal(requests.at(-1)[0], 'delete'); assert.equal(requests.at(-1)[1], '/admin/landing-pages/7');
         await act(async () => { requests.at(-1)[2].onSuccess(); requests.at(-1)[2].onFinish(); });
         assert.equal(document.querySelector('[aria-labelledby="landing-delete-title"]'), null);
+        await act(async () => button('Create Landing Page').click());
+        const createDialog = document.querySelector('[aria-labelledby="landing-create-title"]');
+        assert.match(createDialog.textContent, /Create New Landing Page/);
+        const title = document.getElementById('landing-create-title-input');
+        await act(async () => reactProps(title).onChange({ target: { value: 'বাংলা শিরোনাম' } }));
+        assert.equal(document.getElementById('landing-create-slug').value, '');
+        await act(async () => reactProps(title).onChange({ target: { value: 'Special Offer' } }));
+        assert.equal(document.getElementById('landing-create-slug').value, 'special-offer');
+        await act(async () => reactProps(document.getElementById('landing-create-slug')).onChange({ target: { value: 'custom-slug' } }));
+        const color = createDialog.querySelector('[aria-label="Primary theme color code"]');
+        await act(async () => reactProps(color).onChange({ target: { value: '#112233' } }));
+        const font = document.getElementById('landing-create-font');
+        await act(async () => { font.value = 'Poppins'; font.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+        const status = createDialog.querySelector('[aria-label="Publication Status"]');
+        await act(async () => { status.value = 'published'; status.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+        const seoToggle = [...createDialog.querySelectorAll('button')].find(el => el.textContent.includes('SEO & Meta Configuration'));
+        await act(async () => seoToggle.click()); assert.equal(seoToggle.getAttribute('aria-expanded'), 'true');
+        await act(async () => reactProps(document.getElementById('landing-create-seo-title')).onChange({ target: { value: 'Original SEO title' } }));
+        await act(async () => reactProps(document.getElementById('landing-create-seo-desc')).onChange({ target: { value: 'Original SEO description' } }));
+        await switchTo('bn');
+        assert.match(createDialog.textContent, /নতুন ল্যান্ডিং পেজ তৈরি করুন/);
+        assert.equal(title.value, 'Special Offer'); assert.equal(document.getElementById('landing-create-slug').value, 'custom-slug');
+        assert.equal(status.value, 'published'); assert.equal(font.value, 'Poppins'); assert.equal(color.value, '#112233');
+        assert.equal(document.getElementById('landing-create-seo-desc').value, 'Original SEO description');
+        assert.match(createDialog.textContent, /Merchant Product/);
+        await act(async () => reactProps(createDialog.querySelector('form')).onSubmit({ preventDefault() {} }));
+        assert.equal(requests.at(-1)[1], '/admin/landing-pages');
+        assert.deepEqual(requests.at(-1)[2], { title: 'Special Offer', slug: 'custom-slug', product_id: 2, status: 'published', is_default: false, meta_seo: { title: 'Original SEO title', description: 'Original SEO description' }, settings: { primaryColor: '#112233', fontFamily: 'Poppins' }, open_builder: true });
+        await act(async () => { requests.at(-1)[3].onError({ title: 'Server error unchanged' }); requests.at(-1)[3].onFinish(); });
+        await switchTo('en'); assert.match(createDialog.textContent, /Server error unchanged/); assert.equal(title.value, 'Special Offer');
+        await act(async () => document.querySelector('[aria-labelledby="landing-create-title"] [aria-label="Close"]').click());
     } finally { await act(async () => root.unmount()); dom.window.close(); delete globalThis.navigator; }
 });
