@@ -21,7 +21,7 @@ test('landing page list language keeps data, search, publish and deletion workfl
     globalThis.requests = []; let confirmed = false; let confirmation = ''; let copied = '';
     window.confirm = message => { confirmation = message; return confirmed; };
     Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: text => { copied = text; return Promise.resolve(); } } } });
-    const page = { id: 7, title: 'Merchant Campaign', slug: 'my-campaign', product_id: 2, status: 'published', is_default: true, revisions_count: 2, updated_at: '2026-03-02T12:00:00Z', product: { id: 2, title: 'Merchant Product', regular_price: '1500.00', sale_price: '1200.00' } };
+    const page = { id: 7, title: 'Merchant Campaign', slug: 'my-campaign', product_id: 2, status: 'published', is_default: true, meta_seo: { title: 'Stored SEO title', description: 'Stored SEO description' }, revisions_count: 2, updated_at: '2026-03-02T12:00:00Z', product: { id: 2, title: 'Merchant Product', regular_price: '1500.00', sale_price: '1200.00' } };
     const draft = { id: 8, title: 'Draft Campaign', slug: 'draft-abc', status: 'draft', is_default: false, revisions_count: 1, updated_at: '2026-03-02T12:00:00Z', product: null };
     const data = { landingPages: { data: [page, draft], from: 1, to: 2, total: 2, links: [{ label: '&laquo; Previous', url: null }, { label: '1', url: '/admin/landing-pages?page=1', active: true }, { label: '2', url: '/admin/landing-pages?page=2' }, { label: 'Next &raquo;', url: '/admin/landing-pages?page=2' }] }, filters: { search: '', status: '' }, products: [{ id: 2, title: 'Merchant Product', regular_price: '1500.00', sale_price: '1200.00' }] };
     const root = createRoot(document.getElementById('root'));
@@ -80,5 +80,29 @@ test('landing page list language keeps data, search, publish and deletion workfl
         await act(async () => { requests.at(-1)[3].onError({ title: 'Server error unchanged' }); requests.at(-1)[3].onFinish(); });
         await switchTo('en'); assert.match(createDialog.textContent, /Server error unchanged/); assert.equal(title.value, 'Special Offer');
         await act(async () => document.querySelector('[aria-labelledby="landing-create-title"] [aria-label="Close"]').click());
+        await act(async () => document.querySelector('[aria-label="Edit page settings: Merchant Campaign"]').click());
+        const editDialog = document.querySelector('[aria-labelledby="landing-edit-title"]');
+        assert.match(editDialog.textContent, /Edit Landing Page Details/); assert.match(editDialog.textContent, /Visible to public visitors at \/p\/my-campaign/);
+        const editTitle = document.getElementById('landing-edit-title-input');
+        const editSlug = document.getElementById('landing-edit-slug');
+        const editSeo = document.getElementById('landing-edit-seo-desc');
+        assert.equal(editTitle.value, 'Merchant Campaign'); assert.equal(editSeo.value, 'Stored SEO description');
+        await act(async () => reactProps(editTitle).onChange({ target: { value: 'Updated Campaign' } }));
+        await act(async () => reactProps(editSlug).onChange({ target: { value: 'updated-campaign' } }));
+        await act(async () => reactProps(editSeo).onChange({ target: { value: 'Updated SEO content' } }));
+        const editStatus = editDialog.querySelector('[aria-label="Publication Status"]');
+        await act(async () => { editStatus.value = 'draft'; editStatus.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+        await act(async () => editDialog.querySelector('input[type=checkbox]').click());
+        await switchTo('bn'); assert.match(editDialog.textContent, /ল্যান্ডিং পেজের তথ্য সম্পাদনা/);
+        assert.equal(editTitle.value, 'Updated Campaign'); assert.equal(editSlug.value, 'updated-campaign');
+        assert.equal(editSeo.value, 'Updated SEO content'); assert.equal(editStatus.value, 'draft');
+        assert.equal(editDialog.querySelector('input[type=checkbox]').checked, false);
+        await act(async () => reactProps(editDialog.querySelector('form')).onSubmit({ preventDefault() {} }));
+        assert.equal(requests.at(-1)[0], 'put'); assert.equal(requests.at(-1)[1], '/admin/landing-pages/7');
+        assert.deepEqual(requests.at(-1)[2], { title: 'Updated Campaign', slug: 'updated-campaign', product_id: 2, status: 'draft', is_default: false, meta_seo: { title: 'Stored SEO title', description: 'Updated SEO content' } });
+        await act(async () => { requests.at(-1)[3].onError({ slug: 'Server slug error unchanged' }); requests.at(-1)[3].onFinish(); });
+        await switchTo('en'); assert.match(editDialog.textContent, /Server slug error unchanged/); assert.equal(editSlug.value, 'updated-campaign');
+        assert.equal(page.title, 'Merchant Campaign'); assert.equal(page.meta_seo.description, 'Stored SEO description');
+        await act(async () => editDialog.querySelector('[aria-label="Close"]').click());
     } finally { await act(async () => root.unmount()); dom.window.close(); delete globalThis.navigator; }
 });

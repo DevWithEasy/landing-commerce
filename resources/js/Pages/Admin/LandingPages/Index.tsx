@@ -775,11 +775,11 @@ export default function LandingPagesIndex({
             {/* Edit Landing Page Info Modal */}
             {isEditOpen && editingPage && (
                 <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
-                    <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-150">
+                    <div role="dialog" aria-labelledby="landing-edit-title" className="bg-white rounded-2xl max-w-lg max-h-[90vh] overflow-y-auto w-full p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-150">
                         <div className="flex items-center justify-between pb-3 border-b border-gray-200 mb-4">
                             <div className="flex items-center space-x-2">
                                 <Pencil className="w-5 h-5 text-gray-700" />
-                                <h3 className="text-lg font-bold text-gray-900">Edit Landing Page Details</h3>
+                                <h3 id="landing-edit-title" className="text-lg font-bold text-gray-900">{bn ? "ল্যান্ডিং পেজের তথ্য সম্পাদনা" : "Edit Landing Page Details"}</h3>
                             </div>
                             <button
                                 type="button"
@@ -787,6 +787,7 @@ export default function LandingPagesIndex({
                                     setIsEditOpen(false);
                                     setEditingPage(null);
                                 }}
+                                aria-label={bn ? 'বন্ধ করুন' : 'Close'}
                                 className="text-gray-400 hover:text-gray-600 p-1 rounded-md"
                             >
                                 <X className="w-5 h-5" />
@@ -795,10 +796,10 @@ export default function LandingPagesIndex({
 
                         <form onSubmit={handleEditSubmit} className="space-y-4">
                             <div>
-                                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                                    Page Title *
+                                <label htmlFor="landing-edit-title-input" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                                    {bn ? "পেজের শিরোনাম *" : "Page Title *"}
                                 </label>
-                                <input
+                                <input id="landing-edit-title-input"
                                     type="text"
                                     required
                                     value={editTitle}
@@ -811,14 +812,14 @@ export default function LandingPagesIndex({
                             </div>
 
                             <div>
-                                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                                    URL Slug *
+                                <label htmlFor="landing-edit-slug" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                                    {bn ? "URL স্লাগ *" : "URL Slug *"}
                                 </label>
                                 <div className="flex items-center rounded-lg border border-gray-300 overflow-hidden focus-within:ring-2 focus-within:ring-primary-500">
                                     <span className="px-3 py-2 bg-gray-100 text-xs font-mono text-gray-500 border-r border-gray-300">
                                         /p/
                                     </span>
-                                    <input
+                                    <input id="landing-edit-slug"
                                         type="text"
                                         required
                                         value={editSlug}
@@ -829,23 +830,24 @@ export default function LandingPagesIndex({
                                     />
                                 </div>
                                 <p className="text-[11px] text-gray-500 mt-1">
-                                    Public URL: <span className="font-mono text-gray-700">/p/{editSlug || 'your-slug'}</span>
+                                    {bn ? 'পাবলিক URL:' : 'Public URL:'} <span className="font-mono text-gray-700">/p/{editSlug || 'your-slug'}</span>
                                 </p>
+                                <p className="text-[11px] text-gray-500 mt-1">{bn ? 'স্লাগে ইংরেজি অক্ষর, সংখ্যা, হাইফেন বা আন্ডারস্কোর ব্যবহার করুন।' : 'Use English letters, numbers, hyphens or underscores for the slug.'}</p>
                                 {formErrors.slug && (
                                     <p className="text-xs text-rose-600 mt-1">{formErrors.slug}</p>
                                 )}
                             </div>
 
                             <div>
-                                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                                    Linked Product
+                                <label htmlFor="landing-edit-product" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
+                                    {bn ? "সংযুক্ত পণ্য" : "Linked Product"}
                                 </label>
-                                <select
+                                <select id="landing-edit-product"
                                     value={editProductId}
                                     onChange={(e) => setEditProductId(e.target.value)}
                                     className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 focus:outline-hidden focus:ring-2 focus:ring-primary-500 bg-white"
                                 >
-                                    <option value="">-- No product linked (Standalone) --</option>
+                                    <option value="">{bn ? "-- কোনো পণ্য সংযুক্ত নয় (স্বতন্ত্র) --" : "-- No product linked (Standalone) --"}</option>
                                     {products.map((p) => (
                                         <option key={p.id} value={p.id}>
                                             {p.title} (৳{p.sale_price ?? p.regular_price})
@@ -856,20 +858,21 @@ export default function LandingPagesIndex({
 
                             <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                                 <div>
-                                    <span className="text-xs font-bold text-gray-800 block">Publication Status</span>
+                                    <span className="text-xs font-bold text-gray-800 block">{bn ? "প্রকাশনার অবস্থা" : "Publication Status"}</span>
                                     <span className="text-[11px] text-gray-500">
                                         {editStatus === 'published'
-                                            ? 'Visible to public visitors at /' + editSlug
-                                            : 'Hidden from public visitors (returns 404)'}
+                                            ? (bn ? 'দর্শক দেখতে পারবেন: /p/' : 'Visible to public visitors at /p/') + editSlug
+                                            : (bn ? 'দর্শকদের কাছে দৃশ্যমান নয় (404 দেখায়)' : 'Hidden from public visitors (returns 404)')}
                                     </span>
                                 </div>
                                 <select
+                                    aria-label={bn ? 'প্রকাশনার অবস্থা' : 'Publication Status'}
                                     value={editStatus}
                                     onChange={(e) => setEditStatus(e.target.value as 'draft' | 'published')}
                                     className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-gray-300 bg-white"
                                 >
-                                    <option value="draft">Draft</option>
-                                    <option value="published">Published</option>
+                                    <option value="draft">{bn ? "খসড়া" : "Draft"}</option>
+                                    <option value="published">{bn ? "প্রকাশিত" : "Published"}</option>
                                 </select>
                             </div>
 
@@ -880,16 +883,16 @@ export default function LandingPagesIndex({
                                     onChange={(e) => setEditIsDefault(e.target.checked)}
                                     className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                                 />
-                                <span className="font-medium">Set as store default homepage</span>
+                                <span className="font-medium">{bn ? "স্টোরের ডিফল্ট হোমপেজ হিসেবে সেট করুন" : "Set as store default homepage"}</span>
                             </label>
 
                             <div className="space-y-3 pt-2 border-t border-gray-100">
-                                <span className="text-xs font-bold text-gray-700 block">SEO Metadata</span>
+                                <span className="text-xs font-bold text-gray-700 block">{bn ? "SEO মেটাডেটা" : "SEO Metadata"}</span>
                                 <div>
-                                    <label className="block text-[11px] font-bold text-gray-600 mb-1">
-                                        Meta Title
+                                    <label htmlFor="landing-edit-seo-title" className="block text-[11px] font-bold text-gray-600 mb-1">
+                                        {bn ? "মেটা শিরোনাম" : "Meta Title"}
                                     </label>
-                                    <input
+                                    <input id="landing-edit-seo-title"
                                         type="text"
                                         value={editSeoTitle}
                                         onChange={(e) => setEditSeoTitle(e.target.value)}
@@ -897,10 +900,10 @@ export default function LandingPagesIndex({
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-[11px] font-bold text-gray-600 mb-1">
-                                        Meta Description
+                                    <label htmlFor="landing-edit-seo-desc" className="block text-[11px] font-bold text-gray-600 mb-1">
+                                        {bn ? "মেটা বিবরণ" : "Meta Description"}
                                     </label>
-                                    <textarea
+                                    <textarea id="landing-edit-seo-desc"
                                         rows={2}
                                         value={editSeoDesc}
                                         onChange={(e) => setEditSeoDesc(e.target.value)}
@@ -919,10 +922,10 @@ export default function LandingPagesIndex({
                                     }}
                                     disabled={isSubmitting}
                                 >
-                                    Cancel
+                                    {bn ? "বাতিল" : "Cancel"}
                                 </Button>
                                 <Button type="submit" disabled={isSubmitting}>
-                                    {isSubmitting ? 'Saving...' : 'Save Changes'}
+                                    {isSubmitting ? (bn ? 'সংরক্ষণ হচ্ছে...' : 'Saving...') : (bn ? 'পরিবর্তন সংরক্ষণ করুন' : 'Save Changes')}
                                 </Button>
                             </div>
                         </form>
