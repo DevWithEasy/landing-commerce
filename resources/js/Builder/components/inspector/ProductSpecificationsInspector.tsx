@@ -1,0 +1,50 @@
+import { ChevronDown, ChevronUp, ListChecks, Plus, Trash2 } from 'lucide-react';
+import type { ProductSpecificationsBlockProps, ProductSpecificationRow } from '@/types/builder';
+import { ColorControl, ControlSection, SelectControl, TextareaControl, TextControl, ToggleControl } from '../controls';
+
+export function ProductSpecificationsInspector({ props, onChange }: { props: ProductSpecificationsBlockProps; onChange: (key: string, value: unknown) => void }) {
+    const rows = Array.isArray(props.specRows) ? props.specRows : [];
+    const update = (index: number, patch: Partial<ProductSpecificationRow>) => onChange('specRows', rows.map((row, i) => i === index ? { ...row, ...patch } : row));
+    const move = (index: number, delta: number) => {
+        const target = index + delta;
+        if (target < 0 || target >= rows.length) return;
+        const next = [...rows];
+        [next[index], next[target]] = [next[target], next[index]];
+        onChange('specRows', next);
+    };
+    const add = () => {
+        if (rows.length >= 30) return;
+        const token = typeof globalThis.crypto?.randomUUID === 'function' ? globalThis.crypto.randomUUID() : `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+        onChange('specRows', [...rows, { id: `spec_${token}`, label: '', value: '', visible: true }]);
+    };
+    return (
+        <div className="space-y-2">
+            <ControlSection title="Section · সেকশন" icon={ListChecks} defaultOpen>
+                <TextControl label="Section heading" value={props.title || ''} onChange={(value) => onChange('title', value.slice(0, 120))} />
+                <TextareaControl label="Description (optional)" value={props.description || ''} rows={3} onChange={(value) => onChange('description', value.slice(0, 2000))} />
+                <SelectControl label="Layout" value={props.specLayout || 'table'} options={[{ label: 'Table', value: 'table' }, { label: 'Cards', value: 'cards' }]} onChange={(value) => onChange('specLayout', value)} />
+                <ColorControl label="Accent color" value={props.accentColor || ''} fallback="#16a34a" onChange={(value) => onChange('accentColor', value)} />
+            </ControlSection>
+            <ControlSection title={`Specifications · বিবরণ (${rows.length})`} icon={ListChecks}>
+                <p className="text-[11px] text-slate-600">নিজের পণ্যের প্রকৃত নাম ও মান লিখুন। খালি নাম বা মানের সারি প্রকাশিত পেজে দেখাবে না।</p>
+                {rows.map((row, index) => (
+                    <div key={row.id} className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-2">
+                        <div className="flex items-center justify-between gap-1">
+                            <span className="min-w-0 truncate text-xs font-semibold">{row.label || `তথ্য ${index + 1}`}</span>
+                            <div className="flex shrink-0 gap-1">
+                                <button type="button" aria-label={`Move specification ${index + 1} up`} disabled={index === 0} onClick={() => move(index, -1)} className="rounded p-1 hover:bg-white disabled:opacity-30"><ChevronUp className="h-4 w-4" /></button>
+                                <button type="button" aria-label={`Move specification ${index + 1} down`} disabled={index === rows.length - 1} onClick={() => move(index, 1)} className="rounded p-1 hover:bg-white disabled:opacity-30"><ChevronDown className="h-4 w-4" /></button>
+                                <button type="button" aria-label={`Remove specification ${index + 1}`} onClick={() => onChange('specRows', rows.filter((_, i) => i !== index))} className="rounded p-1 text-rose-600 hover:bg-white"><Trash2 className="h-4 w-4" /></button>
+                            </div>
+                        </div>
+                        <ToggleControl label={`Show specification ${index + 1}`} checked={row.visible !== false} onChange={(value) => update(index, { visible: value })} />
+                        <TextControl label={`Specification ${index + 1} name`} value={row.label || ''} onChange={(value) => update(index, { label: value.slice(0, 120) })} />
+                        <TextareaControl label={`Specification ${index + 1} value`} value={row.value || ''} rows={2} onChange={(value) => update(index, { value: value.slice(0, 1000) })} />
+                    </div>
+                ))}
+                <button type="button" onClick={add} disabled={rows.length >= 30} className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold disabled:opacity-40"><Plus className="h-4 w-4" />Add specification</button>
+                {rows.length >= 30 && <p className="text-[10px] text-slate-500">সর্বোচ্চ ৩০টি সারি রাখা যাবে।</p>}
+            </ControlSection>
+        </div>
+    );
+}

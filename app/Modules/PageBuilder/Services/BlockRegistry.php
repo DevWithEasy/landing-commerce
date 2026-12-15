@@ -32,6 +32,7 @@ class BlockRegistry
         'ImageBlock',
         'ImageTextBlock',
         'DeliveryPaymentBlock',
+        'ProductSpecificationsBlock',
         'ButtonBlock',
         'IconListBlock',
         'ImageCarouselBlock',
@@ -616,6 +617,18 @@ class BlockRegistry
                 'fontSize' => '16px',
                 'lineHeight' => '1.6',
             ],
+            'ProductSpecificationsBlock' => [
+                'title' => 'পণ্যের বিস্তারিত',
+                'description' => '',
+                'specLayout' => 'table',
+                'accentColor' => $primary,
+                'specRows' => [
+                    ['id' => 'material', 'label' => 'উপাদান', 'value' => '', 'visible' => true],
+                    ['id' => 'size', 'label' => 'সাইজ', 'value' => '', 'visible' => true],
+                    ['id' => 'color', 'label' => 'রং', 'value' => '', 'visible' => true],
+                    ['id' => 'weight', 'label' => 'ওজন', 'value' => '', 'visible' => true],
+                ],
+            ],
             'DeliveryPaymentBlock' => [
                 'title' => 'ডেলিভারি ও পেমেন্ট',
                 'displayLayout' => 'cards',
@@ -1166,6 +1179,12 @@ class BlockRegistry
                 'description' => 'Paragraph text block for descriptions, bullet features, and specifications.',
                 'category' => 'Basic',
                 'icon' => 'FileText',
+            ],
+            'ProductSpecificationsBlock' => [
+                'name' => 'Product Specifications',
+                'description' => 'Editable name and value rows for product details.',
+                'category' => 'Commerce',
+                'icon' => 'ListChecks',
             ],
             'DeliveryPaymentBlock' => [
                 'name' => 'Delivery & Payment',

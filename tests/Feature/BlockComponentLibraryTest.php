@@ -23,12 +23,12 @@ beforeEach(function () {
     ]);
 });
 
-test('block registry returns all 35 approved blocks with complete schema definitions', function () {
+test('block registry returns all 36 approved blocks with complete schema definitions', function () {
     $blocks = BlockRegistry::APPROVED_BLOCKS;
-    expect($blocks)->toHaveCount(35);
+    expect($blocks)->toHaveCount(36);
 
     $definitions = BlockRegistry::getAllBlockDefinitions();
-    expect($definitions)->toHaveCount(35);
+    expect($definitions)->toHaveCount(36);
 
     foreach ($blocks as $blockType) {
         expect(BlockRegistry::isApproved($blockType))->toBeTrue();
@@ -1582,6 +1582,48 @@ test('delivery payment output escapes untrusted text and CSS if validation was b
     $html = $this->renderer->renderBlock([
         'id' => 'delivery-unsafe', 'type' => 'DeliveryPaymentBlock', 'props' => ['accentColor' => 'red;display:none', 'items' => [
             ['id' => 'a', 'title' => '<script>bad</script>', 'description' => '<img src=x onerror=alert(1)>', 'visible' => true],
+        ]],
+    ]);
+    expect($html)->not->toContain('<script>', '<img src=x', 'red;display:none')->toContain('&lt;script&gt;');
+});
+
+test('product specifications display only complete visible rows with responsive styling', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'product-specs', 'type' => 'ProductSpecificationsBlock',
+        'props' => ['title' => 'Details', 'description' => 'Actual product details', 'specLayout' => 'table', 'accentColor' => '#e11d48', 'specRows' => [
+            ['id' => 'material', 'label' => 'Material', 'value' => 'Cotton', 'visible' => true],
+            ['id' => 'hidden', 'label' => 'Size', 'value' => 'Secret', 'visible' => false],
+            ['id' => 'empty', 'label' => 'Weight', 'value' => '', 'visible' => true],
+        ]],
+        'styles' => ['elements' => ['value' => ['responsive' => ['mobile' => ['fontSize' => '14px']]]]],
+    ]);
+    expect($html)->toContain('Actual product details', 'Cotton', 'scope="row"', 'background-color: #e11d48', 'font-size: 14px !important')
+        ->not->toContain('Secret', 'Weight');
+    $cards = $this->renderer->renderBlock(['id' => 'product-specs-cards', 'type' => 'ProductSpecificationsBlock', 'props' => ['specLayout' => 'cards', 'specRows' => [['id' => 'a', 'label' => 'Size', 'value' => 'M', 'visible' => true]]]]);
+    expect($cards)->toContain('<dl class="lc-specifications-cards', '<dt', '<dd', '>M</dd>');
+});
+
+test('product specifications validate rows and allow plain text with colons', function () {
+    $validator = app(\App\Modules\PageBuilder\Services\PageAstValidator::class);
+    $props = BlockRegistry::getDefaultProps('ProductSpecificationsBlock', '#e11d48');
+    $props['specRows'][0]['value'] = 'Fabric: Cotton';
+    $ast = ['version' => 1, 'blocks' => [['id' => 'specs-1', 'type' => 'ProductSpecificationsBlock', 'props' => $props, 'styles' => []]]];
+    expect($props['accentColor'])->toBe('#e11d48')
+        ->and($validator->validate($ast))->toBeArray();
+    $ast['blocks'][0]['props']['specRows'][0]['value'] = '<script>alert(1)</script>';
+    expect(fn () => $validator->validate($ast))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $ast['blocks'][0]['props']['specRows'][0]['value'] = 'Cotton';
+    $ast['blocks'][0]['props']['specRows'][0]['visible'] = 'yes';
+    expect(fn () => $validator->validate($ast))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $ast['blocks'][0]['props']['specRows'][0]['visible'] = true;
+    $ast['blocks'][0]['props']['specRows'][1]['id'] = $ast['blocks'][0]['props']['specRows'][0]['id'];
+    expect(fn () => $validator->validate($ast))->toThrow(\Illuminate\Validation\ValidationException::class);
+});
+
+test('product specifications escape unsafe text and color even without validation', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'specs-unsafe', 'type' => 'ProductSpecificationsBlock', 'props' => ['accentColor' => 'red;display:none', 'specRows' => [
+            ['id' => 'a', 'label' => '<script>bad</script>', 'value' => '<img src=x onerror=alert(1)>', 'visible' => true],
         ]],
     ]);
     expect($html)->not->toContain('<script>', '<img src=x', 'red;display:none')->toContain('&lt;script&gt;');

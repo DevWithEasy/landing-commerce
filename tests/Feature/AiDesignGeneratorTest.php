@@ -946,3 +946,15 @@ it('generates a delivery payment block without inventing policy details', functi
         ->assertJsonPath('blocks.0.props.displayLayout', 'list')
         ->assertJsonPath('blocks.0.props.items.0.description', '');
 });
+
+it('generates an editable product specifications block without invented values', function () {
+    aiTestConfigure();
+    Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => [[
+        'type' => 'ProductSpecificationsBlock', 'props' => ['title' => 'Product details', 'specLayout' => 'cards', 'accentColor' => '#e11d48'],
+    ]]]), 200)]);
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'Create a product page', 'mode' => 'blocks',
+    ])->assertOk()->assertJsonPath('blocks.0.type', 'ProductSpecificationsBlock')
+        ->assertJsonPath('blocks.0.props.specLayout', 'cards')
+        ->assertJsonPath('blocks.0.props.specRows.0.value', '');
+});

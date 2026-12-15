@@ -28,6 +28,7 @@ import type {
     OfferBundleBlockProps,
     PriceBoxBlockProps,
     ProductSelectorBlockProps,
+    ProductSpecificationsBlockProps,
     ProductsBlockProps,
     ReviewsBlockProps,
     StatsCounterBlockProps,
@@ -65,6 +66,7 @@ import { ImageCarouselBlock } from './ImageCarouselBlock';
 import { OfferBundleBlock } from './OfferBundleBlock';
 import { PriceBoxBlock } from './PriceBoxBlock';
 import { ProductSelectorBlock } from './ProductSelectorBlock';
+import { ProductSpecificationsBlock } from './ProductSpecificationsBlock';
 import { ProductsBlock } from './ProductsBlock';
 import { ReviewsBlock } from './ReviewsBlock';
 import { StatsCounterBlock } from './StatsCounterBlock';
@@ -88,6 +90,7 @@ export interface BlockComponentProps<T = BlockProps> {
 export const BLOCK_COMPONENTS = {
     HeroBlock,
     ProductSelectorBlock,
+    ProductSpecificationsBlock,
     ProductsBlock,
     CodCheckoutBlock,
     BenefitsGridBlock,
@@ -181,6 +184,8 @@ export function renderAstBlock(
                     isEditor={isEditor}
                 />
             );
+        case 'ProductSpecificationsBlock':
+            return <ProductSpecificationsBlock key={block.id} props={block.props as unknown as ProductSpecificationsBlockProps} isEditor={isEditor} />;
         case 'DeliveryPaymentBlock':
             return <DeliveryPaymentBlock key={block.id} props={block.props as unknown as DeliveryPaymentBlockProps} isEditor={isEditor} />;
         case 'ImageTextBlock':

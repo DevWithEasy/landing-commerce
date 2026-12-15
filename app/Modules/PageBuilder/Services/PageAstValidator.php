@@ -280,6 +280,42 @@ class PageAstValidator
             return;
         }
 
+        if ($blockType === 'ProductSpecificationsBlock') {
+            foreach (['title' => 120, 'description' => 2000] as $field => $maxLength) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $maxLength)) {
+                    $errors["{$prefix}.props.{$field}"] = ["Text must be at most {$maxLength} characters."];
+                }
+            }
+            if (isset($props['specLayout']) && ! in_array($props['specLayout'], ['table', 'cards'], true)) {
+                $errors["{$prefix}.props.specLayout"] = ['Choose table or cards layout.'];
+            }
+            if (isset($props['accentColor']) && (! is_string($props['accentColor']) || ($props['accentColor'] !== '' && ! preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $props['accentColor'])))) {
+                $errors["{$prefix}.props.accentColor"] = ['Accent color must be a hex color.'];
+            }
+            if (isset($props['specRows'])) {
+                $rows = $props['specRows'];
+                if (! is_array($rows) || ! array_is_list($rows) || count($rows) > 30) {
+                    $errors["{$prefix}.props.specRows"] = ['Specifications must be a list of at most 30 rows.'];
+                } else {
+                    $seen = [];
+                    foreach ($rows as $index => $row) {
+                        $path = "{$prefix}.props.specRows.{$index}";
+                        if (! is_array($row) || array_diff(array_keys($row), ['id', 'label', 'value', 'visible'])
+                            || ! is_string($row['id'] ?? null) || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $row['id'])
+                            || ! is_string($row['label'] ?? null) || mb_strlen($row['label']) > 120
+                            || ! is_string($row['value'] ?? null) || mb_strlen($row['value']) > 1000
+                            || ! is_bool($row['visible'] ?? null)) {
+                            $errors[$path] = ['Invalid specification row.'];
+                        } elseif (isset($seen[$row['id']])) {
+                            $errors[$path] = ['Specification row IDs must be unique.'];
+                        } else {
+                            $seen[$row['id']] = true;
+                        }
+                    }
+                }
+            }
+        }
+
         if ($blockType === 'DeliveryPaymentBlock') {
             if (isset($props['title']) && (! is_string($props['title']) || mb_strlen($props['title']) > 120)) {
                 $errors["{$prefix}.props.title"] = ['Section heading must be text of at most 120 characters.'];
@@ -319,6 +355,21 @@ class PageAstValidator
 
             // These fields are rendered as escaped plain text, never as URLs.
             // Do not interpret ordinary headings such as "Payment: cash" as URI schemes.
+            if ($blockType === 'ProductSpecificationsBlock' && in_array($key, ['title', 'description'], true) && is_string($value)) {
+                $this->assertSafeString($value, $propPath, $errors);
+                continue;
+            }
+            if ($blockType === 'ProductSpecificationsBlock' && $key === 'specRows' && is_array($value)) {
+                foreach ($value as $index => $row) {
+                    if (! is_array($row)) continue;
+                    foreach (['id', 'label', 'value'] as $field) {
+                        if (is_string($row[$field] ?? null)) {
+                            $this->assertSafeString($row[$field], "{$propPath}.{$index}.{$field}", $errors);
+                        }
+                    }
+                }
+                continue;
+            }
             if ($blockType === 'DeliveryPaymentBlock' && $key === 'title' && is_string($value)) {
                 $this->assertSafeString($value, $propPath, $errors);
                 continue;
