@@ -251,6 +251,7 @@ export interface BuilderState {
     // Block manipulations
     addBlock: (block: Block, parentId?: string | null, index?: number) => void;
     addBlocks: (blocks: Block[], parentId?: string | null) => void;
+    replaceBlocks: (blocks: Block[]) => void;
     updateBlockProps: (id: string, props: Partial<BlockProps>) => void;
     updateBlockStyles: (id: string, styles: Partial<BlockStyles>) => void;
     setBlockStyles: (id: string, styles: BlockStyles) => void;
@@ -311,6 +312,16 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
 
     setViewport: (viewport: ViewportMode) => {
         set({ viewport });
+    },
+
+    replaceBlocks: (blocks: Block[]) => {
+        const { ast, history, historyIndex } = get();
+        const usedIds = new Set<string>();
+        const normalizedBlocks = blocks.map((block) => cloneBlockWithUniqueId(block, usedIds));
+        const newAst: PageAst = { ...ast, blocks: normalizedBlocks };
+        const newHistory = history.slice(0, historyIndex + 1);
+        newHistory.push(newAst);
+        set({ ast: newAst, selectedBlockId: null, history: newHistory, historyIndex: newHistory.length - 1 });
     },
 
     addBlock: (block: Block, parentId?: string | null, index?: number) => {

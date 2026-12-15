@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { CheckCircle2, LayoutTemplate, Plus, Replace, X } from 'lucide-react';
 import { LANDING_PAGE_TEMPLATES, type LandingPageTemplate } from '../templates/landingPageTemplates';
 import type { Block, BlockDefinition, BlockType } from '@/types/builder';
@@ -7,6 +8,7 @@ export interface TemplatesModalProps {
     onClose: () => void;
     blockDefinitions: Record<BlockType, BlockDefinition>;
     defaultProductId: number;
+    hasCanvasContent: boolean;
     onApplyTemplate: (blocks: Block[], mode: 'replace' | 'append') => void;
 }
 
@@ -15,22 +17,44 @@ export function TemplatesModal({
     onClose,
     blockDefinitions,
     defaultProductId,
+    hasCanvasContent,
     onApplyTemplate,
 }: TemplatesModalProps) {
+    const closeRef = useRef<HTMLButtonElement>(null);
+    const dialogRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (!isOpen) return;
+        const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        closeRef.current?.focus();
+        const handleKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') { onClose(); return; }
+            if (event.key !== 'Tab' || !dialogRef.current) return;
+            const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+            if (focusable.length === 0) return;
+            const index = focusable.indexOf(document.activeElement as HTMLElement);
+            if (event.shiftKey && index <= 0) { event.preventDefault(); focusable[focusable.length - 1].focus(); }
+            else if (!event.shiftKey && (index === -1 || index === focusable.length - 1)) { event.preventDefault(); focusable[0].focus(); }
+        };
+        document.addEventListener('keydown', handleKey);
+        return () => { document.removeEventListener('keydown', handleKey); previous?.focus(); };
+    }, [isOpen, onClose]);
     if (!isOpen) return null;
 
     const handleApply = (template: LandingPageTemplate, mode: 'replace' | 'append') => {
         const blocks = template.buildBlocks(blockDefinitions, defaultProductId);
         onApplyTemplate(blocks, mode);
-        onClose();
     };
 
     return (
         <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="templates-title"
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
             onClick={onClose}
         >
             <div
+                ref={dialogRef}
                 className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
             >
@@ -40,16 +64,18 @@ export function TemplatesModal({
                             <LayoutTemplate className="h-5 w-5" />
                         </div>
                         <div>
-                            <h2 className="text-base font-extrabold text-slate-900">
+                            <h2 id="templates-title" className="text-base font-extrabold text-slate-900">
                                 Ready BD COD Page Templates
                             </h2>
                             <p className="text-xs text-slate-500">
-                                ১ ক্লিকেই হাই-কনভার্টিং ল্যান্ডিং পেজ লোড করুন — আপনার সেটিংসের থিম কালার ও প্রোডাক্ট স্বয়ংক্রিয়ভাবে অ্যাপ্লাই হবে।
+                                Template-এর লেখা, অফার ও শর্ত নিজের ব্যবসার তথ্য দিয়ে যাচাই করুন। পেজ সেটিংস অপরিবর্তিত থাকবে।
                             </p>
                         </div>
                     </div>
                     <button
                         type="button"
+                        ref={closeRef}
+                        aria-label="Close templates"
                         onClick={onClose}
                         className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 cursor-pointer"
                     >
@@ -57,6 +83,7 @@ export function TemplatesModal({
                     </button>
                 </div>
 
+                {hasCanvasContent && <p className="border-b border-amber-200 bg-amber-50 px-6 py-3 text-xs text-amber-900">Replace করলে বর্তমান block বদলে যাবে; নিশ্চিত করতে বলা হবে। Append করলে আগের কাজের নিচে যোগ হবে।</p>}
                 <div className="grid grid-cols-1 gap-4 overflow-y-auto p-6 md:grid-cols-3">
                     {LANDING_PAGE_TEMPLATES.map((tpl) => (
                         <div
@@ -101,7 +128,7 @@ export function TemplatesModal({
                                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary-600 px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-primary-700 cursor-pointer"
                                 >
                                     <Replace className="h-3.5 w-3.5" />
-                                    <span>Replace Canvas</span>
+                                    <span>{hasCanvasContent ? 'Replace Canvas' : 'Use Template'}</span>
                                 </button>
                                 <button
                                     type="button"
@@ -109,7 +136,7 @@ export function TemplatesModal({
                                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
                                 >
                                     <Plus className="h-3.5 w-3.5" />
-                                    <span>Append Below</span>
+                                    <span>{hasCanvasContent ? 'Append Below' : 'Add to Canvas'}</span>
                                 </button>
                             </div>
                         </div>

@@ -96,6 +96,13 @@ class LandingPageController extends Controller
                 $settings
             );
 
+            // Drafts start empty so the builder can offer an explicit choice of
+            // template, AI design, or blank canvas. Published-on-create pages
+            // retain the existing starter design instead of becoming blank live pages.
+            if ($landingPage->status !== 'published') {
+                $initialAst['blocks'] = [];
+            }
+
             $revision = LandingPageRevision::create([
                 'landing_page_id' => $landingPage->id,
                 'revision_number' => 1,

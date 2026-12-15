@@ -107,7 +107,10 @@ test('admin can create multiple independent landing pages with auto-generated in
     $revA = $pageA->revisions()->first();
     expect($revA->revision_number)->toBe(1)
         ->and($revA->ast_content['settings']['primaryColor'])->toBe('#059669')
-        ->and($revA->ast_content['blocks'])->toHaveCount(3);
+        ->and($revA->ast_content['blocks'])->toBe([]);
+
+    $this->actingAs($this->storeManager)->get("/admin/landing-pages/{$pageA->id}/builder")
+        ->assertOk()->assertInertia(fn ($page) => $page->where('initialAst.blocks', []));
 
     // 2. Create page 2 with different product and slug
     $responseB = $this->actingAs($this->storeManager)
@@ -130,6 +133,7 @@ test('admin can create multiple independent landing pages with auto-generated in
         ->and($pageB->status)->toBe('published')
         ->and($pageB->published_revision_id)->not->toBeNull()
         ->and($pageB->revisions()->count())->toBe(1);
+    expect($pageB->revisions()->first()->ast_content['blocks'])->toHaveCount(3);
 
     // Independent check: Page A has not been altered by creating Page B
     $pageA->refresh();

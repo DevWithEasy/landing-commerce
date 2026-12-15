@@ -1,3 +1,4 @@
+import { applyTemplateChoice } from '@/Builder/applyTemplate';
 import { buildSectionPreset, SECTION_PRESETS, type SectionPresetId } from '@/Builder/presets/sectionPresets';
 import {
     DndContext,
@@ -34,7 +35,7 @@ export default function Editor({
     initialAst,
     blockDefinitions,
     products,
-    categories = [],
+    categories,
     ai = { configured: false, enabled: false, model: null },
 }: BuilderEditorProps) {
     const {
@@ -44,6 +45,7 @@ export default function Editor({
         setAvailableCategories,
         addBlock,
         addBlocks,
+        replaceBlocks,
         moveBlock,
         reorderBlocks,
         undo,
@@ -54,11 +56,13 @@ export default function Editor({
         setSelectedBlockId,
     } = useBuilderStore();
 
+    const [loadedAst, setLoadedAst] = useState<BuilderEditorProps['initialAst'] | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
     const [saveError, setSaveError] = useState<string | null>(null);
     const [isRevisionsOpen, setIsRevisionsOpen] = useState(false);
     const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
+    const closeTemplates = useCallback(() => setIsTemplatesOpen(false), []);
     const [isAiOpen, setIsAiOpen] = useState(false);
     const [targetContainerId, setTargetContainerId] = useState<string | null>(null);
     const [sectionDragId, setSectionDragId] = useState<SectionPresetId | null>(null);
@@ -114,18 +118,20 @@ export default function Editor({
         };
     }, [isResizingLeft]);
 
-    // Initialize AST and products into Zustand store on mount
+    // Initialize the document independently: product/category refreshes must never
+    // reset unsaved canvas changes back to the original revision.
     useEffect(() => {
-        if (initialAst) {
-            setAst(initialAst);
-        }
-        if (products) {
-            setAvailableProducts(products as unknown as import('@/types').Product[]);
-        }
-        if (categories) {
-            setAvailableCategories(categories);
-        }
-    }, [initialAst, products, categories, setAst, setAvailableProducts, setAvailableCategories]);
+        setAst(initialAst);
+        setLoadedAst(initialAst);
+    }, [initialAst, setAst]);
+
+    useEffect(() => {
+        setAvailableProducts(products as unknown as import('@/types').Product[]);
+    }, [products, setAvailableProducts]);
+
+    useEffect(() => {
+        setAvailableCategories(categories ?? []);
+    }, [categories, setAvailableCategories]);
 
     // Handle saving current AST to backend revision endpoint
     const handleSave = useCallback(async () => {
@@ -194,10 +200,10 @@ export default function Editor({
                     ch.postMessage({ type: 'RELOAD_PREVIEW', pageId: landingPage.id, timestamp: Date.now() });
                     ch.close();
                 }
-            } catch (_) {}
+            } catch { /* Preview reload is best effort. */ }
             try {
                 localStorage.setItem(`lc_preview_reload_${landingPage.id}`, String(Date.now()));
-            } catch (_) {}
+            } catch { /* Preview reload is best effort. */ }
         } catch {
             setSaveError('Network error while saving. Please check your connection.');
         } finally {
@@ -538,15 +544,13 @@ export default function Editor({
     };
 
     const handleApplyTemplate = (templateBlocks: Block[], mode: 'replace' | 'append') => {
-        if (mode === 'replace') {
-            setAst({
-                ...ast,
-                blocks: templateBlocks,
-            });
-        } else {
-            addBlocks(templateBlocks, null);
-        }
-        setIsTemplatesOpen(false);
+        applyTemplateChoice(templateBlocks, mode, {
+            hasContent: () => useBuilderStore.getState().ast.blocks.length > 0,
+            confirmReplace: () => window.confirm('এই template দিলে canvas-এর বর্তমান সব block প্রতিস্থাপিত হবে, অসংরক্ষিত কাজসহ। পেজের settings থাকবে এবং Undo দিয়ে আগের canvas ফেরানো যাবে। চালিয়ে যাবেন?'),
+            replace: replaceBlocks,
+            append: (blocks) => addBlocks(blocks, null),
+            close: () => setIsTemplatesOpen(false),
+        });
     };
 
     return (
@@ -594,13 +598,15 @@ export default function Editor({
                             <div className="w-0.5 h-8 bg-gray-300 group-hover:bg-primary-600 rounded-full transition-colors" />
                         </div>
 
-                        <Canvas
+                        {loadedAst === initialAst && <Canvas
                             blockDefinitions={blockDefinitions}
+                            onOpenTemplates={() => setIsTemplatesOpen(true)}
+                            onOpenAi={() => setIsAiOpen(true)}
                             onAddBlockToContainer={(containerId) => {
                                 setSelectedBlockId(containerId);
                                 setTargetContainerId(containerId);
                             }}
-                        />
+                        />}
                     </div>
 
                     <DragOverlay dropAnimation={null}>
@@ -631,17 +637,18 @@ export default function Editor({
                                 ch.postMessage({ type: 'RELOAD_PREVIEW', pageId: landingPage.id, timestamp: Date.now() });
                                 ch.close();
                             }
-                        } catch (_) {}
+                        } catch { /* Preview reload is best effort. */ }
                         try {
                             localStorage.setItem(`lc_preview_reload_${landingPage.id}`, String(Date.now()));
-                        } catch (_) {}
+                        } catch { /* Preview reload is best effort. */ }
                     }}
                 />
 
                 <TemplatesModal
                     isOpen={isTemplatesOpen}
-                    onClose={() => setIsTemplatesOpen(false)}
+                    onClose={closeTemplates}
                     blockDefinitions={blockDefinitions}
+                    hasCanvasContent={ast.blocks.length > 0}
                     defaultProductId={landingPage.product_id || (products[0]?.id ?? 0)}
                     onApplyTemplate={handleApplyTemplate}
                 />

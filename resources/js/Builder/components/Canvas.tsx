@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, PointerEvent as ReactPointerEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { BuilderStartChoices } from './BuilderStartChoices';
 import { ContainerBlock } from '../blocks/ContainerBlock';
 import { GridBlock } from '../blocks/GridBlock';
 import { renderAstBlock } from '../blocks';
@@ -47,9 +48,12 @@ import type {
 export interface CanvasProps {
     blockDefinitions: Record<BlockType, BlockDefinition>;
     onAddBlockToContainer?: (containerId: string) => void;
+    onOpenTemplates: () => void;
+    onOpenAi: () => void;
 }
 
-export function Canvas({ blockDefinitions, onAddBlockToContainer }: CanvasProps) {
+export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplates, onOpenAi }: CanvasProps) {
+    const [showStartChoices, setShowStartChoices] = useState(true);
     const {
         ast,
         viewport,
@@ -214,6 +218,11 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer }: CanvasProps)
                     <span>{cleanView ? 'Exit Real View' : 'Real View'}</span>
                 </button>
             </div>
+            {blocks.length === 0 && !cleanView && showStartChoices && (
+                <div className="mx-auto mb-5 w-full max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" onClick={(event) => event.stopPropagation()}>
+                    <BuilderStartChoices onTemplates={onOpenTemplates} onAi={onOpenAi} onBlank={() => setShowStartChoices(false)} />
+                </div>
+            )}
             <div
                 ref={viewportMeasureRef}
                 className="relative w-full"
@@ -242,16 +251,16 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer }: CanvasProps)
                                     : 'text-gray-400'
                             }`}
                         >
-                            <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mb-4">
-                                <Layers className="w-8 h-8 text-gray-400" />
-                            </div>
-                            <h3 className="font-bold text-gray-700 text-base">
-                                Your canvas is empty
-                            </h3>
-                            <p className="text-xs text-gray-500 max-w-sm mt-1">
-                                Drag a section or container from the block palette on the left, or
-                                click one to insert it here.
-                            </p>
+                            {showStartChoices && !cleanView ? (
+                                <p className="text-sm text-slate-500">এখানে block টেনে আনুন বা উপরে একটি শুরুর পথ বেছে নিন।</p>
+                            ) : !cleanView ? (
+                                <>
+                                    <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mb-4"><Layers className="w-8 h-8 text-gray-400" /></div>
+                                    <h3 className="font-bold text-gray-700 text-base">আপনার canvas খালি</h3>
+                                    <p className="text-xs text-gray-500 max-w-sm mt-1">বাম পাশ থেকে section বা block টেনে আনুন অথবা ক্লিক করে যোগ করুন।</p>
+                                    <button type="button" onClick={() => setShowStartChoices(true)} className="mt-4 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">শুরুর অপশন দেখুন</button>
+                                </>
+                            ) : null}
                         </div>
                     ) : (
                         <SortableContext
