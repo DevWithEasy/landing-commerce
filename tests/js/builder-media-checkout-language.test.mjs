@@ -1,0 +1,20 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+import React,{act,useState} from 'react';
+import {JSDOM} from 'jsdom';
+import {resolve} from 'node:path';
+const out=resolve('node_modules/.cache/builder-media-checkout-language.mjs');
+await build({stdin:{contents:`export { HeroBlockInspector } from './resources/js/Builder/components/inspector/ContentAndMediaInspectors'; export { CodCheckoutDesignSettings } from './resources/js/Builder/components/CodCheckoutDesignSettings'; export { PriceBoxBlockInspector } from './resources/js/Builder/components/inspector/PremiumCommerceInspectors'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage';`,resolveDir:resolve('.'),loader:'ts'},bundle:true,format:'esm',platform:'node',packages:'external',jsx:'automatic',alias:{'@':resolve('resources/js')},outfile:out});
+const {HeroBlockInspector,CodCheckoutDesignSettings,PriceBoxBlockInspector,setAdminLanguage}=await import(`file://${out}`);const h=React.createElement;
+test('hero and checkout switch language, preserve content and keep design terms English',async()=>{
+ const dom=new JSDOM('<div id="root"></div>',{url:'https://example.test/admin/builder'});Object.assign(globalThis,{window:dom.window,document:dom.window.document,HTMLElement:dom.window.HTMLElement,IS_REACT_ACT_ENVIRONMENT:true});const {createRoot}=await import('react-dom/client');const root=createRoot(document.getElementById('root'));let current;
+ function App(){const [state,setState]=useState([{headline:'Real merchant headline',headlineFontSize:'40px'},{headerTitle:'Real checkout title',checkoutLayout:'two-column'}]);current=state;const change=i=>(key,value)=>setState(prev=>prev.map((x,j)=>i===j?{...x,[key]:value}:x));return h(React.Fragment,null,h(HeroBlockInspector,{props:state[0],block:{id:'h'},viewport:'desktop',onChange:change(0)}),h(CodCheckoutDesignSettings,{props:state[1],mode:'content',onChange:change(1)}));}
+ try{await act(async()=>root.render(h(App)));const before=JSON.stringify(current);await act(async()=>setAdminLanguage('bn'));assert.equal(JSON.stringify(current),before);assert.equal(document.querySelector('[aria-label="লেখার কনটেন্ট"]').value,'Real merchant headline');assert.equal(document.querySelector('[aria-label="Header-এর শিরোনাম"]').value,'Real checkout title');assert.ok(document.querySelector('[aria-label="Font Size"]'));const select=document.querySelector('[aria-label="Checkout Columns"]');assert.equal(select.value,'two-column');await act(async()=>{select.value='one-column';select.dispatchEvent(new dom.window.Event('change',{bubbles:true}));});assert.equal(current[1].checkoutLayout,'one-column');await act(async()=>setAdminLanguage('en'));assert.equal(document.querySelector('[aria-label="Checkout Columns"]').value,'one-column');}finally{await act(async()=>{setAdminLanguage('en');root.unmount();});dom.window.close();}
+});
+
+test('price box labels switch without rewriting prices',async()=>{
+ const dom=new JSDOM('<div id="root"></div>',{url:'https://example.test/admin/builder'});Object.assign(globalThis,{window:dom.window,document:dom.window.document,HTMLElement:dom.window.HTMLElement,IS_REACT_ACT_ENVIRONMENT:true});const {createRoot}=await import('react-dom/client');const root=createRoot(document.getElementById('root'));let current;
+ function App(){const [props,setProps]=useState({salePrice:'৳99',regularPrice:'৳120'});current=props;return h(PriceBoxBlockInspector,{props,onChange:(key,value)=>setProps(prev=>({...prev,[key]:value}))});}
+ try{await act(async()=>root.render(h(App)));const before=JSON.stringify(current);await act(async()=>setAdminLanguage('bn'));assert.equal(JSON.stringify(current),before);assert.match(document.body.textContent,/বিক্রয় মূল্য/);assert.match(document.body.textContent,/Layout/);assert.equal(document.querySelector('input').value,'৳99');await act(async()=>setAdminLanguage('en'));assert.match(document.body.textContent,/Sale Price/);}finally{await act(async()=>{setAdminLanguage('en');root.unmount();});dom.window.close();}
+});

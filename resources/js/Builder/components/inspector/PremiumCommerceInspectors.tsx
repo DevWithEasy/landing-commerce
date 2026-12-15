@@ -1,3 +1,4 @@
+import { useInspectorLabels } from './inspectorLabels';
 import { Plus, Trash2 } from 'lucide-react';
 import { MediaField } from '../MediaPickerModal';
 import { CtaDestinationControl } from '../CtaDestinationControl';
@@ -41,11 +42,12 @@ export function PriceBoxBlockInspector({
     props: PriceBoxBlockProps;
     onChange: (key: string, value: unknown) => void;
 }) {
+    const { t } = useInspectorLabels();
     return (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
             <div className="grid grid-cols-2 gap-2">
                 <div>
-                    <label className={labelClass}>Sale Price</label>
+                    <label className={labelClass}>{t("Sale Price")}</label>
                     <input
                         type="text"
                         value={props.salePrice || ''}
@@ -55,7 +57,7 @@ export function PriceBoxBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Regular Price</label>
+                    <label className={labelClass}>{t("Regular Price")}</label>
                     <input
                         type="text"
                         value={props.regularPrice || ''}
@@ -68,7 +70,7 @@ export function PriceBoxBlockInspector({
 
             <div className="grid grid-cols-2 gap-2">
                 <div>
-                    <label className={labelClass}>Discount Badge</label>
+                    <label className={labelClass}>{t("Discount Badge")}</label>
                     <input
                         type="text"
                         value={props.discountBadge || ''}
@@ -92,7 +94,7 @@ export function PriceBoxBlockInspector({
             </div>
 
             <div>
-                <label className={labelClass}>Offer / Delivery Note</label>
+                <label className={labelClass}>{t("Offer / Delivery Note")}</label>
                 <textarea
                     rows={2}
                     value={props.offerNote || ''}
@@ -176,6 +178,7 @@ export function FeatureBadgeListBlockInspector({
     props: FeatureBadgeListBlockProps;
     onChange: (key: string, value: unknown) => void;
 }) {
+    const { t } = useInspectorLabels();
     const items: FeatureBadgeItem[] = Array.isArray(props.items) ? props.items : [];
 
     const updateItem = (idx: number, text: string) => {
@@ -213,7 +216,7 @@ export function FeatureBadgeListBlockInspector({
                     </select>
                 </div>
                 <div>
-                    <label className={labelClass}>Icon</label>
+                    <label className={labelClass}>{t("Icon")}</label>
                     <select
                         value={props.iconType || 'check'}
                         onChange={(e) => onChange('iconType', e.target.value)}
@@ -254,7 +257,7 @@ export function FeatureBadgeListBlockInspector({
 
             <div className="grid grid-cols-3 gap-2">
                 <div>
-                    <label className={labelClass}>Icon</label>
+                    <label className={labelClass}>{t("Icon")}</label>
                     <input
                         type="color"
                         value={props.iconColor || '#16a34a'}
@@ -263,7 +266,7 @@ export function FeatureBadgeListBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Text</label>
+                    <label className={labelClass}>{t("Text")}</label>
                     <input
                         type="color"
                         value={props.textColor || '#1e293b'}
@@ -307,7 +310,7 @@ export function FeatureBadgeListBlockInspector({
                             type="button"
                             onClick={() => removeItem(idx)}
                             className="rounded p-1.5 text-rose-500 hover:bg-rose-50"
-                            aria-label="Remove highlight"
+                            aria-label={t("Remove highlight")}
                         >
                             <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -325,6 +328,7 @@ export function ComparisonTableBlockInspector({
     props: ComparisonTableBlockProps;
     onChange: (key: string, value: unknown) => void;
 }) {
+    const { t } = useInspectorLabels();
     const rows: ComparisonTableRow[] = Array.isArray(props.rows) ? props.rows : [];
 
     const updateRow = (idx: number, field: keyof ComparisonTableRow, value: string) => {
@@ -354,7 +358,7 @@ export function ComparisonTableBlockInspector({
     return (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
             <div>
-                <label className={labelClass}>Section Title</label>
+                <label className={labelClass}>{t("Section Title")}</label>
                 <input
                     type="text"
                     value={props.title || ''}
@@ -363,7 +367,7 @@ export function ComparisonTableBlockInspector({
                 />
             </div>
             <div>
-                <label className={labelClass}>Subtitle</label>
+                <label className={labelClass}>{t("Subtitle")}</label>
                 <input
                     type="text"
                     value={props.subtitle || ''}
@@ -373,7 +377,7 @@ export function ComparisonTableBlockInspector({
             </div>
             <div className="grid grid-cols-2 gap-2">
                 <div>
-                    <label className={labelClass}>Our Column Title</label>
+                    <label className={labelClass}>{t("Our Column Title")}</label>
                     <input
                         type="text"
                         value={props.leftHeader || ''}
@@ -382,7 +386,7 @@ export function ComparisonTableBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Others Column Title</label>
+                    <label className={labelClass}>{t("Others Column Title")}</label>
                     <input
                         type="text"
                         value={props.rightHeader || ''}
@@ -440,7 +444,7 @@ export function ComparisonTableBlockInspector({
                                 type="button"
                                 onClick={() => removeRow(idx)}
                                 className="rounded p-1 text-rose-500 hover:bg-rose-100"
-                                aria-label="Remove row"
+                                aria-label={t("Remove row")}
                             >
                                 <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -475,11 +479,12 @@ export function AnnouncementBarBlockInspector({
     props: AnnouncementBarBlockProps;
     onChange: (key: string, value: unknown) => void;
 }) {
+    const { t } = useInspectorLabels();
     return (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
             <div className="grid grid-cols-2 gap-2">
                 <div>
-                    <label className={labelClass}>Badge Text</label>
+                    <label className={labelClass}>{t("Badge Text")}</label>
                     <input
                         type="text"
                         value={props.badgeText || ''}
@@ -489,7 +494,7 @@ export function AnnouncementBarBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Icon</label>
+                    <label className={labelClass}>{t("Icon")}</label>
                     <select
                         value={props.icon || 'truck'}
                         onChange={(e) => onChange('icon', e.target.value)}
@@ -506,7 +511,7 @@ export function AnnouncementBarBlockInspector({
             </div>
 
             <div>
-                <label className={labelClass}>Announcement Message</label>
+                <label className={labelClass}>{t("Announcement Message")}</label>
                 <textarea
                     rows={2}
                     value={props.message || ''}
@@ -518,7 +523,7 @@ export function AnnouncementBarBlockInspector({
 
             <div className="grid grid-cols-2 gap-2">
                 <div>
-                    <label className={labelClass}>Link Text (Optional)</label>
+                    <label className={labelClass}>{t("Link Text (Optional)")}</label>
                     <input
                         type="text"
                         value={props.linkText || ''}
@@ -528,7 +533,7 @@ export function AnnouncementBarBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Link URL</label>
+                    <label className={labelClass}>{t("Link URL")}</label>
                     <input
                         type="text"
                         value={props.linkUrl || ''}
@@ -596,7 +601,7 @@ export function AnnouncementBarBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Badge Text</label>
+                    <label className={labelClass}>{t("Badge Text")}</label>
                     <input
                         type="color"
                         value={props.badgeTextColor || '#ffffff'}
@@ -616,6 +621,7 @@ export function DividerBlockInspector({
     props: DividerBlockProps;
     onChange: (key: string, value: unknown) => void;
 }) {
+    const { t } = useInspectorLabels();
     const isSpacer = props.lineStyle === 'none';
 
     return (
@@ -723,7 +729,7 @@ export function DividerBlockInspector({
 
                     <div className="grid grid-cols-2 gap-2">
                         <div>
-                            <label className={labelClass}>Center Label (Optional)</label>
+                            <label className={labelClass}>{t("Center Label (Optional)")}</label>
                             <input
                                 type="text"
                                 value={props.label || ''}
@@ -755,6 +761,7 @@ export function StepsTimelineBlockInspector({
     props: StepsTimelineBlockProps;
     onChange: (key: string, value: unknown) => void;
 }) {
+    const { t } = useInspectorLabels();
     const steps: StepTimelineItem[] = Array.isArray(props.steps) ? props.steps : [];
 
     const updateStep = (index: number, field: keyof StepTimelineItem, value: string) => {
@@ -785,7 +792,7 @@ export function StepsTimelineBlockInspector({
     return (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
             <div>
-                <label className={labelClass}>Section Title</label>
+                <label className={labelClass}>{t("Section Title")}</label>
                 <input
                     type="text"
                     value={props.title || ''}
@@ -796,7 +803,7 @@ export function StepsTimelineBlockInspector({
             </div>
 
             <div>
-                <label className={labelClass}>Subtitle (Optional)</label>
+                <label className={labelClass}>{t("Subtitle (Optional)")}</label>
                 <input
                     type="text"
                     value={props.subtitle || ''}
@@ -897,7 +904,7 @@ export function StepsTimelineBlockInspector({
                                 type="button"
                                 onClick={() => removeStep(idx)}
                                 className="text-slate-400 hover:text-rose-600"
-                                aria-label="Remove step"
+                                aria-label={t("Remove step")}
                             >
                                 <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -939,6 +946,7 @@ export function GuaranteeBannerBlockInspector({
     props: GuaranteeBannerBlockProps;
     onChange: (key: string, value: unknown) => void;
 }) {
+    const { t } = useInspectorLabels();
     const highlights: GuaranteeHighlightItem[] = Array.isArray(props.highlights)
         ? props.highlights
         : [];
@@ -994,7 +1002,7 @@ export function GuaranteeBannerBlockInspector({
             </div>
 
             <div>
-                <label className={labelClass}>Seal Label</label>
+                <label className={labelClass}>{t("Seal Label")}</label>
                 <input
                     type="text"
                     value={props.sealText || ''}
@@ -1007,7 +1015,7 @@ export function GuaranteeBannerBlockInspector({
             {props.layout !== 'trust-strip' && (
                 <>
                     <div>
-                        <label className={labelClass}>Headline</label>
+                        <label className={labelClass}>{t("Headline")}</label>
                         <input
                             type="text"
                             value={props.headline || ''}
@@ -1017,7 +1025,7 @@ export function GuaranteeBannerBlockInspector({
                         />
                     </div>
                     <div>
-                        <label className={labelClass}>Description</label>
+                        <label className={labelClass}>{t("Description")}</label>
                         <textarea
                             rows={2}
                             value={props.description || ''}
@@ -1095,7 +1103,7 @@ export function GuaranteeBannerBlockInspector({
                             type="button"
                             onClick={() => removeHighlight(idx)}
                             className="text-slate-400 hover:text-rose-600"
-                            aria-label="Remove highlight"
+                            aria-label={t("Remove highlight")}
                         >
                             <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -1113,6 +1121,7 @@ export function WhatsAppCallCtaBlockInspector({
     props: WhatsAppCallCtaBlockProps;
     onChange: (key: string, value: unknown) => void;
 }) {
+    const { t } = useInspectorLabels();
     return (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
             <div>
@@ -1128,7 +1137,7 @@ export function WhatsAppCallCtaBlockInspector({
             </div>
 
             <div>
-                <label className={labelClass}>Headline</label>
+                <label className={labelClass}>{t("Headline")}</label>
                 <input
                     type="text"
                     value={props.headline || ''}
@@ -1140,7 +1149,7 @@ export function WhatsAppCallCtaBlockInspector({
 
             {props.layout !== 'compact' && (
                 <div>
-                    <label className={labelClass}>Subtitle</label>
+                    <label className={labelClass}>{t("Subtitle")}</label>
                     <textarea
                         rows={2}
                         value={props.subtitle || ''}
@@ -1153,7 +1162,7 @@ export function WhatsAppCallCtaBlockInspector({
 
             <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-2">
                 <div>
-                    <label className={labelClass}>Phone Number</label>
+                    <label className={labelClass}>{t("Phone Number")}</label>
                     <input
                         type="text"
                         value={props.phoneNumber || ''}
@@ -1164,7 +1173,7 @@ export function WhatsAppCallCtaBlockInspector({
                     <ContactNumberHint value={props.phoneNumber} />
                 </div>
                 <div>
-                    <label className={labelClass}>Call Button Label</label>
+                    <label className={labelClass}>{t("Call Button Label")}</label>
                     <input
                         type="text"
                         value={props.callButtonLabel || ''}
@@ -1177,7 +1186,7 @@ export function WhatsAppCallCtaBlockInspector({
 
             <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-2">
                 <div>
-                    <label className={labelClass}>WhatsApp Number (with 880)</label>
+                    <label className={labelClass}>{t("WhatsApp Number (with 880)")}</label>
                     <input
                         type="text"
                         value={props.whatsappNumber || ''}
@@ -1188,7 +1197,7 @@ export function WhatsAppCallCtaBlockInspector({
                     <ContactNumberHint value={props.whatsappNumber} whatsapp />
                 </div>
                 <div>
-                    <label className={labelClass}>WhatsApp Label</label>
+                    <label className={labelClass}>{t("WhatsApp Label")}</label>
                     <input
                         type="text"
                         value={props.whatsappButtonLabel || ''}
@@ -1200,7 +1209,7 @@ export function WhatsAppCallCtaBlockInspector({
             </div>
 
             <div>
-                <label className={labelClass}>Pre-filled WhatsApp Message</label>
+                <label className={labelClass}>{t("Pre-filled WhatsApp Message")}</label>
                 <textarea
                     rows={2}
                     value={props.whatsappMessage || ''}
@@ -1211,7 +1220,7 @@ export function WhatsAppCallCtaBlockInspector({
             </div>
 
             <div>
-                <label className={labelClass}>Availability Note</label>
+                <label className={labelClass}>{t("Availability Note")}</label>
                 <input
                     type="text"
                     value={props.availabilityNote || ''}
@@ -1270,6 +1279,7 @@ export function StatsCounterBlockInspector({
     props: StatsCounterBlockProps;
     onChange: (key: string, value: unknown) => void;
 }) {
+    const { t } = useInspectorLabels();
     const stats: StatCounterItem[] = Array.isArray(props.stats) ? props.stats : [];
 
     const updateStat = (index: number, field: keyof StatCounterItem, value: string) => {
@@ -1294,7 +1304,7 @@ export function StatsCounterBlockInspector({
     return (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
             <div>
-                <label className={labelClass}>Section Title (Optional)</label>
+                <label className={labelClass}>{t("Section Title (Optional)")}</label>
                 <input
                     type="text"
                     value={props.title || ''}
@@ -1380,7 +1390,7 @@ export function StatsCounterBlockInspector({
                                 type="button"
                                 onClick={() => removeStat(idx)}
                                 className="text-slate-400 hover:text-rose-600"
-                                aria-label="Remove stat"
+                                aria-label={t("Remove stat")}
                             >
                                 <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -1422,10 +1432,11 @@ export function BeforeAfterBlockInspector({
     props: BeforeAfterBlockProps;
     onChange: (key: string, value: unknown) => void;
 }) {
+    const { t } = useInspectorLabels();
     return (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
             <div>
-                <label className={labelClass}>Section Title</label>
+                <label className={labelClass}>{t("Section Title")}</label>
                 <input
                     type="text"
                     value={props.title || ''}
@@ -1436,7 +1447,7 @@ export function BeforeAfterBlockInspector({
             </div>
 
             <div>
-                <label className={labelClass}>Subtitle (Optional)</label>
+                <label className={labelClass}>{t("Subtitle (Optional)")}</label>
                 <input
                     type="text"
                     value={props.subtitle || ''}
@@ -1447,14 +1458,14 @@ export function BeforeAfterBlockInspector({
             </div>
 
             <MediaField
-                label="Before Image"
+                label={t("Before Image")}
                 value={props.beforeImageUrl || ''}
                 onChange={(value) => onChange('beforeImageUrl', value)}
                 placeholder="https://..."
             />
 
             <MediaField
-                label="After Image"
+                label={t("After Image")}
                 value={props.afterImageUrl || ''}
                 onChange={(value) => onChange('afterImageUrl', value)}
                 placeholder="https://..."
@@ -1462,7 +1473,7 @@ export function BeforeAfterBlockInspector({
 
             <div className="grid grid-cols-2 gap-2">
                 <div>
-                    <label className={labelClass}>Before Label</label>
+                    <label className={labelClass}>{t("Before Label")}</label>
                     <input
                         type="text"
                         value={props.beforeLabel || ''}
@@ -1472,7 +1483,7 @@ export function BeforeAfterBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>After Label</label>
+                    <label className={labelClass}>{t("After Label")}</label>
                     <input
                         type="text"
                         value={props.afterLabel || ''}
@@ -1530,6 +1541,7 @@ export function OfferBundleBlockInspector({
     props: OfferBundleBlockProps;
     onChange: (key: string, value: unknown) => void;
 }) {
+    const { t } = useInspectorLabels();
     const bundles: OfferBundleItem[] = Array.isArray(props.bundles) ? props.bundles : [];
 
     const updateBundle = (
@@ -1569,7 +1581,7 @@ export function OfferBundleBlockInspector({
     return (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
             <div>
-                <label className={labelClass}>Section Title</label>
+                <label className={labelClass}>{t("Section Title")}</label>
                 <input
                     type="text"
                     value={props.title || ''}
@@ -1580,7 +1592,7 @@ export function OfferBundleBlockInspector({
             </div>
 
             <div>
-                <label className={labelClass}>Subtitle</label>
+                <label className={labelClass}>{t("Subtitle")}</label>
                 <input
                     type="text"
                     value={props.subtitle || ''}
@@ -1660,7 +1672,7 @@ export function OfferBundleBlockInspector({
                                     type="button"
                                     onClick={() => removeBundle(idx)}
                                     className="text-slate-400 hover:text-rose-600"
-                                    aria-label="Remove package"
+                                    aria-label={t("Remove package")}
                                 >
                                     <Trash2 className="h-3.5 w-3.5" />
                                 </button>
@@ -1742,6 +1754,7 @@ export function FloatingChatBlockInspector({
     props: FloatingChatBlockProps;
     onChange: (key: string, value: unknown) => void;
 }) {
+    const { t } = useInspectorLabels();
     return (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
             <div className="grid grid-cols-2 gap-2">
@@ -1778,7 +1791,7 @@ export function FloatingChatBlockInspector({
 
             <div className="grid grid-cols-2 gap-2">
                 <div>
-                    <label className={labelClass}>Button Pill Text</label>
+                    <label className={labelClass}>{t("Button Pill Text")}</label>
                     <input
                         type="text"
                         value={props.buttonLabel ?? ''}
@@ -1788,7 +1801,7 @@ export function FloatingChatBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>Greeting Title</label>
+                    <label className={labelClass}>{t("Greeting Title")}</label>
                     <input
                         type="text"
                         value={props.greetingTitle ?? ''}
@@ -1800,7 +1813,7 @@ export function FloatingChatBlockInspector({
             </div>
 
             <div>
-                <label className={labelClass}>Greeting Subtitle</label>
+                <label className={labelClass}>{t("Greeting Subtitle")}</label>
                 <input
                     type="text"
                     value={props.greetingSubtitle ?? ''}

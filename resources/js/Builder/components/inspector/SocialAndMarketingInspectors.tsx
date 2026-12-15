@@ -1,3 +1,4 @@
+import { useInspectorLabels } from './inspectorLabels';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import {
     Clock,
@@ -40,6 +41,7 @@ export function ReviewsBlockInspector({
     props: p,
     onChange,
 }: BlockInspectorProps<ReviewsBlockProps>) {
+    const { t } = useInspectorLabels();
     const items = p.items || [];
 
     const handleUpdateReview = (index: number, key: keyof ReviewItem, val: unknown) => {
@@ -71,9 +73,9 @@ export function ReviewsBlockInspector({
 
     return (
         <div className="space-y-2">
-            <ControlSection title="Reviews Header" icon={Star} defaultOpen>
+            <ControlSection title={t("Reviews Header")} icon={Star} defaultOpen>
                 <TextControl
-                    label="Section Title"
+                    label={t("Section Title")}
                     value={p.title || ''}
                     placeholder="Verified Customer Reviews"
                     onChange={(value) => onChange('title', value)}
@@ -113,17 +115,17 @@ export function ReviewsBlockInspector({
                     />
                 </ControlGrid>
                 <ToggleControl
-                    label="Show Star Icons"
+                    label={t("Show Star Icons")}
                     checked={p.showStars !== false}
                     onChange={(checked) => onChange('showStars', checked)}
                 />
                 <ToggleControl
-                    label="Show Rating Summary"
+                    label={t("Show Rating Summary")}
                     checked={p.showRatingSummary !== false}
                     onChange={(checked) => onChange('showRatingSummary', checked)}
                 />
                 <TextControl
-                    label="Summary Text"
+                    label={t("Summary Text")}
                     value={p.ratingSummaryText || ''}
                     placeholder="4.9/5 from verified buyers"
                     onChange={(value) => onChange('ratingSummaryText', value)}
@@ -165,7 +167,7 @@ export function ReviewsBlockInspector({
                                     type="button"
                                     onClick={() => handleRemoveReview(idx)}
                                     className="text-gray-400 transition hover:text-rose-600"
-                                    title="Remove review"
+                                    title={t("Remove review")}
                                 >
                                     <Trash2 className="h-3 w-3" />
                                 </button>
@@ -204,6 +206,7 @@ export function TestimonialBlockInspector({
     props: p,
     onChange,
 }: BlockInspectorProps<TestimonialBlockProps>) {
+    const { t } = useInspectorLabels();
     const items = resolveTestimonialItems(p);
 
     const writeItems = (nextItems: TestimonialItem[]) => {
@@ -271,7 +274,7 @@ export function TestimonialBlockInspector({
                             </div>
 
                             <TextareaControl
-                                label="Quote"
+                                label={t("Quote")}
                                 value={item.quote || ''}
                                 placeholder="Share what the customer said..."
                                 rows={3}
@@ -280,14 +283,14 @@ export function TestimonialBlockInspector({
 
                             <ControlGrid>
                                 <TextControl
-                                    label="Author Name"
+                                    label={t("Author Name")}
                                     value={item.authorName || ''}
                                     onChange={(value) =>
                                         handleUpdateItem(index, 'authorName', value)
                                     }
                                 />
                                 <TextControl
-                                    label="Role / Label"
+                                    label={t("Role / Label")}
                                     value={item.authorRole || ''}
                                     placeholder="Verified Customer"
                                     onChange={(value) =>
@@ -295,7 +298,7 @@ export function TestimonialBlockInspector({
                                     }
                                 />
                                 <TextControl
-                                    label="Location"
+                                    label={t("Location")}
                                     value={item.location || ''}
                                     placeholder="Dhaka"
                                     onChange={(value) =>
@@ -303,7 +306,7 @@ export function TestimonialBlockInspector({
                                     }
                                 />
                                 <SelectControl
-                                    label="Rating"
+                                    label={t("Rating")}
                                     value={String(item.rating ?? 5)}
                                     options={[5, 4, 3, 2, 1].map((value) => ({
                                         label: `${value} Star${value === 1 ? '' : 's'}`,
@@ -316,7 +319,7 @@ export function TestimonialBlockInspector({
                             </ControlGrid>
 
                             <MediaField
-                                label="Avatar"
+                                label={t("Avatar")}
                                 value={item.avatarUrl || ''}
                                 onChange={(value) => handleUpdateItem(index, 'avatarUrl', value)}
                                 placeholder="https://example.com/avatar.jpg"
@@ -324,7 +327,7 @@ export function TestimonialBlockInspector({
                             />
 
                             <ToggleControl
-                                label="Verified Purchase"
+                                label={t("Verified Purchase")}
                                 checked={item.verifiedPurchase !== false}
                                 onChange={(checked) =>
                                     handleUpdateItem(index, 'verifiedPurchase', checked)
@@ -335,31 +338,31 @@ export function TestimonialBlockInspector({
                 </div>
             </ControlSection>
 
-            <ControlSection title="Carousel Behavior" icon={Zap} defaultOpen>
+            <ControlSection title={t("Carousel Behavior")} icon={Zap} defaultOpen>
                 <ControlGrid>
                     <ToggleControl
-                        label="Auto Scroll"
+                        label={t("Auto Scroll")}
                         checked={p.autoplay !== false}
                         onChange={(checked) => onChange('autoplay', checked)}
                     />
                     <ToggleControl
-                        label="Loop"
+                        label={t("Loop")}
                         checked={p.loop !== false}
                         onChange={(checked) => onChange('loop', checked)}
                     />
                     <ToggleControl
-                        label="Arrows"
+                        label={t("Arrows")}
                         checked={p.showArrows !== false}
                         onChange={(checked) => onChange('showArrows', checked)}
                     />
                     <ToggleControl
-                        label="Dots"
+                        label={t("Dots")}
                         checked={p.showDots !== false}
                         onChange={(checked) => onChange('showDots', checked)}
                     />
                 </ControlGrid>
                 <SliderControl
-                    label="Auto Scroll Interval (sec)"
+                    label={t("Auto Scroll Interval (sec)")}
                     value={String(Math.round((p.autoplayInterval ?? 5000) / 1000))}
                     unit="s"
                     min={2}
@@ -375,7 +378,7 @@ export function TestimonialBlockInspector({
                 />
             </ControlSection>
 
-            <ControlSection title="Testimonial Design" icon={Palette}>
+            <ControlSection title={t("Testimonial Design")} icon={Palette}>
                 <ControlGrid>
                     <SelectControl
                         label="Layout"
@@ -468,12 +471,12 @@ export function TestimonialBlockInspector({
                 </ControlGrid>
                 <ControlGrid>
                     <ToggleControl
-                        label="Show Quote Icon"
+                        label={t("Show Quote Icon")}
                         checked={p.showQuoteIcon !== false}
                         onChange={(checked) => onChange('showQuoteIcon', checked)}
                     />
                     <ToggleControl
-                        label="Show Rating"
+                        label={t("Show Rating")}
                         checked={p.showRating !== false}
                         onChange={(checked) => onChange('showRating', checked)}
                     />
@@ -535,30 +538,31 @@ export function CountdownTimerBlockInspector({
     props: p,
     onChange,
 }: BlockInspectorProps<CountdownTimerBlockProps>) {
+    const { t } = useInspectorLabels();
     const timerMode = p.timerMode === 'evergreen' ? 'evergreen' : 'fixed';
 
     return (
         <div className="space-y-2">
-            <ControlSection title="Timer & Urgency" icon={Clock} defaultOpen>
+            <ControlSection title={t("Timer & Urgency")} icon={Clock} defaultOpen>
                 <SelectControl
-                    label="Timer Mode"
+                    label={t("Timer Mode")}
                     value={timerMode}
                     options={[
-                        { label: 'Fixed Target Date', value: 'fixed' },
-                        { label: 'Evergreen (Per Visitor)', value: 'evergreen' },
+                        { label: t("Fixed Target Date"), value: 'fixed' },
+                        { label: t("Evergreen (Per Visitor)"), value: 'evergreen' },
                     ]}
                     onChange={(value) => onChange('timerMode', value)}
                 />
 
                 {timerMode === 'evergreen' ? (
                     <SliderControl
-                        label="Duration (Minutes)"
+                        label={t("Duration (Minutes)")}
                         value={String(p.evergreenMinutes ?? 120)}
                         min={5}
                         max={1440}
                         step={5}
                         unit="m"
-                        hint="Starts fresh for each visitor and remembers in their browser."
+                        hint={t("Starts fresh for each visitor and remembers in their browser.")}
                         onChange={(value) =>
                             onChange('evergreenMinutes', Number.parseInt(value, 10) || 120)
                         }
@@ -584,38 +588,38 @@ export function CountdownTimerBlockInspector({
                 )}
 
                 <ToggleControl
-                    label="Show Days Column"
+                    label={t("Show Days Column")}
                     checked={p.showDays !== false}
                     onChange={(checked) => onChange('showDays', checked)}
                 />
 
                 <TextControl
-                    label="Headline"
+                    label={t("Headline")}
                     value={p.headline || ''}
                     placeholder="Limited Time Offer Ends In:"
                     onChange={(value) => onChange('headline', value)}
                 />
 
                 <TextControl
-                    label="Urgency Note"
+                    label={t("Urgency Note")}
                     value={p.urgencyText || ''}
                     placeholder="Hurry! Only a few items left at this price."
                     onChange={(value) => onChange('urgencyText', value)}
                 />
 
                 <SelectControl
-                    label="When Expired"
+                    label={t("When Expired")}
                     value={p.expiryAction || 'show_message'}
                     options={[
-                        { label: 'Show Expiry Message', value: 'show_message' },
-                        { label: 'Hide Timer Section', value: 'hide' },
+                        { label: t("Show Expiry Message"), value: 'show_message' },
+                        { label: t("Hide Timer Section"), value: 'hide' },
                     ]}
                     onChange={(value) => onChange('expiryAction', value)}
                 />
 
                 {p.expiryAction !== 'hide' && (
                     <TextControl
-                        label="Expiration Message"
+                        label={t("Expiration Message")}
                         value={p.expiryMessage || ''}
                         placeholder="Offer has expired."
                         onChange={(value) => onChange('expiryMessage', value)}
@@ -623,7 +627,7 @@ export function CountdownTimerBlockInspector({
                 )}
             </ControlSection>
 
-            <ControlSection title="Unit Labels (EN / বাংলা)" icon={Clock}>
+            <ControlSection title={t("Unit Labels (EN / বাংলা)")} icon={Clock}>
                 <div className="flex gap-1.5 mb-2">
                     <button
                         type="button"
@@ -653,25 +657,25 @@ export function CountdownTimerBlockInspector({
 
                 <ControlGrid>
                     <TextControl
-                        label="Days"
+                        label={t("Days")}
                         value={p.daysLabel || ''}
                         placeholder="Days"
                         onChange={(value) => onChange('daysLabel', value)}
                     />
                     <TextControl
-                        label="Hours"
+                        label={t("Hours")}
                         value={p.hoursLabel || ''}
                         placeholder="Hours"
                         onChange={(value) => onChange('hoursLabel', value)}
                     />
                     <TextControl
-                        label="Minutes"
+                        label={t("Minutes")}
                         value={p.minutesLabel || ''}
                         placeholder="Minutes"
                         onChange={(value) => onChange('minutesLabel', value)}
                     />
                     <TextControl
-                        label="Seconds"
+                        label={t("Seconds")}
                         value={p.secondsLabel || ''}
                         placeholder="Seconds"
                         onChange={(value) => onChange('secondsLabel', value)}

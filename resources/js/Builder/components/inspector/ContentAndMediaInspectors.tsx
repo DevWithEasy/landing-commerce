@@ -1,3 +1,4 @@
+import { useInspectorLabels } from './inspectorLabels';
 import {
     AlignLeft,
     ChevronDown,
@@ -48,11 +49,12 @@ import type {
 const HERO_BUTTON_SWATCHES = ['#16a34a', '#059669', '#2563eb', '#dc2626', '#0f172a'];
 
 export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<HeroBlockProps>) {
+    const { t } = useInspectorLabels();
     return (
         <div className="space-y-2">
-            <ControlSection title="Headline" icon={Type} defaultOpen>
+            <ControlSection title={t("Headline")} icon={Type} defaultOpen>
                 <TextareaControl
-                    label="Text Content"
+                    label={t("Text Content")}
                     value={p.headline || ''}
                     rows={2}
                     placeholder="Main hero headline..."
@@ -102,9 +104,9 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                 />
             </ControlSection>
 
-            <ControlSection title="Subheadline" icon={AlignLeft}>
+            <ControlSection title={t("Subheadline")} icon={AlignLeft}>
                 <TextareaControl
-                    label="Text Content"
+                    label={t("Text Content")}
                     value={p.subheadline || ''}
                     rows={2}
                     placeholder="Supporting hero description..."
@@ -134,9 +136,9 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                 </ControlGrid>
             </ControlSection>
 
-            <ControlSection title="Badge Tag" icon={Sparkles}>
+            <ControlSection title={t("Badge Tag")} icon={Sparkles}>
                 <TextControl
-                    label="Badge Text"
+                    label={t("Badge Text")}
                     value={p.badgeText || ''}
                     placeholder="e.g. Limited Stock Offer"
                     onChange={(value) => onChange('badgeText', value)}
@@ -158,10 +160,10 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                 </ControlGrid>
             </ControlSection>
 
-            <ControlSection title="CTA Button" icon={Zap} defaultOpen>
+            <ControlSection title={t("CTA Button")} icon={Zap} defaultOpen>
                 <ControlGrid>
                     <TextControl
-                        label="Button Text"
+                        label={t("Button Text")}
                         value={p.ctaText || ''}
                         placeholder="Order Now"
                         onChange={(value) => onChange('ctaText', value)}
@@ -170,10 +172,10 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                         label="Button Size"
                         value={p.buttonSize || 'lg'}
                         options={[
-                            { label: 'Small', value: 'sm' },
-                            { label: 'Medium', value: 'md' },
-                            { label: 'Large', value: 'lg' },
-                            { label: 'Extra Large', value: 'xl' },
+                            { label: t("Small"), value: 'sm' },
+                            { label: t("Medium"), value: 'md' },
+                            { label: t("Large"), value: 'lg' },
+                            { label: t("Extra Large"), value: 'xl' },
                         ]}
                         onChange={(value) => onChange('buttonSize', value)}
                     />
@@ -225,7 +227,7 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                 <div className="pt-2 border-t border-slate-100 space-y-2">
                     <ControlGrid>
                         <TextControl
-                            label="Secondary Button"
+                            label={t("Secondary Button")}
                             value={p.secondaryCtaText || ''}
                             placeholder="e.g. ভিডিও দেখুন"
                             onChange={(value) => onChange('secondaryCtaText', value)}
@@ -247,28 +249,28 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                 </div>
 
                 <TextControl
-                    label="Trust Micro-Note (Under CTA)"
+                    label={t("Trust Micro-Note (Under CTA)")}
                     value={p.trustNote || ''}
                     placeholder="e.g. সারাদেশে ফ্রি ডেলিভারি • হাতে পেয়ে মূল্য পরিশোধ"
                     onChange={(value) => onChange('trustNote', value)}
                 />
             </ControlSection>
 
-            <ControlSection title="Showcase Image" icon={ImageIcon} defaultOpen>
+            <ControlSection title={t("Showcase Image")} icon={ImageIcon} defaultOpen>
                 <MediaField
-                    label="Image"
+                    label={t("Image")}
                     value={p.imageUrl || ''}
                     onChange={(value) => onChange('imageUrl', value)}
                     placeholder="https://..."
-                    hint="Choose an uploaded image or paste a URL."
+                    hint={t("Choose an uploaded image or paste a URL.")}
                 />
 
                 <SelectControl
                     label="Image Position"
                     value={p.imagePosition || 'right'}
                     options={[
-                        { label: 'Right Side', value: 'right' },
-                        { label: 'Left Side', value: 'left' },
+                        { label: t("Right Side"), value: 'right' },
+                        { label: t("Left Side"), value: 'left' },
                         { label: 'Background Overlay', value: 'background' },
                     ]}
                     onChange={(value) => onChange('imagePosition', value)}
@@ -289,7 +291,7 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                 ) : (
                     !p.imageUrl && (
                         <ToggleControl
-                            label="Show Split Image Placeholder"
+                            label={t("Show Split Image Placeholder")}
                             checked={Boolean(p.showImagePlaceholder)}
                             onChange={(checked) => onChange('showImagePlaceholder', checked)}
                         />
@@ -304,6 +306,7 @@ export function BenefitsGridBlockInspector({
     props: p,
     onChange,
 }: BlockInspectorProps<BenefitsGridBlockProps>) {
+    const { bn, t } = useInspectorLabels();
     const items = p.items || [];
 
     const handleUpdateItem = (index: number, key: keyof BenefitItem, val: string) => {
@@ -332,9 +335,9 @@ export function BenefitsGridBlockInspector({
 
     return (
         <div className="space-y-2">
-            <ControlSection title="Grid Settings" icon={ShieldCheck} defaultOpen>
+            <ControlSection title={t("Grid Settings")} icon={ShieldCheck} defaultOpen>
                 <TextControl
-                    label="Section Title"
+                    label={t("Section Title")}
                     value={p.title || ''}
                     placeholder="Why Choose Us?"
                     onChange={(value) => onChange('title', value)}
@@ -363,7 +366,7 @@ export function BenefitsGridBlockInspector({
                 </ControlGrid>
             </ControlSection>
 
-            <ControlSection title="Theme & Card Colors" icon={Palette}>
+            <ControlSection title={t("Theme & Card Colors")} icon={Palette}>
                 <div className="flex flex-wrap gap-1.5 mb-2">
                     {[
                         {
@@ -421,7 +424,7 @@ export function BenefitsGridBlockInspector({
                 </div>
                 <ControlGrid>
                     <ColorControl
-                        label="Section Title"
+                        label={t("Section Title")}
                         value={p.sectionTitleColor || ''}
                         fallback="#0f172a"
                         onChange={(value) => onChange('sectionTitleColor', value)}
@@ -451,7 +454,7 @@ export function BenefitsGridBlockInspector({
                         onChange={(value) => onChange('iconColor', value)}
                     />
                     <ColorControl
-                        label="Card Title"
+                        label={t("Card Title")}
                         value={p.titleColor || ''}
                         fallback="#0f172a"
                         onChange={(value) => onChange('titleColor', value)}
@@ -466,7 +469,7 @@ export function BenefitsGridBlockInspector({
             </ControlSection>
 
             <ControlSection
-                title={`Benefit Cards (${items.length})`}
+                title={bn ? `সুবিধার কার্ড (${items.length})` : `Benefit Cards (${items.length})`}
                 icon={Sparkles}
                 defaultOpen
                 action={
@@ -476,7 +479,7 @@ export function BenefitsGridBlockInspector({
                         className="inline-flex items-center gap-0.5 rounded bg-primary-50 px-2 py-0.5 text-[10px] font-bold text-primary-700 hover:bg-primary-100"
                     >
                         <Plus className="h-3 w-3" />
-                        <span>Add</span>
+                        <span>{bn ? 'যোগ করুন' : 'Add'}</span>
                     </button>
                 }
             >
@@ -494,13 +497,13 @@ export function BenefitsGridBlockInspector({
                                     type="button"
                                     onClick={() => handleRemoveItem(idx)}
                                     className="text-gray-400 transition hover:text-rose-600"
-                                    title="Remove card"
+                                    title={t("Remove card")}
                                 >
                                     <Trash2 className="h-3 w-3" />
                                 </button>
                             </div>
                             <SelectControl
-                                label="Icon"
+                                label={t("Icon")}
                                 value={item.icon || 'Sparkles'}
                                 options={BENEFIT_ICON_OPTIONS.map((name) => ({
                                     label: name,
@@ -531,6 +534,7 @@ export function IconListBlockInspector({
     props: p,
     onChange,
 }: BlockInspectorProps<IconListBlockProps>) {
+    const { bn, t } = useInspectorLabels();
     const items = p.items || [];
 
     const handleUpdateItem = (index: number, key: keyof IconListItem, val: string) => {
@@ -558,9 +562,9 @@ export function IconListBlockInspector({
 
     return (
         <div className="space-y-2">
-            <ControlSection title="List Settings" icon={ListChecks} defaultOpen>
+            <ControlSection title={t("List Settings")} icon={ListChecks} defaultOpen>
                 <TextareaControl
-                    label="Section Title"
+                    label={t("Section Title")}
                     rows={2}
                     value={p.title || ''}
                     placeholder="Title"
@@ -571,20 +575,20 @@ export function IconListBlockInspector({
                     label="List Style"
                     value={p.listType || 'ul'}
                     options={[
-                        { label: 'Bullet list (ul)', value: 'ul' },
-                        { label: 'Numbered list (ol)', value: 'ol' },
+                        { label: t("Bullet list (ul)"), value: 'ul' },
+                        { label: t("Numbered list (ol)"), value: 'ol' },
                     ]}
                     onChange={(value) => onChange('listType', value)}
                 />
 
                 <ToggleControl
-                    label="Show list markers"
+                    label={t("Show list markers")}
                     checked={p.showMarkers !== false}
                     onChange={(checked) => onChange('showMarkers', checked)}
                 />
 
                 <ToggleControl
-                    label="Show card borders"
+                    label={t("Show card borders")}
                     checked={p.showDividers !== false}
                     onChange={(checked) => onChange('showDividers', checked)}
                 />
@@ -601,7 +605,7 @@ export function IconListBlockInspector({
             </ControlSection>
 
             <ControlSection
-                title={`List Items (${items.length})`}
+                title={bn ? `তালিকার আইটেম (${items.length})` : `List Items (${items.length})`}
                 icon={ListChecks}
                 defaultOpen
                 action={
@@ -611,7 +615,7 @@ export function IconListBlockInspector({
                         className="inline-flex items-center gap-0.5 rounded bg-primary-50 px-2 py-0.5 text-[10px] font-bold text-primary-700 hover:bg-primary-100"
                     >
                         <Plus className="h-3 w-3" />
-                        <span>Add</span>
+                        <span>{bn ? 'যোগ করুন' : 'Add'}</span>
                     </button>
                 }
             >
@@ -629,7 +633,7 @@ export function IconListBlockInspector({
                                     type="button"
                                     onClick={() => handleRemoveItem(idx)}
                                     className="text-gray-400 transition hover:text-rose-600"
-                                    title="Remove item"
+                                    title={t("Remove item")}
                                 >
                                     <Trash2 className="h-3 w-3" />
                                 </button>
@@ -652,6 +656,7 @@ export function AccordionBlockInspector({
     props: p,
     onChange,
 }: BlockInspectorProps<AccordionBlockProps>) {
+    const { bn, t } = useInspectorLabels();
     const items = p.items || [];
 
     const handleUpdateAccordionItem = (
@@ -684,9 +689,9 @@ export function AccordionBlockInspector({
 
     return (
         <div className="space-y-2">
-            <ControlSection title="Accordion Heading" icon={ChevronDown} defaultOpen>
+            <ControlSection title={t("Accordion Heading")} icon={ChevronDown} defaultOpen>
                 <TextControl
-                    label="Section Title"
+                    label={t("Section Title")}
                     value={p.title || ''}
                     placeholder="Title"
                     onChange={(value) => onChange('title', value)}
@@ -694,7 +699,7 @@ export function AccordionBlockInspector({
             </ControlSection>
 
             <ControlSection
-                title={`Accordion Items (${items.length})`}
+                title={bn ? `Accordion আইটেম (${items.length})` : `Accordion Items (${items.length})`}
                 icon={ChevronDown}
                 defaultOpen
                 action={
@@ -704,7 +709,7 @@ export function AccordionBlockInspector({
                         className="inline-flex items-center gap-0.5 rounded bg-primary-50 px-2 py-0.5 text-[10px] font-bold text-primary-700 hover:bg-primary-100"
                     >
                         <Plus className="h-3 w-3" />
-                        <span>Add</span>
+                        <span>{bn ? 'যোগ করুন' : 'Add'}</span>
                     </button>
                 }
             >
@@ -722,7 +727,7 @@ export function AccordionBlockInspector({
                                     type="button"
                                     onClick={() => handleRemoveAccordionItem(idx)}
                                     className="text-gray-400 transition hover:text-rose-600"
-                                    title="Remove item"
+                                    title={t("Remove item")}
                                 >
                                     <Trash2 className="h-3 w-3" />
                                 </button>
@@ -749,6 +754,7 @@ export function AccordionBlockInspector({
 }
 
 export function FaqBlockInspector({ props: p, onChange }: BlockInspectorProps<FaqBlockProps>) {
+    const { bn, t } = useInspectorLabels();
     const items = p.items || [];
 
     const handleUpdateFaq = (index: number, key: keyof FaqItem, val: string) => {
@@ -777,9 +783,9 @@ export function FaqBlockInspector({ props: p, onChange }: BlockInspectorProps<Fa
 
     return (
         <div className="space-y-2">
-            <ControlSection title="FAQ Heading" icon={HelpCircle} defaultOpen>
+            <ControlSection title={t("FAQ Heading")} icon={HelpCircle} defaultOpen>
                 <TextControl
-                    label="Section Title"
+                    label={t("Section Title")}
                     value={p.title || ''}
                     placeholder="Frequently Asked Questions"
                     onChange={(value) => onChange('title', value)}
@@ -787,7 +793,7 @@ export function FaqBlockInspector({ props: p, onChange }: BlockInspectorProps<Fa
             </ControlSection>
 
             <ControlSection
-                title={`FAQ Items (${items.length})`}
+                title={bn ? `FAQ আইটেম (${items.length})` : `FAQ Items (${items.length})`}
                 icon={HelpCircle}
                 defaultOpen
                 action={
@@ -797,7 +803,7 @@ export function FaqBlockInspector({ props: p, onChange }: BlockInspectorProps<Fa
                         className="inline-flex items-center gap-0.5 rounded bg-primary-50 px-2 py-0.5 text-[10px] font-bold text-primary-700 hover:bg-primary-100"
                     >
                         <Plus className="h-3 w-3" />
-                        <span>Add</span>
+                        <span>{bn ? 'যোগ করুন' : 'Add'}</span>
                     </button>
                 }
             >
@@ -815,7 +821,7 @@ export function FaqBlockInspector({ props: p, onChange }: BlockInspectorProps<Fa
                                     type="button"
                                     onClick={() => handleRemoveFaq(idx)}
                                     className="text-gray-400 transition hover:text-rose-600"
-                                    title="Remove question"
+                                    title={t("Remove question")}
                                 >
                                     <Trash2 className="h-3 w-3" />
                                 </button>
@@ -840,15 +846,16 @@ export function FaqBlockInspector({ props: p, onChange }: BlockInspectorProps<Fa
 }
 
 export function VideoBlockInspector({ props: p, onChange }: BlockInspectorProps<VideoBlockProps>) {
+    const { t } = useInspectorLabels();
     return (
         <div className="space-y-2">
-            <ControlSection title="Video Source & Framing" icon={Video} defaultOpen>
+            <ControlSection title={t("Video Source & Framing")} icon={Video} defaultOpen>
                 <TextControl
                     type="url"
-                    label="YouTube or Vimeo URL"
+                    label={t("YouTube or Vimeo URL")}
                     value={p.videoUrl || ''}
                     placeholder="https://www.youtube.com/watch?v=..."
-                    hint="Supports standard YouTube, youtu.be, Shorts, and Vimeo links."
+                    hint={t("Supports standard YouTube, youtu.be, Shorts, and Vimeo links.")}
                     onChange={(value) => onChange('videoUrl', value)}
                 />
 
@@ -865,15 +872,15 @@ export function VideoBlockInspector({ props: p, onChange }: BlockInspectorProps<
                 />
 
                 <MediaField
-                    label="Custom Poster Thumbnail (Optional)"
+                    label={t("Custom Poster Thumbnail (Optional)")}
                     value={p.posterUrl || ''}
                     onChange={(value) => onChange('posterUrl', value)}
                     placeholder="https://..."
-                    hint="Shows a fast-loading thumbnail until clicked (improves mobile speed)."
+                    hint={t("Shows a fast-loading thumbnail until clicked (improves mobile speed).")}
                 />
 
                 <ToggleControl
-                    label="Click-to-Play Facade (Fast Mobile Load)"
+                    label={t("Click-to-Play Facade (Fast Mobile Load)")}
                     checked={Boolean(p.useFacade) || Boolean(p.posterUrl)}
                     onChange={(checked) => onChange('useFacade', checked)}
                 />
@@ -886,7 +893,7 @@ export function VideoBlockInspector({ props: p, onChange }: BlockInspectorProps<
                         onChange={(value) => onChange('playButtonColor', value)}
                     />
                     <TextControl
-                        label="Caption (Optional)"
+                        label={t("Caption (Optional)")}
                         value={p.caption || ''}
                         placeholder="Watch how it works..."
                         onChange={(value) => onChange('caption', value)}
@@ -902,6 +909,7 @@ export function ImageCarouselBlockInspector({
     viewport,
     onChange,
 }: BlockInspectorProps<ImageCarouselBlockProps>) {
+    const { bn, t } = useInspectorLabels();
     const images = p.images || [];
     const activeItemsKey =
         viewport === 'mobile'
@@ -947,9 +955,9 @@ export function ImageCarouselBlockInspector({
 
     return (
         <div className="space-y-2">
-            <ControlSection title="Carousel Layout" icon={Images} defaultOpen>
+            <ControlSection title={t("Carousel Layout")} icon={Images} defaultOpen>
                 <TextControl
-                    label="Section Title (Optional)"
+                    label={t("Section Title (Optional)")}
                     value={p.title || ''}
                     placeholder="Product Gallery"
                     onChange={(value) => onChange('title', value)}
@@ -962,7 +970,7 @@ export function ImageCarouselBlockInspector({
                     min={1}
                     max={6}
                     step={1}
-                    hint="Switches per active device breakpoint."
+                    hint={t("Switches per active device breakpoint.")}
                     onChange={(value) =>
                         onChange(activeItemsKey, Number.parseInt(value, 10) || 1)
                     }
@@ -999,32 +1007,32 @@ export function ImageCarouselBlockInspector({
                 />
             </ControlSection>
 
-            <ControlSection title="Navigation & Autoplay" icon={Zap}>
+            <ControlSection title={t("Navigation & Autoplay")} icon={Zap}>
                 <ControlGrid>
                     <ToggleControl
-                        label="Show Arrows"
+                        label={t("Show Arrows")}
                         checked={p.showArrows ?? true}
                         onChange={(checked) => onChange('showArrows', checked)}
                     />
                     <ToggleControl
-                        label="Show Dots"
+                        label={t("Show Dots")}
                         checked={p.showDots ?? true}
                         onChange={(checked) => onChange('showDots', checked)}
                     />
                     <ToggleControl
-                        label="Autoplay"
+                        label={t("Autoplay")}
                         checked={p.autoplay ?? false}
                         onChange={(checked) => onChange('autoplay', checked)}
                     />
                     <ToggleControl
-                        label="Infinite Loop"
+                        label={t("Infinite Loop")}
                         checked={p.loop ?? true}
                         onChange={(checked) => onChange('loop', checked)}
                     />
                 </ControlGrid>
 
                 <SliderControl
-                    label="Autoplay Interval (sec)"
+                    label={t("Autoplay Interval (sec)")}
                     value={String(Math.round((p.autoplayInterval ?? 4000) / 1000))}
                     unit="s"
                     min={2}
@@ -1041,7 +1049,7 @@ export function ImageCarouselBlockInspector({
             </ControlSection>
 
             <ControlSection
-                title={`Slides (${images.length})`}
+                title={bn ? `স্লাইড (${images.length})` : `Slides (${images.length})`}
                 icon={ImageIcon}
                 defaultOpen
                 action={
@@ -1064,7 +1072,7 @@ export function ImageCarouselBlockInspector({
                             className="inline-flex items-center gap-0.5 rounded bg-primary-50 px-2 py-0.5 text-[10px] font-bold text-primary-700 hover:bg-primary-100"
                         >
                             <Plus className="h-3 w-3" />
-                            <span>Add</span>
+                            <span>{bn ? 'যোগ করুন' : 'Add'}</span>
                         </button>
                     </div>
                 }
@@ -1083,17 +1091,17 @@ export function ImageCarouselBlockInspector({
                                     type="button"
                                     onClick={() => handleRemoveImage(idx)}
                                     className="text-gray-400 transition hover:text-rose-600"
-                                    title="Remove slide"
+                                    title={t("Remove slide")}
                                 >
                                     <Trash2 className="h-3 w-3" />
                                 </button>
                             </div>
                             <MediaField
-                                label="Image"
+                                label={t("Image")}
                                 value={image.imageUrl}
                                 onChange={(value) => handleUpdateImage(idx, 'imageUrl', value)}
                                 compact
-                                hint="Pick from the media library."
+                                hint={t("Pick from the media library.")}
                             />
                             <TextControl
                                 value={image.altText || ''}
