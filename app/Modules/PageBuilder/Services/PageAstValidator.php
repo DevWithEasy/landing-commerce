@@ -280,8 +280,60 @@ class PageAstValidator
             return;
         }
 
+        if ($blockType === 'DeliveryPaymentBlock') {
+            if (isset($props['title']) && (! is_string($props['title']) || mb_strlen($props['title']) > 120)) {
+                $errors["{$prefix}.props.title"] = ['Section heading must be text of at most 120 characters.'];
+            }
+            if (isset($props['accentColor']) && (! is_string($props['accentColor']) || ($props['accentColor'] !== '' && ! preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $props['accentColor'])))) {
+                $errors["{$prefix}.props.accentColor"] = ['Accent color must be a hex color.'];
+            }
+            if (isset($props['displayLayout']) && ! in_array($props['displayLayout'], ['cards', 'list'], true)) {
+                $errors["{$prefix}.props.displayLayout"] = ['Choose cards or list layout.'];
+            }
+            if (isset($props['items'])) {
+                $items = $props['items'];
+                if (! is_array($items) || ! array_is_list($items) || count($items) > 12) {
+                    $errors["{$prefix}.props.items"] = ['Information items must be a list of at most 12 entries.'];
+                } else {
+                    $seen = [];
+                    foreach ($items as $index => $item) {
+                        $path = "{$prefix}.props.items.{$index}";
+                        if (! is_array($item) || array_diff(array_keys($item), ['id', 'title', 'description', 'visible'])
+                            || ! is_string($item['id'] ?? null) || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $item['id'])
+                            || ! is_string($item['title'] ?? null) || mb_strlen($item['title']) > 120
+                            || ! is_string($item['description'] ?? null) || mb_strlen($item['description']) > 2000
+                            || ! is_bool($item['visible'] ?? null)) {
+                            $errors[$path] = ['Invalid information item.'];
+                        } elseif (isset($seen[$item['id']])) {
+                            $errors[$path] = ['Information item IDs must be unique.'];
+                        } else {
+                            $seen[$item['id']] = true;
+                        }
+                    }
+                }
+            }
+        }
+
         foreach ($props as $key => $value) {
             $propPath = "{$prefix}.props.{$key}";
+
+            // These fields are rendered as escaped plain text, never as URLs.
+            // Do not interpret ordinary headings such as "Payment: cash" as URI schemes.
+            if ($blockType === 'DeliveryPaymentBlock' && $key === 'title' && is_string($value)) {
+                $this->assertSafeString($value, $propPath, $errors);
+                continue;
+            }
+            if ($blockType === 'DeliveryPaymentBlock' && $key === 'items' && is_array($value)) {
+                foreach ($value as $index => $item) {
+                    if (! is_array($item)) continue;
+                    foreach (['id', 'title', 'description'] as $field) {
+                        if (is_string($item[$field] ?? null)) {
+                            $this->assertSafeString($item[$field], "{$propPath}.{$index}.{$field}", $errors);
+                        }
+                    }
+                }
+                continue;
+            }
 
             if (is_string($value)) {
                 // Assert no unsafe HTML or scripts

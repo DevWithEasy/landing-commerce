@@ -12,6 +12,7 @@ import type {
     ContainerBlockProps,
     CountdownTimerBlockProps,
     DividerBlockProps,
+    DeliveryPaymentBlockProps,
     FaqBlockProps,
     FeatureBadgeListBlockProps,
     FloatingChatBlockProps,
@@ -48,6 +49,7 @@ import { ComparisonTableBlock } from './ComparisonTableBlock';
 import { ContainerBlock } from './ContainerBlock';
 import { CountdownTimerBlock } from './CountdownTimerBlock';
 import { DividerBlock } from './DividerBlock';
+import { DeliveryPaymentBlock } from './DeliveryPaymentBlock';
 import { FaqBlock } from './FaqBlock';
 import { FeatureBadgeListBlock } from './FeatureBadgeListBlock';
 import { FloatingChatBlock } from './FloatingChatBlock';
@@ -111,6 +113,7 @@ export const BLOCK_COMPONENTS = {
     ComparisonTableBlock,
     AnnouncementBarBlock,
     DividerBlock,
+    DeliveryPaymentBlock,
     StepsTimelineBlock,
     GuaranteeBannerBlock,
     WhatsAppCallCtaBlock,
@@ -178,6 +181,8 @@ export function renderAstBlock(
                     isEditor={isEditor}
                 />
             );
+        case 'DeliveryPaymentBlock':
+            return <DeliveryPaymentBlock key={block.id} props={block.props as unknown as DeliveryPaymentBlockProps} isEditor={isEditor} />;
         case 'ImageTextBlock':
             return <ImageTextBlock key={block.id} props={block.props as unknown as ImageTextBlockProps} isEditor={isEditor} />;
         case 'ImageBlock':

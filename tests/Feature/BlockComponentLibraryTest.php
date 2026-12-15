@@ -23,12 +23,12 @@ beforeEach(function () {
     ]);
 });
 
-test('block registry returns all 34 approved blocks with complete schema definitions', function () {
+test('block registry returns all 35 approved blocks with complete schema definitions', function () {
     $blocks = BlockRegistry::APPROVED_BLOCKS;
-    expect($blocks)->toHaveCount(34);
+    expect($blocks)->toHaveCount(35);
 
     $definitions = BlockRegistry::getAllBlockDefinitions();
-    expect($definitions)->toHaveCount(34);
+    expect($definitions)->toHaveCount(35);
 
     foreach ($blocks as $blockType) {
         expect(BlockRegistry::isApproved($blockType))->toBeTrue();
@@ -1548,4 +1548,41 @@ test('image text defaults inherit the builder primary color and pass AST validat
     expect($props['buttonBgColor'])->toBe('#e11d48');
     $ast = ['version' => 1, 'blocks' => [['id' => 'it-1', 'type' => 'ImageTextBlock', 'props' => $props, 'styles' => []]]];
     expect(app(\App\Modules\PageBuilder\Services\PageAstValidator::class)->validate($ast))->toBeArray();
+});
+
+test('delivery payment block renders only merchant supplied visible information', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'delivery-info', 'type' => 'DeliveryPaymentBlock',
+        'props' => ['title' => 'Delivery and payment', 'displayLayout' => 'cards', 'accentColor' => '#e11d48', 'items' => [
+            ['id' => 'area', 'title' => 'Area', 'description' => 'Dhaka only', 'visible' => true],
+            ['id' => 'hidden', 'title' => 'Hidden', 'description' => 'Secret', 'visible' => false],
+            ['id' => 'empty', 'title' => 'Not filled in', 'description' => '', 'visible' => true],
+        ]],
+        'styles' => ['elements' => ['description' => ['responsive' => ['mobile' => ['fontSize' => '14px']]]]],
+    ]);
+    expect($html)->toContain('Delivery and payment', 'Dhaka only', 'lc-delivery-payment-cards', 'background-color: #e11d48', 'font-size: 14px !important')
+        ->not->toContain('Secret', 'Not filled in');
+});
+
+test('delivery payment validates item shape while accepting plain text with colons', function () {
+    $validator = app(\App\Modules\PageBuilder\Services\PageAstValidator::class);
+    $props = BlockRegistry::getDefaultProps('DeliveryPaymentBlock', '#e11d48');
+    $props['items'][0]['description'] = 'Area: Dhaka';
+    $ast = ['version' => 1, 'blocks' => [['id' => 'delivery-1', 'type' => 'DeliveryPaymentBlock', 'props' => $props, 'styles' => []]]];
+    expect($props['accentColor'])->toBe('#e11d48')
+        ->and($validator->validate($ast))->toBeArray();
+    $ast['blocks'][0]['props']['items'][0]['description'] = '<script>alert(1)</script>';
+    expect(fn () => $validator->validate($ast))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $ast['blocks'][0]['props']['items'][0]['description'] = 'OK';
+    $ast['blocks'][0]['props']['items'][0]['visible'] = 'yes';
+    expect(fn () => $validator->validate($ast))->toThrow(\Illuminate\Validation\ValidationException::class);
+});
+
+test('delivery payment output escapes untrusted text and CSS if validation was bypassed', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'delivery-unsafe', 'type' => 'DeliveryPaymentBlock', 'props' => ['accentColor' => 'red;display:none', 'items' => [
+            ['id' => 'a', 'title' => '<script>bad</script>', 'description' => '<img src=x onerror=alert(1)>', 'visible' => true],
+        ]],
+    ]);
+    expect($html)->not->toContain('<script>', '<img src=x', 'red;display:none')->toContain('&lt;script&gt;');
 });

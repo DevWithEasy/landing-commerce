@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { PageSettingsInspector } from './PageSettingsInspector';
+import { DeliveryPaymentInspector } from './inspector/DeliveryPaymentInspector';
 import { CodCheckoutDesignSettings } from './CodCheckoutDesignSettings';
 import {
     BlockAdvancedForm,
@@ -77,6 +78,7 @@ import type {
     ContainerBlockProps,
     CountdownTimerBlockProps,
     DividerBlockProps,
+    DeliveryPaymentBlockProps,
     FaqBlockProps,
     FeatureBadgeListBlockProps,
     FloatingChatBlockProps,
@@ -691,6 +693,9 @@ function BlockPropsForm({ block, products, viewport, onChange }: BlockPropsFormP
                     onChange={onChange}
                 />
             );
+
+        case 'DeliveryPaymentBlock':
+            return <DeliveryPaymentInspector props={props as unknown as DeliveryPaymentBlockProps} onChange={onChange} />;
 
         case 'ImageTextBlock':
             return <ImageTextBlockInspector block={block} props={props as unknown as ImageTextBlockProps} viewport={viewport} onChange={onChange} />;

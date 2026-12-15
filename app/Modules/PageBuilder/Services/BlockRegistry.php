@@ -31,6 +31,7 @@ class BlockRegistry
         'TextBlock',
         'ImageBlock',
         'ImageTextBlock',
+        'DeliveryPaymentBlock',
         'ButtonBlock',
         'IconListBlock',
         'ImageCarouselBlock',
@@ -615,6 +616,17 @@ class BlockRegistry
                 'fontSize' => '16px',
                 'lineHeight' => '1.6',
             ],
+            'DeliveryPaymentBlock' => [
+                'title' => 'ডেলিভারি ও পেমেন্ট',
+                'displayLayout' => 'cards',
+                'accentColor' => $primary,
+                'items' => [
+                    ['id' => 'delivery-area', 'title' => 'ডেলিভারি এলাকা', 'description' => '', 'visible' => true],
+                    ['id' => 'delivery-time', 'title' => 'ডেলিভারি সময়', 'description' => '', 'visible' => true],
+                    ['id' => 'delivery-fee', 'title' => 'ডেলিভারি চার্জ', 'description' => '', 'visible' => true],
+                    ['id' => 'payment', 'title' => 'পেমেন্ট পদ্ধতি', 'description' => '', 'visible' => true],
+                ],
+            ],
             'ImageTextBlock' => [
                 'title' => 'পণ্যের বৈশিষ্ট্য লিখুন',
                 'description' => 'আপনার পণ্যের উপকারিতা ও গুরুত্বপূর্ণ তথ্য এখানে লিখুন।',
@@ -1154,6 +1166,12 @@ class BlockRegistry
                 'description' => 'Paragraph text block for descriptions, bullet features, and specifications.',
                 'category' => 'Basic',
                 'icon' => 'FileText',
+            ],
+            'DeliveryPaymentBlock' => [
+                'name' => 'Delivery & Payment',
+                'description' => 'Show your own delivery areas, times, charges and payment information.',
+                'category' => 'Commerce',
+                'icon' => 'Truck',
             ],
             'ImageTextBlock' => [
                 'name' => 'Image + Text',

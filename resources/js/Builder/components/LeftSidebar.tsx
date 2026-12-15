@@ -36,6 +36,7 @@ import {
     Star,
     Tag,
     Trash2,
+    Truck,
     Type,
     Video,
     X,
@@ -83,6 +84,7 @@ const ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
     Phone,
     BarChart3,
     SplitSquareHorizontal,
+    Truck,
 };
 
 function countAllBlocks(blocks: Block[]): number {

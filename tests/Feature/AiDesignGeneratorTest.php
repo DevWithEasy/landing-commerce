@@ -934,3 +934,15 @@ it('generates an editable image text block', function () {
         ->assertJsonPath('blocks.0.props.imagePosition', 'right')
         ->assertJsonPath('blocks.0.props.buttonBgColor', '#e11d48');
 });
+
+it('generates a delivery payment block without inventing policy details', function () {
+    aiTestConfigure();
+    Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => [[
+        'type' => 'DeliveryPaymentBlock', 'props' => ['title' => 'Delivery and payment', 'displayLayout' => 'list', 'accentColor' => '#e11d48'],
+    ]]]), 200)]);
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'Create a product page', 'mode' => 'blocks',
+    ])->assertOk()->assertJsonPath('blocks.0.type', 'DeliveryPaymentBlock')
+        ->assertJsonPath('blocks.0.props.displayLayout', 'list')
+        ->assertJsonPath('blocks.0.props.items.0.description', '');
+});

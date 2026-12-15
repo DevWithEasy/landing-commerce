@@ -26,6 +26,7 @@ export type BlockType =
     | 'TextBlock'
     | 'ImageBlock'
     | 'ImageTextBlock'
+    | 'DeliveryPaymentBlock'
     | 'ButtonBlock'
     | 'IconListBlock'
     | 'ImageCarouselBlock'
@@ -948,6 +949,20 @@ export interface FloatingChatBlockProps {
     emailLabel?: string;
 }
 
+export interface DeliveryPaymentItem {
+    id: string;
+    title: string;
+    description: string;
+    visible: boolean;
+}
+
+export interface DeliveryPaymentBlockProps {
+    title?: string;
+    displayLayout?: 'cards' | 'list';
+    accentColor?: string;
+    items?: DeliveryPaymentItem[];
+}
+
 export interface ImageTextBlockProps {
     title?: string;
     description?: string;
@@ -980,6 +995,7 @@ export type BlockProps =
     | TextBlockProps
     | ImageBlockProps
     | ImageTextBlockProps
+    | DeliveryPaymentBlockProps
     | ButtonBlockProps
     | IconListBlockProps
     | ImageCarouselBlockProps
