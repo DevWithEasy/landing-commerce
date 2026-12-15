@@ -1,3 +1,4 @@
+import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { Head, router } from '@inertiajs/react';
 import {
     AlertCircle,
@@ -35,6 +36,7 @@ export default function PaymentMethodsPage({ methods }: PaymentMethodsPageProps)
     const [sortOrder, setSortOrder] = useState('0');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errorMsg, setErrorMsg] = useState<{ message?: string; action: 'create' | 'update' } | null>(null);
+    const dialog = useAdminDialogFocus(isModalOpen, () => { if (!isSubmitting) { setIsModalOpen(false); setEditingMethod(null); } });
 
     const openCreateModal = () => {
         setEditingMethod(null);
@@ -281,7 +283,7 @@ export default function PaymentMethodsPage({ methods }: PaymentMethodsPageProps)
             {/* Modal: Create / Edit Payment Method */}
             {isModalOpen && (
                 <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-                    <div role="dialog" aria-labelledby="payment-method-title" className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-150">
+                    <div ref={dialog} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby="payment-method-title" className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-150">
                         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
                             <h3 id="payment-method-title" className="font-bold text-slate-900 text-base">
                                 {editingMethod ? (bn ? 'পেমেন্ট পদ্ধতি সম্পাদনা' : 'Edit Payment Method') : (bn ? 'পেমেন্ট পদ্ধতি তৈরি' : 'Create Payment Method')}

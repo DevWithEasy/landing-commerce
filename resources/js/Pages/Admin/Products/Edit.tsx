@@ -1,3 +1,4 @@
+import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowLeft, Check, Copy, FolderTree, Package, Tag, Trash2, UploadCloud } from 'lucide-react';
 import type { FormEvent } from 'react';
@@ -109,6 +110,7 @@ export default function Edit({
 
     const [isDeletingProduct, setIsDeletingProduct] = useState(false);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const deleteDialog = useAdminDialogFocus(showDeleteModal, () => { if (!isDeletingProduct) setShowDeleteModal(false); });
 
     const handleFilesSelected = (incomingFiles: File[]) => {
         setData('images', [...data.images, ...incomingFiles]);
@@ -622,14 +624,14 @@ export default function Edit({
 
             {/* Delete Confirmation Modal */}
             {showDeleteModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-xs">
+                <div ref={deleteDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="product-edit-delete-title" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-xs">
                     <Card padding="md" className="max-w-md w-full shadow-xl">
                         <div className="flex items-start space-x-3.5">
                             <div className="p-2.5 rounded-full bg-rose-50 text-rose-600">
                                 <Trash2 className="w-5 h-5" />
                             </div>
                             <div className="flex-1">
-                                <h3 className="text-base font-bold text-gray-900">
+                                <h3 id="product-edit-delete-title" className="text-base font-bold text-gray-900">
                                     {bn ? 'মুছবেন' : 'Delete'} &ldquo;{product.title}&rdquo;?
                                 </h3>
                                 <p className="text-xs text-gray-500 mt-1">

@@ -1,3 +1,4 @@
+import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     AlertTriangle,
@@ -32,6 +33,7 @@ export default function Index({ products, filters, stats }: ProductIndexProps) {
     const [stockLevel, setStockLevel] = useState(filters.stock_level || '');
     const [deleteModalProduct, setDeleteModalProduct] = useState<Product | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
+    const deleteDialog = useAdminDialogFocus(deleteModalProduct !== null, () => { if (!isDeleting) setDeleteModalProduct(null); });
     const [duplicatingProductId, setDuplicatingProductId] = useState<number | null>(null);
 
     const handleDuplicate = (product: Product) => {
@@ -455,7 +457,7 @@ export default function Index({ products, filters, stats }: ProductIndexProps) {
 
             {/* Delete Confirmation Modal */}
             {deleteModalProduct && (
-                <div role="dialog" aria-modal="true" aria-labelledby="product-delete-title" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-xs">
+                <div ref={deleteDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="product-delete-title" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-xs">
                     <Card padding="md" className="max-w-md w-full shadow-xl">
                         <div className="flex items-start space-x-3.5">
                             <div className="p-2.5 rounded-full bg-rose-50 text-rose-600">

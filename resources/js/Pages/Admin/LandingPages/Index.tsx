@@ -1,3 +1,4 @@
+import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { formatAdminDate } from '@/Shared/i18n/adminDate';
 import { Head, Link, router } from '@inertiajs/react';
 import {
@@ -83,6 +84,9 @@ export default function LandingPagesIndex({
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState<Record<string, string>>({});
     const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+    const createDialog = useAdminDialogFocus(isCreateOpen, () => { if (!isSubmitting) setIsCreateOpen(false); });
+    const editDialog = useAdminDialogFocus(isEditOpen, () => { if (!isSubmitting) { setIsEditOpen(false); setEditingPage(null); } });
+    const deleteDialog = useAdminDialogFocus(isDeleteOpen, () => { if (!isSubmitting) { setIsDeleteOpen(false); setDeletingPage(null); } });
 
     // Helper: auto-generate slug from title
     const handleTitleChange = (val: string) => {
@@ -557,7 +561,7 @@ export default function LandingPagesIndex({
             {/* Create Landing Page Modal */}
             {isCreateOpen && (
                 <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
-                    <div role="dialog" aria-labelledby="landing-create-title" className="bg-white rounded-2xl max-w-lg max-h-[90vh] overflow-y-auto w-full p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-150">
+                    <div ref={createDialog} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby="landing-create-title" className="bg-white rounded-2xl max-w-lg max-h-[90vh] overflow-y-auto w-full p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-150">
                         <div className="flex items-center justify-between pb-3 border-b border-gray-200 mb-4">
                             <div className="flex items-center space-x-2">
                                 <Sparkles className="w-5 h-5 text-primary-600" />
@@ -776,7 +780,7 @@ export default function LandingPagesIndex({
             {/* Edit Landing Page Info Modal */}
             {isEditOpen && editingPage && (
                 <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
-                    <div role="dialog" aria-labelledby="landing-edit-title" className="bg-white rounded-2xl max-w-lg max-h-[90vh] overflow-y-auto w-full p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-150">
+                    <div ref={editDialog} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby="landing-edit-title" className="bg-white rounded-2xl max-w-lg max-h-[90vh] overflow-y-auto w-full p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-150">
                         <div className="flex items-center justify-between pb-3 border-b border-gray-200 mb-4">
                             <div className="flex items-center space-x-2">
                                 <Pencil className="w-5 h-5 text-gray-700" />
@@ -937,7 +941,7 @@ export default function LandingPagesIndex({
             {/* Delete Confirmation Modal */}
             {isDeleteOpen && deletingPage && (
                 <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
-                    <div role="dialog" aria-labelledby="landing-delete-title" className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-150">
+                    <div ref={deleteDialog} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby="landing-delete-title" className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-150">
                         <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mb-4">
                             <Trash2 className="w-6 h-6" />
                         </div>

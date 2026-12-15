@@ -27,8 +27,13 @@ test('shipping language switching preserves form values and create, edit, toggle
         await act(async () => root.render(React.createElement(Page, data)));
         await switchTo('bn');
         for (const text of ['Custom Delivery', 'Customer note', 'Custom time', '৳৭৫.৫০', 'ঢাকার ভেতরে']) assert.ok(document.body.textContent.includes(text));
-        await act(async () => button('ডেলিভারি পদ্ধতি যোগ করুন').click());
-        assert.match(document.querySelector('[role=dialog]').textContent, /ডেলিভারি পদ্ধতি তৈরি/);
+        const opener = button('ডেলিভারি পদ্ধতি যোগ করুন'); opener.focus();
+        await act(async () => opener.click());
+        assert.match(document.querySelector('[role=dialog][aria-modal=true]').textContent, /ডেলিভারি পদ্ধতি তৈরি/);
+        assert.equal(document.activeElement.getAttribute('aria-label'), 'বন্ধ করুন');
+        await act(async () => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', {key:'Escape',bubbles:true})));
+        assert.equal(document.querySelector('[role=dialog]'), null); assert.equal(document.activeElement, opener);
+        await act(async () => opener.click());
         await change('shipping-name', 'New Method'); await change('shipping-code', 'new-code'); await change('shipping-rate', '115.25');
         await change('shipping-description', 'Keep this note');
         const zone = document.getElementById('shipping-zone'); await act(async () => { zone.value = 'inside_dhaka'; zone.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });

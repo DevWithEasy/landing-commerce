@@ -1,3 +1,4 @@
+import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { formatAdminDate } from '@/Shared/i18n/adminDate';
 import { Head, router } from '@inertiajs/react';
 import {
@@ -29,7 +30,7 @@ import {
     X,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AdminLayout } from '@/Layouts/AdminLayout';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { Badge } from '@/Shared/Badge';
@@ -141,6 +142,12 @@ export default function Index({
     const [smsCustomMessage, setSmsCustomMessage] = useState('');
     const [isSmsSending, setIsSmsSending] = useState(false);
     const [smsError, setSmsError] = useState<string | null>(null);
+    const detailRequestId = useRef(0);
+    const detailDialog = useAdminDialogFocus(detailOrder !== null, () => closeOrderDetail());
+    const dispatchDialog = useAdminDialogFocus(dispatchModalOpen && detailOrder !== null, () => { if (!isDispatching) setDispatchModalOpen(false); });
+    const smsDialog = useAdminDialogFocus(smsModalOpen && detailOrder !== null, () => { if (!isSmsSending) setSmsModalOpen(false); });
+    const bulkDialog = useAdminDialogFocus(bulkModalOpen, () => { if (!isBulkSubmitting) setBulkModalOpen(false); });
+    const deleteDialog = useAdminDialogFocus(bulkDeleteModalOpen || singleDeleteOrder !== null, () => { if (!isDeletingOrders) { setBulkDeleteModalOpen(false); setSingleDeleteOrder(null); } });
 
     // Sync search and filter changes
     const applyFilters = (statusOverride?: string) => {
@@ -198,6 +205,7 @@ export default function Index({
 
     // Open detail drawer and load audit trail timeline
     const openOrderDetail = (order: Order) => {
+        const requestId = ++detailRequestId.current;
         setDetailOrder(order);
         setTimeline([]);
         setTargetTransitionStatus(null);
@@ -237,6 +245,7 @@ export default function Index({
         })
             .then((res) => res.json())
             .then((data: { order: Order; timeline: OrderTimelineNode[] }) => {
+                if (requestId !== detailRequestId.current) return;
                 setDetailOrder(data.order);
                 setTimeline(data.timeline || []);
             })
@@ -244,12 +253,13 @@ export default function Index({
                 // If fetch fails, keep current order data
             })
             .finally(() => {
-                setLoadingTimeline(false);
+                if (requestId === detailRequestId.current) setLoadingTimeline(false);
             });
     };
 
     // Close detail drawer
     const closeOrderDetail = () => {
+        detailRequestId.current += 1;
         setDetailOrder(null);
         setTimeline([]);
         setTargetTransitionStatus(null);
@@ -974,7 +984,7 @@ export default function Index({
 
                     {/* Drawer panel */}
                     <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-                        <div role="dialog" aria-labelledby="order-detail-title" className="w-screen max-w-2xl bg-white shadow-2xl flex flex-col">
+                        <div ref={detailDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="order-detail-title" className="w-screen max-w-2xl bg-white shadow-2xl flex flex-col">
                             {/* Drawer Header */}
                             <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
                                 <div>
@@ -1559,7 +1569,7 @@ export default function Index({
                             onClick={() => setDispatchModalOpen(false)}
                         />
 
-                        <div role="dialog" aria-labelledby="courier-dialog-title" className="relative inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full p-6">
+                        <div ref={dispatchDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="courier-dialog-title" className="relative inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full p-6">
                             <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
                                 <div className="flex items-center space-x-2">
                                     <div className="p-2 bg-primary-50 text-primary-600 rounded-lg">
@@ -1798,7 +1808,7 @@ export default function Index({
                             }}
                         />
 
-                        <div role="dialog" aria-labelledby="sms-dialog-title" className="relative inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full p-6">
+                        <div ref={smsDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="sms-dialog-title" className="relative inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full p-6">
                             <div className="flex items-center justify-between pb-3 mb-4 border-b border-gray-100">
                                 <div className="flex items-center space-x-2">
                                     <span className="p-2 bg-emerald-100 text-emerald-700 rounded-lg">
@@ -2017,7 +2027,7 @@ export default function Index({
                             onClick={() => setBulkModalOpen(false)}
                         />
 
-                        <div role="dialog" aria-modal="true" aria-labelledby="bulk-status-title" className="relative inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full p-6">
+                        <div ref={bulkDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="bulk-status-title" className="relative inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full p-6">
                             <h3 id="bulk-status-title" className="text-base font-bold text-gray-900 mb-1">
                                 {bn ? "একাধিক অর্ডারের অবস্থা পরিবর্তন" : "Bulk Update Order Status"}
                             </h3>
@@ -2111,7 +2121,7 @@ export default function Index({
                             }}
                         />
 
-                        <div role="dialog" aria-modal="true" aria-labelledby="order-delete-title" className="relative inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full p-6">
+                        <div ref={deleteDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="order-delete-title" className="relative inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full p-6">
                             <div className="flex items-start space-x-3.5">
                                 <div className="p-2.5 rounded-full bg-rose-50 text-rose-600 shrink-0">
                                     <Trash2 className="w-5 h-5" />

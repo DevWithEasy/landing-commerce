@@ -51,7 +51,7 @@ test('landing page list language keeps data, search, publish and deletion workfl
         assert.equal(document.querySelector('[aria-labelledby="landing-delete-title"]'), null);
         await act(async () => button('Create Landing Page').click());
         const createDialog = document.querySelector('[aria-labelledby="landing-create-title"]');
-        assert.match(createDialog.textContent, /Create New Landing Page/);
+        assert.match(createDialog.textContent, /Create New Landing Page/); assert.equal(createDialog.getAttribute('aria-modal'), 'true'); assert.ok(createDialog.contains(document.activeElement));
         const title = document.getElementById('landing-create-title-input');
         await act(async () => reactProps(title).onChange({ target: { value: 'বাংলা শিরোনাম' } }));
         assert.equal(document.getElementById('landing-create-slug').value, '');

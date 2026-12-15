@@ -1,3 +1,4 @@
+import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { formatAdminDate } from '@/Shared/i18n/adminDate';
 import { Head, router, usePage } from '@inertiajs/react';
 import {
@@ -48,6 +49,7 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
     const [isDeleting, setIsDeleting] = useState(false);
     const [isDragging, setIsDragging] = useState(false);
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+    const deleteDialog = useAdminDialogFocus(isDeleteOpen, () => { if (!isDeleting) setIsDeleteOpen(false); });
     const [copiedKey, setCopiedKey] = useState<string | null>(null);
     const [uploadError, setUploadError] = useState<
         { kind: 'limit' | 'type' | 'failed' } | { kind: 'size'; filename: string } | { kind: 'server'; message: string } | null
@@ -525,7 +527,7 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                             }
                         }}
                     />
-                    <div role="dialog" aria-modal="true" aria-labelledby="media-delete-title" className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+                    <div ref={deleteDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="media-delete-title" className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
                         <div className="flex items-start gap-3">
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
                                 <Trash2 className="h-5 w-5" />

@@ -66,7 +66,13 @@ test('order list language keeps filters, selection, bulk transitions and delete 
         assert.deepEqual(requests.at(-1)[2], { status: 'processing', comment: 'Keep transition note' });
         await act(async () => requests.at(-1)[3].onError({}));
         await switchTo('bn');
-        await act(async () => button('কুরিয়ারে পাঠান').click());
+        const courierOpener = button('কুরিয়ারে পাঠান'); courierOpener.focus();
+        await act(async () => courierOpener.click());
+        assert.equal(document.querySelectorAll('[role=dialog][aria-modal=true]').length, 2);
+        await act(async () => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', {key:'Escape',bubbles:true})));
+        assert.equal(document.querySelector('[aria-labelledby="courier-dialog-title"]'), null);
+        assert.ok(document.querySelector('[aria-labelledby="order-detail-title"]')); assert.equal(document.activeElement, courierOpener);
+        await act(async () => courierOpener.click());
         let courierDialog = document.querySelector('[aria-labelledby="courier-dialog-title"]');
         assert.match(courierDialog.textContent, /কুরিয়ার গেটওয়ে নির্বাচন করুন/); assert.match(courierDialog.textContent, /Pathao.*তথ্য সেট করা নেই/);
         const recipient = document.getElementById('recipient-name');
@@ -97,6 +103,12 @@ test('order list language keeps filters, selection, bulk transitions and delete 
         await switchTo('bn'); assert.match(smsDialog.textContent, /SMS error unchanged/);
         await act(async () => document.querySelector('[aria-label="SMS ডায়ালগ বন্ধ করুন"]').click());
         await switchTo('bn'); await act(async () => document.querySelector('[aria-label="অর্ডারের বিস্তারিত বন্ধ করুন"]').click());
+        let resolveDetail; globalThis.fetch = () => new Promise(resolve => { resolveDetail = resolve; });
+        await act(async () => button('ORD-007').click()); assert.ok(document.querySelector('[aria-labelledby="order-detail-title"]'));
+        await act(async () => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', {key:'Escape',bubbles:true})));
+        assert.equal(document.querySelector('[aria-labelledby="order-detail-title"]'), null);
+        await act(async () => { resolveDetail({ json: async () => ({ order: detail, timeline: [] }) }); await Promise.resolve(); });
+        assert.equal(document.querySelector('[aria-labelledby="order-detail-title"]'), null);
         await act(async () => document.querySelector('[aria-label="অর্ডার মুছুন: ORD-007"]').click());
         assert.match(document.querySelector('[role=dialog]').textContent, /Custom Customer/);
         await act(async () => button('অর্ডার মুছুন').click());
