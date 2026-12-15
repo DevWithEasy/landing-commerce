@@ -1,3 +1,4 @@
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import {
     AlignLeft,
     Box,
@@ -44,6 +45,120 @@ export interface BlockInspectorProps<TProps> {
     onChange: (key: string, value: unknown) => void;
 }
 
+
+const basicLabels: Record<string, string> = {
+    "Container Layout": "কন্টেইনার লেআউট",
+    "Flex Direction & Wrap": "ফ্লেক্সের দিক ও র‍্যাপ",
+    "Direction": "দিক",
+    "Vertical (Column)": "উল্লম্ব (কলাম)",
+    "Horizontal (Row)": "অনুভূমিক (সারি)",
+    "Flex Wrap": "ফ্লেক্স র‍্যাপ",
+    "No Wrap": "র‍্যাপ নয়",
+    "Wrap": "র‍্যাপ",
+    "Alignment & Gap": "অ্যালাইনমেন্ট ও ফাঁক",
+    "Justify Content": "কনটেন্ট জাস্টিফাই",
+    "Start": "শুরু",
+    "Center": "মাঝে",
+    "End": "শেষ",
+    "Space Between": "মাঝে ফাঁক",
+    "Space Around": "চারপাশে ফাঁক",
+    "Space Evenly": "সমান ফাঁক",
+    "Align Items": "আইটেম অ্যালাইন",
+    "Stretch": "প্রসারিত",
+    "Items Gap": "আইটেমের ফাঁক",
+    "Grid Layout": "গ্রিড লেআউট",
+    "Column Gap": "কলামের ফাঁক",
+    "Row Gap": "সারির ফাঁক",
+    "Justify Items": "আইটেম জাস্টিফাই",
+    "Heading Content": "শিরোনামের কনটেন্ট",
+    "https://... or #cod-checkout": "https://... অথবা #cod-checkout",
+    "Title": "শিরোনাম",
+    "HTML Tag": "HTML ট্যাগ",
+    "Alignment": "অ্যালাইনমেন্ট",
+    "Heading Typography": "শিরোনামের টাইপোগ্রাফি",
+    "Text Color": "লেখার রং",
+    "Font Size": "ফন্টের আকার",
+    "Font Weight": "ফন্টের ওজন",
+    "Regular (400)": "সাধারণ (400)",
+    "Medium (500)": "মাঝারি (500)",
+    "SemiBold (600)": "সেমিবোল্ড (600)",
+    "Bold (700)": "বোল্ড (700)",
+    "Extra Bold (800)": "অতিরিক্ত বোল্ড (800)",
+    "Black (900)": "ভারী (900)",
+    "Text Content": "টেক্সট কনটেন্ট",
+    "Paragraph": "অনুচ্ছেদ",
+    "Typography": "টাইপোগ্রাফি",
+    "Line Height": "লাইনের উচ্চতা",
+    "Content": "কনটেন্ট",
+    "Heading": "শিরোনাম",
+    "Description": "বিবরণ",
+    "Image": "ছবি",
+    "Choose image": "ছবি বেছে নিন",
+    "Image description (alt text)": "ছবির বিবরণ (alt text)",
+    "Layout": "লেআউট",
+    "Image on desktop / tablet": "ডেস্কটপ / ট্যাবলেটে ছবি",
+    "Left": "বামে",
+    "Right": "ডানে",
+    "Image on mobile": "মোবাইলে ছবি",
+    "Before text": "লেখার আগে",
+    "After text": "লেখার পরে",
+    "Button": "বাটন",
+    "Show button": "বাটন দেখান",
+    "Button text": "বাটনের লেখা",
+    "Button background": "বাটনের ব্যাকগ্রাউন্ড",
+    "Button text color": "বাটনের লেখার রং",
+    "Image Source": "ছবির উৎস",
+    "Choose Image": "ছবি বেছে নিন",
+    "Alt Text": "অল্ট টেক্সট",
+    "Caption": "ক্যাপশন",
+    "Framing & Link": "ফ্রেম ও লিংক",
+    "Image Alignment": "ছবির অ্যালাইনমেন্ট",
+    "Aspect Ratio": "অনুপাত",
+    "Auto (Original)": "স্বয়ংক্রিয় (মূল)",
+    "Square (1:1)": "বর্গ (1:1)",
+    "Landscape (4:3)": "আড়াআড়ি (4:3)",
+    "Widescreen (16:9)": "প্রশস্ত (16:9)",
+    "Click Link URL": "ক্লিক লিংকের URL",
+    "Button Content & Action": "বাটনের কনটেন্ট ও অ্যাকশন",
+    "Button Text": "বাটনের লেখা",
+    "Sub-Label (Optional)": "উপলেবেল (ঐচ্ছিক)",
+    "Icon": "আইকন",
+    "None": "নেই",
+    "Arrow Right": "ডান তীর",
+    "Shopping Cart": "শপিং কার্ট",
+    "Phone Call": "ফোন কল",
+    "WhatsApp / Chat": "হোয়াটসঅ্যাপ / চ্যাট",
+    "Sparkles": "স্পার্কল",
+    "Icon Position": "আইকনের অবস্থান",
+    "Link to Product (Auto-select in Checkout)": "পণ্যের সঙ্গে যুক্ত করুন (চেকআউটে স্বয়ংক্রিয় নির্বাচন)",
+    "When clicked, automatically selects this product in the Checkout block and scrolls there.": "ক্লিক করলে চেকআউট ব্লকে এই পণ্য স্বয়ংক্রিয়ভাবে নির্বাচিত হবে ও সেখানে নিয়ে যাবে।",
+    "-- None (Normal Link) --": "-- নেই (সাধারণ লিংক) --",
+    "Size": "আকার",
+    "Small": "ছোট",
+    "Medium": "মাঝারি",
+    "Large": "বড়",
+    "Extra Large": "অতিরিক্ত বড়",
+    "Width": "প্রস্থ",
+    "Auto (Fit)": "স্বয়ংক্রিয় (ফিট)",
+    "Full Width": "পূর্ণ প্রস্থ",
+    "Button Appearance": "বাটনের চেহারা",
+    "Style Variant": "স্টাইলের ধরন",
+    "Solid Fill": "সলিড ফিল",
+    "Gradient Fill": "গ্রেডিয়েন্ট ফিল",
+    "Outline Border": "আউটলাইন বর্ডার",
+    "Border / Accent": "বর্ডার / অ্যাকসেন্ট",
+    "Background": "ব্যাকগ্রাউন্ড",
+    "Gradient End Color": "গ্রেডিয়েন্টের শেষ রং",
+    "Border Radius": "বর্ডারের বাঁক",
+    "Pulse Animation": "পালস অ্যানিমেশন",
+    "Adds an attention-grabbing pulse effect to the CTA button.": "CTA বাটনে দৃষ্টি আকর্ষণের পালস ইফেক্ট যোগ করে।",
+    "Enter headline...": "শিরোনাম লিখুন...",
+    "Enter paragraph text...": "অনুচ্ছেদের লেখা লিখুন...",
+    "Image description for SEO": "SEO-এর জন্য ছবির বিবরণ",
+    "Optional caption below image": "ছবির নিচে ঐচ্ছিক ক্যাপশন"
+};
+const useBasicLabels = () => { const bn = useAdminLanguage() === 'bn'; return { bn, t: (label: string) => bn ? (basicLabels[label] ?? label) : label }; };
+
 const HEADING_COLOR_SWATCHES = ['#0f172a', '#1e293b', '#475569', '#059669', '#dc2626', '#ffffff'];
 const TEXT_COLOR_SWATCHES = ['#334155', '#0f172a', '#64748b', '#059669', '#ffffff'];
 const BUTTON_BG_SWATCHES = ['#059669', '#16a34a', '#2563eb', '#4f46e5', '#dc2626', '#0f172a'];
@@ -53,6 +168,7 @@ export function ContainerBlockInspector({
     props: p,
     onChange,
 }: BlockInspectorProps<ContainerBlockProps>) {
+    const { bn, t } = useBasicLabels();
     const childCount = block.children?.length ?? 0;
 
     return (
@@ -60,22 +176,22 @@ export function ContainerBlockInspector({
             <div className="flex items-center justify-between rounded-lg border border-primary-200 bg-primary-50/70 px-3 py-2 text-xs">
                 <div className="flex items-center gap-2">
                     <Box className="h-4 w-4 text-primary-600" />
-                    <span className="font-bold text-primary-900">Container Layout</span>
+                    <span className="font-bold text-primary-900">{t('Container Layout')}</span>
                 </div>
                 <span className="rounded-full bg-primary-200/60 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-primary-800">
-                    {childCount} {childCount === 1 ? 'child' : 'children'}
+                    {childCount} {bn ? 'টি ব্লক' : childCount === 1 ? 'child' : 'children'}
                 </span>
             </div>
 
-            <ControlSection title="Flex Direction & Wrap" icon={Box} defaultOpen>
+            <ControlSection title={t("Flex Direction & Wrap")} icon={Box} defaultOpen>
                 <div>
                     <span className="mb-1 block text-[10px] font-semibold text-gray-600">
-                        Direction
+                        {t('Direction')}
                     </span>
                     <div className="grid grid-cols-2 gap-1">
                         {[
-                            { value: 'column', label: 'Vertical (Column)' },
-                            { value: 'row', label: 'Horizontal (Row)' },
+                            { value: 'column', label: t("Vertical (Column)") },
+                            { value: 'row', label: t("Horizontal (Row)") },
                         ].map((opt) => (
                             <button
                                 key={opt.value}
@@ -95,12 +211,12 @@ export function ContainerBlockInspector({
 
                 <div>
                     <span className="mb-1 block text-[10px] font-semibold text-gray-600">
-                        Flex Wrap
+                        {t('Flex Wrap')}
                     </span>
                     <div className="grid grid-cols-2 gap-1">
                         {[
-                            { value: 'nowrap', label: 'No Wrap' },
-                            { value: 'wrap', label: 'Wrap' },
+                            { value: 'nowrap', label: t("No Wrap") },
+                            { value: 'wrap', label: t("Wrap") },
                         ].map((opt) => (
                             <button
                                 key={opt.value}
@@ -119,36 +235,36 @@ export function ContainerBlockInspector({
                 </div>
             </ControlSection>
 
-            <ControlSection title="Alignment & Gap" icon={LayoutGrid} defaultOpen>
+            <ControlSection title={t("Alignment & Gap")} icon={LayoutGrid} defaultOpen>
                 <ControlGrid>
                     <SelectControl
-                        label="Justify Content"
+                        label={t("Justify Content")}
                         value={p.justifyContent || 'flex-start'}
                         options={[
-                            { label: 'Start', value: 'flex-start' },
-                            { label: 'Center', value: 'center' },
-                            { label: 'End', value: 'flex-end' },
-                            { label: 'Space Between', value: 'space-between' },
-                            { label: 'Space Around', value: 'space-around' },
-                            { label: 'Space Evenly', value: 'space-evenly' },
+                            { label: t("Start"), value: 'flex-start' },
+                            { label: t("Center"), value: 'center' },
+                            { label: t("End"), value: 'flex-end' },
+                            { label: t("Space Between"), value: 'space-between' },
+                            { label: t("Space Around"), value: 'space-around' },
+                            { label: t("Space Evenly"), value: 'space-evenly' },
                         ]}
                         onChange={(value) => onChange('justifyContent', value)}
                     />
                     <SelectControl
-                        label="Align Items"
+                        label={t("Align Items")}
                         value={p.alignItems || 'stretch'}
                         options={[
-                            { label: 'Stretch', value: 'stretch' },
-                            { label: 'Start', value: 'flex-start' },
-                            { label: 'Center', value: 'center' },
-                            { label: 'End', value: 'flex-end' },
+                            { label: t("Stretch"), value: 'stretch' },
+                            { label: t("Start"), value: 'flex-start' },
+                            { label: t("Center"), value: 'center' },
+                            { label: t("End"), value: 'flex-end' },
                         ]}
                         onChange={(value) => onChange('alignItems', value)}
                     />
                 </ControlGrid>
 
                 <SliderControl
-                    label="Items Gap"
+                    label={t("Items Gap")}
                     value={p.gap || '16px'}
                     unit="px"
                     min={0}
@@ -167,16 +283,17 @@ export function GridBlockInspector({
     viewport,
     onChange,
 }: BlockInspectorProps<GridBlockProps>) {
+    const { bn, t } = useBasicLabels();
     const numberValue = (value: string, fallback: number) => {
         const parsed = Number.parseFloat(value);
         return Number.isFinite(parsed) ? parsed : fallback;
     };
 
     const alignOptions = [
-        { label: 'Stretch', value: 'stretch' },
-        { label: 'Start', value: 'start' },
-        { label: 'Center', value: 'center' },
-        { label: 'End', value: 'end' },
+        { label: t("Stretch"), value: 'stretch' },
+        { label: t("Start"), value: 'start' },
+        { label: t("Center"), value: 'center' },
+        { label: t("End"), value: 'end' },
     ];
 
     const activeColumnsKey =
@@ -195,9 +312,9 @@ export function GridBlockInspector({
 
     return (
         <div className="space-y-2">
-            <ControlSection title="Grid Layout" icon={LayoutGrid} defaultOpen>
+            <ControlSection title={t("Grid Layout")} icon={LayoutGrid} defaultOpen>
                 <SliderControl
-                    label={`Columns (${DEVICE_LABELS[viewport]})`}
+                    label={bn ? `কলাম (${{ desktop: 'ডেস্কটপ', tablet: 'ট্যাবলেট', mobile: 'মোবাইল' }[viewport]})` : `Columns (${DEVICE_LABELS[viewport]})`}
                     value={String(activeColumnsValue)}
                     unit={null}
                     min={1}
@@ -210,7 +327,7 @@ export function GridBlockInspector({
 
                 <ControlGrid>
                     <NumberUnitControl
-                        label="Column Gap"
+                        label={t("Column Gap")}
                         value={p.columnGap ?? '16px'}
                         unit="px"
                         min={0}
@@ -218,7 +335,7 @@ export function GridBlockInspector({
                         onChange={(value) => onChange('columnGap', value)}
                     />
                     <NumberUnitControl
-                        label="Row Gap"
+                        label={t("Row Gap")}
                         value={p.rowGap ?? '16px'}
                         unit="px"
                         min={0}
@@ -226,13 +343,13 @@ export function GridBlockInspector({
                         onChange={(value) => onChange('rowGap', value)}
                     />
                     <SelectControl
-                        label="Align Items"
+                        label={t("Align Items")}
                         value={p.alignItems ?? 'stretch'}
                         options={alignOptions}
                         onChange={(value) => onChange('alignItems', value)}
                     />
                     <SelectControl
-                        label="Justify Items"
+                        label={t("Justify Items")}
                         value={p.justifyItems ?? 'stretch'}
                         options={alignOptions}
                         onChange={(value) => onChange('justifyItems', value)}
@@ -241,8 +358,7 @@ export function GridBlockInspector({
             </ControlSection>
 
             <SettingsNotice>
-                Grid children flow into responsive columns based on the active device breakpoint.
-                Use the Navigator to nest or reorder blocks inside.
+                {bn ? 'সক্রিয় ডিভাইস অনুযায়ী গ্রিডের ব্লক responsive কলামে সাজে। ভেতরের ব্লক সাজাতে বা ক্রম বদলাতে নেভিগেটর ব্যবহার করুন।' : 'Grid children flow into responsive columns based on the active device breakpoint. Use the Navigator to nest or reorder blocks inside.'}
             </SettingsNotice>
         </div>
     );
@@ -252,20 +368,21 @@ export function HeadingBlockInspector({
     props: p,
     onChange,
 }: BlockInspectorProps<HeadingBlockProps>) {
+    const { t } = useBasicLabels();
     return (
         <div className="space-y-2">
-            <ControlSection title="Heading Content" icon={Type} defaultOpen>
+            <ControlSection title={t("Heading Content")} icon={Type} defaultOpen>
                 <TextareaControl
-                    label="Title"
+                    label={t("Title")}
                     value={p.text || ''}
                     rows={3}
-                    placeholder="Enter headline..."
+                    placeholder={t("Enter headline...")}
                     onChange={(value) => onChange('text', value)}
                 />
 
                 <div>
                     <span className="mb-1 block text-[10px] font-semibold text-gray-600">
-                        HTML Tag
+                        {t('HTML Tag')}
                     </span>
                     <div className="grid grid-cols-6 gap-1">
                         {(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const).map((tag) => (
@@ -286,15 +403,15 @@ export function HeadingBlockInspector({
                 </div>
 
                 <AlignmentControl
-                    label="Alignment"
+                    label={t("Alignment")}
                     value={p.align || 'left'}
                     onChange={(value) => onChange('align', value)}
                 />
             </ControlSection>
 
-            <ControlSection title="Heading Typography" icon={Palette} defaultOpen>
+            <ControlSection title={t("Heading Typography")} icon={Palette} defaultOpen>
                 <ColorControl
-                    label="Text Color"
+                    label={t("Text Color")}
                     value={p.color || ''}
                     fallback="#0f172a"
                     presets={HEADING_COLOR_SWATCHES}
@@ -302,7 +419,7 @@ export function HeadingBlockInspector({
                 />
 
                 <SliderControl
-                    label="Font Size"
+                    label={t("Font Size")}
                     value={p.fontSize || ''}
                     unit="px"
                     min={12}
@@ -312,15 +429,15 @@ export function HeadingBlockInspector({
                 />
 
                 <SelectControl
-                    label="Font Weight"
+                    label={t("Font Weight")}
                     value={p.fontWeight || '700'}
                     options={[
-                        { label: 'Regular (400)', value: '400' },
-                        { label: 'Medium (500)', value: '500' },
-                        { label: 'SemiBold (600)', value: '600' },
-                        { label: 'Bold (700)', value: '700' },
-                        { label: 'Extra Bold (800)', value: '800' },
-                        { label: 'Black (900)', value: '900' },
+                        { label: t("Regular (400)"), value: '400' },
+                        { label: t("Medium (500)"), value: '500' },
+                        { label: t("SemiBold (600)"), value: '600' },
+                        { label: t("Bold (700)"), value: '700' },
+                        { label: t("Extra Bold (800)"), value: '800' },
+                        { label: t("Black (900)"), value: '900' },
                     ]}
                     onChange={(value) => onChange('fontWeight', value)}
                 />
@@ -330,27 +447,28 @@ export function HeadingBlockInspector({
 }
 
 export function TextBlockInspector({ props: p, onChange }: BlockInspectorProps<TextBlockProps>) {
+    const { t } = useBasicLabels();
     return (
         <div className="space-y-2">
-            <ControlSection title="Text Content" icon={AlignLeft} defaultOpen>
+            <ControlSection title={t("Text Content")} icon={AlignLeft} defaultOpen>
                 <TextareaControl
-                    label="Paragraph"
+                    label={t("Paragraph")}
                     value={p.content || ''}
                     rows={5}
-                    placeholder="Enter paragraph text..."
+                    placeholder={t("Enter paragraph text...")}
                     onChange={(value) => onChange('content', value)}
                 />
 
                 <AlignmentControl
-                    label="Alignment"
+                    label={t("Alignment")}
                     value={p.align || 'left'}
                     onChange={(value) => onChange('align', value)}
                 />
             </ControlSection>
 
-            <ControlSection title="Typography" icon={Palette} defaultOpen>
+            <ControlSection title={t("Typography")} icon={Palette} defaultOpen>
                 <ColorControl
-                    label="Text Color"
+                    label={t("Text Color")}
                     value={p.color || ''}
                     fallback="#334155"
                     presets={TEXT_COLOR_SWATCHES}
@@ -358,7 +476,7 @@ export function TextBlockInspector({ props: p, onChange }: BlockInspectorProps<T
                 />
 
                 <SliderControl
-                    label="Font Size"
+                    label={t("Font Size")}
                     value={p.fontSize || ''}
                     unit="px"
                     min={10}
@@ -368,7 +486,7 @@ export function TextBlockInspector({ props: p, onChange }: BlockInspectorProps<T
                 />
 
                 <NumberUnitControl
-                    label="Line Height"
+                    label={t("Line Height")}
                     value={p.lineHeight || ''}
                     unit={null}
                     min={0.8}
@@ -383,27 +501,28 @@ export function TextBlockInspector({ props: p, onChange }: BlockInspectorProps<T
 }
 
 export function ImageTextBlockInspector({ props: p, onChange }: BlockInspectorProps<ImageTextBlockProps>) {
+    const { t } = useBasicLabels();
     return (
         <div className="space-y-2">
-            <ControlSection title="Content · লেখা" icon={Type} defaultOpen>
-                <TextControl label="Heading" value={p.title || ''} onChange={(value) => onChange('title', value)} />
-                <TextareaControl label="Description" value={p.description || ''} rows={4} onChange={(value) => onChange('description', value)} />
+            <ControlSection title={t("Content")} icon={Type} defaultOpen>
+                <TextControl label={t("Heading")} value={p.title || ''} onChange={(value) => onChange('title', value)} />
+                <TextareaControl label={t("Description")} value={p.description || ''} rows={4} onChange={(value) => onChange('description', value)} />
             </ControlSection>
-            <ControlSection title="Image · ছবি" icon={ImageIcon}>
-                <MediaField label="Choose image" value={p.imageUrl || ''} onChange={(value) => onChange('imageUrl', value)} />
-                <TextControl label="Image description (alt text)" value={p.altText || ''} onChange={(value) => onChange('altText', value)} />
+            <ControlSection title={t("Image")} icon={ImageIcon}>
+                <MediaField label={t("Choose image")} value={p.imageUrl || ''} onChange={(value) => onChange('imageUrl', value)} />
+                <TextControl label={t("Image description (alt text)")} value={p.altText || ''} onChange={(value) => onChange('altText', value)} />
             </ControlSection>
-            <ControlSection title="Layout · লেআউট" icon={LayoutGrid}>
-                <SelectControl label="Image on desktop / tablet" value={p.imagePosition || 'left'} options={[{ label: 'Left', value: 'left' }, { label: 'Right', value: 'right' }]} onChange={(value) => onChange('imagePosition', value)} />
-                <SelectControl label="Image on mobile" value={p.mobileImagePosition || 'first'} options={[{ label: 'Before text', value: 'first' }, { label: 'After text', value: 'last' }]} onChange={(value) => onChange('mobileImagePosition', value)} />
+            <ControlSection title={t("Layout")} icon={LayoutGrid}>
+                <SelectControl label={t("Image on desktop / tablet")} value={p.imagePosition || 'left'} options={[{ label: t("Left"), value: 'left' }, { label: t("Right"), value: 'right' }]} onChange={(value) => onChange('imagePosition', value)} />
+                <SelectControl label={t("Image on mobile")} value={p.mobileImagePosition || 'first'} options={[{ label: t("Before text"), value: 'first' }, { label: t("After text"), value: 'last' }]} onChange={(value) => onChange('mobileImagePosition', value)} />
             </ControlSection>
-            <ControlSection title="Button · বাটন" icon={MousePointerClick}>
-                <ToggleControl label="Show button" checked={p.showButton !== false} onChange={(value) => onChange('showButton', value)} />
+            <ControlSection title={t("Button")} icon={MousePointerClick}>
+                <ToggleControl label={t("Show button")} checked={p.showButton !== false} onChange={(value) => onChange('showButton', value)} />
                 {p.showButton !== false && <>
-                    <TextControl label="Button text" value={p.buttonText || ''} onChange={(value) => onChange('buttonText', value)} />
+                    <TextControl label={t("Button text")} value={p.buttonText || ''} onChange={(value) => onChange('buttonText', value)} />
                     <CtaDestinationControl value={p.buttonTarget || ''} emptyMeansCheckout={false} allowClear onChange={(value) => onChange('buttonTarget', value)} />
-                    <ColorControl label="Button background" value={p.buttonBgColor || ''} fallback="#16a34a" onChange={(value) => onChange('buttonBgColor', value)} />
-                    <ColorControl label="Button text color" value={p.buttonTextColor || ''} fallback="#ffffff" onChange={(value) => onChange('buttonTextColor', value)} />
+                    <ColorControl label={t("Button background")} value={p.buttonBgColor || ''} fallback="#16a34a" onChange={(value) => onChange('buttonBgColor', value)} />
+                    <ColorControl label={t("Button text color")} value={p.buttonTextColor || ''} fallback="#ffffff" onChange={(value) => onChange('buttonTextColor', value)} />
                 </>}
             </ControlSection>
         </div>
@@ -411,54 +530,55 @@ export function ImageTextBlockInspector({ props: p, onChange }: BlockInspectorPr
 }
 
 export function ImageBlockInspector({ props: p, onChange }: BlockInspectorProps<ImageBlockProps>) {
+    const { t } = useBasicLabels();
     return (
         <div className="space-y-2">
-            <ControlSection title="Image Source" icon={ImageIcon} defaultOpen>
+            <ControlSection title={t("Image Source")} icon={ImageIcon} defaultOpen>
                 <MediaField
-                    label="Choose Image"
+                    label={t("Choose Image")}
                     value={p.imageUrl || ''}
                     onChange={(value) => onChange('imageUrl', value)}
                     placeholder="https://images.unsplash.com/..."
                 />
 
                 <TextControl
-                    label="Alt Text"
+                    label={t("Alt Text")}
                     value={p.altText || ''}
-                    placeholder="Image description for SEO"
+                    placeholder={t("Image description for SEO")}
                     onChange={(value) => onChange('altText', value)}
                 />
 
                 <TextControl
-                    label="Caption"
+                    label={t("Caption")}
                     value={p.caption || ''}
-                    placeholder="Optional caption below image"
+                    placeholder={t("Optional caption below image")}
                     onChange={(value) => onChange('caption', value)}
                 />
             </ControlSection>
 
-            <ControlSection title="Framing & Link" icon={LayoutGrid} defaultOpen>
+            <ControlSection title={t("Framing & Link")} icon={LayoutGrid} defaultOpen>
                 <AlignmentControl
-                    label="Image Alignment"
+                    label={t("Image Alignment")}
                     value={p.align || 'center'}
                     onChange={(value) => onChange('align', value)}
                 />
 
                 <SelectControl
-                    label="Aspect Ratio"
+                    label={t("Aspect Ratio")}
                     value={p.aspectRatio || 'auto'}
                     options={[
-                        { label: 'Auto (Original)', value: 'auto' },
-                        { label: 'Square (1:1)', value: '1/1' },
-                        { label: 'Landscape (4:3)', value: '4/3' },
-                        { label: 'Widescreen (16:9)', value: '16/9' },
+                        { label: t("Auto (Original)"), value: 'auto' },
+                        { label: t("Square (1:1)"), value: '1/1' },
+                        { label: t("Landscape (4:3)"), value: '4/3' },
+                        { label: t("Widescreen (16:9)"), value: '16/9' },
                     ]}
                     onChange={(value) => onChange('aspectRatio', value)}
                 />
 
                 <TextControl
-                    label="Click Link URL"
+                    label={t("Click Link URL")}
                     value={p.linkUrl || ''}
-                    placeholder="https://... or #cod-checkout"
+                    placeholder={t('https://... or #cod-checkout')}
                     onChange={(value) => onChange('linkUrl', value)}
                 />
             </ControlSection>
@@ -470,56 +590,57 @@ export function ButtonBlockInspector({
     props: p,
     onChange,
 }: BlockInspectorProps<ButtonBlockProps>) {
+    const { bn, t } = useBasicLabels();
     const availableProducts = useBuilderStore((state) => state.availableProducts);
 
     return (
         <div className="space-y-2">
-            <ControlSection title="Button Content & Action" icon={MousePointerClick} defaultOpen>
+            <ControlSection title={t("Button Content & Action")} icon={MousePointerClick} defaultOpen>
                 <TextControl
-                    label="Button Text"
+                    label={t("Button Text")}
                     value={p.text || ''}
-                    placeholder="অর্ডার করতে ক্লিক করুন"
+                    placeholder={bn ? 'অর্ডার করতে ক্লিক করুন' : 'Click to order'}
                     onChange={(value) => onChange('text', value)}
                 />
 
                 <TextControl
-                    label="Sub-Label (Optional)"
+                    label={t("Sub-Label (Optional)")}
                     value={p.subText || ''}
-                    placeholder="e.g. কোনো অগ্রিম পেমেন্ট নেই"
+                    placeholder={bn ? 'যেমন: কোনো অগ্রিম পেমেন্ট নেই' : 'e.g. No advance payment'}
                     onChange={(value) => onChange('subText', value)}
                 />
 
                 <ControlGrid>
                     <SelectControl
-                        label="Icon"
+                        label={t("Icon")}
                         value={p.icon || 'none'}
                         options={[
-                            { label: 'None', value: 'none' },
-                            { label: 'Arrow Right', value: 'arrow' },
-                            { label: 'Shopping Cart', value: 'cart' },
-                            { label: 'Phone Call', value: 'phone' },
-                            { label: 'WhatsApp / Chat', value: 'whatsapp' },
-                            { label: 'Sparkles', value: 'sparkles' },
+                            { label: t("None"), value: 'none' },
+                            { label: t("Arrow Right"), value: 'arrow' },
+                            { label: t("Shopping Cart"), value: 'cart' },
+                            { label: t("Phone Call"), value: 'phone' },
+                            { label: t("WhatsApp / Chat"), value: 'whatsapp' },
+                            { label: t("Sparkles"), value: 'sparkles' },
                         ]}
                         onChange={(value) => onChange('icon', value)}
                     />
                     <SelectControl
-                        label="Icon Position"
+                        label={t("Icon Position")}
                         value={p.iconPosition || (p.icon === 'arrow' ? 'right' : 'left')}
                         options={[
-                            { label: 'Left', value: 'left' },
-                            { label: 'Right', value: 'right' },
+                            { label: t("Left"), value: 'left' },
+                            { label: t("Right"), value: 'right' },
                         ]}
                         onChange={(value) => onChange('iconPosition', value)}
                     />
                 </ControlGrid>
 
                 <SelectControl
-                    label="Link to Product (Auto-select in Checkout)"
+                    label={t("Link to Product (Auto-select in Checkout)")}
                     value={String(p.productId || 0)}
-                    hint="When clicked, automatically selects this product in the Checkout block and scrolls there."
+                    hint={t("When clicked, automatically selects this product in the Checkout block and scrolls there.")}
                     options={[
-                        { label: '-- None (Normal Link) --', value: '0' },
+                        { label: t("-- None (Normal Link) --"), value: '0' },
                         ...availableProducts.map((prod) => ({
                             label: `${prod.title} (#${prod.id})`,
                             value: String(prod.id),
@@ -535,60 +656,60 @@ export function ButtonBlockInspector({
                 />
 
                 <CtaDestinationControl value={p.target || ''} onChange={(value) => onChange('target', value)} />
-                {Number(p.productId || 0) > 0 && <p className="text-[11px] text-amber-800">পণ্য সংযুক্ত থাকলে যেকোনো গন্তব্যে ক্লিকেও পণ্য নির্বাচন হবে। শুধু checkout-এর জন্য চাইলে অন্য গন্তব্য দেওয়ার আগে পণ্য সংযোগ সরান।</p>}
+                {Number(p.productId || 0) > 0 && <p className="text-[11px] text-amber-800">{bn ? 'পণ্য সংযুক্ত থাকলে যেকোনো গন্তব্যে ক্লিকেও পণ্য নির্বাচন হবে। শুধু checkout-এর জন্য চাইলে অন্য গন্তব্য দেওয়ার আগে পণ্য সংযোগ সরান।' : 'A linked product is selected regardless of the destination. Remove the product link before choosing another destination if selection is only intended for checkout.'}</p>}
 
                 <ControlGrid>
                     <SelectControl
-                        label="Size"
+                        label={t("Size")}
                         value={p.size || 'md'}
                         options={[
-                            { label: 'Small', value: 'sm' },
-                            { label: 'Medium', value: 'md' },
-                            { label: 'Large', value: 'lg' },
-                            { label: 'Extra Large', value: 'xl' },
+                            { label: t("Small"), value: 'sm' },
+                            { label: t("Medium"), value: 'md' },
+                            { label: t("Large"), value: 'lg' },
+                            { label: t("Extra Large"), value: 'xl' },
                         ]}
                         onChange={(value) => onChange('size', value)}
                     />
                     <SelectControl
-                        label="Width"
+                        label={t("Width")}
                         value={p.width || 'auto'}
                         options={[
-                            { label: 'Auto (Fit)', value: 'auto' },
-                            { label: 'Full Width', value: 'full' },
+                            { label: t("Auto (Fit)"), value: 'auto' },
+                            { label: t("Full Width"), value: 'full' },
                         ]}
                         onChange={(value) => onChange('width', value)}
                     />
                 </ControlGrid>
 
                 <AlignmentControl
-                    label="Alignment"
+                    label={t("Alignment")}
                     value={p.align || 'center'}
                     onChange={(value) => onChange('align', value)}
                 />
             </ControlSection>
 
-            <ControlSection title="Button Appearance" icon={Sparkles} defaultOpen>
+            <ControlSection title={t("Button Appearance")} icon={Sparkles} defaultOpen>
                 <SelectControl
-                    label="Style Variant"
+                    label={t("Style Variant")}
                     value={p.variant || 'solid'}
                     options={[
-                        { label: 'Solid Fill', value: 'solid' },
-                        { label: 'Gradient Fill', value: 'gradient' },
-                        { label: 'Outline Border', value: 'outline' },
+                        { label: t("Solid Fill"), value: 'solid' },
+                        { label: t("Gradient Fill"), value: 'gradient' },
+                        { label: t("Outline Border"), value: 'outline' },
                     ]}
                     onChange={(value) => onChange('variant', value)}
                 />
 
                 <ControlGrid>
                     <ColorControl
-                        label={p.variant === 'outline' ? 'Border / Accent' : 'Background'}
+                        label={t(p.variant === 'outline' ? 'Border / Accent' : 'Background')}
                         value={p.backgroundColor || ''}
                         fallback="#059669"
                         presets={BUTTON_BG_SWATCHES}
                         onChange={(value) => onChange('backgroundColor', value)}
                     />
                     <ColorControl
-                        label="Text Color"
+                        label={t("Text Color")}
                         value={p.textColor || ''}
                         fallback="#ffffff"
                         onChange={(value) => onChange('textColor', value)}
@@ -597,7 +718,7 @@ export function ButtonBlockInspector({
 
                 {p.variant === 'gradient' && (
                     <ColorControl
-                        label="Gradient End Color"
+                        label={t("Gradient End Color")}
                         value={p.gradientEndColor || ''}
                         fallback="#059669"
                         presets={BUTTON_BG_SWATCHES}
@@ -606,7 +727,7 @@ export function ButtonBlockInspector({
                 )}
 
                 <SliderControl
-                    label="Border Radius"
+                    label={t("Border Radius")}
                     value={p.borderRadius || ''}
                     unit="px"
                     min={0}
@@ -616,10 +737,10 @@ export function ButtonBlockInspector({
                 />
 
                 <ToggleControl
-                    label="Pulse Animation"
+                    label={t("Pulse Animation")}
                     checked={p.pulseAnimation ?? true}
                     onChange={(checked) => onChange('pulseAnimation', checked)}
-                    hint="Adds an attention-grabbing pulse effect to the CTA button."
+                    hint={t("Adds an attention-grabbing pulse effect to the CTA button.")}
                 />
             </ControlSection>
         </div>

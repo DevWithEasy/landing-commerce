@@ -1,3 +1,4 @@
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import {
     Clock,
     Code,
@@ -750,18 +751,19 @@ export function StickyBarBlockInspector({
     props: p,
     onChange,
 }: BlockInspectorProps<StickyBarBlockProps>) {
+    const bn = useAdminLanguage() === 'bn';
     return (
         <div className="space-y-2">
-            <ControlSection title="Sticky Bar Content" icon={Zap} defaultOpen>
+            <ControlSection title={bn ? 'স্টিকি বারের কনটেন্ট' : 'Sticky Bar Content'} icon={Zap} defaultOpen>
                 <TextControl
-                    label="Message Text"
+                    label={bn ? 'বার্তার লেখা' : 'Message Text'}
                     value={p.message || ''}
                     placeholder="Special Offer — Order Now & Save 20%!"
                     onChange={(value) => onChange('message', value)}
                 />
 
                 <TextControl
-                    label="Button Text"
+                    label={bn ? 'বাটনের লেখা' : 'Button Text'}
                     value={p.buttonText || ''}
                     placeholder="Order Now"
                     onChange={(value) => onChange('buttonText', value)}
@@ -770,56 +772,56 @@ export function StickyBarBlockInspector({
                 <CtaDestinationControl value={p.buttonTarget || ''} onChange={(value) => onChange('buttonTarget', value)} />
 
                 <SelectControl
-                    label="Screen Placement"
+                    label={bn ? 'স্ক্রিনে অবস্থান' : 'Screen Placement'}
                     value={p.placement || 'bottom'}
                     options={[
-                        { label: 'Bottom of Screen', value: 'bottom' },
-                        { label: 'Top of Screen', value: 'top' },
+                        { label: bn ? 'স্ক্রিনের নিচে' : 'Bottom of Screen', value: 'bottom' },
+                        { label: bn ? 'স্ক্রিনের ওপরে' : 'Top of Screen', value: 'top' },
                     ]}
                     onChange={(value) => onChange('placement', value)}
                 />
             </ControlSection>
 
-            <ControlSection title="Offer Price Strip (Optional)" icon={Zap}>
+            <ControlSection title={bn ? 'অফারের মূল্য অংশ (ঐচ্ছিক)' : 'Offer Price Strip (Optional)'} icon={Zap}>
                 <ControlGrid>
                     <TextControl
-                        label="Sale Price"
+                        label={bn ? 'বিক্রয় মূল্য' : 'Sale Price'}
                         value={p.priceText || ''}
                         placeholder="৳৩,৫০০"
                         onChange={(value) => onChange('priceText', value)}
                     />
                     <TextControl
-                        label="Old Price"
+                        label={bn ? 'আগের মূল্য' : 'Old Price'}
                         value={p.oldPriceText || ''}
                         placeholder="৳৪,৫০০"
                         onChange={(value) => onChange('oldPriceText', value)}
                     />
                 </ControlGrid>
                 <TextControl
-                    label="Discount Badge"
+                    label={bn ? 'ছাড়ের ব্যাজ' : 'Discount Badge'}
                     value={p.discountBadge || ''}
                     placeholder="২২% ছাড়"
                     onChange={(value) => onChange('discountBadge', value)}
                 />
             </ControlSection>
 
-            <ControlSection title="Quick Contact Button" icon={Zap}>
+            <ControlSection title={bn ? 'দ্রুত যোগাযোগের বাটন' : 'Quick Contact Button'} icon={Zap}>
                 <SelectControl
-                    label="Secondary Action"
+                    label={bn ? 'দ্বিতীয় অ্যাকশন' : 'Secondary Action'}
                     value={p.secondaryActionType || 'none'}
                     options={[
-                        { label: 'None', value: 'none' },
-                        { label: 'Direct Phone Call', value: 'call' },
-                        { label: 'WhatsApp Chat', value: 'whatsapp' },
+                        { label: bn ? 'নেই' : 'None', value: 'none' },
+                        { label: bn ? 'সরাসরি ফোন কল' : 'Direct Phone Call', value: 'call' },
+                        { label: bn ? 'হোয়াটসঅ্যাপ চ্যাট' : 'WhatsApp Chat', value: 'whatsapp' },
                     ]}
                     onChange={(value) => onChange('secondaryActionType', value)}
                 />
 
                 {p.secondaryActionType && p.secondaryActionType !== 'none' && (
                     <div className="space-y-2">
-                        <TextControl label="Label (Desktop)" value={p.secondaryActionLabel || ''} placeholder={p.secondaryActionType === 'whatsapp' ? 'WhatsApp' : 'কল করুন'} onChange={(value) => onChange('secondaryActionLabel', value)} />
-                        <CtaDestinationControl key={p.secondaryActionType} label="যোগাযোগের গন্তব্য" value={p.secondaryActionTarget || ''} emptyMeansCheckout={false} allowClear allowedModes={[p.secondaryActionType, 'custom']} onChange={(value) => onChange('secondaryActionTarget', value)} />
-                        <p className="text-[11px] text-slate-600">ধরন বদলালে আগের লিংক মুছে যায় না; প্রয়োজন হলে নতুন গন্তব্য Apply করুন।</p>
+                        <TextControl label={bn ? 'লেবেল (ডেস্কটপ)' : 'Label (Desktop)'} value={p.secondaryActionLabel || ''} placeholder={p.secondaryActionType === 'whatsapp' ? 'WhatsApp' : (bn ? 'কল করুন' : 'Call now')} onChange={(value) => onChange('secondaryActionLabel', value)} />
+                        <CtaDestinationControl key={p.secondaryActionType} label={bn ? 'যোগাযোগের গন্তব্য' : 'Contact destination'} value={p.secondaryActionTarget || ''} emptyMeansCheckout={false} allowClear allowedModes={[p.secondaryActionType, 'custom']} onChange={(value) => onChange('secondaryActionTarget', value)} />
+                        <p className="text-[11px] text-slate-600">{bn ? 'ধরন বদলালে আগের লিংক মুছে যায় না; প্রয়োজন হলে নতুন গন্তব্য Apply করুন।' : 'Changing the type does not remove the previous link; apply a new destination if needed.'}</p>
                     </div>
                 )}
             </ControlSection>
@@ -832,18 +834,18 @@ export function HtmlBlockInspector({
     props: p,
     onChange,
 }: BlockInspectorProps<HtmlBlockProps>) {
+    const bn = useAdminLanguage() === 'bn';
     return (
         <div className="space-y-3">
             <SettingsNotice>
-                Write valid HTML markup and scoped CSS classes. The canvas previews changes live as
-                you type.
+                {bn ? 'সঠিক HTML ও scoped CSS class লিখুন। লেখার সঙ্গে সঙ্গে canvas-এ প্রিভিউ দেখা যাবে।' : 'Write valid HTML markup and scoped CSS classes. The canvas previews changes live as you type.'}
             </SettingsNotice>
 
             <div>
                 <div className="mb-1 flex items-center justify-between">
                     <span className="flex items-center gap-1 text-[10.5px] font-bold text-gray-800">
                         <Code className="h-3.5 w-3.5 text-emerald-600" />
-                        <span>Custom HTML Code</span>
+                        <span>{bn ? 'নিজস্ব HTML কোড' : 'Custom HTML Code'}</span>
                     </span>
                     <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[9.5px] text-gray-500">
                         &lt;html&gt;
@@ -854,7 +856,7 @@ export function HtmlBlockInspector({
                     language="html"
                     value={p.html || ''}
                     onChange={(value) => onChange('html', value)}
-                    ariaLabel="Custom HTML code"
+                    ariaLabel={bn ? 'নিজস্ব HTML কোড' : 'Custom HTML code'}
                     placeholder={
                         "<div class='my-card'>\n  <h2>Special Title</h2>\n  <p>Your description...</p>\n</div>"
                     }
@@ -864,7 +866,7 @@ export function HtmlBlockInspector({
             <div>
                 <div className="mb-1 flex items-center justify-between">
                     <span className="text-[10.5px] font-bold text-gray-800">
-                        Custom Scoped CSS
+                        {bn ? 'নিজস্ব Scoped CSS' : 'Custom Scoped CSS'}
                     </span>
                     <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[9.5px] text-emerald-700">
                         &#123;css&#125;
@@ -875,7 +877,7 @@ export function HtmlBlockInspector({
                     language="css"
                     value={p.css || ''}
                     onChange={(value) => onChange('css', value)}
-                    ariaLabel="Custom scoped CSS"
+                    ariaLabel={bn ? 'নিজস্ব scoped CSS' : 'Custom scoped CSS'}
                     placeholder={
                         '.my-card {\n  background: #ffffff;\n  border-radius: 12px;\n  padding: 20px;\n}'
                     }
@@ -883,8 +885,7 @@ export function HtmlBlockInspector({
             </div>
 
             <SettingsNotice tone="warning">
-                For security, &lt;script&gt; tags and inline event handlers (onclick, onerror) are
-                blocked by the AST validator.
+                {bn ? 'নিরাপত্তার জন্য AST validator <script> ট্যাগ এবং inline event handler (onclick, onerror) ব্লক করে।' : 'For security, <script> tags and inline event handlers (onclick, onerror) are blocked by the AST validator.'}
             </SettingsNotice>
         </div>
     );
