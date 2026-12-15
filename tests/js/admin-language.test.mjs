@@ -20,10 +20,10 @@ test('admin language switcher translates sidebar, persists choice and responds t
         const select = document.getElementById('admin-language');
         assert.equal(select.value, 'en'); assert.match(document.body.textContent, /Products & Inventory/);
         await act(async () => { select.value = 'bn'; select.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
-        assert.equal(localStorageValue(), 'bn'); assert.match(document.body.textContent, /পণ্য ও ইনভেন্টরি/);
+        assert.equal(localStorageValue(), 'bn'); assert.match(document.cookie, /(?:^|;\s*)admin_language=bn(?:;|$)/); assert.match(document.body.textContent, /পণ্য ও ইনভেন্টরি/);
         assert.equal(document.querySelector('a[href="/admin/products"]').getAttribute('href'), '/admin/products');
         await act(async () => { dom.window.localStorage.setItem('admin-language', 'en'); dom.window.dispatchEvent(new dom.window.StorageEvent('storage', { key: 'admin-language' })); });
-        assert.equal(select.value, 'en'); assert.match(document.body.textContent, /Products & Inventory/);
+        assert.equal(select.value, 'en'); assert.match(document.cookie, /(?:^|;\s*)admin_language=en(?:;|$)/); assert.match(document.body.textContent, /Products & Inventory/);
     } finally { await act(async () => root.unmount()); }
 });
 function localStorageValue() { return dom.window.localStorage.getItem('admin-language'); }

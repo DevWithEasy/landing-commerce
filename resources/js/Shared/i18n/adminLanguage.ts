@@ -10,16 +10,27 @@ function readLanguage(): AdminLanguage {
     catch { return 'en'; }
 }
 
+function syncServerLanguage(next: AdminLanguage) {
+    if (typeof document === 'undefined') return;
+    try {
+        const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+        document.cookie = `admin_language=${next}; Path=/admin; Max-Age=31536000; SameSite=Lax${secure}`;
+    } catch { /* The UI remains usable if cookies are blocked. */ }
+}
+
 export function setAdminLanguage(next: AdminLanguage) {
     language = next;
+    syncServerLanguage(next);
     try { window.localStorage.setItem(STORAGE_KEY, next); } catch { /* Keep the choice for this session. */ }
     listeners.forEach((listener) => listener());
 }
 
 if (typeof window !== 'undefined') {
+    syncServerLanguage(language);
     window.addEventListener('storage', (event) => {
         if (event.key !== STORAGE_KEY && event.key !== null) return;
         language = readLanguage();
+        syncServerLanguage(language);
         listeners.forEach((listener) => listener());
     });
 }

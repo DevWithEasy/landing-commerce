@@ -5,18 +5,33 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Requests;
 
 use App\Modules\Catalog\Models\Category;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 use InvalidArgumentException;
 
 class StoreCategoryRequest extends FormRequest
 {
+    use AdminValidationLanguage;
+
     /**
      * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool
     {
         return $this->user()?->canManageCategories() ?? false;
+    }
+
+    /** @return array<string, string|array<string, string>> */
+    public function messages(): array
+    {
+        return $this->adminValidationMessages();
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return $this->adminValidationAttributes();
     }
 
     /**
@@ -50,7 +65,7 @@ class StoreCategoryRequest extends FormRequest
                 try {
                     Category::validateHierarchy($parentId);
                 } catch (InvalidArgumentException $e) {
-                    $v->errors()->add('parent_id', $e->getMessage());
+                    $v->errors()->add('parent_id', $this->adminHierarchyMessage($e->getMessage()));
                 }
             }
         });

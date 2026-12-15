@@ -6,16 +6,31 @@ namespace App\Modules\Catalog\Requests;
 
 use App\Modules\Catalog\Models\Product;
 use Illuminate\Contracts\Validation\ValidationRule;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreProductRequest extends FormRequest
 {
+    use AdminValidationLanguage;
+
     /**
      * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool
     {
         return $this->user()?->can('create', Product::class) ?? false;
+    }
+
+    /** @return array<string, string|array<string, string>> */
+    public function messages(): array
+    {
+        return $this->adminValidationMessages();
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return $this->adminValidationAttributes();
     }
 
     /**
