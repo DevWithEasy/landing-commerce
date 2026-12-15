@@ -614,7 +614,7 @@ export default function LandingPagesIndex({
                                 <p className="text-[11px] text-gray-500 mt-1">
                                     {bn ? 'পাবলিক URL:' : 'Public URL:'} <span className="font-mono text-gray-700">/p/{createSlug || 'your-slug'}</span>
                                 </p>
-                                <p className="text-[11px] text-gray-500 mt-1">{bn ? 'স্লাগে ইংরেজি অক্ষর, সংখ্যা, হাইফেন বা আন্ডারস্কোর ব্যবহার করুন। বাংলা শিরোনামের জন্য নিজে স্লাগ লিখুন।' : 'Use English letters, numbers, hyphens or underscores. Enter a slug manually for Bengali titles.'}</p>
+                                <p className="text-[11px] text-gray-500 mt-1">{bn ? 'স্লাগে ইংরেজি অক্ষর ও সংখ্যা ব্যবহার করুন; মাঝে একক হাইফেন দেওয়া যায়। বাংলা শিরোনামের জন্য নিজে স্লাগ লিখুন।' : 'Use English letters and numbers, separated by single hyphens if needed. Enter a slug manually for Bengali titles.'}</p>
                                 {formErrors.slug && (
                                     <p className="text-xs text-rose-600 mt-1">{formErrors.slug}</p>
                                 )}
@@ -832,7 +832,7 @@ export default function LandingPagesIndex({
                                 <p className="text-[11px] text-gray-500 mt-1">
                                     {bn ? 'পাবলিক URL:' : 'Public URL:'} <span className="font-mono text-gray-700">/p/{editSlug || 'your-slug'}</span>
                                 </p>
-                                <p className="text-[11px] text-gray-500 mt-1">{bn ? 'স্লাগে ইংরেজি অক্ষর, সংখ্যা, হাইফেন বা আন্ডারস্কোর ব্যবহার করুন।' : 'Use English letters, numbers, hyphens or underscores for the slug.'}</p>
+                                <p className="text-[11px] text-gray-500 mt-1">{bn ? 'স্লাগে ইংরেজি অক্ষর ও সংখ্যা ব্যবহার করুন; মাঝে একক হাইফেন দেওয়া যায়।' : 'Use English letters and numbers, separated by single hyphens if needed.'}</p>
                                 {formErrors.slug && (
                                     <p className="text-xs text-rose-600 mt-1">{formErrors.slug}</p>
                                 )}

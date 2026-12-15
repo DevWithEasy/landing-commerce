@@ -14,6 +14,7 @@ use App\Modules\PageBuilder\Requests\UpdateLandingPageRequest;
 use App\Modules\PageBuilder\Services\BlockRegistry;
 use App\Modules\PageBuilder\Services\PageAstValidator;
 use App\Modules\PageBuilder\Services\PrimaryProductFromAst;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,8 @@ use Inertia\Response;
 
 class LandingPageController extends Controller
 {
+    use AdminValidationLanguage;
+
     /**
      * Display a listing of all landing pages.
      */
@@ -122,11 +125,11 @@ class LandingPageController extends Controller
 
         if ($request->boolean('open_builder', false)) {
             return redirect()->route('admin.landing-pages.builder', $landingPage)
-                ->with('success', 'Landing page created! Start designing your blocks.');
+                ->with('success', $this->usesBengaliAdminLanguage($request) ? 'ল্যান্ডিং পেজ তৈরি হয়েছে! এবার ব্লক ডিজাইন শুরু করুন।' : 'Landing page created! Start designing your blocks.');
         }
 
         return redirect()->route('admin.landing-pages.index')
-            ->with('success', "Landing page '{$landingPage->title}' created successfully.");
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? "ল্যান্ডিং পেজ '{$landingPage->title}' সফলভাবে তৈরি হয়েছে।" : "Landing page '{$landingPage->title}' created successfully.");
     }
 
     /**
@@ -163,7 +166,7 @@ class LandingPageController extends Controller
         });
 
         return redirect()->route('admin.landing-pages.index')
-            ->with('success', "Landing page '{$landingPage->title}' updated successfully.");
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? "ল্যান্ডিং পেজ '{$landingPage->title}' সফলভাবে আপডেট হয়েছে।" : "Landing page '{$landingPage->title}' updated successfully.");
     }
 
     /**
@@ -205,7 +208,7 @@ class LandingPageController extends Controller
     /**
      * Unpublish the landing page (revert to draft).
      */
-    public function unpublish(LandingPage $landingPage): RedirectResponse
+    public function unpublish(LandingPage $landingPage, Request $request): RedirectResponse
     {
         Gate::authorize('manage-landing-pages');
 
@@ -214,13 +217,13 @@ class LandingPageController extends Controller
         ]);
 
         return redirect()->route('admin.landing-pages.index')
-            ->with('success', "Landing page '{$landingPage->title}' unpublished and set to draft.");
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? "ল্যান্ডিং পেজ '{$landingPage->title}'-এর প্রকাশনা বন্ধ করে খসড়া করা হয়েছে।" : "Landing page '{$landingPage->title}' unpublished and set to draft.");
     }
 
     /**
      * Remove the specified landing page and cascade its revisions safely.
      */
-    public function destroy(LandingPage $landingPage): RedirectResponse
+    public function destroy(LandingPage $landingPage, Request $request): RedirectResponse
     {
         Gate::authorize('manage-landing-pages');
 
@@ -236,6 +239,6 @@ class LandingPageController extends Controller
         });
 
         return redirect()->route('admin.landing-pages.index')
-            ->with('success', "Landing page '{$title}' and its revision history were deleted.");
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? "ল্যান্ডিং পেজ '{$title}' ও এর সংস্করণের ইতিহাস মুছে ফেলা হয়েছে।" : "Landing page '{$title}' and its revision history were deleted.");
     }
 }

@@ -653,3 +653,43 @@ test('migration pins the previously visible revision only for unpinned published
     $migration->down();
     expect($live->fresh()->published_revision_id)->toBe($first->id);
 });
+
+test('landing page list validation follows admin language without changing slug or permission rules', function (): void {
+    $page = LandingPage::create(['title' => 'Existing merchant title', 'slug' => 'existing-offer', 'status' => 'draft']);
+    $this->actingAs($this->superAdmin)->withUnencryptedCookie('admin_language', 'bn');
+    $this->from('/admin/landing-pages')->post('/admin/landing-pages', ['title' => '', 'slug' => 'bad_slug'])
+        ->assertSessionHasErrors(['title' => 'পেজের শিরোনাম দেওয়া আবশ্যক।', 'slug' => 'URL স্লাগ-এর বিন্যাস বৈধ নয়।']);
+    $this->from('/admin/landing-pages')->post('/admin/landing-pages', ['title' => 'Other', 'slug' => 'checkout'])
+        ->assertSessionHasErrors(['slug' => 'নির্বাচিত URL স্লাগটি সিস্টেমের জন্য সংরক্ষিত।']);
+    $this->from('/admin/landing-pages')->post('/admin/landing-pages', ['title' => 'Other', 'slug' => 'existing-offer'])
+        ->assertSessionHasErrors(['slug' => 'URL স্লাগ ইতিমধ্যে ব্যবহৃত হয়েছে।']);
+    $this->from('/admin/landing-pages')->put('/admin/landing-pages/'.$page->id, ['title' => '', 'slug' => 'existing-offer'])
+        ->assertSessionHasErrors(['title' => 'পেজের শিরোনাম দেওয়া আবশ্যক।']);
+    expect($page->fresh()->title)->toBe('Existing merchant title');
+    foreach (['en', 'unexpected'] as $language) {
+        $this->withUnencryptedCookie('admin_language', $language)->from('/admin/landing-pages')
+            ->post('/admin/landing-pages', ['title' => 'Other', 'slug' => 'checkout'])
+            ->assertSessionHasErrors(['slug' => 'The selected URL slug is reserved by the system.']);
+    }
+    $this->actingAs($this->fulfillmentAgent)->withUnencryptedCookie('admin_language', 'bn')
+        ->post('/admin/landing-pages', ['title' => 'Forbidden', 'slug' => 'forbidden-page'])->assertForbidden();
+});
+
+test('landing page list flash messages follow preference while preserving page and revision data', function (): void {
+    $this->actingAs($this->superAdmin)->withUnencryptedCookie('admin_language', 'bn');
+    $this->from('/admin/landing-pages')->post('/admin/landing-pages', ['title' => 'Merchant Campaign', 'slug' => 'merchant-campaign', 'status' => 'draft', 'product_id' => $this->productA->id])
+        ->assertSessionHas('success', "ল্যান্ডিং পেজ 'Merchant Campaign' সফলভাবে তৈরি হয়েছে।");
+    $page = LandingPage::where('slug', 'merchant-campaign')->firstOrFail();
+    expect($page->title)->toBe('Merchant Campaign')->and($page->revisions()->count())->toBe(1)->and($page->product_id)->toBe($this->productA->id);
+    $this->from('/admin/landing-pages')->put('/admin/landing-pages/'.$page->id, ['title' => 'Updated Campaign', 'slug' => 'merchant-campaign', 'status' => 'draft', 'product_id' => $this->productA->id])
+        ->assertSessionHas('success', "ল্যান্ডিং পেজ 'Updated Campaign' সফলভাবে আপডেট হয়েছে।");
+    $this->from('/admin/landing-pages')->post('/admin/landing-pages/'.$page->id.'/unpublish')
+        ->assertSessionHas('success', "ল্যান্ডিং পেজ 'Updated Campaign'-এর প্রকাশনা বন্ধ করে খসড়া করা হয়েছে।");
+    $this->from('/admin/landing-pages')->delete('/admin/landing-pages/'.$page->id)
+        ->assertSessionHas('success', "ল্যান্ডিং পেজ 'Updated Campaign' ও এর সংস্করণের ইতিহাস মুছে ফেলা হয়েছে।");
+    expect(LandingPage::find($page->id))->toBeNull();
+    $this->withUnencryptedCookie('admin_language', 'en')->post('/admin/landing-pages', ['title' => 'English Campaign', 'slug' => 'english-campaign', 'status' => 'draft'])
+        ->assertSessionHas('success', "Landing page 'English Campaign' created successfully.");
+    $this->withUnencryptedCookie('admin_language', 'unexpected')->post('/admin/landing-pages', ['title' => 'Builder Campaign', 'slug' => 'builder-campaign', 'status' => 'draft', 'open_builder' => true])
+        ->assertSessionHas('success', 'Landing page created! Start designing your blocks.');
+});
