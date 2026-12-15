@@ -1,11 +1,11 @@
 /** Labels for editor controls only; values, CSS and merchant content are untouched. */
 const bnLabels: Record<string, string> = {
-    Background: 'ব্যাকগ্রাউন্ড', 'Set a solid color or a two-color gradient for the selected device.': 'নির্বাচিত ডিভাইসের জন্য একরঙা বা দুই রঙের গ্রেডিয়েন্ট দিন।',
-    'Text Color': 'লেখার রং', 'Typography & Alignment': 'টাইপোগ্রাফি ও অ্যালাইনমেন্ট', 'Alignment, size, weight and spacing': 'অ্যালাইনমেন্ট, আকার, ওজন ও ফাঁক',
+    Background: 'ব্যাকগ্রাউন্ড', 'Set a solid color or a two-color gradient for the selected device.': 'নির্বাচিত ডিভাইসের জন্য একরঙা বা দুই রঙের Gradient দিন।',
+    'Text Color': 'লেখার রং', 'Typography & Alignment': 'টাইপোগ্রাফি ও অ্যালাইনমেন্ট', 'Alignment, size, weight and spacing': 'Alignment, Size, Weight ও Spacing',
     'Content Alignment': 'কনটেন্টের অ্যালাইনমেন্ট', 'Font Size': 'ফন্টের আকার', Default: 'ডিফল্ট', 'Font Weight': 'ফন্টের ওজন',
     'Regular (400)': 'সাধারণ (400)', 'Medium (500)': 'মাঝারি (500)', 'Semibold (600)': 'সেমিবোল্ড (600)', 'Bold (700)': 'বোল্ড (700)', 'Extra Bold (800)': 'অতিরিক্ত বোল্ড (800)',
     'Thin (100)': 'পাতলা (100)', 'Extra Light (200)': 'অতিরিক্ত হালকা (200)', 'Light (300)': 'হালকা (300)', 'Black (900)': 'ভারী (900)',
-    'Line Height': 'লাইনের উচ্চতা', 'Letter Spacing': 'অক্ষরের ফাঁক', 'Borders & Corners': 'বর্ডার ও কোণা', 'Width, style, color and radius': 'প্রস্থ, স্টাইল, রং ও কোণার বাঁক',
+    'Line Height': 'লাইনের উচ্চতা', 'Letter Spacing': 'অক্ষরের ফাঁক', 'Borders & Corners': 'বর্ডার ও কোণা', 'Width, style, color and radius': 'Width, Style, Color ও Radius',
     'Border Width': 'বর্ডারের প্রস্থ', 'Border Style': 'বর্ডারের ধরন', Solid: 'সলিড', Dashed: 'ড্যাশ', Dotted: 'বিন্দু', None: 'নেই', 'Border Color': 'বর্ডারের রং', 'Border Radius': 'বর্ডারের বাঁক',
     'Box Shadow & Depth': 'ছায়া ও গভীরতা', 'Elevation presets or a custom shadow': 'প্রিসেট বা নিজস্ব ছায়া', Soft: 'নরম', Card: 'কার্ড', Float: 'ভাসমান', Deep: 'গভীর', Glow: 'আভা',
     'Custom Shadow': 'নিজস্ব ছায়া', 'Action Button & CTA': 'অ্যাকশন বাটন ও CTA', 'Button colors, radius and pulse effect': 'বাটনের রং, বাঁক ও অ্যানিমেশন',
@@ -13,7 +13,7 @@ const bnLabels: Record<string, string> = {
     'Adds a subtle attention animation to the button.': 'বাটনে হালকা দৃষ্টি আকর্ষণের অ্যানিমেশন যোগ করে।', 'Margin & Padding': 'মার্জিন ও প্যাডিং', Margin: 'মার্জিন', Padding: 'প্যাডিং',
     'Size & Alignment': 'আকার ও অ্যালাইনমেন্ট', Full: 'পূর্ণ', 'Custom Width': 'নিজস্ব প্রস্থ', Left: 'বামে', Center: 'মাঝে', Right: 'ডানে',
     'Max Width': 'সর্বোচ্চ প্রস্থ', 'Min Height': 'সর্বনিম্ন উচ্চতা', Optional: 'ঐচ্ছিক', 'Effects & Visibility': 'ইফেক্ট ও দৃশ্যমানতা',
-    'Opacity, overflow, layer order and device visibility': 'স্বচ্ছতা, ওভারফ্লো, স্তরের ক্রম ও ডিভাইসের দৃশ্যমানতা', Opacity: 'অস্বচ্ছতা', Overflow: 'ওভারফ্লো', Visible: 'দৃশ্যমান', Hidden: 'লুকানো', Auto: 'স্বয়ংক্রিয়',
+    'Opacity, overflow, layer order and device visibility': 'Opacity, Overflow, স্তরের ক্রম ও ডিভাইসের দৃশ্যমানতা', Opacity: 'অস্বচ্ছতা', Overflow: 'ওভারফ্লো', Visible: 'দৃশ্যমান', Hidden: 'লুকানো', Auto: 'স্বয়ংক্রিয়',
     'Z-Index (0–50)': 'Z-index (0–50)', 'Hide on current device': 'বর্তমান ডিভাইসে লুকান',
     'Use the device switcher above to hide on Mobile, Tablet, or Desktop.': 'মোবাইল, ট্যাবলেট বা ডেস্কটপে লুকাতে উপরের ডিভাইস নির্বাচক ব্যবহার করুন।',
     'Inner Element Styles': 'ভেতরের এলিমেন্টের স্টাইল', Element: 'এলিমেন্ট', Typography: 'টাইপোগ্রাফি', 'Font Family': 'ফন্ট ফ্যামিলি', 'Text Align': 'লেখার অ্যালাইনমেন্ট',
@@ -29,11 +29,12 @@ const bnLabels: Record<string, string> = {
     'Justify Self': 'নিজস্ব জাস্টিফাই', 'Padding Top': 'ওপরের প্যাডিং', 'Padding Right': 'ডানের প্যাডিং', 'Padding Bottom': 'নিচের প্যাডিং', 'Padding Left': 'বামের প্যাডিং',
     'Margin Top': 'ওপরের মার্জিন', 'Margin Right': 'ডানের মার্জিন', 'Margin Bottom': 'নিচের মার্জিন', 'Margin Left': 'বামের মার্জিন', 'Aspect Ratio': 'আনুপাতিক অনুপাত', Cursor: 'কার্সর', 'List Style': 'তালিকার ধরন',
     'Background Type': 'ব্যাকগ্রাউন্ডের ধরন', 'Background type': 'ব্যাকগ্রাউন্ডের ধরন', Gradient: 'গ্রেডিয়েন্ট', 'Gradient presets': 'গ্রেডিয়েন্ট প্রিসেট',
-    'This custom gradient is preserved. Replace it only if you want to edit it here.': 'নিজস্ব গ্রেডিয়েন্ট অক্ষত আছে। এখানে সম্পাদনা করতে চাইলে তবেই প্রতিস্থাপন করুন।',
-    'Replace with editable gradient': 'সম্পাদনাযোগ্য গ্রেডিয়েন্ট দিয়ে প্রতিস্থাপন করুন', 'Gradient preview': 'গ্রেডিয়েন্ট প্রিভিউ', 'Second Color': 'দ্বিতীয় রং', Location: 'অবস্থান', 'Second Location': 'দ্বিতীয় অবস্থান', Type: 'ধরন', Linear: 'লিনিয়ার', Radial: 'রেডিয়াল', Angle: 'কোণ',
+    'This custom gradient is preserved. Replace it only if you want to edit it here.': 'নিজস্ব Gradient অক্ষত আছে। এখানে সম্পাদনা করতে চাইলে তবেই প্রতিস্থাপন করুন।',
+    'Replace with editable gradient': 'সম্পাদনাযোগ্য Gradient দিয়ে প্রতিস্থাপন করুন', 'Gradient preview': 'গ্রেডিয়েন্ট প্রিভিউ', 'Second Color': 'দ্বিতীয় রং', Location: 'অবস্থান', 'Second Location': 'দ্বিতীয় অবস্থান', Type: 'ধরন', Linear: 'লিনিয়ার', Radial: 'রেডিয়াল', Angle: 'কোণ',
     'Slate Dark': 'গাঢ় স্লেট', Emerald: 'এমেরাল্ড', Sunset: 'সূর্যাস্ত', 'Cool Ice': 'কুল আইস', Midnight: 'মধ্যরাত',
 };
-export function styleLabel(label: string, bn: boolean): string { return bn ? (bnLabels[label] ?? bnElementLabels[label] ?? label) : label; }
+const technicalStyleLabels = new Set<string>(["Background", "Text Color", "Typography & Alignment", "Content Alignment", "Font Size", "Font Weight", "Line Height", "Letter Spacing", "Borders & Corners", "Border Width", "Border Style", "Border Color", "Border Radius", "Box Shadow & Depth", "Custom Shadow", "Button Background", "Button Text Color", "Button Radius", "Pulse Animation", "Margin & Padding", "Margin", "Padding", "Size & Alignment", "Custom Width", "Max Width", "Min Height", "Opacity", "Overflow", "Inner Element Styles", "Typography", "Font Family", "Text Align", "Text Transform", "Font Style", "Decoration", "Decoration Color", "Background & Effects", "Background Color", "Box Shadow", "Transform", "Filter", "Object Fit", "Object Position", "Spacing", "Size & Layout", "Width", "Height", "Min Width", "Max Height", "Display", "Flex Direction", "Justify Content", "Align Items", "Align Self", "Gap", "Row Gap", "Column Gap", "Grid Column", "Borders", "Text Decoration", "Text Shadow", "Backdrop Filter", "Justify Self", "Padding Top", "Padding Right", "Padding Bottom", "Padding Left", "Margin Top", "Margin Right", "Margin Bottom", "Margin Left", "Aspect Ratio", "Cursor", "List Style", "Background Type", "Background type", "Gradient", "Gradient presets", "Gradient preview"]);
+export function styleLabel(label: string, bn: boolean): string { return bn && !technicalStyleLabels.has(label) ? (bnLabels[label] ?? bnElementLabels[label] ?? label) : label; }
 
 const bnElementLabels: Record<string, string> = {
     "Accent marker": "অ্যাকসেন্ট চিহ্ন",

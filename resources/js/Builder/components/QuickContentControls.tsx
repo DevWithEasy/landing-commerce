@@ -44,7 +44,7 @@ export function QuickContentControls({ block, onChange }: { block: Block; onChan
             const value = typeof props[field.key] === 'string' ? props[field.key] as string : '';
             const change = (next: string) => onChange(field.key, next);
             if (block.type === 'DividerBlock' && props.lineStyle === 'none' && field.kind !== 'dividerMode') return null;
-            if (field.kind === 'dividerMode') return <SelectControl key={field.key} label={label} value={value || 'solid'} options={[{ label: bn ? 'সরল রেখা' : 'Solid', value: 'solid' }, { label: bn ? 'ড্যাশ' : 'Dashed', value: 'dashed' }, { label: bn ? 'বিন্দু' : 'Dotted', value: 'dotted' }, { label: bn ? 'গ্রেডিয়েন্ট' : 'Gradient', value: 'gradient' }, { label: bn ? 'ফাঁকা জায়গা' : 'Spacer', value: 'none' }]} onChange={change} />;
+            if (field.kind === 'dividerMode') return <SelectControl key={field.key} label={label} value={value || 'solid'} options={[{ label: bn ? 'সরল রেখা' : 'Solid', value: 'solid' }, { label: bn ? 'ড্যাশ' : 'Dashed', value: 'dashed' }, { label: bn ? 'বিন্দু' : 'Dotted', value: 'dotted' }, { label: 'Gradient', value: 'gradient' }, { label: bn ? 'ফাঁকা জায়গা' : 'Spacer', value: 'none' }]} onChange={change} />;
             if (field.kind === 'dividerColor') return <ColorControl key={field.key} label={label} value={value} fallback="#e2e8f0" onChange={change} />;
             if (field.kind === 'image') return <MediaField key={field.key} label={label} value={value} onChange={change} />;
             if (field.kind === 'textarea') return <TextareaControl key={field.key} label={label} value={value} onChange={change} rows={3} />;

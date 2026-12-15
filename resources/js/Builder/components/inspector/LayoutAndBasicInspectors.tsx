@@ -157,7 +157,8 @@ const basicLabels: Record<string, string> = {
     "Image description for SEO": "SEO-এর জন্য ছবির বিবরণ",
     "Optional caption below image": "ছবির নিচে ঐচ্ছিক ক্যাপশন"
 };
-const useBasicLabels = () => { const bn = useAdminLanguage() === 'bn'; return { bn, t: (label: string) => bn ? (basicLabels[label] ?? label) : label }; };
+const basicTechnicalLabels = new Set<string>(["Container Layout", "Flex Direction & Wrap", "Flex Wrap", "Alignment & Gap", "Justify Content", "Align Items", "Items Gap", "Grid Layout", "Column Gap", "Row Gap", "Justify Items", "Alignment", "Heading Typography", "Text Color", "Font Size", "Font Weight", "Typography", "Line Height", "Layout", "Button background", "Button text color", "Image Alignment", "Aspect Ratio", "Width", "Full Width", "Button Appearance", "Style Variant", "Solid Fill", "Gradient Fill", "Outline Border", "Border / Accent", "Background", "Gradient End Color", "Border Radius", "Pulse Animation"]);
+const useBasicLabels = () => { const bn = useAdminLanguage() === 'bn'; return { bn, t: (label: string) => bn && !basicTechnicalLabels.has(label) ? (basicLabels[label] ?? label) : label }; };
 
 const HEADING_COLOR_SWATCHES = ['#0f172a', '#1e293b', '#475569', '#059669', '#dc2626', '#ffffff'];
 const TEXT_COLOR_SWATCHES = ['#334155', '#0f172a', '#64748b', '#059669', '#ffffff'];
@@ -314,7 +315,7 @@ export function GridBlockInspector({
         <div className="space-y-2">
             <ControlSection title={t("Grid Layout")} icon={LayoutGrid} defaultOpen>
                 <SliderControl
-                    label={bn ? `কলাম (${{ desktop: 'ডেস্কটপ', tablet: 'ট্যাবলেট', mobile: 'মোবাইল' }[viewport]})` : `Columns (${DEVICE_LABELS[viewport]})`}
+                    label={`Columns (${DEVICE_LABELS[viewport]})`}
                     value={String(activeColumnsValue)}
                     unit={null}
                     min={1}

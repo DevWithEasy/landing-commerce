@@ -205,7 +205,7 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplate
             <div className="sticky top-0 z-40 mx-auto mb-5 flex w-fit max-w-full flex-wrap items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 text-xs text-slate-600 shadow-sm" onClick={(event) => event.stopPropagation()}>
                 <span className="font-bold text-slate-800">{bn ? ({ desktop: 'ডেস্কটপ', tablet: 'ট্যাবলেট', mobile: 'মোবাইল' }[viewport]) : DEVICE_LABELS[viewport]} {bn ? 'প্রিভিউ' : 'preview'}</span>
                 <span className="h-4 w-px bg-slate-200" aria-hidden="true" />
-                <label htmlFor="preview-width" className="font-medium">{bn ? 'প্রস্থ' : 'Width'}</label>
+                <label htmlFor="preview-width" className="font-medium">Width</label>
                 <div className="flex items-center overflow-hidden rounded-md border border-slate-300 bg-white focus-within:border-primary-500">
                     <input id="preview-width" type="number" inputMode="numeric"
                         min={PREVIEW_WIDTH_LIMITS[viewport].min} max={PREVIEW_WIDTH_LIMITS[viewport].max}
@@ -215,7 +215,7 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplate
                     <span className="pr-2 text-[10px] text-slate-400">px</span>
                 </div>
                 <button type="button" onClick={() => { setPreviewWidths((current) => ({ ...current, [viewport]: DEVICE_DESIGN_WIDTHS[viewport] })); setWidthDraft(String(DEVICE_DESIGN_WIDTHS[viewport])); }}
-                    title={bn ? 'প্রিভিউর প্রস্থ রিসেট করুন' : 'Reset preview width'} aria-label={bn ? 'প্রিভিউর প্রস্থ রিসেট করুন' : 'Reset preview width'} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"><RotateCcw className="h-3.5 w-3.5" /></button>
+                    title={bn ? 'প্রিভিউর Width রিসেট করুন' : 'Reset preview width'} aria-label={bn ? 'প্রিভিউর Width রিসেট করুন' : 'Reset preview width'} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"><RotateCcw className="h-3.5 w-3.5" /></button>
                 <span className="h-4 w-px bg-slate-200" aria-hidden="true" />
                 <div className="inline-flex rounded-md bg-slate-100 p-0.5" aria-label={bn ? 'প্রিভিউ জুম' : 'Preview zoom'}>
                     <button type="button" onClick={() => setFitPreview(true)} aria-pressed={fitPreview} className={`rounded px-2 py-1 font-semibold ${fitPreview ? 'bg-white text-primary-700 shadow-sm' : 'text-slate-500'}`}>{bn ? 'ফিট' : 'Fit'}</button>
@@ -233,7 +233,7 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplate
                         }
                     }}
                     aria-pressed={cleanView}
-                    title={cleanView ? (bn ? 'এডিটরের বর্ডার ও হ্যান্ডেল দেখান' : 'Show editor outlines and handles') : (bn ? 'প্রকৃত ভিউ দেখতে এডিটরের বর্ডার লুকান' : 'Hide editor outlines for real live view')}
+                    title={cleanView ? (bn ? 'এডিটরের Border ও হ্যান্ডেল দেখান' : 'Show editor outlines and handles') : (bn ? 'প্রকৃত ভিউ দেখতে এডিটরের Border লুকান' : 'Hide editor outlines for real live view')}
                     className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold transition-colors ${
                         cleanView
                             ? 'bg-emerald-600 text-white shadow-sm'

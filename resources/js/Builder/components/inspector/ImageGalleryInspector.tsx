@@ -44,12 +44,12 @@ export function ImageGalleryInspector({ props, onChange }: { props: ImageGallery
             <button type="button" disabled={images.length >= 24} onClick={() => save([...images, { id: newId(), imageUrl: '', altText: '', caption: '', visible: true }])} className="inline-flex items-center gap-1 rounded border bg-white px-2 py-1 text-xs disabled:opacity-40"><Plus size={14} />{bn ? 'ছবি যোগ করুন' : 'Add image'}</button>
         </ControlSection>
         <ControlSection title={bn ? 'লেআউট' : 'Layout'} icon={Images}>
-            <SelectControl label={bn ? 'ডেস্কটপ কলাম' : 'Desktop columns'} value={props.desktopColumns || '3'} options={options(['1', '2', '3', '4', '5', '6'])} onChange={value => onChange('desktopColumns', value)} />
-            <SelectControl label={bn ? 'ট্যাবলেট কলাম' : 'Tablet columns'} value={props.tabletColumns || '2'} options={options(['1', '2', '3', '4'])} onChange={value => onChange('tabletColumns', value)} />
-            <SelectControl label={bn ? 'মোবাইল কলাম' : 'Mobile columns'} value={props.mobileColumns || '1'} options={options(['1', '2'])} onChange={value => onChange('mobileColumns', value)} />
-            <SelectControl label={bn ? 'ছবির অনুপাত' : 'Image ratio'} value={props.imageRatio || 'square'} options={[{label: bn ? 'বর্গ 1:1' : 'Square 1:1', value: 'square'}, {label: bn ? 'আড়াআড়ি 4:3' : 'Landscape 4:3', value: 'landscape'}, {label: bn ? 'লম্বা 3:4' : 'Portrait 3:4', value: 'portrait'}, {label: bn ? 'প্রশস্ত 16:9' : 'Wide 16:9', value: 'wide'}]} onChange={value => onChange('imageRatio', value)} />
-            <SelectControl label={bn ? 'ছবির ফিট' : 'Image fit'} value={props.imageFit || 'cover'} options={[{label: bn ? 'কভার' : 'Cover', value: 'cover'}, {label: bn ? 'কনটেইন' : 'Contain', value: 'contain'}]} onChange={value => onChange('imageFit', value)} />
-            <SelectControl label={bn ? 'ফাঁক (px)' : 'Gap (px)'} value={props.galleryGap || '16'} options={options(['0', '8', '16', '24', '32'])} onChange={value => onChange('galleryGap', value)} />
+            <SelectControl label={'Desktop columns'} value={props.desktopColumns || '3'} options={options(['1', '2', '3', '4', '5', '6'])} onChange={value => onChange('desktopColumns', value)} />
+            <SelectControl label={'Tablet columns'} value={props.tabletColumns || '2'} options={options(['1', '2', '3', '4'])} onChange={value => onChange('tabletColumns', value)} />
+            <SelectControl label={'Mobile columns'} value={props.mobileColumns || '1'} options={options(['1', '2'])} onChange={value => onChange('mobileColumns', value)} />
+            <SelectControl label={'Image ratio'} value={props.imageRatio || 'square'} options={[{label: bn ? 'বর্গ 1:1' : 'Square 1:1', value: 'square'}, {label: bn ? 'আড়াআড়ি 4:3' : 'Landscape 4:3', value: 'landscape'}, {label: bn ? 'লম্বা 3:4' : 'Portrait 3:4', value: 'portrait'}, {label: bn ? 'প্রশস্ত 16:9' : 'Wide 16:9', value: 'wide'}]} onChange={value => onChange('imageRatio', value)} />
+            <SelectControl label={'Image fit'} value={props.imageFit || 'cover'} options={[{label: bn ? 'কভার' : 'Cover', value: 'cover'}, {label: bn ? 'কনটেইন' : 'Contain', value: 'contain'}]} onChange={value => onChange('imageFit', value)} />
+            <SelectControl label={'Gap (px)'} value={props.galleryGap || '16'} options={options(['0', '8', '16', '24', '32'])} onChange={value => onChange('galleryGap', value)} />
         </ControlSection>
     </div>;
 }

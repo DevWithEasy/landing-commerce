@@ -312,7 +312,7 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyle
             <ControlSection
                 title={t('Margin & Padding')}
                 icon={Maximize2}
-                description={bn ? 'বাইরের ফাঁক (margin) ও ভেতরের ফাঁক (padding) বদলান।' : 'Adjust the outer margin and inner padding.'}
+                description={bn ? 'বাইরের ফাঁক (Margin) ও ভেতরের ফাঁক (Padding) বদলান।' : 'Adjust the outer margin and inner padding.'}
                 defaultOpen
             >
                 {(expandSpacingShorthand(styles.padding) === null || expandSpacingShorthand(styles.margin) === null) && <p className="text-[10px] text-amber-800">{bn ? 'একটি custom shorthand অক্ষত রাখা হয়েছে; তার পৃথক মান জানা না গেলে ঘর ফাঁকা থাকে।' : 'A custom shorthand is preserved; fields remain blank when individual values cannot be determined.'}</p>}
@@ -348,12 +348,12 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyle
             <ControlSection
                 title={t('Size & Alignment')}
                 icon={Box}
-                description={bn ? 'ব্লকের প্রস্থ, সর্বোচ্চ প্রস্থ ও উচ্চতা নির্ধারণ করুন।' : 'Set block width, maximum width and height.'}
+                description={bn ? 'ব্লকের Width, Max Width ও Height নির্ধারণ করুন।' : 'Set block width, maximum width and height.'}
                 defaultOpen
             >
                 <div>
                     <span className="mb-1 block text-[10px] font-semibold text-gray-600">
-                        {bn ? 'ব্লকের প্রস্থ' : 'Block Width'}
+                        {bn ? 'Block Width' : 'Block Width'}
                     </span>
                     <div className="grid grid-cols-4 gap-1">
                         {[
@@ -390,7 +390,7 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyle
                     />
                     <div>
                         <span className="mb-1 block text-[10px] font-semibold text-gray-600">
-                            {bn ? 'নিজস্ব অ্যালাইনমেন্ট' : 'Self Alignment'}
+                            {bn ? 'Self Alignment' : 'Self Alignment'}
                         </span>
                         <div className="grid grid-cols-3 gap-1">
                             {[
@@ -428,7 +428,7 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyle
 
                 <div>
                     <span className="mb-1 block text-[10px] font-semibold text-gray-600">
-                        {bn ? 'কনটেন্টের সর্বোচ্চ প্রস্থ' : 'Content Max Width'}
+                        {bn ? 'Content Max Width' : 'Content Max Width'}
                     </span>
                     <div className="grid grid-cols-4 gap-1">
                         {WIDTH_PRESETS.map((preset) => (

@@ -89,7 +89,7 @@ export function PageSettingsInspector({
                         <div>
                             <h4 className="text-xs font-bold text-gray-900">{bn ? 'পেজ সেটিংস' : 'Page Settings'}</h4>
                             <p className="text-[10px] text-gray-500">
-                                {bn ? 'পেজের ফন্ট, ব্যাকগ্রাউন্ড ও ব্র্যান্ডের রং' : 'Global fonts, background and brand color'}
+                                {bn ? 'পেজের Font, Background ও ব্র্যান্ডের রং' : 'Global fonts, background and brand color'}
                             </p>
                         </div>
                     </div>
@@ -107,8 +107,8 @@ export function PageSettingsInspector({
             )}
 
             <div className="flex-1 overflow-y-auto p-2 space-y-2">
-                <ControlSection title={bn ? 'টাইপোগ্রাফি' : 'Typography'} icon={Type} defaultOpen>
-                    <p className="text-[10px] font-medium text-gray-500">{bn ? 'ফন্ট ফ্যামিলি' : 'Font family'}</p>
+                <ControlSection title={bn ? 'Typography' : 'Typography'} icon={Type} defaultOpen>
+                    <p className="text-[10px] font-medium text-gray-500">{bn ? 'Font Family' : 'Font family'}</p>
                     <div className="space-y-1.5">
                         {FONT_OPTIONS.map((font) => {
                             const isSelected = currentFont === font.value;
@@ -151,9 +151,9 @@ export function PageSettingsInspector({
                     </div>
                 </ControlSection>
 
-                <ControlSection title={bn ? 'পেজের ব্যাকগ্রাউন্ড' : 'Page Background'} icon={Palette} defaultOpen>
+                <ControlSection title={bn ? 'Page Background' : 'Page Background'} icon={Palette} defaultOpen>
                     <ColorControl
-                        label={bn ? 'ব্যাকগ্রাউন্ডের রং' : 'Background Color'}
+                        label={bn ? 'Background Color' : 'Background Color'}
                         value={currentBg}
                         fallback="#ffffff"
                         onChange={(value) => updatePageSettings({ backgroundColor: value })}
@@ -197,11 +197,11 @@ export function PageSettingsInspector({
                     </p>
                 </ControlSection>
 
-                <ControlSection title={bn ? 'লেআউট' : 'Layout'} icon={Layout} defaultOpen>
+                <ControlSection title={bn ? 'Layout' : 'Layout'} icon={Layout} defaultOpen>
                     <SelectControl
-                        label={bn ? 'কনটেইনারের প্রস্থ' : 'Container Width'}
+                        label={bn ? 'Container Width' : 'Container Width'}
                         value={currentMaxWidth}
-                        options={bn ? CONTAINER_WIDTH_OPTIONS.map((option, index) => ({ ...option, label: ['1200px (সাধারণ)', '1280px (প্রশস্ত)', '1400px (বেশি প্রশস্ত)', '100% (পূর্ণ প্রস্থ)'][index] })) : CONTAINER_WIDTH_OPTIONS}
+                        options={bn ? CONTAINER_WIDTH_OPTIONS.map((option, index) => ({ ...option, label: ['1200px (সাধারণ)', '1280px (প্রশস্ত)', '1400px (বেশি প্রশস্ত)', '100% (Full Width)'][index] })) : CONTAINER_WIDTH_OPTIONS}
                         onChange={(value) => updatePageSettings({ containerMaxWidth: value })}
                     />
                 </ControlSection>

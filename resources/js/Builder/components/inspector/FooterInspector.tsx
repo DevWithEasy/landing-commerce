@@ -58,10 +58,10 @@ export function FooterInspector({ props, onChange }: { props: FooterBlockProps; 
             <button type="button" disabled={groups.length >= 6} onClick={() => setGroups([...groups, { id: id(), title: '', visible: true, links: [] }])} className="inline-flex items-center gap-1 rounded border bg-white px-2 py-1 text-xs disabled:opacity-40"><Plus size={14} />{bn ? 'গ্রুপ যোগ করুন' : 'Add group'}</button>
             <p className="text-xs text-slate-500">{bn ? 'সর্বোচ্চ ৬টি group, প্রতি group-এ ১২টি link।' : 'Up to 6 groups and 12 links per group.'}</p>
         </ControlSection>
-        <ControlSection title={bn ? 'লেআউট ও রং' : 'Layout & colors'} icon={LayoutGrid}>
-            <SelectControl label={bn ? 'ডেস্কটপ কলাম' : 'Desktop columns'} value={props.desktopColumns || '3'} options={['2', '3', '4'].map(value => ({ label: value, value }))} onChange={v => onChange('desktopColumns', v)} />
-            <SelectControl label={bn ? 'মোবাইল কলাম' : 'Mobile columns'} value={props.mobileColumns || '1'} options={['1', '2'].map(value => ({ label: value, value }))} onChange={v => onChange('mobileColumns', v)} />
-            <ColorControl label={bn ? 'ব্যাকগ্রাউন্ডের রং' : 'Background color'} value={props.backgroundColor || ''} fallback="#0f172a" onChange={v => onChange('backgroundColor', v)} />
+        <ControlSection title={bn ? 'Layout ও রং' : 'Layout & colors'} icon={LayoutGrid}>
+            <SelectControl label={'Desktop columns'} value={props.desktopColumns || '3'} options={['2', '3', '4'].map(value => ({ label: value, value }))} onChange={v => onChange('desktopColumns', v)} />
+            <SelectControl label={'Mobile columns'} value={props.mobileColumns || '1'} options={['1', '2'].map(value => ({ label: value, value }))} onChange={v => onChange('mobileColumns', v)} />
+            <ColorControl label={bn ? 'Background Color' : 'Background color'} value={props.backgroundColor || ''} fallback="#0f172a" onChange={v => onChange('backgroundColor', v)} />
             <ColorControl label={bn ? 'লেখার রং' : 'Text color'} value={props.textColor || ''} fallback="#f8fafc" onChange={v => onChange('textColor', v)} />
             <ColorControl label={bn ? 'লিংকের রং' : 'Link color'} value={props.linkColor || ''} fallback="#cbd5e1" onChange={v => onChange('linkColor', v)} />
         </ControlSection>

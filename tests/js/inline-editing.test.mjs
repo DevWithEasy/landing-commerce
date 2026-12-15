@@ -107,7 +107,7 @@ test('responsive preview keeps per-device widths and zoom across device switches
         assert.match(document.body.textContent, /No obvious issues found/);
         await act(async () => setAdminLanguage('bn'));
         assert.match(document.body.textContent, /মোবাইল প্রিভিউ/); assert.match(document.body.textContent, /কোনো স্পষ্ট সমস্যা পাওয়া যায়নি/);
-        assert.ok(document.querySelector('[aria-label="প্রিভিউর প্রস্থ রিসেট করুন"]')); assert.equal(document.querySelector('label[for="preview-width"]').textContent, 'প্রস্থ');
+        assert.ok(document.querySelector('[aria-label="প্রিভিউর Width রিসেট করুন"]')); assert.equal(document.querySelector('label[for="preview-width"]').textContent, 'Width');
         assert.equal(document.querySelector('[data-lc-device]').getAttribute('data-lc-preview-width'), '420');
         assert.equal([...document.querySelectorAll('button')].find(el => el.textContent === '100%').getAttribute('aria-pressed'), 'true');
         await act(async () => [...document.querySelectorAll('button')].find(el => el.textContent === 'প্রকৃত ভিউ').click());

@@ -5,8 +5,8 @@ import React, { act, useState } from 'react';
 import { JSDOM } from 'jsdom';
 import { resolve } from 'node:path';
 const out = resolve('node_modules/.cache/builder-style-language.mjs');
-await build({ stdin: { contents: `export { BlockStylesForm, BlockAdvancedForm } from './resources/js/Builder/components/inspector/StyleAndAdvancedForms'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage';`, resolveDir: resolve('.'), loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: out });
-const { BlockStylesForm, BlockAdvancedForm, setAdminLanguage } = await import(`file://${out}`);
+await build({ stdin: { contents: `export { BlockStylesForm, BlockAdvancedForm } from './resources/js/Builder/components/inspector/StyleAndAdvancedForms'; export { styleLabel } from './resources/js/Builder/components/inspector/styleLabels'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage';`, resolveDir: resolve('.'), loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: out });
+const { BlockStylesForm, BlockAdvancedForm, styleLabel, setAdminLanguage } = await import(`file://${out}`);
 const h = React.createElement;
 test('style language changes preserve values and localize controls', async () => {
     const dom = new JSDOM('<div id="root"></div>', { url: 'https://example.test/admin/builder' });
@@ -20,10 +20,19 @@ test('style language changes preserve values and localize controls', async () =>
         const before = JSON.stringify(current);
         await act(async () => setAdminLanguage('bn'));
         assert.equal(JSON.stringify(current), before);
-        assert.match(document.body.textContent, /মার্জিন ও প্যাডিং/);
-        assert.ok(document.querySelector('[aria-label="মার্জিন-এর একক"]'));
+        assert.match(document.body.textContent, /Margin & Padding/);
+        assert.ok(document.querySelector('[aria-label="Margin-এর একক"]'));
+        assert.ok(document.querySelector('[aria-label="Margin Top"]'));
+        assert.match(document.body.textContent, /Width/);
+        assert.match(document.body.textContent, /Padding/);
         await act(async () => setAdminLanguage('en'));
         assert.equal(JSON.stringify(current), before);
         assert.match(document.body.textContent, /Margin & Padding/);
     } finally { await act(async () => { setAdminLanguage('en'); root.unmount(); }); dom.window.close(); }
+});
+
+test('common CSS control names stay English in Bengali without translating unknown content', () => {
+    for (const name of ['Width', 'Height', 'Padding', 'Margin', 'Font Size', 'Border Radius', 'Background Color', 'Opacity', 'Padding Top']) assert.equal(styleLabel(name, true), name);
+    assert.equal(styleLabel('Hide on current device', true), 'বর্তমান ডিভাইসে লুকান');
+    assert.equal(styleLabel('merchant supplied label', true), 'merchant supplied label');
 });

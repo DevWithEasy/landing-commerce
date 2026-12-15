@@ -23,7 +23,7 @@ test('basic block controls switch language without changing values, device or op
         assert.equal(JSON.stringify(current), before);
         assert.equal(document.querySelector('[aria-label="শিরোনাম"]').value, 'My heading');
         assert.ok(document.querySelector('[aria-label="মোবাইলে ছবি"]'));
-        assert.ok(document.querySelector('[aria-label="কলাম (মোবাইল) স্লাইডার"]'));
+        assert.ok(document.querySelector('[aria-label="Columns (Mobile) স্লাইডার"]'));
         await act(async () => { const select = document.querySelector('[aria-label="মোবাইলে ছবি"]'); select.value = 'last'; select.dispatchEvent(new dom.window.Event('change', {bubbles:true})); });
         assert.equal(current[3].mobileImagePosition, 'last');
         await act(async () => setAdminLanguage('en'));

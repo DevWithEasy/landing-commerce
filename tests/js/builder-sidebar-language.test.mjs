@@ -21,7 +21,7 @@ test('page settings language switching preserves chosen page styles and controls
         await act(async () => document.querySelector('[aria-label="Mint"]').click());
         const before = JSON.stringify(useBuilderStore.getState().ast);
         await act(async () => setAdminLanguage('bn'));
-        assert.ok(btn('টাইপোগ্রাফি')); assert.ok(document.querySelector('[aria-label="ব্যাকগ্রাউন্ডের রং"]'));
+        assert.ok(btn('Typography')); assert.ok(document.querySelector('[aria-label="Background Color"]'));
         assert.equal(JSON.stringify(useBuilderStore.getState().ast), before);
         await act(async () => document.querySelector('[aria-label="আকাশি"]').click());
         assert.equal(useBuilderStore.getState().ast.settings.backgroundColor, '#f0f9ff');

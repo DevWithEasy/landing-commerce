@@ -772,7 +772,7 @@ export function SpacingControl({
                                 inputMode="decimal"
                                 value={spacingInputValue(values[index])}
                                 placeholder="0"
-                                aria-label={`${label} ${bn ? ({ Top: 'ওপরে', Right: 'ডানে', Bottom: 'নিচে', Left: 'বামে', TL: 'ওপরে বামে', TR: 'ওপরে ডানে', BR: 'নিচে ডানে', BL: 'নিচে বামে' } as Record<string, string>)[side] ?? side : side}`}
+                                aria-label={`${label} ${side}`}
                                 onChange={(event) => update(index, event.target.value)}
                                 onKeyDown={(event) => {
                                     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
@@ -786,7 +786,7 @@ export function SpacingControl({
                                 }`}
                             />
                             <span className="mt-1 text-[9px] font-medium text-gray-400">
-                                {bn ? ({ Top: 'ওপরে', Right: 'ডানে', Bottom: 'নিচে', Left: 'বামে', TL: 'ওপরে বামে', TR: 'ওপরে ডানে', BR: 'নিচে ডানে', BL: 'নিচে বামে' } as Record<string, string>)[side] ?? side : side}
+                                {side}
                             </span>
                         </div>
                     );
