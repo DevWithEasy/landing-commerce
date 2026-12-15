@@ -656,18 +656,11 @@ export function ResponsiveDeviceBar({
     ];
 
     return (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-indigo-200/80 bg-indigo-50/70 px-2.5 py-1.5">
-            <div className="min-w-0">
-                <span className="block text-[10.5px] font-bold text-indigo-950 capitalize">
-                    {label}: {viewport}
-                </span>
-                <span className="block text-[9.5px] text-indigo-700/90">
-                    {viewport === 'desktop'
-                        ? 'Base styles (all devices)'
-                        : viewport === 'mobile' ? 'Inherits tablet, then desktop' : 'Inherits desktop styles'}
-                </span>
-            </div>
-            <div className="flex items-center gap-0.5 rounded-md border border-indigo-200 bg-white p-0.5 shrink-0">
+        <div className="flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-1.5">
+            <span className="text-[11px] font-semibold text-slate-700" title={viewport === 'desktop' ? 'Base styles' : viewport === 'tablet' ? 'Inherits desktop styles' : 'Inherits tablet, then desktop styles'}>
+                {label}: <span className="capitalize">{viewport}</span>
+            </span>
+            <div className="flex shrink-0 items-center gap-0.5 rounded-md bg-slate-100 p-0.5">
                 {devices.map((device) => {
                     const Icon = device.icon;
                     const active = viewport === device.id;
@@ -681,8 +674,8 @@ export function ResponsiveDeviceBar({
                             aria-pressed={active}
                             className={`flex h-6 w-6 items-center justify-center rounded transition ${
                                 active
-                                    ? 'bg-indigo-600 text-white shadow-xs'
-                                    : 'text-gray-400 hover:bg-indigo-50 hover:text-indigo-700'
+                                    ? 'bg-white text-slate-900 shadow-xs'
+                                    : 'text-slate-500 hover:text-slate-900'
                             }`}
                         >
                             <Icon className="h-3.5 w-3.5" />

@@ -47,10 +47,13 @@ test('style and advanced essentials retain detailed controls, device overrides a
         await act(async () => content.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })));
         assert.equal(document.activeElement, tab('Style')); assert.equal(tab('Style').getAttribute('aria-selected'), 'true');
         assert.equal(document.querySelector('[role=tabpanel]').getAttribute('aria-labelledby'), tab('Style').id);
-        assert.equal(button('সহজ নকশা · Basic appearance').getAttribute('aria-expanded'), 'true');
-        assert.ok(document.querySelector('[aria-label="লেখার রং · Text color value"]'));
+        assert.equal(button('Background').getAttribute('aria-expanded'), 'true');
+        assert.ok(document.querySelector('[aria-label="Text Color value"]'));
+        assert.equal(document.querySelector('details').open, false);
+        assert.doesNotMatch(document.querySelector('[role=tabpanel]').textContent, /নির্বাচিত ডিভাইসের সাধারণ রং/);
         await act(async () => document.querySelector('[aria-label="Mobile view"]').click());
-        const slider = document.querySelector('[aria-label="লেখার আকার · Font size slider"]');
+        await act(async () => button('Typography & Alignment').click());
+        const slider = document.querySelector('[aria-label="Font Size slider"]');
         await act(async () => { reactChange(slider, '24'); });
         const styles = useBuilderStore.getState().ast.blocks[0].styles;
         assert.equal(styles.responsive.tablet.fontSize, '30px'); assert.equal(styles.responsive.mobile.fontSize, '24px'); assert.equal(styles.color, '#112233');
@@ -79,15 +82,13 @@ test('checkout layout stays in Content and untouched flat forms remain reachable
     } finally { await act(async () => root.unmount()); dom.window.close(); }
 });
 
-test('basic appearance preserves existing gradient until explicitly changed in Background', async () => {
+test('background controls preserve existing gradient until explicitly changed', async () => {
     const gradient = 'linear-gradient(135deg, #112233 0%, #445566 100%)';
     const dom = setup('TextBlock', { content: 'Example' }, { background: gradient, backgroundColor: 'transparent' }); const root = await render();
     try {
         await act(async () => tab('Style').click());
-        assert.ok(document.body.textContent.includes('বর্তমান gradient অক্ষত আছে'));
-        assert.equal(document.querySelector('[aria-label="পটভূমির রং · Background"]'), null);
+        assert.equal(button('Background').getAttribute('aria-expanded'), 'true');
         assert.equal(useBuilderStore.getState().ast.blocks[0].styles.background, gradient);
-        await act(async () => button('Background').click());
         assert.ok(document.querySelector('[aria-label="Gradient preview"]'));
         assert.equal(useBuilderStore.getState().ast.blocks[0].styles.background, gradient);
     } finally { await act(async () => root.unmount()); dom.window.close(); }
@@ -168,6 +169,8 @@ test('responsive copy, indicators, confirmation, reset and undo keep unrelated d
     const dom = setup('HeadingBlock', { text: 'Heading' }, { color: '#112233', responsive: { tablet: { fontSize: '30px' }, mobile: { color: '#445566' } }, elements: { title: { responsive: { tablet: { color: '#abcdef' } } } } }); const root = await render();
     try {
         await act(async () => tab('Style').click());
+        const details = document.querySelector('details'); assert.equal(details.open, false);
+        await act(async () => details.querySelector('summary').click()); assert.equal(details.open, true);
         assert.ok(document.querySelector('[aria-label="Device style indicators"]').textContent.includes('Tablet: 2'));
         await act(async () => document.querySelector('[aria-label="Mobile view"]').click());
         let confirm = false; dom.window.confirm = () => confirm;
@@ -180,5 +183,45 @@ test('responsive copy, indicators, confirmation, reset and undo keep unrelated d
         await act(async () => useBuilderStore.getState().undo()); assert.equal(useBuilderStore.getState().ast.blocks[0].styles.responsive.mobile.color, '#445566');
         await act(async () => button('Reset all Mobile').click()); styles = useBuilderStore.getState().ast.blocks[0].styles;
         assert.equal(styles.responsive.mobile, undefined); assert.equal(styles.responsive.tablet.fontSize, '30px');
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
+
+test('selected inner element stays selected across devices and edits only the chosen device', async () => {
+    const dom = setup('HeroBlock', { headline: 'Product' }, { elements: { title: { color: '#112233' } } }); const root = await render();
+    try {
+        await act(async () => tab('Style').click());
+        await act(async () => button('Inner Element Styles').click());
+        const selector = () => document.querySelector('[aria-label="Element"]');
+        await act(async () => reactChange(selector(), 'title'));
+        assert.equal(selector().value, 'title');
+        await act(async () => document.querySelector('[aria-label="Mobile view"]').click());
+        assert.equal(selector().value, 'title');
+        const color = document.querySelector('[aria-label="Text Color value"]');
+        await act(async () => reactChange(color, '#445566'));
+        const styles = useBuilderStore.getState().ast.blocks[0].styles;
+        assert.equal(styles.elements.title.color, '#112233');
+        assert.equal(styles.elements.title.responsive.mobile.color, '#445566');
+        await act(async () => document.querySelector('[aria-label="Tablet view"]').click());
+        assert.equal(selector().value, 'title');
+        assert.equal(useBuilderStore.getState().ast.blocks[0].styles.elements.title.responsive.tablet, undefined);
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
+
+test('compact device options retain separate block and element resets with undo', async () => {
+    const dom = setup('HeadingBlock', { text: 'Heading' }, { color: '#112233', responsive: { tablet: { fontSize: '30px' }, mobile: { color: '#445566' } }, elements: { title: { responsive: { mobile: { color: '#778899' } } } } }); const root = await render();
+    try {
+        await act(async () => tab('Style').click());
+        await act(async () => document.querySelector('[aria-label="Mobile view"]').click());
+        await act(async () => document.querySelector('details > summary').click());
+        await act(async () => button('Reset Mobile block').click());
+        let styles = useBuilderStore.getState().ast.blocks[0].styles;
+        assert.equal(styles.responsive.mobile, undefined); assert.equal(styles.elements.title.responsive.mobile.color, '#778899'); assert.equal(styles.responsive.tablet.fontSize, '30px');
+        await act(async () => useBuilderStore.getState().undo());
+        await act(async () => button('Reset Mobile elements').click());
+        styles = useBuilderStore.getState().ast.blocks[0].styles;
+        assert.equal(styles.responsive.mobile.color, '#445566'); assert.equal(styles.elements, undefined); assert.equal(styles.responsive.tablet.fontSize, '30px');
+        await act(async () => useBuilderStore.getState().undo());
+        assert.equal(useBuilderStore.getState().ast.blocks[0].styles.elements.title.responsive.mobile.color, '#778899');
     } finally { await act(async () => root.unmount()); dom.window.close(); }
 });

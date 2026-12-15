@@ -355,6 +355,21 @@ export function Inspector({
         setBlockStyles(selectedBlock.id, nextStyles);
     };
 
+    const deviceTools = <details className="rounded-md border border-slate-200 bg-white">
+        <summary className="cursor-pointer px-2.5 py-2 text-[11px] font-semibold text-slate-600 hover:text-slate-900">Device options</summary>
+        <div className="space-y-2 border-t border-slate-100 p-2.5">
+            <ResponsiveWorkflow styles={rawStyles} viewport={viewport} onChange={(next) => setBlockStyles(selectedBlock.id, next)} />
+            {viewport !== 'desktop' && <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={resetActiveDevice} disabled={!hasDeviceOverrides}
+                    title="Remove only this device’s block-level overrides"
+                    className="rounded border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 disabled:opacity-40">Reset {DEVICE_LABELS[viewport]} block</button>
+                <button type="button" onClick={resetElementDevice} disabled={!hasElementOverrides}
+                    title="Remove only this device’s inner element overrides"
+                    className="rounded border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-700 disabled:opacity-40">Reset {DEVICE_LABELS[viewport]} elements</button>
+            </div>}
+        </div>
+    </details>;
+
     const Wrapper = embedded ? 'div' : 'aside';
 
     return (
@@ -496,24 +511,7 @@ export function Inspector({
                             onChange={setViewport}
                             label="Style for"
                         />
-                        {viewport !== 'desktop' && (
-                            <div className="flex items-center justify-between rounded-md border border-indigo-200 bg-indigo-50/50 px-2.5 py-1.5">
-                                <span className="text-[10px] font-medium text-indigo-800">
-                                    {hasDeviceOverrides ? `${DEVICE_LABELS[viewport]} block overrides` : viewport === 'mobile' ? 'Inheriting tablet / desktop styles' : 'Inheriting desktop styles'}
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={resetActiveDevice}
-                                    disabled={!hasDeviceOverrides}
-                                    className="rounded border border-indigo-200 bg-white px-2 py-0.5 text-[9.5px] font-bold text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-40"
-                                    title="Remove this device’s block-level overrides; inner element overrides are kept"
-                                >
-                                    Reset {DEVICE_LABELS[viewport]}
-                                </button>
-                            </div>
-                        )}
-                        <ResponsiveWorkflow styles={rawStyles} viewport={viewport} onChange={(next) => setBlockStyles(selectedBlock.id, next)} />
-                        <p className="text-[11px] leading-relaxed text-slate-600">নির্বাচিত ডিভাইসের সাধারণ রং ও লেখা আগে বদলান। নির্দিষ্ট ভেতরের অংশের আলাদা নকশা নিচের Element Styles-এ।</p>
+                        {deviceTools}
                         <ControlAccordion key={`${selectedBlock.id}-style`}>
                             {selectedBlock.type === 'CodCheckoutBlock' && (
                                 <CodCheckoutDesignSettings
@@ -523,13 +521,13 @@ export function Inspector({
                                 />
                             )}
                             <BlockStylesForm
-                                key={`${selectedBlock.id}-${viewport}`}
+                                key={selectedBlock.id}
                                 styles={styles}
                                 onChange={handleStyleChange}
                                 onBatchChange={handleBatchStyleChange}
                             />
                             <ElementStylesPanel
-                                key={`${selectedBlock.id}-${selectedBlock.type}-${viewport}`}
+                                key={`${selectedBlock.id}-${selectedBlock.type}`}
                                 blockType={selectedBlock.type}
                                 styles={rawStyles}
                                 viewport={viewport}
@@ -537,12 +535,6 @@ export function Inspector({
                                 onBatchChange={handleElementBatchStyleChange}
                             />
                         </ControlAccordion>
-                        {viewport !== 'desktop' && hasElementOverrides && (
-                            <button type="button" onClick={resetElementDevice}
-                                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-                                Reset {DEVICE_LABELS[viewport]} inner element styles
-                            </button>
-                        )}
                     </div>
                 )}
 
@@ -553,27 +545,10 @@ export function Inspector({
                             onChange={setViewport}
                             label="Layout for"
                         />
-                        {viewport !== 'desktop' && (
-                            <div className="flex items-center justify-between rounded-md border border-indigo-200 bg-indigo-50/50 px-2.5 py-1.5">
-                                <span className="text-[10px] font-medium text-indigo-800">
-                                    {hasDeviceOverrides ? `${DEVICE_LABELS[viewport]} block overrides` : viewport === 'mobile' ? 'Inheriting tablet / desktop styles' : 'Inheriting desktop styles'}
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={resetActiveDevice}
-                                    disabled={!hasDeviceOverrides}
-                                    className="rounded border border-indigo-200 bg-white px-2 py-0.5 text-[9.5px] font-bold text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-40"
-                                    title="Remove this device’s block-level overrides; inner element overrides are kept"
-                                >
-                                    Reset {DEVICE_LABELS[viewport]}
-                                </button>
-                            </div>
-                        )}
-                        <ResponsiveWorkflow styles={rawStyles} viewport={viewport} onChange={(next) => setBlockStyles(selectedBlock.id, next)} />
-                        <p className="text-[11px] leading-relaxed text-slate-600">বাইরের ফাঁক (margin), ভেতরের ফাঁক (padding) এবং মাপ এখানে বদলান। প্রতিটি বন্ধ শিরোনামে ক্লিক করে বিস্তারিত খুলুন।</p>
+                        {deviceTools}
                         <ControlAccordion key={`${selectedBlock.id}-advanced`}>
                             <BlockAdvancedForm
-                                key={`${selectedBlock.id}-${viewport}`}
+                                key={selectedBlock.id}
                                 styles={styles}
                                 sourceStyles={rawStyles}
                                 viewport={viewport}

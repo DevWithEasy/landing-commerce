@@ -18,7 +18,6 @@ import { expandSpacingShorthand, spacingForViewport } from '../controls/spacing'
 import type { BlockStyles, BlockType, ViewportMode } from '@/types';
 import {
     BLOCK_ELEMENT_STYLE_OPTIONS,
-    DEVICE_LABELS,
     resolveElementStyles,
 } from '../../styleSystem';
 import {
@@ -88,18 +87,6 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
 
     return (
         <div className="space-y-2">
-            <ControlSection title="সহজ নকশা · Basic appearance" icon={Palette} defaultOpen>
-                <p className="text-[11px] leading-relaxed text-slate-600">এগুলো নির্বাচিত ডিভাইসের পুরো ব্লকে প্রযোজ্য। কোনো ভেতরের অংশের নিজস্ব রং বা আকার থাকলে সেটি বদলাতে Element Styles ব্যবহার করুন। ফাঁকা মানে আগের/ডিফল্ট নকশা।</p>
-                {/gradient\s*\(/i.test(styles.background || '') ? (
-                    <p className="rounded border border-amber-200 bg-amber-50 p-2 text-[11px] text-amber-900">বর্তমান gradient অক্ষত আছে। বদলাতে নিচের Background section খুলুন।</p>
-                ) : (
-                    <ColorControl label="পটভূমির রং · Background" value={styles.backgroundColor && styles.backgroundColor !== 'transparent' ? styles.backgroundColor : (/^#[\da-f]{3,8}$/i.test(styles.background || '') ? styles.background || '' : '')} fallback="#ffffff" onChange={(value) => batch({ background: value, backgroundColor: value })} />
-                )}
-                <ColorControl label="লেখার রং · Text color" value={styles.color || ''} fallback="#0f172a" presets={TEXT_SWATCHES} onChange={(value) => onChange('color', value)} />
-                <SliderControl label="লেখার আকার · Font size" value={styles.fontSize || ''} unit="px" min={10} max={96} placeholder="Default" onChange={(value) => onChange('fontSize', value)} />
-                <AlignmentControl label="লেখার অবস্থান · Alignment" value={styles.textAlign || 'left'} onChange={(value) => onChange('textAlign', value as BlockStyles['textAlign'])} />
-                <p className="text-[10px] text-slate-500">Spacing ও ব্লকের আকার Advanced tab-এর প্রথম দুই অংশে পাবেন।</p>
-            </ControlSection>
             <ControlSection
                 title="Background"
                 icon={Palette}
@@ -628,7 +615,6 @@ export function ElementStylesPanel({
         <ControlSection
             title="Inner Element Styles"
             icon={Type}
-            description="Style each element inside this block"
             defaultOpen
         >
             <SelectControl
@@ -639,7 +625,6 @@ export function ElementStylesPanel({
                     value: option.key,
                 }))}
                 onChange={setSelectedElement}
-                hint={`Editing ${DEVICE_LABELS[viewport].toLowerCase()} values.`}
             />
 
             <ControlSection title="Typography" icon={Type} defaultOpen>
