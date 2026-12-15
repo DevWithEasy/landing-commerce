@@ -33,11 +33,13 @@ final class CheckoutFieldDefinitions
      * never derived from labels, so label changes cannot overwrite old orders.
      *
      * @param  mixed  $fields
+     * @param  array<string, mixed>  $messages
+     * @param  array<string, string>  $attributes
      * @return list<array<string, mixed>>
      *
      * @throws ValidationException
      */
-    public static function validate(mixed $fields): array
+    public static function validate(mixed $fields, array $messages = [], array $attributes = [], bool $bengali = false): array
     {
         $data = Validator::make(['fields' => $fields], [
             'fields' => ['required', 'array', 'list', 'min:3', 'max:23'],
@@ -49,7 +51,7 @@ final class CheckoutFieldDefinitions
             'fields.*.required' => ['required', 'boolean'],
             'fields.*.options' => ['sometimes', 'array', 'list', 'max:30'],
             'fields.*.options.*' => ['required', 'string', 'max:120', 'not_regex:/[<>]/'],
-        ])->validate()['fields'];
+        ], $messages, $attributes)->validate()['fields'];
 
         $errors = [];
         $seenBuiltins = [];
@@ -59,30 +61,30 @@ final class CheckoutFieldDefinitions
             if ($builtin) {
                 $seenBuiltins[] = $id;
                 if ($field['type'] !== 'builtin' || ! $field['required']) {
-                    $errors["fields.$index"] = 'Name, phone and address must remain required built-in fields.';
+                    $errors["fields.$index"] = ($bengali ? 'নাম, ফোন ও ঠিকানা আবশ্যক বিল্ট-ইন ফিল্ড থাকতে হবে।' : 'Name, phone and address must remain required built-in fields.');
                 }
             } elseif ($field['type'] === 'builtin') {
-                $errors["fields.$index.type"] = 'Unknown built-in field.';
+                $errors["fields.$index.type"] = ($bengali ? 'অপরিচিত বিল্ট-ইন ফিল্ড।' : 'Unknown built-in field.');
             }
             if ($field['type'] === 'select' && count($field['options'] ?? []) < 1) {
-                $errors["fields.$index.options"] = 'A dropdown must have at least one option.';
+                $errors["fields.$index.options"] = ($bengali ? 'ড্রপডাউনে অন্তত একটি বিকল্প থাকতে হবে।' : 'A dropdown must have at least one option.');
             }
             if ($field['type'] === 'select' && count(array_unique($field['options'] ?? [])) !== count($field['options'] ?? [])) {
-                $errors["fields.$index.options"] = 'Dropdown options must be unique within the field.';
+                $errors["fields.$index.options"] = ($bengali ? 'একটি ড্রপডাউনের বিকল্পগুলো আলাদা হতে হবে।' : 'Dropdown options must be unique within the field.');
             }
             if ($field['type'] !== 'select' && ! empty($field['options'])) {
-                $errors["fields.$index.options"] = 'Only dropdown fields can have options.';
+                $errors["fields.$index.options"] = ($bengali ? 'শুধু ড্রপডাউন ফিল্ডে বিকল্প দেওয়া যায়।' : 'Only dropdown fields can have options.');
             }
         }
         if (count(array_unique($seenBuiltins)) !== count(self::BUILT_INS)) {
-            $errors['fields'] = 'Name, phone and address must all be present.';
+            $errors['fields'] = ($bengali ? 'নাম, ফোন ও ঠিকানা—তিনটি ফিল্ডই থাকতে হবে।' : 'Name, phone and address must all be present.');
         }
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
 
         if (strlen(json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)) > 16000) {
-            throw ValidationException::withMessages(['fields' => 'The combined field configuration is too large.']);
+            throw ValidationException::withMessages(['fields' => ($bengali ? 'সব ফিল্ডের সম্মিলিত কনফিগারেশন অত্যন্ত বড়।' : 'The combined field configuration is too large.')]);
         }
 
         return array_values($data);

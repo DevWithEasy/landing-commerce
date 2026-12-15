@@ -50,10 +50,14 @@ final class CheckoutFields
         return $fields;
     }
 
-    /** @param mixed $fields */
-    public function saveGlobal(mixed $fields): void
+    /**
+     * @param  mixed  $fields
+     * @param  array<string, mixed>  $messages
+     * @param  array<string, string>  $attributes
+     */
+    public function saveGlobal(mixed $fields, array $messages = [], array $attributes = [], bool $bengali = false): void
     {
-        $validated = CheckoutFieldDefinitions::validate($fields);
+        $validated = CheckoutFieldDefinitions::validate($fields, $messages, $attributes, $bengali);
         $this->settings->set('checkout.fields', json_encode($validated, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), 'checkout');
     }
 }

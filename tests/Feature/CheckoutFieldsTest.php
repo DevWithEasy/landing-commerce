@@ -74,3 +74,54 @@ test('landing checkout renders page fields in configured order with a signed for
     expect($html)->toContain('name="checkout_form"')->toContain('name="custom_fields[shirt_size]"')->toContain('Shirt size');
     expect(strpos($html, 'Shirt size'))->toBeLessThan(strpos($html, 'name="customer_name"'));
 });
+
+test('checkout field admin validation and flash respect the language preference without changing field data', function () {
+    $route = route('admin.checkout-fields.update');
+    $fields = checkoutTestFields();
+    $this->actingAs($this->admin)->withUnencryptedCookie('admin_language', 'bn');
+
+    $this->from('/admin/checkout-fields')->post($route, [])
+        ->assertSessionHasErrors(['scope' => 'প্রযোজ্য ক্ষেত্র দেওয়া আবশ্যক।']);
+    $this->from('/admin/checkout-fields')->post($route, ['scope' => 'page'])
+        ->assertSessionHasErrors(['landing_page_id' => 'ল্যান্ডিং পেজ দেওয়া আবশ্যক।', 'mode' => 'ফিল্ডের উৎস দেওয়া আবশ্যক।']);
+
+    $invalidLabel = $fields;
+    $invalidLabel[3]['label'] = '';
+    $this->from('/admin/checkout-fields')->post($route, ['scope' => 'global', 'fields' => $invalidLabel])
+        ->assertSessionHasErrors(['fields.3.label' => 'ফিল্ডের লেবেল দেওয়া আবশ্যক।']);
+
+    $invalidOptions = $fields;
+    $invalidOptions[3]['options'] = [];
+    $this->from('/admin/checkout-fields')->post($route, ['scope' => 'global', 'fields' => $invalidOptions])
+        ->assertSessionHasErrors(['fields.3.options' => 'ড্রপডাউনে অন্তত একটি বিকল্প থাকতে হবে।']);
+    $this->from('/admin/checkout-fields')->post($route, ['scope' => 'page', 'landing_page_id' => $this->page->id, 'mode' => 'custom', 'fields' => $invalidOptions])
+        ->assertSessionHasErrors(['fields.3.options' => 'ড্রপডাউনে অন্তত একটি বিকল্প থাকতে হবে।']);
+    expect($this->page->fresh()->checkout_fields_mode)->not->toBe('custom');
+
+    $this->from('/admin/checkout-fields')->post($route, ['scope' => 'global', 'fields' => $fields])
+        ->assertSessionHas('success', 'চেকআউট ফিল্ড সফলভাবে সংরক্ষণ করা হয়েছে।');
+    expect(app(CheckoutFields::class)->global())->toBe($fields);
+
+    foreach (['en', 'unexpected'] as $language) {
+        $this->withUnencryptedCookie('admin_language', $language)
+            ->from('/admin/checkout-fields')->post($route, ['scope' => 'global', 'fields' => $invalidOptions])
+            ->assertSessionHasErrors(['fields.3.options' => 'A dropdown must have at least one option.']);
+    }
+    $this->withUnencryptedCookie('admin_language', 'en')
+        ->from('/admin/checkout-fields')->post($route, ['scope' => 'global', 'fields' => $fields])
+        ->assertSessionHas('success', 'Checkout fields saved successfully.');
+    $this->actingAs($this->manager)->withUnencryptedCookie('admin_language', 'bn')
+        ->post($route, ['scope' => 'global', 'fields' => $fields])->assertForbidden();
+});
+
+test('public checkout definition validation does not inherit the admin language cookie', function () {
+    $fields = checkoutTestFields();
+    $fields[3]['options'] = [];
+    request()->cookies->set('admin_language', 'bn');
+    try {
+        CheckoutFieldDefinitions::validate($fields);
+        $this->fail('Invalid definitions must be rejected.');
+    } catch (\Illuminate\Validation\ValidationException $exception) {
+        expect($exception->errors()['fields.3.options'][0])->toBe('A dropdown must have at least one option.');
+    }
+});

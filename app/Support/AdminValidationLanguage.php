@@ -27,6 +27,9 @@ trait AdminValidationLanguage
             'integer' => ':attribute অবশ্যই পূর্ণসংখ্যা হতে হবে।',
             'boolean' => ':attribute-এর মান বৈধ নয়।',
             'array' => ':attribute অবশ্যই তালিকা হতে হবে।',
+            'list' => ':attribute অবশ্যই ক্রমানুসারে তালিকা হতে হবে।',
+            'not_regex' => ':attribute-এর বিন্যাস বৈধ নয়।',
+            'distinct' => ':attribute-এর মান পুনরাবৃত্তি করা যাবে না।',
             'file' => ':attribute অবশ্যই একটি ফাইল হতে হবে।',
             'mimes' => ':attribute অবশ্যই :values ধরনের ফাইল হতে হবে।',
             'in' => 'নির্বাচিত :attribute বৈধ নয়।',
@@ -73,6 +76,10 @@ trait AdminValidationLanguage
             'remove_variant_images.*' => 'সরানোর ছবির আইডি', 'parent_id' => 'মূল ক্যাটাগরি', 'sort_order' => 'সাজানোর ক্রম',
             'is_active' => 'সক্রিয় অবস্থা', 'image' => 'ছবি', 'image_path' => 'ছবির পথ', 'remove_image' => 'ছবি সরানোর বিকল্প',
             'items' => 'ছবি', 'items.*' => 'নির্বাচিত ছবি', 'attributes' => 'অ্যাট্রিবিউট', 'attributes.*' => 'অ্যাট্রিবিউট',
+            'scope' => 'প্রযোজ্য ক্ষেত্র', 'landing_page_id' => 'ল্যান্ডিং পেজ', 'mode' => 'ফিল্ডের উৎস',
+            'fields' => 'চেকআউট ফিল্ড', 'fields.*' => 'চেকআউট ফিল্ড', 'fields.*.id' => 'ফিল্ডের আইডি',
+            'fields.*.type' => 'ফিল্ডের ধরন', 'fields.*.label' => 'ফিল্ডের লেবেল', 'fields.*.placeholder' => 'ফিল্ডের প্লেসহোল্ডার',
+            'fields.*.required' => 'ফিল্ডের আবশ্যক অবস্থা', 'fields.*.options' => 'ড্রপডাউনের বিকল্প', 'fields.*.options.*' => 'ড্রপডাউনের বিকল্প',
         ];
     }
 
