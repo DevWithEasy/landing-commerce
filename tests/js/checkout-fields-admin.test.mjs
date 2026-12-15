@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client';
 const output = new URL('../../node_modules/.cache/checkout-fields-admin-test.mjs', import.meta.url);
 await build({
     entryPoints: [new URL('../../resources/js/Pages/Admin/CheckoutFields/Index.tsx', import.meta.url).pathname],
+    alias: { '@': new URL('../../resources/js', import.meta.url).pathname },
     bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', outfile: output.pathname,
     plugins: [{ name: 'test-shell', setup(build) {
         build.onResolve({ filter: /^(@inertiajs\/react|@\/Layouts\/AdminLayout)$/ }, (args) => ({ path: args.path, namespace: 'test-shell' }));
