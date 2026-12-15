@@ -10,6 +10,7 @@ import { DeliveryPaymentInspector } from './inspector/DeliveryPaymentInspector';
 import { ProductSpecificationsInspector } from './inspector/ProductSpecificationsInspector';
 import { SizeGuideInspector } from './inspector/SizeGuideInspector';
 import { BusinessContactInspector } from './inspector/BusinessContactInspector';
+import { FooterInspector } from './inspector/FooterInspector';
 import { CodCheckoutDesignSettings } from './CodCheckoutDesignSettings';
 import {
     BlockAdvancedForm,
@@ -77,6 +78,7 @@ import type {
     BlockType,
     ButtonBlockProps,
     BusinessContactBlockProps,
+    FooterBlockProps,
     CodCheckoutBlockProps,
     ComparisonTableBlockProps,
     ContainerBlockProps,
@@ -700,6 +702,8 @@ function BlockPropsForm({ block, products, viewport, onChange }: BlockPropsFormP
                 />
             );
 
+        case 'FooterBlock':
+            return <FooterInspector props={props as unknown as FooterBlockProps} onChange={onChange} />;
         case 'BusinessContactBlock':
             return <BusinessContactInspector props={props as unknown as BusinessContactBlockProps} onChange={onChange} />;
 

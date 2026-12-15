@@ -23,12 +23,12 @@ beforeEach(function () {
     ]);
 });
 
-test('block registry returns all 38 approved blocks with complete schema definitions', function () {
+test('block registry returns all 39 approved blocks with complete schema definitions', function () {
     $blocks = BlockRegistry::APPROVED_BLOCKS;
-    expect($blocks)->toHaveCount(38);
+    expect($blocks)->toHaveCount(39);
 
     $definitions = BlockRegistry::getAllBlockDefinitions();
-    expect($definitions)->toHaveCount(38);
+    expect($definitions)->toHaveCount(39);
 
     foreach ($blocks as $blockType) {
         expect(BlockRegistry::isApproved($blockType))->toBeTrue();
@@ -1709,4 +1709,43 @@ test('business contact renderer escapes input and rejects unsafe links without v
         'contactLinks' => [['id' => 'x', 'label' => 'Danger', 'url' => 'javascript:alert(1)', 'visible' => true]],
     ]]);
     expect($html)->toContain('&lt;script&gt;')->not->toContain('<script>', 'href="javascript:', 'href="tel:', 'red;display:none', '>Danger</a>');
+});
+
+test('footer renders brand, contact, responsive columns and safe policy links', function () {
+    $html = $this->renderer->renderBlock(['id' => 'footer-1', 'type' => 'FooterBlock', 'styles' => ['paddingTop' => '20px'], 'props' => [
+        'brandName' => 'Example', 'address' => 'Dhaka', 'phone' => '+880 1700-000000', 'email' => 'a@example.com', 'copyright' => '© Example',
+        'backgroundColor' => '#123456', 'desktopColumns' => '4', 'mobileColumns' => '2',
+        'groups' => [['id' => 'policies', 'title' => 'Policies', 'visible' => true, 'links' => [
+            ['id' => 'privacy', 'label' => 'Privacy', 'url' => '/privacy', 'visible' => true],
+            ['id' => 'hidden', 'label' => 'Hidden', 'url' => '#hidden', 'visible' => false],
+        ]]],
+    ]]);
+    expect($html)->toContain('Example', 'Dhaka', 'href="tel:+8801700000000"', 'href="mailto:a%40example.com"', 'href="/privacy"', '--footer-mobile: 2; --footer-desktop: 4', 'background-color: #123456', 'padding-top: 20px', '© Example')
+        ->not->toContain('>Hidden</a>');
+});
+
+test('footer AST validates safe links, shapes and responsive layout', function () {
+    $validator = app(\App\Modules\PageBuilder\Services\PageAstValidator::class);
+    $props = BlockRegistry::getDefaultProps('FooterBlock');
+    $props['groups'] = [['id' => 'p', 'title' => 'Policies', 'visible' => true, 'links' => [['id' => 'l', 'label' => 'Privacy', 'url' => '/privacy', 'visible' => true]]]];
+    $ast = ['version' => 1, 'blocks' => [['id' => 'footer', 'type' => 'FooterBlock', 'props' => $props, 'styles' => []]]];
+    expect($validator->validate($ast))->toBeArray();
+    foreach (['//evil.com', '/\\evil.com', 'javascript:alert(1)', 'https://example.com:99999'] as $url) {
+        $bad = $ast; $bad['blocks'][0]['props']['groups'][0]['links'][0]['url'] = $url;
+        expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+    }
+    $bad = $ast; $bad['blocks'][0]['props']['groups'][0]['links'][] = $props['groups'][0]['links'][0];
+    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $bad = $ast; $bad['blocks'][0]['props']['mobileColumns'] = '99';
+    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $bad = $ast; $bad['blocks'][0]['props']['backgroundColor'] = 'red;display:none';
+    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+});
+
+test('footer escapes text and rejects unsafe destinations without validation', function () {
+    $html = $this->renderer->renderBlock(['id' => 'footer-unsafe', 'type' => 'FooterBlock', 'props' => [
+        'brandName' => '<script>bad</script>', 'phone' => '123" onclick=bad', 'backgroundColor' => 'red;display:none',
+        'groups' => [['title' => 'Danger', 'links' => [['label' => 'Bad', 'url' => 'javascript:alert(1)'], ['label' => '<img src=x>', 'url' => '/safe']]]],
+    ]]);
+    expect($html)->toContain('&lt;script&gt;', '&lt;img src=x&gt;', 'href="/safe"')->not->toContain('<script>', '<img src=x>', 'href="javascript:', 'href="tel:', 'red;display:none');
 });

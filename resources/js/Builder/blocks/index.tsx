@@ -8,6 +8,7 @@ import type {
     BlockStyles,
     ButtonBlockProps,
     BusinessContactBlockProps,
+    FooterBlockProps,
     CodCheckoutBlockProps,
     ComparisonTableBlockProps,
     ContainerBlockProps,
@@ -48,6 +49,7 @@ import { BeforeAfterBlock } from './BeforeAfterBlock';
 import { BenefitsGridBlock } from './BenefitsGridBlock';
 import { ButtonBlock } from './ButtonBlock';
 import { BusinessContactBlock } from './BusinessContactBlock';
+import { FooterBlock } from './FooterBlock';
 import { CodCheckoutBlock } from './CodCheckoutBlock';
 import { ComparisonTableBlock } from './ComparisonTableBlock';
 import { ContainerBlock } from './ContainerBlock';
@@ -98,6 +100,7 @@ export const BLOCK_COMPONENTS = {
     ProductsBlock,
     CodCheckoutBlock,
     BusinessContactBlock,
+    FooterBlock,
     BenefitsGridBlock,
     ReviewsBlock,
     VideoBlock,
@@ -190,6 +193,8 @@ export function renderAstBlock(
                     isEditor={isEditor}
                 />
             );
+        case 'FooterBlock':
+            return <FooterBlock key={block.id} props={block.props as unknown as FooterBlockProps} isEditor={isEditor} />;
         case 'BusinessContactBlock':
             return <BusinessContactBlock key={block.id} props={block.props as unknown as BusinessContactBlockProps} isEditor={isEditor} />;
         case 'SizeGuideBlock':

@@ -30,6 +30,7 @@ export type BlockType =
     | 'ProductSpecificationsBlock'
     | 'SizeGuideBlock'
     | 'BusinessContactBlock'
+    | 'FooterBlock'
     | 'ButtonBlock'
     | 'IconListBlock'
     | 'ImageCarouselBlock'
@@ -952,6 +953,15 @@ export interface FloatingChatBlockProps {
     emailLabel?: string;
 }
 
+export interface FooterLink { id: string; label: string; url: string; visible: boolean }
+export interface FooterLinkGroup { id: string; title: string; visible: boolean; links: FooterLink[] }
+export interface FooterBlockProps {
+    brandName?: string; brandDescription?: string; contactHeading?: string;
+    address?: string; phone?: string; email?: string; copyright?: string;
+    groups?: FooterLinkGroup[]; desktopColumns?: '2' | '3' | '4'; mobileColumns?: '1' | '2';
+    backgroundColor?: string; textColor?: string; linkColor?: string;
+}
+
 export interface BusinessContactLink {
     id: string;
     label: string;
@@ -1065,6 +1075,7 @@ export type BlockProps =
     | ProductSpecificationsBlockProps
     | SizeGuideBlockProps
     | BusinessContactBlockProps
+    | FooterBlockProps
     | ButtonBlockProps
     | IconListBlockProps
     | ImageCarouselBlockProps

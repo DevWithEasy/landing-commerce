@@ -50,8 +50,8 @@
 **শেষ হলে:** প্রাসঙ্গিক যোগাযোগের তথ্য সহজে যোগ ও ব্যবহার করা যাবে।
 
 ### ৬. Footer ব্লক
-- [ ] editable brand text, যোগাযোগ ও link groups; link add/remove/reorder ও নিরাপদ destination।
-- [ ] copyright, policy links, theme/style ও desktop/mobile layout controls।
+- [x] editable brand text, যোগাযোগ ও link groups; link add/remove/reorder ও নিরাপদ destination।
+- [x] copyright, policy links, theme/style ও desktop/mobile layout controls।
 **শেষ হলে:** বিদ্যমান footer preset-এর সীমাবদ্ধতা ছাড়াই কোড ছাড়া সম্পূর্ণ footer সাজানো যাবে।
 
 ### ৭. Image Gallery ব্লক
@@ -133,4 +133,4 @@
 
 ## অগ্রগতি নোট
 - পরিকল্পনা প্রস্তুত; উপরের কোনো নম্বরের পূর্ণাঙ্গ কাজ এই ফাইল তৈরির সঙ্গে সম্পন্ন বলে দাবি করা হচ্ছে না।
-- ১–৫ নম্বরের implementation করা হয়েছে; পূর্ণ PHP/backend ও browser যাচাই এখনো বাকি। পরবর্তী নির্দেশ `next` পেলে **৬. Footer ব্লক** শুরু করার আগে এই সীমাবদ্ধতা খেয়াল করতে হবে। একটি নম্বর শেষ হলে ফল জানিয়ে আবার `next`-এর জন্য অপেক্ষা করতে হবে।
+- ১–৬ নম্বরের implementation করা হয়েছে; পূর্ণ PHP/backend ও browser যাচাই এখনো বাকি। পরবর্তী নির্দেশ `next` পেলে **৭. Image Gallery ব্লক** শুরু করার আগে এই সীমাবদ্ধতা খেয়াল করতে হবে। একটি নম্বর শেষ হলে ফল জানিয়ে আবার `next`-এর জন্য অপেক্ষা করতে হবে।

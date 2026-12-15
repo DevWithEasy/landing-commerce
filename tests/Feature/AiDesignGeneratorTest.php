@@ -971,3 +971,17 @@ it('generates an editable size guide without inventing measurements', function (
         ->assertJsonPath('blocks.0.props.sizeChart.rows.0.cells.0', '')
         ->assertJsonPath('blocks.0.props.sizeUnit', '');
 });
+
+it('generates an editable footer without inventing business or policy details', function () {
+    aiTestConfigure();
+    Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => [[
+        'type' => 'FooterBlock', 'props' => ['backgroundColor' => '#123456', 'textColor' => '#ffffff', 'linkColor' => '#dddddd'],
+    ]]]), 200)]);
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'Create a product page', 'mode' => 'blocks',
+    ])->assertOk()->assertJsonPath('blocks.0.type', 'FooterBlock')
+        ->assertJsonPath('blocks.0.props.backgroundColor', '#123456')
+        ->assertJsonPath('blocks.0.props.brandName', '')
+        ->assertJsonPath('blocks.0.props.email', '')
+        ->assertJsonPath('blocks.0.props.groups', []);
+});

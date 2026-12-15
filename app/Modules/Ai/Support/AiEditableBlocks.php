@@ -56,6 +56,7 @@ class AiEditableBlocks
         'HeadingBlock' => ['text', 'tag', 'align', 'color', 'fontSize', 'fontWeight'],
         'TextBlock' => ['content', 'align', 'color', 'fontSize', 'lineHeight'],
         'BusinessContactBlock' => ['title', 'displayLayout', 'accentColor'],
+        'FooterBlock' => ['backgroundColor', 'textColor', 'linkColor'],
         'SizeGuideBlock' => ['title', 'imageUrl', 'altText', 'guideImagePosition', 'accentColor'],
         'ProductSpecificationsBlock' => ['title', 'specLayout', 'accentColor'],
         'DeliveryPaymentBlock' => ['title', 'displayLayout', 'accentColor'],

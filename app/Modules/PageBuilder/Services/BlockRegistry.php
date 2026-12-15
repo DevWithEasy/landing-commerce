@@ -35,6 +35,7 @@ class BlockRegistry
         'ProductSpecificationsBlock',
         'SizeGuideBlock',
         'BusinessContactBlock',
+        'FooterBlock',
         'ButtonBlock',
         'IconListBlock',
         'ImageCarouselBlock',
@@ -618,6 +619,12 @@ class BlockRegistry
                 'color' => '#475569',
                 'fontSize' => '16px',
                 'lineHeight' => '1.6',
+            ],
+            'FooterBlock' => [
+                'brandName' => '', 'brandDescription' => '', 'contactHeading' => 'যোগাযোগ',
+                'address' => '', 'phone' => '', 'email' => '', 'copyright' => '',
+                'groups' => [], 'desktopColumns' => '3', 'mobileColumns' => '1',
+                'backgroundColor' => '#0f172a', 'textColor' => '#f8fafc', 'linkColor' => '#cbd5e1',
             ],
             'BusinessContactBlock' => [
                 'title' => 'যোগাযোগ করুন',
@@ -1212,6 +1219,10 @@ class BlockRegistry
                 'description' => 'Paragraph text block for descriptions, bullet features, and specifications.',
                 'category' => 'Basic',
                 'icon' => 'FileText',
+            ],
+            'FooterBlock' => [
+                'name' => 'Footer', 'description' => 'Editable brand, contact information and policy or navigation link groups.',
+                'category' => 'Commerce', 'icon' => 'LayoutGrid',
             ],
             'BusinessContactBlock' => [
                 'name' => 'Contact & Business Information',

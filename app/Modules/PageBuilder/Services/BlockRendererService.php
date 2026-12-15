@@ -39,6 +39,7 @@ class BlockRendererService
         'ProductSpecificationsBlock' => 'builder.blocks.product-specifications',
         'SizeGuideBlock' => 'builder.blocks.size-guide',
         'BusinessContactBlock' => 'builder.blocks.business-contact',
+        'FooterBlock' => 'builder.blocks.footer',
         'ButtonBlock' => 'builder.blocks.button',
         'IconListBlock' => 'builder.blocks.icon-list',
         'ImageCarouselBlock' => 'builder.blocks.image-carousel',

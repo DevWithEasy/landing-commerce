@@ -36,4 +36,15 @@ class BusinessContactLinks
 
         return $value;
     }
+    /** Safe footer navigation: same-site paths, anchors and absolute HTTP(S) links. */
+    public static function navigation(mixed $value): string
+    {
+        if (! is_string($value)) return '';
+        $value = trim($value);
+        if (strlen($value) > 2048 || preg_match('/[\\s\\x00-\\x1f\\x7f]/', $value) || strpbrk($value, "\\\"'<>")) return '';
+        if (preg_match('~^/(?!/)[\\x21-\\x7e]*$~', $value) || preg_match('/^#[a-zA-Z][a-zA-Z0-9_.:-]*$/', $value)) return $value;
+
+        return self::web($value);
+    }
+
 }

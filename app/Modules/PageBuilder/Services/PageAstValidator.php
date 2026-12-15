@@ -280,6 +280,46 @@ class PageAstValidator
             return;
         }
 
+        if ($blockType === 'FooterBlock') {
+            foreach (['brandName' => 120, 'brandDescription' => 1000, 'contactHeading' => 120, 'address' => 500, 'copyright' => 500] as $field => $limit) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $limit)) $errors["{$prefix}.props.{$field}"] = ['Invalid text length.'];
+            }
+            foreach (['phone' => 'phone', 'email' => 'email'] as $field => $method) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || (trim($props[$field]) !== '' && BusinessContactLinks::$method($props[$field]) === ''))) $errors["{$prefix}.props.{$field}"] = ['Invalid contact value.'];
+            }
+            foreach (['backgroundColor', 'textColor', 'linkColor'] as $field) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || ($props[$field] !== '' && ! preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $props[$field])))) $errors["{$prefix}.props.{$field}"] = ['Color must be a hex color.'];
+            }
+            foreach (['desktopColumns' => ['2', '3', '4'], 'mobileColumns' => ['1', '2']] as $field => $allowed) {
+                if (isset($props[$field]) && ! in_array($props[$field], $allowed, true)) $errors["{$prefix}.props.{$field}"] = ['Invalid column count.'];
+            }
+            if (isset($props['groups'])) {
+                $groups = $props['groups']; $groupIds = [];
+                if (! is_array($groups) || ! array_is_list($groups) || count($groups) > 6) {
+                    $errors["{$prefix}.props.groups"] = ['Groups must be a list of at most 6.'];
+                } else foreach ($groups as $i => $group) {
+                    $path = "{$prefix}.props.groups.{$i}";
+                    if (! is_array($group) || array_diff(array_keys($group), ['id', 'title', 'visible', 'links']) || ! is_string($group['id'] ?? null) || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $group['id']) || ! is_string($group['title'] ?? null) || mb_strlen($group['title']) > 120 || ! is_bool($group['visible'] ?? null) || ! is_array($group['links'] ?? null) || ! array_is_list($group['links']) || count($group['links']) > 12) {
+                        $errors[$path] = ['Invalid footer link group.']; continue;
+                    }
+                    if (isset($groupIds[$group['id']])) $errors[$path] = ['Group IDs must be unique.'];
+                    $groupIds[$group['id']] = true;
+                    $this->assertSafeString($group['title'], "{$path}.title", $errors);
+                    $ids = [];
+                    foreach ($group['links'] as $j => $link) {
+                        $linkPath = "{$path}.links.{$j}";
+                        if (! is_array($link) || array_diff(array_keys($link), ['id', 'label', 'url', 'visible']) || ! is_string($link['id'] ?? null) || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $link['id']) || ! is_string($link['label'] ?? null) || mb_strlen($link['label']) > 120 || ! is_string($link['url'] ?? null) || (trim($link['url']) !== '' && BusinessContactLinks::navigation($link['url']) === '') || ! is_bool($link['visible'] ?? null)) {
+                            $errors[$linkPath] = ['Invalid footer link.']; continue;
+                        }
+                        if (isset($ids[$link['id']])) $errors[$linkPath] = ['Link IDs must be unique within a group.'];
+                        $ids[$link['id']] = true;
+                        $this->assertSafeString($link['label'], "{$linkPath}.label", $errors);
+                        $this->assertSafeString($link['url'], "{$linkPath}.url", $errors);
+                    }
+                }
+            }
+        }
+
         if ($blockType === 'BusinessContactBlock') {
             foreach (['title' => 120, 'businessName' => 120, 'address' => 500, 'businessHours' => 500] as $field => $maxLength) {
                 if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $maxLength)) {
@@ -451,6 +491,11 @@ class PageAstValidator
 
             // These fields are rendered as escaped plain text, never as URLs.
             // Do not interpret ordinary headings such as "Payment: cash" as URI schemes.
+            if ($blockType === 'FooterBlock' && $key === 'groups') continue; // Validated above with bounded traversal.
+            if ($blockType === 'FooterBlock' && in_array($key, ['brandName', 'brandDescription', 'contactHeading', 'address', 'copyright'], true) && is_string($value)) {
+                $this->assertSafeString($value, $propPath, $errors);
+                continue;
+            }
             if ($blockType === 'BusinessContactBlock' && in_array($key, ['title', 'businessName', 'address', 'businessHours'], true) && is_string($value)) {
                 $this->assertSafeString($value, $propPath, $errors);
                 continue;
