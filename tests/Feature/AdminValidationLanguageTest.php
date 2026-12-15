@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Catalog\Models\Category;
+use App\Modules\Catalog\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 
@@ -49,4 +50,24 @@ test('english and unknown preferences retain original validation messages', func
     $this->withUnencryptedCookie('admin_language', 'unexpected')
         ->from('/admin/media')->post('/admin/media', [])
         ->assertSessionHasErrors(['images' => 'Please choose at least one image to upload.']);
+});
+
+
+test('product image and matrix controller validation use the admin language without changing authorization', function () {
+    $admin = User::factory()->create(['role' => 'super_admin']);
+    $agent = User::factory()->create(['role' => 'fulfillment_agent']);
+    $product = Product::create([
+        'title' => 'Test product', 'slug' => 'validation-test-product',
+        'regular_price' => 100, 'has_variants' => false, 'status' => 'active',
+    ]);
+
+    $this->actingAs($admin)->withUnencryptedCookie('admin_language', 'bn')
+        ->from('/admin/products/'.$product->id.'/edit')->post('/admin/products/'.$product->id.'/images', [])
+        ->assertSessionHasErrors(['image' => 'ছবি দেওয়া আবশ্যক।']);
+
+    $this->from('/admin/products/create')->post('/admin/products/matrix-preview', [])
+        ->assertSessionHasErrors(['attributes' => 'অ্যাট্রিবিউট দেওয়া আবশ্যক।']);
+
+    $this->actingAs($agent)->post('/admin/products/'.$product->id.'/images', [])->assertForbidden();
+    $this->actingAs($agent)->post('/admin/products/matrix-preview', [])->assertForbidden();
 });

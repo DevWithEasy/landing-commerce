@@ -9,12 +9,15 @@ use App\Modules\Catalog\Actions\DeleteProductImageAction;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductImage;
 use App\Modules\Media\Services\MediaUploadService;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class ProductImageController extends Controller
 {
+    use AdminValidationLanguage;
+
     /**
      * Upload and attach an image to the product.
      */
@@ -27,7 +30,7 @@ class ProductImageController extends Controller
 
         $request->validate([
             'image' => ['required', 'file', 'mimes:jpeg,png,webp', 'max:10240'],
-        ]);
+        ], $this->adminValidationMessages($request), $this->adminValidationAttributes($request));
 
         $uploadResult = $mediaUploadService->upload($request->file('image'), 'products');
         $isFirst = $product->images()->count() === 0;

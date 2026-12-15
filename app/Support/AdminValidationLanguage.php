@@ -4,17 +4,19 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use Illuminate\Http\Request;
+
 trait AdminValidationLanguage
 {
-    private function usesBengaliAdminLanguage(): bool
+    private function usesBengaliAdminLanguage(?Request $request = null): bool
     {
-        return $this->cookie('admin_language') === 'bn';
+        return ($request ?? $this)->cookie('admin_language') === 'bn';
     }
 
     /** @return array<string, string|array<string, string>> */
-    private function adminValidationMessages(): array
+    private function adminValidationMessages(?Request $request = null): array
     {
-        if (! $this->usesBengaliAdminLanguage()) {
+        if (! $this->usesBengaliAdminLanguage($request)) {
             return [];
         }
 
@@ -47,9 +49,9 @@ trait AdminValidationLanguage
     }
 
     /** @return array<string, string> */
-    private function adminValidationAttributes(): array
+    private function adminValidationAttributes(?Request $request = null): array
     {
-        if (! $this->usesBengaliAdminLanguage()) {
+        if (! $this->usesBengaliAdminLanguage($request)) {
             return [];
         }
 
@@ -70,7 +72,7 @@ trait AdminValidationLanguage
             'variant_images' => 'ভ্যারিয়েন্টের ছবি', 'variant_images.*' => 'ভ্যারিয়েন্টের ছবি', 'remove_variant_images' => 'সরানোর ছবি',
             'remove_variant_images.*' => 'সরানোর ছবির আইডি', 'parent_id' => 'মূল ক্যাটাগরি', 'sort_order' => 'সাজানোর ক্রম',
             'is_active' => 'সক্রিয় অবস্থা', 'image' => 'ছবি', 'image_path' => 'ছবির পথ', 'remove_image' => 'ছবি সরানোর বিকল্প',
-            'items' => 'ছবি', 'items.*' => 'নির্বাচিত ছবি',
+            'items' => 'ছবি', 'items.*' => 'নির্বাচিত ছবি', 'attributes' => 'অ্যাট্রিবিউট', 'attributes.*' => 'অ্যাট্রিবিউট',
         ];
     }
 

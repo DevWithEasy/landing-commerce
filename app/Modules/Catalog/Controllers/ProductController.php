@@ -15,6 +15,7 @@ use App\Modules\Catalog\Requests\UpdateProductRequest;
 use App\Modules\Catalog\Services\VariantMatrixGenerator;
 use App\Modules\Media\Services\MediaLibraryService;
 use App\Modules\Media\Services\MediaUploadService;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,8 @@ use Inertia\Response;
 
 class ProductController extends Controller
 {
+    use AdminValidationLanguage;
+
     /**
      * Display a listing of products with filters.
      */
@@ -530,7 +533,7 @@ class ProductController extends Controller
         $validated = $request->validate([
             'attributes' => ['required', 'array'],
             'attributes.*' => ['array'],
-        ]);
+        ], $this->adminValidationMessages($request), $this->adminValidationAttributes($request));
 
         $matrix = $generator->generate($validated['attributes']);
 
