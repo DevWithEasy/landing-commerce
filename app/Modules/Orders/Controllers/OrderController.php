@@ -14,6 +14,7 @@ use App\Modules\Orders\Requests\BulkTransitionOrderRequest;
 use App\Modules\Orders\Requests\TransitionOrderRequest;
 use App\Modules\Orders\Services\BarcodeGeneratorService;
 use App\Modules\Orders\Services\OrderStateMachine;
+use App\Modules\Orders\Support\AdminOrderTransitionLanguage;
 use App\Modules\Sms\Services\SmsManager;
 use App\Support\AdminValidationLanguage;
 use Illuminate\Database\Eloquent\Builder;
@@ -141,8 +142,11 @@ class OrderController extends Controller
                 $request->user()
             );
 
-            $statusLabel = strtoupper(str_replace('_', ' ', $toStatus));
-            $message = "Order {$updatedOrder->order_number} status updated to {$statusLabel}.";
+            $bengali = $this->usesBengaliAdminLanguage($request);
+            $statusLabel = AdminOrderTransitionLanguage::status($toStatus, $bengali);
+            $message = $bengali
+                ? "অর্ডার {$updatedOrder->order_number}-এর অবস্থা {$statusLabel} করা হয়েছে।"
+                : "Order {$updatedOrder->order_number} status updated to {$statusLabel}.";
 
             if ($request->wantsJson()) {
                 return response()->json([
@@ -155,14 +159,15 @@ class OrderController extends Controller
 
             return back()->with('success', $message);
         } catch (InvalidOrderStateTransitionException $e) {
+            $error = AdminOrderTransitionLanguage::failure($e, $this->usesBengaliAdminLanguage($request));
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => $e->getMessage(),
+                    'message' => $error,
                 ], 422);
             }
 
-            return back()->withErrors(['status' => $e->getMessage()]);
+            return back()->withErrors(['status' => $error]);
         }
     }
 
@@ -197,7 +202,7 @@ class OrderController extends Controller
                     'id' => $order->id,
                     'order_number' => $order->order_number,
                     'from_status' => $order->status,
-                    'reason' => $e->getMessage(),
+                    'reason' => AdminOrderTransitionLanguage::failure($e, $this->usesBengaliAdminLanguage($request)),
                 ];
             }
         }
@@ -206,8 +211,11 @@ class OrderController extends Controller
         $failureCount = count($failures);
 
         if ($failureCount === 0) {
-            $statusLabel = strtoupper(str_replace('_', ' ', $toStatus));
-            $msg = "Successfully updated {$successCount} order(s) to {$statusLabel}.";
+            $bengali = $this->usesBengaliAdminLanguage($request);
+            $statusLabel = AdminOrderTransitionLanguage::status($toStatus, $bengali);
+            $msg = $bengali
+                ? "সফলভাবে {$successCount}টি অর্ডারের অবস্থা {$statusLabel} করা হয়েছে।"
+                : "Successfully updated {$successCount} order(s) to {$statusLabel}.";
 
             if ($request->wantsJson()) {
                 return response()->json(['success' => true, 'message' => $msg, 'successful' => $successful]);
@@ -221,7 +229,9 @@ class OrderController extends Controller
             $failures
         );
 
-        $msg = "Updated {$successCount} order(s). {$failureCount} failed: ".implode(', ', $failureDetails);
+        $msg = $this->usesBengaliAdminLanguage($request)
+            ? "{$successCount}টি অর্ডার আপডেট হয়েছে। {$failureCount}টি ব্যর্থ: ".implode(', ', $failureDetails)
+            : "Updated {$successCount} order(s). {$failureCount} failed: ".implode(', ', $failureDetails);
 
         if ($request->wantsJson()) {
             return response()->json([
