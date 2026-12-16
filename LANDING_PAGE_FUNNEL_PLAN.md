@@ -106,6 +106,8 @@ export interface LandingPageFunnelSettings {
    - `resolveShippingMethods(LandingPage $page): array` (returns `['mode' => ..., 'methods' => ..., 'free_label' => ...]`).
    - `resolveOrderBump(LandingPage $page): ?array` (loads active product + variant + image + regular price + effective bump offer price; returns `null` if disabled, product inactive, or variant out of stock).
 
+**Phase 1 status:** Additive nullable migration, model cast/relationships, defensive sanitizer, shipping resolution and preview-only order-bump resolution are implemented. Prices are canonical decimal strings (rather than floats) so decimal(12,2) values retain exact precision; checkout must revalidate and lock/reprice inside its transaction. Custom shipping with an empty allowlist fails closed. Resolution accepts already-loaded shipping methods and variant data; Phase 3 must reuse/batch existing public-page queries to meet the zero-extra-query constraint, and disabled bumps make no lookup. Foundation feature tests were added but cannot be run here: native PHP, Composer and vendor are unavailable. PHP-WASM syntax and standalone sanitizer checks, frontend type-check/build and JS suite (169/169) passed. MySQL migration, integration and concurrent inventory checks remain outstanding. Continue with Phase 2 after approval.
+
 ### Phase 2: Server-Authoritative Checkout & Shared Thank You Integration
 1. **Tamper-Proof `landing_page_id` Resolution (`StoreCodOrderRequest.php`):**
    - Ensure `toOrderPayload()` includes the cryptographically verified `landing_page_id` from `CheckoutFormToken` (never trusting an unsigned client `landing_page_id` for free shipping or bump pricing!) and optional boolean `accept_order_bump` (default `false`).

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\PageBuilder\Models;
 
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Orders\Models\IncompleteOrder;
+use App\Modules\Orders\Models\Order;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -40,6 +42,7 @@ class LandingPage extends Model
         'published_revision_id',
         'checkout_fields_mode',
         'checkout_fields',
+        'funnel_settings',
     ];
 
     /**
@@ -52,6 +55,7 @@ class LandingPage extends Model
             'meta_seo' => 'array',
             'tracking_settings' => 'array',
             'checkout_fields' => 'array',
+            'funnel_settings' => 'array',
         ];
     }
 
@@ -69,6 +73,18 @@ class LandingPage extends Model
     public function revisions(): HasMany
     {
         return $this->hasMany(LandingPageRevision::class)->orderByDesc('revision_number');
+    }
+
+    /** @return HasMany<Order, $this> */
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class, 'landing_page_id');
+    }
+
+    /** @return HasMany<IncompleteOrder, $this> */
+    public function incompleteOrders(): HasMany
+    {
+        return $this->hasMany(IncompleteOrder::class, 'landing_page_id');
     }
 
     /**
