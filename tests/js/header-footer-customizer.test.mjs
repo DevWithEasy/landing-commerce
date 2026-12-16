@@ -29,7 +29,12 @@ test('customizer retains edits, supports destinations and sorting, guards links 
     globalThis.requests = []; const root = createRoot(document.getElementById('root'));
     try {
         await act(async () => root.render(React.createElement(Page, props)));
+        const panel = name => [...document.querySelectorAll('summary')].find(el => el.textContent.trim() === name);
+        assert.equal(panel('Header layout').parentElement.open, true);
+        assert.equal(panel('Announcement bar').parentElement.open, false);
+        await click(panel('Announcement bar'));
         await change(input('Announcement text'), 'Keep my announcement');
+        await click(panel('Navigation menu'));
         await click(byText('Add link'));
         await change(input('Link label'), 'My category');
         await change(input('Destination'), 'category');
@@ -43,11 +48,17 @@ test('customizer retains edits, supports destinations and sorting, guards links 
         assert.equal(input('ঘোষণার লেখা').value, 'Keep my announcement');
         assert.deepEqual([...document.querySelectorAll('label')].filter(el => el.firstChild?.textContent === 'লিংকের নাম').map(el => el.querySelector('input').value), ['Second link','My category']);
         await click(byText('ফুটার'));
+        assert.equal(panel('ফুটারের কলাম').parentElement.open, true);
+        const secondColumn = [...document.querySelectorAll('button[aria-expanded]')].find(el => el.textContent.includes('Second'));
+        assert.equal(secondColumn.getAttribute('aria-expanded'), 'false');
+        await click(secondColumn); assert.equal(secondColumn.getAttribute('aria-expanded'), 'true');
         const footerUp = [...document.querySelectorAll('button')].filter(el => el.textContent.trim() === 'উপরে');
         await click(footerUp[1]);
         const visible = [...document.querySelectorAll('label')].filter(el => el.textContent.trim() === 'দৃশ্যমান')[0].querySelector('input');
         await click(visible);
+        await click(panel('নিচের বার'));
         await change(input('কপিরাইট লেখা'), 'My custom copyright');
+        await click(panel('সোশ্যাল লিংক'));
         await change(input('Facebook URL'), 'javascript:alert(1)');
         await click(byText('পরিবর্তন সংরক্ষণ'));
         assert.equal(requests.length, 0); assert.match(document.querySelector('[role=alert]').textContent, /নিরাপদ বা বৈধ নয়/);
@@ -68,7 +79,7 @@ test('customizer retains edits, supports destinations and sorting, guards links 
         assert.equal(requests[1][0], '/admin/appearance/header-footer/reset'); assert.equal(requests[1][1].target, 'footer');
         await act(async () => { requests[1][2].onSuccess(); requests[1][2].onFinish(); });
         assert.equal(input('কপিরাইট লেখা').value, 'Copyright');
-        await click(byText('হেডার')); assert.equal(input('ঘোষণার লেখা').value, 'Keep my announcement');
+        await click(byText('হেডার')); await click(panel('ঘোষণা বার')); assert.equal(input('ঘোষণার লেখা').value, 'Keep my announcement');
         await change(input('ঘোষণার লেখা'), 'Header only update');
         await click(byText('পরিবর্তন সংরক্ষণ'));
         assert.equal(requests[2][1].saveHeader, true); assert.equal(requests[2][1].saveFooter, false);
