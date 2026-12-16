@@ -1,16 +1,34 @@
 import { Link } from '@inertiajs/react';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import type { DefaultHeroConfig, Slider } from '@/types';
-import type { StorefrontTheme } from '@/types/storefront';
+import type { Category, DefaultHeroConfig, PromoBannersConfig, Slider } from '@/types';
+import { safeStorefrontImage, safeStorefrontUrl } from '@/Shared/Storefront/safeLinks';
+import type { HeroLayoutVariant, StorefrontTheme } from '@/types/storefront';
 
 interface HeroSliderProps {
     sliders: Slider[];
     theme: StorefrontTheme;
     defaultHero?: DefaultHeroConfig;
+    layout?: HeroLayoutVariant;
+    categories?: Category[];
+    promoBanners?: PromoBannersConfig;
 }
 
-export function HeroSlider({ sliders, theme, defaultHero }: HeroSliderProps) {
+export function HeroSlider({ layout = 'boxed_slider', categories = [], promoBanners, ...props }: HeroSliderProps) {
+    if (layout === 'boxed_slider' || !['bento_split', 'sidebar_mega_hero', 'compact_flash_hero'].includes(layout)) return <HeroSliderCore {...props} />;
+    const safeLink = (url: string | undefined) => safeStorefrontUrl(url) || '/shop';
+    const offers = promoBanners?.enabled ? promoBanners : undefined;
+    return <div data-hero-layout={layout} className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+        <div className={layout === 'compact_flash_hero' ? '' : 'grid gap-4 lg:grid-cols-12'}>
+            {layout === 'sidebar_mega_hero' && categories.length > 0 && <nav aria-label="Shop categories" className="hidden rounded-xl border border-line bg-surface p-4 lg:col-span-3 lg:block"><h2 className="mb-2 font-bold text-ink">Shop categories</h2>{categories.slice(0, 8).map(category => <Link key={category.id} href={`/category/${encodeURIComponent(category.slug)}`} className="flex justify-between rounded-lg px-2 py-2 text-sm text-ink hover:bg-soft"><span>{category.name}</span>{Boolean(category.children?.length) && <span aria-hidden="true">›</span>}</Link>)}</nav>}
+            <div className={layout === 'bento_split' ? 'lg:col-span-8' : layout === 'sidebar_mega_hero' && categories.length > 0 ? 'lg:col-span-9' : 'lg:col-span-12'}><HeroSliderCore {...props} embedded compact={layout === 'compact_flash_hero'} /></div>
+            {layout === 'bento_split' && <div className="grid grid-cols-2 gap-3 lg:col-span-4 lg:grid-cols-1">{([offers?.seasonal, offers?.combo] as const).map((offer, i) => <Link key={i} href={safeLink(offer?.button_url)} className="relative flex min-h-28 overflow-hidden rounded-xl border border-line bg-surface p-4 text-ink"><div className="relative z-10"><p className="text-xs font-semibold text-muted">{offer?.subtitle || (i ? 'Explore more' : 'Discover offers')}</p><p className="mt-1 font-bold">{offer?.title || (i ? 'Combo Deals' : 'Featured collection')}</p><span className="mt-2 inline-block text-xs font-semibold text-price">{offer?.button_text || 'Shop now'} →</span></div>{safeStorefrontImage(offer?.image_url) && <img src={safeStorefrontImage(offer?.image_url)} alt="" className="ml-auto h-20 w-20 rounded-lg object-cover" />}</Link>)}</div>}
+        </div>
+        {layout === 'compact_flash_hero' && <div className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-brand px-4 py-2 text-sm text-brand-text"><span>{offers?.seasonal.title || 'Explore our latest offers'}</span><Link className="shrink-0 font-bold underline" href={safeLink(offers?.seasonal.button_url)}>{offers?.seasonal.button_text || 'Shop now'} →</Link></div>}
+    </div>;
+}
+
+function HeroSliderCore({ sliders, theme, defaultHero, embedded = false, compact = false }: HeroSliderProps & { embedded?: boolean; compact?: boolean }) {
     const [currentIndex, setCurrentIndex] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
 
@@ -62,18 +80,18 @@ export function HeroSlider({ sliders, theme, defaultHero }: HeroSliderProps) {
                 ? defaultHero.description
                 : `Discover premium clothing, shoes, watches and accessories curated by ${theme.store_name} for a stylish lifestyle.`;
         const primaryBtnText = defaultHero ? defaultHero.primary_button_text : 'Shop Now';
-        const primaryBtnUrl = defaultHero?.primary_button_url || '/shop';
+        const primaryBtnUrl = (embedded ? safeStorefrontUrl(defaultHero?.primary_button_url) : defaultHero?.primary_button_url) || '/shop';
         const secondaryBtnText = defaultHero ? defaultHero.secondary_button_text : 'Explore Collection';
-        const secondaryBtnUrl = defaultHero?.secondary_button_url || '/shop?sort=latest';
+        const secondaryBtnUrl = (embedded ? safeStorefrontUrl(defaultHero?.secondary_button_url) : defaultHero?.secondary_button_url) || '/shop?sort=latest';
         const cardTitle = defaultHero?.card_title || 'Curated Essentials';
         const cardSubtitle = defaultHero?.card_subtitle || '100% Authentic · Fast Cash on Delivery';
-        const heroImageUrl = defaultHero?.image_url || '';
+        const heroImageUrl = (embedded ? safeStorefrontImage(defaultHero?.image_url) : defaultHero?.image_url) || '';
 
         return (
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+            <div className={embedded ? '' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6'}>
                 <div className="relative rounded-xl overflow-hidden bg-brand text-brand-text border border-line/20">
-                    <div className="grid grid-cols-1 md:grid-cols-12 items-center min-h-[340px] sm:min-h-[390px]">
-                        <div className="md:col-span-7 p-8 sm:p-12 lg:p-14 relative z-10">
+                    <div className={`grid grid-cols-1 md:grid-cols-12 items-center ${compact ? 'min-h-[220px] sm:min-h-[260px]' : 'min-h-[340px] sm:min-h-[390px]'}`}>
+                        <div className={`md:col-span-7 relative z-10 ${compact ? 'p-6 sm:p-8' : 'p-8 sm:p-12 lg:p-14'}`}>
                             {badgeText && (
                                 <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.18em] opacity-85 mb-3">
                                     {badgeText}
@@ -110,7 +128,7 @@ export function HeroSlider({ sliders, theme, defaultHero }: HeroSliderProps) {
                             )}
                         </div>
 
-                        <div className="hidden md:flex md:col-span-5 h-full items-end justify-center relative pr-6 pt-6">
+                        <div className={`${compact ? 'hidden' : 'hidden md:flex'} md:col-span-5 h-full items-end justify-center relative pr-6 pt-6`}>
                             {heroImageUrl ? (
                                 <div className="w-full max-w-[360px] h-[320px] rounded-t-full bg-soft border border-white/20 overflow-hidden">
                                     <img
@@ -142,7 +160,7 @@ export function HeroSlider({ sliders, theme, defaultHero }: HeroSliderProps) {
     }
 
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        <div className={embedded ? '' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6'}>
             <div
                 className="relative w-full overflow-hidden rounded-xl bg-brand group"
                 onMouseEnter={() => setIsPaused(true)}
@@ -153,9 +171,9 @@ export function HeroSlider({ sliders, theme, defaultHero }: HeroSliderProps) {
                 aria-label="Homepage Banners"
             >
                 {/* Slide Track */}
-                <div className="relative aspect-[16/8] sm:aspect-[21/8] md:aspect-[24/8.5] w-full max-h-[430px] min-h-[280px]">
+                <div className={`relative w-full ${compact ? 'h-[220px] sm:h-[260px]' : 'aspect-[16/8] sm:aspect-[21/8] md:aspect-[24/8.5] max-h-[430px] min-h-[280px]'}`}>
                     {activeSlides.map((slide, index) => {
-                        const isActive = index === currentIndex;
+                        const isActive = index === currentIndex % activeSlides.length;
 
                         return (
                             <div
@@ -166,11 +184,11 @@ export function HeroSlider({ sliders, theme, defaultHero }: HeroSliderProps) {
                                 aria-hidden={!isActive}
                             >
                                 <picture>
-                                    {slide.mobile_image_url && (
-                                        <source media="(max-width: 640px)" srcSet={slide.mobile_image_url} />
+                                    {(embedded ? safeStorefrontImage(slide.mobile_image_url) : slide.mobile_image_url) && (
+                                        <source media="(max-width: 640px)" srcSet={(embedded ? safeStorefrontImage(slide.mobile_image_url) : slide.mobile_image_url) || undefined} />
                                     )}
                                     <img
-                                        src={slide.image_url}
+                                        src={embedded ? safeStorefrontImage(slide.image_url) || undefined : slide.image_url}
                                         alt={slide.title}
                                         className="w-full h-full object-cover"
                                     />
@@ -191,7 +209,7 @@ export function HeroSlider({ sliders, theme, defaultHero }: HeroSliderProps) {
                                                 </h2>
                                                 <div className="pt-2 flex flex-wrap items-center gap-3">
                                                     <Link
-                                                        href={slide.link_url || '/shop'}
+                                                        href={(embedded ? safeStorefrontUrl(slide.link_url) : slide.link_url) || '/shop'}
                                                         className="inline-flex items-center gap-2 h-11 px-6 bg-cta hover:bg-cta-hover text-cta-text font-semibold text-xs sm:text-sm rounded-lg transition"
                                                     >
                                                         <span>{slide.button_text || 'Shop Now'}</span>

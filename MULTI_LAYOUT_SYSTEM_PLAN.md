@@ -109,6 +109,8 @@ Make the Homepage visually transform based on `hero_layout`, `category_layout`, 
   - `npm run build`
 - **STOP after Phase 2 verification passes before starting Phase 3.**
 
+**Phase 2 status:** With user approval to defer unavailable Phase 1 PHP verification, implemented homepage hero, category, promo and heading variants, bilingual controls and schematic preview while retaining the default structure. New JS tests cover the layout families, fallback/empty data, carousel navigation, safe new-layout links, colors, language control and lazy category observer. TypeScript, production build, targeted lint and 176/176 full bounded JS tests passed (the targeted test was rerun after the final carousel assertion); full ESLint has 0 errors and 5 existing warnings. Real mobile/browser and screen-reader checks are not yet performed. Phase 1 Laravel/Pest verification remains outstanding because native PHP/vendor are absent. Continue only after user approval.
+
 ---
 
 ## Phase 3: Rich Product Card Variants (`ProductCard.tsx`)

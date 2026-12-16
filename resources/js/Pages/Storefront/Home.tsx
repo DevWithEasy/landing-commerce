@@ -12,6 +12,7 @@ import { HeroSlider } from '@/Shared/HeroSlider';
 import { ProductCard } from '@/Shared/ProductCard';
 import { SafeImage } from '@/Shared/SafeImage';
 import { SeoHead } from '@/Shared/SeoHead';
+import { CategoryStrip, PromoLayouts } from '@/Shared/Storefront/HomepageLayouts';
 import { productGridClasses } from '@/Shared/Storefront/productGrid';
 import type { Category } from '@/types';
 import type { HomepageSectionKey, StorefrontHomeProps } from '@/types/storefront';
@@ -57,10 +58,12 @@ export default function Home({
     const productGrid = productGridClasses(cardConfig, 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5');
     const section = (key: HomepageSectionKey) => homeConfig?.sections.find(item => item.key === key);
     const enabled = (key: HomepageSectionKey, legacy: boolean) => homeConfig ? (section(key)?.enabled ?? false) : legacy;
+    const headingStyle = homeConfig?.section_heading_style ?? 'classic';
+    const headingClass = headingStyle === 'centered' ? 'flex flex-col items-center gap-3 border-b border-line pb-4 text-center mb-6' : headingStyle === 'accent_bar' ? 'flex items-center justify-between gap-4 border-l-4 border-highlight pl-4 mb-6' : 'flex items-center justify-between mb-6 gap-4';
     const categoryEnabled = enabled('category_sections', sectionsConfig.category_sections_enabled);
     const customHeading = (key: HomepageSectionKey) => {
         const item = section(key);
-        return item && (item.title || item.subtitle || item.view_all_label) ? <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 pt-5 sm:px-6 lg:px-8"><div>{item.title && <h2 className="text-2xl font-bold text-ink">{item.title}</h2>}{item.subtitle && <p className="mt-1 text-sm text-muted">{item.subtitle}</p>}</div>{item.view_all_label && <Link href="/shop" className="text-xs font-semibold text-stone-700 hover:text-price">{item.view_all_label} →</Link>}</div> : null;
+        return item && (item.title || item.subtitle || item.view_all_label) ? <div className={headingStyle === 'classic' ? 'mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 pt-5 sm:px-6 lg:px-8' : `mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8 ${headingClass}`}><div>{item.title && <h2 className="text-2xl font-bold text-ink">{item.title}</h2>}{item.subtitle && <p className="mt-1 text-sm text-muted">{item.subtitle}</p>}</div>{item.view_all_label && <Link href="/shop" className="text-xs font-semibold text-stone-700 hover:text-price">{item.view_all_label} →</Link>}</div> : null;
     };
     const [loadedCategorySections, setLoadedCategorySections] = useState<Category[]>(categorySections);
     const [pendingCategoryIds, setPendingCategoryIds] = useState<number[]>(remainingCategoryIds);
@@ -163,7 +166,7 @@ export default function Home({
             {/* 1. Hero Slider Section */}
             {enabled('hero_slider', sectionsConfig.hero_slider_enabled) && (
                 <section>
-                    <HeroSlider sliders={sliders} theme={theme} defaultHero={defaultHero} />
+                    <HeroSlider sliders={sliders} theme={theme} defaultHero={defaultHero} layout={homeConfig?.hero_layout ?? 'boxed_slider'} categories={categories} promoBanners={promoBanners} />
                 </section>
             )}
 
@@ -173,6 +176,7 @@ export default function Home({
 {homeConfig && categories.length > 0 && section('categories')?.enabled && customHeading('categories')}
             {/* 2. Compact Category Strip (matching mockup) */}
             {enabled('categories', sectionsConfig.categories_enabled) && categories.length > 0 && (
+                (!homeConfig?.category_layout || homeConfig.category_layout === 'grid_cards') ? (
                 <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
                     <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-10 gap-3">
                         {categories.slice(0, 10).map((cat) => (
@@ -201,6 +205,7 @@ export default function Home({
                         ))}
                     </div>
                 </section>
+                ) : <CategoryStrip categories={categories} layout={homeConfig.category_layout} />
             )}
 
 
@@ -209,7 +214,7 @@ export default function Home({
             {/* 3. New Arrivals Section */}
             {enabled('new_arrivals', sectionsConfig.new_arrivals_enabled) && newArrivals.length > 0 && (
                 <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                    <div className="flex items-center justify-between mb-6 gap-4">
+                    <div className={headingClass}>
                         <div>
                             <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
                                 {section('new_arrivals')?.title || 'New Arrivals'}
@@ -250,7 +255,7 @@ export default function Home({
                                 key={catSection.id}
                                 className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8"
                             >
-                                <div className="flex items-center justify-between mb-6 gap-4">
+                                <div className={headingClass}>
                                     <div>
                                         <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
                                             {catSection.name}
@@ -319,7 +324,7 @@ export default function Home({
             {/* If category sections disabled but uncategorized products exist */}
             {enabled('other_products', !sectionsConfig.category_sections_enabled) && (homeConfig || !categoryEnabled) && !waitForCategories && otherProducts.length > 0 && (
                 <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                    <div className="flex items-center justify-between mb-6 gap-4">
+                    <div className={headingClass}>
                         <div>
                             <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
                                 {section('other_products')?.title || 'Others Product'}
@@ -350,7 +355,8 @@ export default function Home({
         promo_banners: <>
 {homeConfig && section('promo_banners')?.enabled && customHeading('promo_banners')}
             {/* 5. Dual Promo Banners (Seasonal Sale + Combo Deals) */}
-            {enabled('promo_banners', promoBanners?.enabled ?? true) && (
+            {enabled('promo_banners', promoBanners?.enabled ?? true) && homeConfig?.promo_layout && homeConfig.promo_layout !== 'dual_split' && <PromoLayouts layout={homeConfig.promo_layout} promo={promoBanners} />}
+            {enabled('promo_banners', promoBanners?.enabled ?? true) && (!homeConfig?.promo_layout || homeConfig.promo_layout === 'dual_split') && (
                 <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                         {/* Left: Deep Forest Green Seasonal Sale (no gradient) */}
