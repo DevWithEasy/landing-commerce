@@ -301,8 +301,8 @@ test('valid mocked Gemini output becomes one sanitized Custom HTML block', funct
             && isset($data['generationConfig']['responseSchema']['properties']['css'])
             && ! isset($data['generationConfig']['responseSchema']['properties']['blocks'])
             && ($data['generationConfig']['temperature'] ?? null) === 0.6
-            && ($data['generationConfig']['maxOutputTokens'] ?? null) === 16384
-            && ($data['generationConfig']['thinkingConfig']['thinkingLevel'] ?? null) === 'low'
+            && ($data['generationConfig']['maxOutputTokens'] ?? null) === 8192
+            && ($data['generationConfig']['thinkingConfig']['thinkingLevel'] ?? null) === 'minimal'
             && str_contains((string) ($data['systemInstruction']['parts'][0]['text'] ?? ''), 'Custom HTML / CSS')
             && str_contains((string) ($data['systemInstruction']['parts'][0]['text'] ?? ''), 'Tailwind');
     });
@@ -569,7 +569,7 @@ test('connection testing uses a real generation probe and never saves the entere
         return $request->method() === 'POST'
             && $request->hasHeader('x-goog-api-key', 'AIzaSy_SAVED_KEY_123456')
             && str_contains($request->url(), '/models/gemini-3.6-flash:generateContent')
-            && ($data['generationConfig']['thinkingConfig']['thinkingLevel'] ?? null) === 'low'
+            && ($data['generationConfig']['thinkingConfig']['thinkingLevel'] ?? null) === 'minimal'
             && ($data['generationConfig']['maxOutputTokens'] ?? null) === 1024;
     });
 

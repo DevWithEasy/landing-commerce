@@ -36,7 +36,7 @@ class GeminiClient
     /** @return list<string> */
     public function availableModels(string $apiKey): array
     {
-        return Cache::remember(self::modelCacheKey($apiKey), 300, function () use ($apiKey): array {
+        return Cache::remember(self::modelCacheKey($apiKey), 3600, function () use ($apiKey): array {
             $models = [];
             $pageToken = null;
             for ($page = 0; $page < 5; $page++) {
@@ -111,11 +111,39 @@ class GeminiClient
     {
         $last = null;
         $quotaError = null;
-        $available = $this->availableModels($apiKey);
         $preferred = Cache::get(self::preferredModelCacheKey($apiKey));
+
+        // Fast path: if a known responsive model is already cached and not cooled down,
+        // skip the /models discovery round-trip completely and generate immediately.
+        if (is_string($preferred) && $preferred !== '' && ! Cache::has(self::modelCooldownCacheKey($apiKey, $preferred))) {
+            try {
+                return $this->attemptModel($apiKey, $preferred, $payload, $timeout);
+            } catch (GeminiHttpException $exception) {
+                $status = $exception->upstreamStatus();
+                if (! in_array($status, [400, 403, 404, 429, 500, 502, 503, 504], true)) {
+                    throw $exception;
+                }
+                $this->recordModelFailure($apiKey, $preferred, $status, true);
+                if ($status === 429) {
+                    $quotaError = $exception;
+                }
+                $last = $exception;
+            } catch (AiGenerationException $exception) {
+                if ($exception->status() !== 504) {
+                    throw $exception;
+                }
+                $this->recordModelFailure($apiKey, $preferred, 504, true);
+                $last = $exception;
+            }
+        }
+
+        $available = $this->availableModels($apiKey);
         $healthy = [];
         $cooledDown = [];
         foreach ($available as $model) {
+            if ($model === $preferred && $last !== null) {
+                continue;
+            }
             if (Cache::has(self::modelCooldownCacheKey($apiKey, $model))) {
                 $cooledDown[] = $model;
             } else {
@@ -123,85 +151,79 @@ class GeminiClient
             }
         }
 
-        if (is_string($preferred) && in_array($preferred, $healthy, true)) {
+        if (is_string($preferred) && $last === null && in_array($preferred, $healthy, true)) {
             $healthy = [$preferred, ...array_values(array_filter($healthy, static fn (string $m): bool => $m !== $preferred))];
         }
 
         $candidates = array_slice([...$healthy, ...$cooledDown], 0, 5);
 
         foreach ($candidates as $model) {
-            $requestPayload = $payload($model);
             try {
-                $result = $this->generateContent($apiKey, $model, $requestPayload, $timeout);
-                Cache::put(
-                    self::preferredModelCacheKey($apiKey),
-                    $model,
-                    (int) config('ai.gemini.preferred_model_ttl_seconds', 900)
-                );
-
-                return $result;
+                return $this->attemptModel($apiKey, $model, $payload, $timeout);
             } catch (GeminiHttpException $exception) {
                 $status = $exception->upstreamStatus();
-
-                // If a model rejects thinkingConfig with HTTP 400, retry the same model once without it.
-                if ($status === 400 && isset($requestPayload['generationConfig']['thinkingConfig'])) {
-                    $fallbackPayload = $requestPayload;
-                    unset($fallbackPayload['generationConfig']['thinkingConfig']);
-                    try {
-                        $result = $this->generateContent($apiKey, $model, $fallbackPayload, $timeout);
-                        Cache::put(
-                            self::preferredModelCacheKey($apiKey),
-                            $model,
-                            (int) config('ai.gemini.preferred_model_ttl_seconds', 900)
-                        );
-
-                        return $result;
-                    } catch (GeminiHttpException $retryException) {
-                        $exception = $retryException;
-                        $status = $exception->upstreamStatus();
-                    }
-                }
-
                 if (! in_array($status, [400, 403, 404, 429, 500, 502, 503, 504], true)) {
                     throw $exception;
                 }
-
-                if (in_array($status, [429, 503], true)) {
-                    Cache::put(
-                        self::modelCooldownCacheKey($apiKey, $model),
-                        true,
-                        (int) config('ai.gemini.model_cooldown_seconds', 180)
-                    );
-                } elseif ($status === 404) {
-                    Cache::put(
-                        self::modelCooldownCacheKey($apiKey, $model),
-                        true,
-                        (int) config('ai.gemini.model_not_found_cooldown_seconds', 300)
-                    );
-                }
-
+                $this->recordModelFailure($apiKey, $model, $status, $preferred === $model);
                 if ($status === 429) {
                     $quotaError = $exception;
                 }
                 $last = $exception;
             } catch (AiGenerationException $exception) {
-                // If a specific model stalls/times out (504), cool it down and try the next healthy model.
                 if ($exception->status() !== 504) {
                     throw $exception;
                 }
-
-                Cache::put(
-                    self::modelCooldownCacheKey($apiKey, $model),
-                    true,
-                    (int) config('ai.gemini.model_cooldown_seconds', 180)
-                );
-                if ($preferred === $model) {
-                    Cache::forget(self::preferredModelCacheKey($apiKey));
-                }
+                $this->recordModelFailure($apiKey, $model, 504, $preferred === $model);
                 $last = $exception;
             }
         }
         throw $quotaError ?? $last ?? new AiGenerationException('No compatible Gemini model is available for this API key.');
+    }
+
+    private function attemptModel(#[\SensitiveParameter] string $apiKey, string $model, callable $payload, ?int $timeout): string
+    {
+        $requestPayload = $payload($model);
+        try {
+            $result = $this->generateContent($apiKey, $model, $requestPayload, $timeout);
+        } catch (GeminiHttpException $exception) {
+            if ($exception->upstreamStatus() === 400 && isset($requestPayload['generationConfig']['thinkingConfig'])) {
+                $fallbackPayload = $requestPayload;
+                unset($fallbackPayload['generationConfig']['thinkingConfig']);
+                $result = $this->generateContent($apiKey, $model, $fallbackPayload, $timeout);
+            } else {
+                throw $exception;
+            }
+        }
+
+        Cache::put(
+            self::preferredModelCacheKey($apiKey),
+            $model,
+            (int) config('ai.gemini.preferred_model_ttl_seconds', 3600)
+        );
+
+        return $result;
+    }
+
+    private function recordModelFailure(#[\SensitiveParameter] string $apiKey, string $model, int $status, bool $wasPreferred): void
+    {
+        if (in_array($status, [429, 503, 504], true)) {
+            Cache::put(
+                self::modelCooldownCacheKey($apiKey, $model),
+                true,
+                (int) config('ai.gemini.model_cooldown_seconds', 300)
+            );
+        } elseif ($status === 404) {
+            Cache::put(
+                self::modelCooldownCacheKey($apiKey, $model),
+                true,
+                (int) config('ai.gemini.model_not_found_cooldown_seconds', 300)
+            );
+        }
+
+        if ($wasPreferred) {
+            Cache::forget(self::preferredModelCacheKey($apiKey));
+        }
     }
 
     /**
@@ -321,7 +343,7 @@ class GeminiClient
         }
 
         if (preg_match('/^gemini-[3-9](?:\.\d+)?-flash/', $lower)) {
-            return ['thinkingLevel' => 'low'];
+            return ['thinkingLevel' => 'minimal'];
         }
 
         if (preg_match('/^gemini-2\.5-flash/', $lower)) {
