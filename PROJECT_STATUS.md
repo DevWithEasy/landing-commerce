@@ -1,5 +1,11 @@
 # Project Status & Session Handover: Landing Commerce Starter Kit
 
+## Current handoff: Storefront Customizer (Phase 1)
+
+`STOREFRONT_CUSTOMIZER_PLAN.md` Phase 1 adds allowlisted defaults and sanitizers for product cards, homepage sections, and product/checkout, settings getters, and non-admin Inertia props with separate configured flags. This is backend foundation only: no admin editor or storefront rendering integration exists yet. Phases 2–5 remain pending. The flags must be consulted during Phase 4 so unconfigured or independently reset areas retain current behavior, including existing homepage settings.
+
+Verification in this environment: PHP-WASM syntax and standalone sanitizer checks, `npm run type-check`, the full JS suite (158/158, bounded concurrency), and `npm run build` passed. Laravel/Pest and Pint were not run because PHP CLI, Composer and vendor are unavailable. The production build reports a large-chunk warning. No real browser/device testing was performed.
+
 ## Current handoff: Header & Footer Customizer
 
 The main-storefront Header & Footer customizer is implemented through the Phase 5 verification/documentation pass. Its editor now uses compact collapsible setting sections and menu/footer items, a sticky action bar, and a side-by-side sticky preview on wide screens (below the controls on smaller screens). Settings are independently saved/reset, with original rendering retained for an unconfigured side; `/p/{slug}` campaign pages are not modified. The admin editor has English/Bengali controls and a simplified desktop/mobile preview. The previous builder language test failures were caused by tests targeting a switcher removed in a later branch change; those tests now use the existing shared preference API without restoring or altering that newer UI decision.

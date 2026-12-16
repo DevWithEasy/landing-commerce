@@ -6,6 +6,7 @@ namespace App\Modules\Settings\Services;
 
 use App\Modules\Settings\Models\Setting;
 use App\Modules\Settings\Support\HeaderFooterConfig;
+use App\Modules\Settings\Support\StorefrontCustomizerConfig;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
 
@@ -111,6 +112,33 @@ class SettingsService
         $decoded = is_string($raw) ? json_decode($raw, true) : null;
 
         return HeaderFooterConfig::sanitizeFooterConfig(is_array($decoded) ? $decoded : [], $this);
+    }
+
+    /** @return array<string, mixed> */
+    public function getProductCardConfig(): array
+    {
+        $raw = $this->get('storefront.product_card_config');
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+
+        return StorefrontCustomizerConfig::sanitizeProductCardConfig(is_array($decoded) ? $decoded : [], $this);
+    }
+
+    /** @return array<string, mixed> */
+    public function getHomepageConfig(): array
+    {
+        $raw = $this->get('storefront.homepage_config');
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+
+        return StorefrontCustomizerConfig::sanitizeHomepageConfig(is_array($decoded) ? $decoded : []);
+    }
+
+    /** @return array<string, mixed> */
+    public function getProductCheckoutConfig(): array
+    {
+        $raw = $this->get('storefront.product_checkout_config');
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+
+        return StorefrontCustomizerConfig::sanitizeProductCheckoutConfig(is_array($decoded) ? $decoded : [], $this);
     }
 
     /**

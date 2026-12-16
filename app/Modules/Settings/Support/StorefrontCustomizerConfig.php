@@ -1,0 +1,220 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Settings\Support;
+
+use App\Modules\Settings\Services\SettingsService;
+
+/** Allowlisted presentation data; merchant text must always be rendered as text. */
+final class StorefrontCustomizerConfig
+{
+    /** @return array<string, mixed> */
+    public static function defaultProductCardConfig(SettingsService $settings): array
+    {
+        $colors = $settings->getStorefrontColors();
+
+        return [
+            'card_style' => 'bordered', 'image_aspect' => '4/5', 'hover_zoom' => true,
+            'border_radius' => 'xl', 'text_align' => 'left', 'desktop_columns' => 4, 'mobile_columns' => 2,
+            'show_discount_badge' => true, 'show_stock_badge' => true, 'show_category' => false, 'show_wishlist' => true,
+            'button_mode' => 'icon_cart', 'button_style' => 'solid', 'add_to_cart_label' => 'Add to Cart',
+            'order_now_label' => 'Order Now', 'out_of_stock_label' => 'Stock Out',
+            'colors' => [
+                'card_bg' => $colors['surface'], 'card_border' => $colors['line'], 'title_color' => $colors['ink'],
+                'sale_price_color' => $colors['price'], 'regular_price_color' => $colors['muted'],
+                'badge_bg' => $colors['sale'], 'badge_text' => '#ffffff', 'button_bg' => $colors['cta'],
+                'button_text' => $colors['cta-text'], 'secondary_button_bg' => $colors['brand'], 'secondary_button_text' => '#ffffff',
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function defaultHomepageConfig(): array
+    {
+        $sections = [
+            ['hero_slider', ''], ['categories', ''], ['new_arrivals', 'New Arrivals'],
+            ['category_sections', ''], ['other_products', 'Others Product'], ['promo_banners', ''], ['trust_badges', ''],
+        ];
+
+        return [
+            'sections' => array_map(static fn (array $entry): array => [
+                'key' => $entry[0], 'enabled' => true, 'title' => $entry[1], 'subtitle' => '', 'view_all_label' => 'View All',
+            ], $sections),
+            'trust_badges' => [
+                ['id' => 'delivery', 'icon' => 'truck', 'title' => 'Fast Delivery', 'subtitle' => 'All over Bangladesh', 'visible' => true],
+                ['id' => 'return', 'icon' => 'refresh', 'title' => 'Easy Return', 'subtitle' => '7 days hassle-free return', 'visible' => true],
+                ['id' => 'payment', 'icon' => 'shield', 'title' => 'Secure Payment', 'subtitle' => '100% secure & COD options', 'visible' => true],
+                ['id' => 'support', 'icon' => 'headphones', 'title' => 'Customer Support', 'subtitle' => 'Dedicated support anytime', 'visible' => true],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function defaultProductCheckoutConfig(SettingsService $settings): array
+    {
+        $colors = $settings->getStorefrontColors();
+
+        return [
+            'product_detail' => [
+                'show_delivery_box' => true, 'show_return_policy' => true, 'show_wishlist_button' => true,
+                'show_whatsapp_order' => true, 'show_related_products' => true,
+                'add_to_cart_label' => 'Add to Cart', 'order_now_label' => 'Order Now',
+                'whatsapp_order_label' => 'Order via WhatsApp', 'related_title' => 'Related Products',
+                'colors' => [
+                    'primary_btn_bg' => $colors['cta'], 'primary_btn_text' => $colors['cta-text'],
+                    'secondary_btn_bg' => $colors['brand'], 'secondary_btn_text' => '#ffffff',
+                    'whatsapp_btn_bg' => '#25d366', 'whatsapp_btn_text' => '#ffffff',
+                ],
+            ],
+            'checkout' => [
+                'page_title' => 'Checkout', 'page_subtitle' => 'Complete your order in a few simple steps.',
+                'submit_button_label' => 'Place Order', 'submit_button_bg' => $colors['cta'],
+                'submit_button_text' => $colors['cta-text'], 'show_trust_note' => true,
+                'trust_note_text' => '',
+            ],
+        ];
+    }
+
+    /** @param array<string, mixed> $input @return array<string, mixed> */
+    public static function sanitizeProductCardConfig(array $input, SettingsService $settings): array
+    {
+        $defaults = self::defaultProductCardConfig($settings);
+        $result = self::sanitizeFields($input, $defaults, [
+            'card_style' => ['bordered', 'shadow', 'minimal'], 'image_aspect' => ['1/1', '4/5', '4/3'],
+            'border_radius' => ['none', 'md', 'xl', '2xl'], 'text_align' => ['left', 'center'],
+            'button_mode' => ['icon_cart', 'add_to_cart', 'order_now', 'both', 'none'], 'button_style' => ['solid', 'outline'],
+        ], ['add_to_cart_label' => 120, 'order_now_label' => 120, 'out_of_stock_label' => 120]);
+        foreach (['desktop_columns' => [3, 4, 5], 'mobile_columns' => [1, 2]] as $key => $allowed) {
+            $value = $input[$key] ?? null;
+            $number = is_int($value) || (is_string($value) && ctype_digit($value) && strlen($value) <= 2) ? (int) $value : null;
+            $result[$key] = in_array($number, $allowed, true) ? $number : $defaults[$key];
+        }
+        $result['colors'] = self::colors(self::section($input, 'colors'), $defaults['colors']);
+
+        return $result;
+    }
+
+    /** @param array<string, mixed> $input @return array<string, mixed> */
+    public static function sanitizeHomepageConfig(array $input): array
+    {
+        $defaults = self::defaultHomepageConfig();
+        $byKey = [];
+        foreach ($defaults['sections'] as $section) {
+            $byKey[$section['key']] = $section;
+        }
+        $sections = [];
+        foreach (array_slice(self::section($input, 'sections'), 0, 100) as $item) {
+            if (! is_array($item) || ! is_string($item['key'] ?? null) || ! isset($byKey[$item['key']])) {
+                continue;
+            }
+            $key = $item['key'];
+            $sections[] = self::sanitizeFields($item, $byKey[$key], [], ['title' => 160, 'subtitle' => 300, 'view_all_label' => 120]);
+            unset($byKey[$key]);
+        }
+        foreach ($byKey as $section) {
+            $sections[] = $section;
+        }
+        $badges = [];
+        $usedIds = [];
+        $source = array_key_exists('trust_badges', $input) && is_array($input['trust_badges']) ? $input['trust_badges'] : $defaults['trust_badges'];
+        foreach (array_slice($source, 0, 4) as $index => $badge) {
+            if (! is_array($badge)) {
+                continue;
+            }
+            $id = is_string($badge['id'] ?? null) && preg_match('/\A[a-zA-Z0-9_-]{1,80}\z/', $badge['id']) ? $badge['id'] : 'badge-'.$index;
+            if (isset($usedIds[$id])) {
+                $id = 'badge-'.$index;
+                while (isset($usedIds[$id])) {
+                    $id .= '-';
+                }
+            }
+            $usedIds[$id] = true;
+            $badges[] = [
+                'id' => $id, 'icon' => self::choice($badge['icon'] ?? null, ['truck', 'shield', 'refresh', 'headphones'], 'truck'),
+                'title' => self::text($badge['title'] ?? '', 120), 'subtitle' => self::text($badge['subtitle'] ?? '', 200),
+                'visible' => self::boolean($badge['visible'] ?? null, true),
+            ];
+        }
+
+        return ['sections' => $sections, 'trust_badges' => $badges];
+    }
+
+    /** @param array<string, mixed> $input @return array<string, mixed> */
+    public static function sanitizeProductCheckoutConfig(array $input, SettingsService $settings): array
+    {
+        $defaults = self::defaultProductCheckoutConfig($settings);
+        $detail = self::section($input, 'product_detail');
+        $checkout = self::section($input, 'checkout');
+        $product = self::sanitizeFields($detail, $defaults['product_detail'], [], [
+            'add_to_cart_label' => 120, 'order_now_label' => 120, 'whatsapp_order_label' => 120, 'related_title' => 160,
+        ]);
+        $product['colors'] = self::colors(self::section($detail, 'colors'), $defaults['product_detail']['colors']);
+        $checkoutResult = self::sanitizeFields($checkout, $defaults['checkout'], [], [
+            'page_title' => 160, 'page_subtitle' => 300, 'submit_button_label' => 120, 'trust_note_text' => 300,
+        ]);
+        foreach (['submit_button_bg', 'submit_button_text'] as $key) {
+            $checkoutResult[$key] = self::color($checkout[$key] ?? null, $defaults['checkout'][$key]);
+        }
+
+        return ['product_detail' => $product, 'checkout' => $checkoutResult];
+    }
+
+    /** @param array<string, mixed> $input @param array<string, mixed> $defaults @param array<string, list<string>> $choices @param array<string, int> $textLimits @return array<string, mixed> */
+    private static function sanitizeFields(array $input, array $defaults, array $choices, array $textLimits): array
+    {
+        $result = $defaults;
+        foreach ($defaults as $key => $default) {
+            $value = $input[$key] ?? $default;
+            if (isset($choices[$key])) {
+                $result[$key] = self::choice($value, $choices[$key], $default);
+            } elseif (isset($textLimits[$key])) {
+                $result[$key] = is_string($value) ? self::text($value, $textLimits[$key]) : $default;
+            } elseif (is_bool($default)) {
+                $result[$key] = self::boolean($value, $default);
+            }
+        }
+
+        return $result;
+    }
+
+    /** @return array<mixed> */
+    private static function section(array $input, string $key): array
+    {
+        return is_array($input[$key] ?? null) ? $input[$key] : [];
+    }
+
+    private static function boolean(mixed $value, bool $default): bool
+    {
+        return match ($value) { true, 1, '1' => true, false, 0, '0' => false, default => $default };
+    }
+
+    /** @param list<string> $allowed */
+    private static function choice(mixed $value, array $allowed, string $default): string
+    {
+        return is_string($value) && in_array($value, $allowed, true) ? $value : $default;
+    }
+
+    private static function text(string $value, int $limit): string
+    {
+        $text = preg_replace('/[\x00-\x1f\x7f]/u', '', strip_tags($value));
+
+        return mb_substr(trim($text ?? ''), 0, $limit);
+    }
+
+    private static function color(mixed $value, string $default): string
+    {
+        return is_string($value) && preg_match('/\A#(?:[a-fA-F0-9]{3}|[a-fA-F0-9]{6})\z/', $value) ? $value : $default;
+    }
+
+    /** @param array<mixed> $input @param array<string, string> $defaults @return array<string, string> */
+    private static function colors(array $input, array $defaults): array
+    {
+        $result = [];
+        foreach ($defaults as $key => $default) {
+            $result[$key] = self::color($input[$key] ?? null, $default);
+        }
+
+        return $result;
+    }
+}

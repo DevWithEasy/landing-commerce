@@ -135,6 +135,66 @@ class HandleInertiaRequests extends Middleware
                     return null;
                 }
             },
+            'storefrontProductCardConfigured' => function () use ($request): bool {
+                if ($request->is('admin*')) {
+                    return false;
+                }
+                try {
+                    return app(SettingsService::class)->has('storefront.product_card_config');
+                } catch (Throwable) {
+                    return false;
+                }
+            },
+            'storefrontProductCard' => function () use ($request) {
+                if ($request->is('admin*')) {
+                    return null;
+                }
+                try {
+                    return app(SettingsService::class)->getProductCardConfig();
+                } catch (Throwable) {
+                    return null;
+                }
+            },
+            'storefrontHomepageConfigured' => function () use ($request): bool {
+                if ($request->is('admin*')) {
+                    return false;
+                }
+                try {
+                    return app(SettingsService::class)->has('storefront.homepage_config');
+                } catch (Throwable) {
+                    return false;
+                }
+            },
+            'storefrontHomepage' => function () use ($request) {
+                if ($request->is('admin*')) {
+                    return null;
+                }
+                try {
+                    return app(SettingsService::class)->getHomepageConfig();
+                } catch (Throwable) {
+                    return null;
+                }
+            },
+            'storefrontProductCheckoutConfigured' => function () use ($request): bool {
+                if ($request->is('admin*')) {
+                    return false;
+                }
+                try {
+                    return app(SettingsService::class)->has('storefront.product_checkout_config');
+                } catch (Throwable) {
+                    return false;
+                }
+            },
+            'storefrontProductCheckout' => function () use ($request) {
+                if ($request->is('admin*')) {
+                    return null;
+                }
+                try {
+                    return app(SettingsService::class)->getProductCheckoutConfig();
+                } catch (Throwable) {
+                    return null;
+                }
+            },
             'storefrontTheme' => function () use ($request) {
                 if ($request->is('admin*')) {
                     return null;
