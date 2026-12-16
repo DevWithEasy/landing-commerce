@@ -19,6 +19,7 @@ import {
     Settings,
     Shield,
     ShoppingCart,
+    Sparkles,
     SlidersHorizontal,
     Store,
     Truck,
@@ -140,6 +141,12 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                       icon: Palette,
                       current: window.location.pathname.startsWith('/admin/appearance/theme'),
                   },
+                  ...(['super_admin', 'store_manager'].includes(user?.role ?? '') ? [{
+                      name: bn ? 'থিম প্রিসেট' : 'Theme Presets',
+                      href: '/admin/appearance/presets',
+                      icon: Sparkles,
+                      current: pathname.startsWith('/admin/appearance/presets'),
+                  }] : []),
                   {
                       name: bn ? 'হেডার ও ফুটার' : 'Header & Footer',
                       href: '/admin/appearance/header-footer',

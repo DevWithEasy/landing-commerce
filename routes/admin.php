@@ -21,6 +21,7 @@ use App\Modules\Settings\Controllers\AppearanceController;
 use App\Modules\Settings\Controllers\HeaderFooterController;
 use App\Modules\Settings\Controllers\SettingController;
 use App\Modules\Settings\Controllers\StorefrontCustomizerController;
+use App\Modules\Settings\Controllers\ThemePresetController;
 use App\Modules\Shipping\Controllers\ShippingMethodController;
 use App\Modules\Sms\Controllers\OrderSmsController;
 use App\Modules\Tracking\Controllers\TrackingSettingsController;
@@ -114,6 +115,9 @@ Route::middleware(['web', 'auth:web'])->prefix('admin')->name('admin.')->group(f
     Route::get('appearance/storefront', [StorefrontCustomizerController::class, 'edit'])->name('appearance.storefront.edit');
     Route::post('appearance/storefront', [StorefrontCustomizerController::class, 'update'])->name('appearance.storefront.update');
     Route::post('appearance/storefront/reset', [StorefrontCustomizerController::class, 'reset'])->name('appearance.storefront.reset');
+    Route::get('appearance/presets', [ThemePresetController::class, 'index'])->name('appearance.presets.index');
+    Route::post('appearance/presets/apply', [ThemePresetController::class, 'apply'])->name('appearance.presets.apply');
+    Route::post('appearance/presets/undo', [ThemePresetController::class, 'undo'])->name('appearance.presets.undo');
     Route::get('appearance/theme', [AppearanceController::class, 'index'])->name('appearance.theme');
     Route::post('appearance/theme', [AppearanceController::class, 'update'])->name('appearance.theme.update');
 

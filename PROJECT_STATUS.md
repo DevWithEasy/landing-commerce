@@ -225,3 +225,8 @@ All AI coding agents operating on this repository must strictly adhere to the fo
 4. **Do not repeat completed audits or previous work** unless explicitly requested by the user.
 5. **Work one step at a time** and keep reports clear and concise.
 6. **Never assume a task is completed** without inspecting terminal logs and verifying relevant evidence.
+
+
+## Industry Theme Presets — Phase 2
+
+Admin index/apply/undo endpoints now enforce `manage-appearance`, validate preset IDs and return bilingual feedback. Authorized sidebar and Appearance links lead to a compact functional bilingual selector with apply/undo confirmation; unsaved Appearance changes prompt before navigation. Phase 3 will replace/extend this with the planned premium visual gallery. PHP-WASM syntax, TypeScript, targeted ESLint, production build, 168 existing JS tests and a new selector interaction test passed. Laravel/Pest, Pint and real-browser E2E could not be run in this environment; added feature tests remain unexecuted.

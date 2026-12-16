@@ -1,5 +1,6 @@
 import { useAdminPageLabels } from '@/Shared/i18n/adminPageLabels';
-import { Head, router } from '@inertiajs/react';
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     Globe,
     Layers,
@@ -22,6 +23,7 @@ export default function ThemeSettingsPage({
     storefrontColorDefaults,
 }: ThemeSettingsProps) {
     const { t } = useAdminPageLabels();
+    const bn = useAdminLanguage() === 'bn';
     const [storefrontColors, setStorefrontColors] = useState<StorefrontColors>(initialStorefrontColors);
     const updateStorefrontColor = (key: StorefrontColorKey, value: string) => {
         setStorefrontColors((prev) => ({ ...prev, [key]: value }));
@@ -110,12 +112,26 @@ export default function ThemeSettingsPage({
         });
     };
 
+    const hasUnsavedChanges = storefrontMode !== (settings.storefront_mode || 'full_storefront')
+        || homeLandingPageId !== (settings.home_landing_page_id ? String(settings.home_landing_page_id) : '')
+        || storeName !== (settings.store_name || '') || supportPhone !== (settings.support_phone || '')
+        || supportWhatsapp !== (settings.support_whatsapp || '') || logoFile !== null || faviconFile !== null
+        || primaryColor !== (settings.primary_color || '#4f46e5') || secondaryColor !== (settings.secondary_color || '#06b6d4')
+        || accentColor !== (settings.accent_color || '#f59e0b') || backgroundColor !== (settings.background_color || '#f8fafc')
+        || textColor !== (settings.text_color || '#0f172a') || fontFamily !== (settings.font_family || 'Hind Siliguri, Inter, sans-serif')
+        || customCss !== (settings.custom_css || '') || JSON.stringify(storefrontColors) !== JSON.stringify(initialStorefrontColors);
+
     return (
         <AdminLayout
             title={t("Appearance & Theme Customization")}
             subtitle={t("Configure storefront mode, store branding, and custom color palettes for your full website.")}
         >
             <Head title={t("Appearance & Theme - Admin")} />
+
+            <Link href="/admin/appearance/presets" onClick={event => { if (hasUnsavedChanges && !window.confirm(bn ? 'অসংরক্ষিত পরিবর্তন হারিয়ে যাবে। থিম প্রিসেটে যাবেন?' : 'Unsaved changes will be lost. Go to theme presets?')) event.preventDefault(); }} className="mb-5 flex max-w-5xl items-center justify-between gap-3 rounded-2xl border border-primary-200 bg-primary-50 p-4 text-sm text-primary-900 transition hover:border-primary-400 focus-visible:outline-2 focus-visible:outline-primary-600">
+                <span className="flex items-center gap-3"><Sparkles className="h-5 w-5 shrink-0" /><span><strong className="block">{bn ? 'ইন্ডাস্ট্রি থিম প্রিসেট' : 'Industry Theme Presets'}</strong><span className="text-xs">{bn ? 'এক ক্লিকে স্টোরের ডিজাইন সাজান।' : 'Refresh your storefront design in one click.'}</span></span></span>
+                <span aria-hidden="true">→</span>
+            </Link>
 
             <form onSubmit={handleSubmit} className="space-y-8 max-w-5xl">
                 {/* 1. Storefront Mode */}
