@@ -132,3 +132,50 @@ test('undo preserves fallback color of campaigns created after applying a preset
     expect($undo->execute())->toBeTrue();
     expect($this->get('/p/new-preset-campaign')->assertOk()->getContent())->toBe($before);
 });
+
+test('all preset layout identities preserve merchant text and undo restores the prior layouts', function () {
+    $expected = [
+        'velure_fashion' => ['boxed_slider', 'circle_story', 'dual_split', 'editorial_minimal', 'top_filter_bar', 'editorial_stacked', 'two_column_classic'],
+        'techpulse_gadgets' => ['bento_split', 'icon_pills', 'three_column_mini', 'tech_spec', 'left_sidebar', 'spec_first_wide', 'two_column_classic'],
+        'silicon_pc' => ['bento_split', 'icon_pills', 'full_strip', 'tech_spec', 'compact_catalog', 'spec_first_wide', 'compact_boxed'],
+        'freshmart_grocery' => ['sidebar_mega_hero', 'grid_cards', 'asymmetric_showcase', 'grocery_quick_qty', 'left_sidebar', 'split_gallery', 'two_column_classic'],
+        'bloom_cosmetics' => ['boxed_slider', 'circle_story', 'asymmetric_showcase', 'editorial_minimal', 'top_filter_bar', 'editorial_stacked', 'express_single_column'],
+        'bazaar_cod' => ['compact_flash_hero', 'icon_pills', 'full_strip', 'bazaar_express', 'top_filter_bar', 'split_gallery', 'express_single_column'],
+    ];
+    $settings = app(SettingsService::class);
+    $home = $settings->getHomepageConfig();
+    $home['hero_layout'] = 'compact_flash_hero';
+    $home['sections'][2]['title'] = 'Merchant title';
+    $home['sections'][2]['subtitle'] = 'Merchant subtitle';
+    $home['sections'][2]['view_all_label'] = 'See everything';
+    $home['trust_badges'][0]['title'] = 'Merchant trust';
+    $settings->set('storefront.homepage_config', json_encode($home), 'appearance');
+    $card = $settings->getProductCardConfig();
+    $card['card_variant'] = 'grocery_quick_qty';
+    $settings->set('storefront.product_card_config', json_encode($card), 'appearance');
+    $checkout = $settings->getProductCheckoutConfig();
+    $checkout['shop']['shop_layout'] = 'compact_catalog';
+    $checkout['product_detail']['detail_layout'] = 'editorial_stacked';
+    $checkout['product_detail']['tabs_style'] = 'stacked_cards';
+    $checkout['product_detail']['order_now_label'] = 'Merchant order';
+    $checkout['checkout']['checkout_layout'] = 'express_single_column';
+    $checkout['checkout']['page_title'] = 'Merchant checkout';
+    $checkout['checkout']['submit_button_label'] = 'Merchant submit';
+    $settings->set('storefront.product_checkout_config', json_encode($checkout), 'appearance');
+    $original = [$settings->getHomepageConfig(), $settings->getProductCardConfig(), $settings->getProductCheckoutConfig()];
+
+    foreach ($expected as $id => $layout) {
+        app(ApplyIndustryThemePresetAction::class)->execute($id);
+        $actualHome = $settings->getHomepageConfig();
+        $actualCard = $settings->getProductCardConfig();
+        $actualCheckout = $settings->getProductCheckoutConfig();
+        expect([$actualHome['hero_layout'], $actualHome['category_layout'], $actualHome['promo_layout'], $actualCard['card_variant'], $actualCheckout['shop']['shop_layout'], $actualCheckout['product_detail']['detail_layout'], $actualCheckout['checkout']['checkout_layout']])->toBe($layout);
+        $section = collect($actualHome['sections'])->firstWhere('key', 'new_arrivals');
+        expect($section['title'])->toBe('Merchant title')->and($section['subtitle'])->toBe('Merchant subtitle')
+            ->and($section['view_all_label'])->toBe('See everything')->and($actualHome['trust_badges'][0]['title'])->toBe('Merchant trust')
+            ->and($actualCheckout['product_detail']['order_now_label'])->toBe('Merchant order')
+            ->and($actualCheckout['checkout']['page_title'])->toBe('Merchant checkout')->and($actualCheckout['checkout']['submit_button_label'])->toBe('Merchant submit');
+        expect(app(UndoIndustryThemePresetAction::class)->execute())->toBeTrue();
+        expect([$settings->getHomepageConfig(), $settings->getProductCardConfig(), $settings->getProductCheckoutConfig()])->toBe($original);
+    }
+});

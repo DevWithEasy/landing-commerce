@@ -87,9 +87,13 @@ final class ApplyIndustryThemePresetAction
             $cardColors = array_replace($card['colors'], $preset['product_card']['colors']);
             $card = array_replace($card, $preset['product_card']);
             $card['colors'] = $cardColors;
+            $homepage = array_replace($homepage, $preset['homepage']);
             $sections = array_column($homepage['sections'], null, 'key');
             $homepage['sections'] = array_map(static fn (string $key): array => $sections[$key], $preset['homepage_order']);
-            $checkout['product_detail']['colors'] = array_replace($checkout['product_detail']['colors'], $preset['product_checkout']['product_detail']['colors']);
+            $checkout['shop'] = array_replace($checkout['shop'], $preset['product_checkout']['shop']);
+            $detailColors = array_replace($checkout['product_detail']['colors'], $preset['product_checkout']['product_detail']['colors']);
+            $checkout['product_detail'] = array_replace($checkout['product_detail'], $preset['product_checkout']['product_detail']);
+            $checkout['product_detail']['colors'] = $detailColors;
             $checkout['checkout'] = array_replace($checkout['checkout'], $preset['product_checkout']['checkout']);
 
             $this->settings->set('storefront.header_config', self::encode(HeaderFooterConfig::sanitizeHeaderConfig($header, $this->settings)), 'appearance');

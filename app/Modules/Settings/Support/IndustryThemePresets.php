@@ -315,7 +315,7 @@ final class IndustryThemePresets
                     'footer-text' => '#dcfce7',
                 ],
                 'header' => [
-                    'layout_preset' => 'classic_two_row',
+                    'layout_preset' => 'clean_single_row',
                     'sticky_enabled' => true,
                     'announcement' => [
                         'bg_color' => '#15803d',
@@ -531,6 +531,18 @@ final class IndustryThemePresets
         ];
 
         return array_map(static function (array $preset): array {
+            // Layout identities contain presentation choices only, never merchant-authored copy.
+            $layouts = [
+                'velure_fashion' => ['boxed_slider', 'circle_story', 'dual_split', 'centered', 'editorial_minimal', 'top_filter_bar', 'clean_minimal_header', 'grid', 'editorial_stacked', 'tabs', 'two_column_classic'],
+                'techpulse_gadgets' => ['bento_split', 'icon_pills', 'three_column_mini', 'accent_bar', 'tech_spec', 'left_sidebar', 'brand_banner', 'grid', 'spec_first_wide', 'tabs', 'two_column_classic'],
+                'silicon_pc' => ['bento_split', 'icon_pills', 'full_strip', 'accent_bar', 'tech_spec', 'compact_catalog', 'compact_breadcrumb', 'list', 'spec_first_wide', 'stacked_cards', 'compact_boxed'],
+                'freshmart_grocery' => ['sidebar_mega_hero', 'grid_cards', 'asymmetric_showcase', 'classic', 'grocery_quick_qty', 'left_sidebar', 'brand_banner', 'grid', 'split_gallery', 'accordion', 'two_column_classic'],
+                'bloom_cosmetics' => ['boxed_slider', 'circle_story', 'asymmetric_showcase', 'centered', 'editorial_minimal', 'top_filter_bar', 'clean_minimal_header', 'grid', 'editorial_stacked', 'stacked_cards', 'express_single_column'],
+                'bazaar_cod' => ['compact_flash_hero', 'icon_pills', 'full_strip', 'accent_bar', 'bazaar_express', 'top_filter_bar', 'compact_breadcrumb', 'grid', 'split_gallery', 'accordion', 'express_single_column'],
+            ];
+            [$hero, $category, $promo, $heading, $card, $shop, $shopHeader, $view, $detail, $tabs, $checkout] = $layouts[$preset['id']];
+            $preset['homepage'] = ['hero_layout' => $hero, 'category_layout' => $category, 'promo_layout' => $promo, 'section_heading_style' => $heading];
+            $preset['product_card']['card_variant'] = $card;
             $c = $preset['storefront_colors'];
             $contrast = static fn (string $background): string => self::contrastText($background);
             $preset['product_card']['colors'] = [
@@ -541,11 +553,12 @@ final class IndustryThemePresets
                 'secondary_button_bg' => $c['brand'], 'secondary_button_text' => $contrast($c['brand']),
             ];
             $preset['product_checkout'] = [
-                'product_detail' => ['colors' => [
+                'shop' => ['shop_layout' => $shop, 'shop_hero_style' => $shopHeader, 'default_view' => $view],
+                'product_detail' => ['detail_layout' => $detail, 'tabs_style' => $tabs, 'colors' => [
                     'primary_btn_bg' => $c['brand'], 'primary_btn_text' => $contrast($c['brand']),
                     'secondary_btn_bg' => $c['cta'], 'secondary_btn_text' => $c['cta-text'],
                 ]],
-                'checkout' => ['submit_button_bg' => $c['cta'], 'submit_button_text' => $c['cta-text']],
+                'checkout' => ['checkout_layout' => $checkout, 'submit_button_bg' => $c['cta'], 'submit_button_text' => $c['cta-text']],
             ];
 
             return $preset;
