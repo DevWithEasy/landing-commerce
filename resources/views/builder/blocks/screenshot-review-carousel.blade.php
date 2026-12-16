@@ -15,7 +15,9 @@
 @endphp
 <section id="{{ $id }}" {!! $styleAttribute !!} class="lc-block-root lc-screenshot-reviews" data-sr-carousel data-autoplay="{{ !empty($props['autoplay']) ? '1' : '0' }}" data-interval="{{ max(2000, min(15000, (int) ($props['autoplayInterval'] ?? 5000))) }}">
     <div style="{{ $palette }}">
-        <div class="lc-sr-heading"><h2 data-lc-el="title" style="color:{{ $hex($props['titleColor'] ?? null, '#b94026') }};font-size:{{ $px($props['titleSize'] ?? null, '48px', 96) }}">{{ $props['title'] ?? '' }}</h2><p data-lc-el="subtitle" style="color:{{ $hex($props['subtitleColor'] ?? null, '#6b625d') }}">{{ $props['subtitle'] ?? '' }}</p></div>
+        @if(($props['showTitle'] ?? true) !== false || ($props['showSubtitle'] ?? true) !== false)
+            <div class="lc-sr-heading">@if(($props['showTitle'] ?? true) !== false)<h2 data-lc-el="title" style="color:{{ $hex($props['titleColor'] ?? null, '#b94026') }};font-size:{{ $px($props['titleSize'] ?? null, '48px', 96) }}">{{ $props['title'] ?? '' }}</h2>@endif @if(($props['showSubtitle'] ?? true) !== false)<p data-lc-el="subtitle" style="color:{{ $hex($props['subtitleColor'] ?? null, '#6b625d') }}">{{ $props['subtitle'] ?? '' }}</p>@endif</div>
+        @endif
         @if($count > 0)
             <div class="lc-sr-stage" aria-label="Customer review screenshots">
                 @foreach($items as $i => $item)

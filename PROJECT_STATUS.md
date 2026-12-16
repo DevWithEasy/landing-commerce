@@ -2,6 +2,8 @@
 
 ## Screenshot review carousel builder block
 
+The block heading now has independent Show title and Show subtitle controls; hidden text is retained and previously saved blocks remain visible by default. React preview and Blade rendering use the same visibility semantics. Bounded JS suite 168/168, type-check, targeted ESLint, build and PHP-WASM syntax/standalone visibility checks passed; Laravel feature tests and real browser verification remain unrun here.
+
 New screenshot carousel blocks default to 24px top and bottom padding (previously 48px); existing saved block styles remain unchanged and can be adjusted in Style.
 
 **Save regression fix:** Laravel request middleware converts empty screenshot review fields to null. The block validator now accepts null or missing optional review text and image fields while retaining length, type and safe-image checks; the blank default block can therefore be saved and published. Newly inserted blocks default to a white background; existing saved block styles are not overwritten. JS suite 167/167, type-check, targeted ESLint, build and standalone PHP-WASM normalized-default/security checks passed. New save/publish HTTP feature tests were added but Laravel/Pest and browser testing remain unavailable in this environment.

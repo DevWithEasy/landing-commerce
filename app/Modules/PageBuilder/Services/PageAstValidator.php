@@ -299,6 +299,9 @@ class PageAstValidator
         }
 
         if ($blockType === 'ScreenshotReviewCarouselBlock') {
+            foreach (['showTitle', 'showSubtitle'] as $field) {
+                if (isset($props[$field]) && ! is_bool($props[$field])) $errors["{$prefix}.props.{$field}"] = ['Visibility must be true or false.'];
+            }
             foreach (['title' => 120, 'subtitle' => 300] as $field => $limit) {
                 if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $limit)) $errors["{$prefix}.props.{$field}"] = ['Invalid text length.'];
             }
