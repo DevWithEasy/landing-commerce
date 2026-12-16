@@ -174,6 +174,8 @@ Give the Shop & Category pages 3 distinct browsing architectures and 3 header ba
   - `npm run build`
 - **STOP after Phase 4 verification passes before starting Phase 5.**
 
+**Phase 4 status:** Implemented left-sidebar, top-filter and compact-catalog Shop layouts, three header treatments, default grid/list mode for compact catalog and a bilingual admin schematic preview. Category links now retain applied search, sort, stock and price filters; the top bar uses the same backend query parameters, and mobile filter dialog supports Escape/focus restoration. JS tests cover all layouts, header variants, filtering, empty states, pagination, compact SKU/stock details, defaults, controls and dialog Escape. TypeScript, production build and 180/180 bounded JS tests passed; targeted JS/lint/build passed after final accessibility attributes. Full ESLint reported 0 errors and 5 existing warnings. Real mobile/browser and screen-reader verification and Phase 1 Laravel/Pest remain outstanding. Continue after user approval.
+
 ---
 
 ## Phase 5: Product Detail & Checkout Multi-Layout System (`ProductDetail.tsx` & `Checkout/Show.tsx`)

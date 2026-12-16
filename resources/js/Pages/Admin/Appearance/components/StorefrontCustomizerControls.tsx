@@ -74,8 +74,15 @@ export function ProductCheckoutControls({value: c, onChange, t}: Props<Storefron
     const detail = c.product_detail, checkout = c.checkout;
     const d = (patch: Partial<typeof detail>) => onChange({...c,product_detail:{...detail,...patch}});
     const q = (patch: Partial<typeof checkout>) => onChange({...c,checkout:{...checkout,...patch}});
+    const shop = c.shop ?? {shop_layout:'left_sidebar',shop_hero_style:'brand_banner',default_view:'grid'};
+    const updateShop = (patch: Partial<StorefrontProductCheckoutConfig['shop']>) => onChange({...c,shop:{...shop,...patch}});
     return <>
-        <Panel title={t('Product page elements','পণ্য পেজের উপাদান')} collapsible initiallyOpen><div className="grid gap-3 sm:grid-cols-2">{([
+        <Panel title={t('Shop Page Layout','Shop Page Layout')} collapsible initiallyOpen><div className="grid gap-3 sm:grid-cols-2">
+            <Select label={t('Shop Layout','Shop Layout')} value={shop.shop_layout} onChange={v => updateShop({shop_layout:v as StorefrontProductCheckoutConfig['shop']['shop_layout']})}>{options([['left_sidebar','Left sidebar','Left sidebar'],['top_filter_bar','Top filter bar','Top filter bar'],['compact_catalog','Compact catalog','Compact catalog']],t)}</Select>
+            <Select label={t('Shop Header Style','Shop Header Style')} value={shop.shop_hero_style} onChange={v => updateShop({shop_hero_style:v as StorefrontProductCheckoutConfig['shop']['shop_hero_style']})}>{options([['brand_banner','Brand banner','Brand banner'],['clean_minimal_header','Clean minimal header','Clean minimal header'],['compact_breadcrumb','Compact breadcrumb','Compact breadcrumb']],t)}</Select>
+            <Select label={t('Default View Mode','Default View Mode')} value={shop.default_view} onChange={v => updateShop({default_view:v as StorefrontProductCheckoutConfig['shop']['default_view']})}>{options([['grid','Grid','Grid'],['list','List','List']],t)}</Select>
+        </div><p className="mt-2 text-xs text-slate-500">{t('Default View Mode applies to Compact catalog.', 'Default View Mode শুধু Compact catalog-এ প্রযোজ্য।')}</p></Panel>
+        <Panel title={t('Product page elements','পণ্য পেজের উপাদান')} collapsible><div className="grid gap-3 sm:grid-cols-2">{([
             ['show_delivery_box','Delivery charge box','ডেলিভারি চার্জের বক্স'],['show_return_policy','Return policy badge','রিটার্ন নীতিমালার ব্যাজ'],['show_wishlist_button','Wishlist button','উইশলিস্ট বাটন'],['show_whatsapp_order','WhatsApp order','WhatsApp অর্ডার'],['show_related_products','Related products','সম্পর্কিত পণ্য'],
         ] as const).map(([key,en,bn]) => <Toggle key={key} label={t(en,bn)} checked={detail[key]} onChange={v => d({[key]:v})} />)}</div></Panel>
         <Panel title={t('Product button labels','পণ্যের বাটনের লেখা')} collapsible><div className="grid gap-3 sm:grid-cols-2">{([

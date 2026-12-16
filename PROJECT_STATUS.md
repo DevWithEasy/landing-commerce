@@ -296,3 +296,10 @@ With user approval to defer unavailable Phase 1 PHP verification, implemented ho
 Added editorial, tech, grocery quick-quantity and express-COD card variants alongside the unchanged classic design, with bilingual selection and an illustrative admin preview. Cart, stock and selection logic remain shared; grocery quantity is carried into the real quick-select modal and checked against selected variant stock before submission, while server enforcement remains authoritative. The existing cart endpoint is `/cart/items`. Added tests cover all variants, zero-price and discounts, out-of-stock, simple cart/direct order, and real variant/combo selection.
 
 TypeScript, build and the bounded JS suite (178/178) passed; targeted interaction tests, lint and build passed again after a final style refinement. Full ESLint had 0 errors and 5 existing warnings. Real browser/mobile/accessibility checks remain outstanding, as do Phase 1 Laravel/Pest tests (native PHP/vendor unavailable).
+
+
+## Multi-Layout Storefront — Phase 4 shop catalog
+
+Added sidebar, top-filter and compact catalog variants; brand, minimal and compact breadcrumb headers; compact default view; bilingual controls and schematic preview. Existing query-backed filters and pagination are reused, and category navigation retains applied search, price, availability and sort. Compact cards/list show SKU and stock; mobile filter dialog supports Escape and focus restoration.
+
+TypeScript, build and bounded JS suite (180/180) passed; targeted JS, ESLint and build were rerun after final accessibility attributes. Full ESLint reported 0 errors and 5 existing warnings. Real mobile/browser/screen-reader and Phase 1 Laravel/Pest verification remain outstanding.

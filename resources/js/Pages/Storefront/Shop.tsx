@@ -19,6 +19,7 @@ import { Pagination } from '@/Shared/Pagination';
 import { formatBdt, ProductCard } from '@/Shared/ProductCard';
 import { SafeImage } from '@/Shared/SafeImage';
 import { SeoHead } from '@/Shared/SeoHead';
+import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { productGridClasses } from '@/Shared/Storefront/productGrid';
 import type { StorefrontShopProps } from '@/types/storefront';
 
@@ -28,15 +29,20 @@ export default function Shop({
     selectedCategory,
     filters,
     theme,
-    storefrontProductCardConfigured, storefrontProductCard,
+    storefrontProductCardConfigured, storefrontProductCard, storefrontProductCheckoutConfigured, storefrontProductCheckout,
 }: StorefrontShopProps) {
+    const shop = storefrontProductCheckoutConfigured ? storefrontProductCheckout?.shop : undefined;
+    const shopLayout = shop?.shop_layout === 'top_filter_bar' || shop?.shop_layout === 'compact_catalog' ? shop.shop_layout : 'left_sidebar';
+    const headerStyle = shop?.shop_hero_style === 'clean_minimal_header' || shop?.shop_hero_style === 'compact_breadcrumb' ? shop.shop_hero_style : 'brand_banner';
     const [search, setSearch] = useState(filters.search || '');
     const [sort, setSort] = useState(filters.sort || 'latest');
     const [inStock, setInStock] = useState(filters.in_stock || false);
     const [minPrice, setMinPrice] = useState(filters.min_price || '');
     const [maxPrice, setMaxPrice] = useState(filters.max_price || '');
-    const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+    const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => shopLayout === 'compact_catalog' && shop?.default_view === 'list' ? 'list' : 'grid');
     const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+
+    const drawerRef = useAdminDialogFocus(isMobileFilterOpen, () => setIsMobileFilterOpen(false));
 
     // Collapsible filter sections
     const [openSections, setOpenSections] = useState({
@@ -68,15 +74,22 @@ export default function Shop({
             max_price: newFilters.max_price !== undefined ? newFilters.max_price : maxPrice,
         };
 
-        const cleanParams: Record<string, string> = {};
-        if (merged.search.trim()) cleanParams.search = merged.search.trim();
-        if (merged.category) cleanParams.category = merged.category;
-        if (merged.sort && merged.sort !== 'latest') cleanParams.sort = merged.sort;
-        if (merged.in_stock) cleanParams.in_stock = '1';
-        if (merged.min_price.trim()) cleanParams.min_price = merged.min_price.trim();
-        if (merged.max_price.trim()) cleanParams.max_price = merged.max_price.trim();
+        router.get('/shop', cleanFilterParams(merged), { preserveState: true });
+    };
 
-        router.get('/shop', cleanParams, { preserveState: true });
+    const cleanFilterParams = (values: {search: string; category: string; sort: string; in_stock: boolean; min_price: string; max_price: string}) => {
+        const cleanParams: Record<string, string> = {};
+        if (values.search.trim()) cleanParams.search = values.search.trim();
+        if (values.category) cleanParams.category = values.category;
+        if (values.sort && values.sort !== 'latest') cleanParams.sort = values.sort;
+        if (values.in_stock) cleanParams.in_stock = '1';
+        if (values.min_price.trim()) cleanParams.min_price = values.min_price.trim();
+        if (values.max_price.trim()) cleanParams.max_price = values.max_price.trim();
+        return cleanParams;
+    };
+    const categoryHref = (category: string) => {
+        const query = new URLSearchParams(cleanFilterParams({ search: filters.search || '', category, sort: filters.sort || 'latest', in_stock: Boolean(filters.in_stock), min_price: filters.min_price || '', max_price: filters.max_price || '' })).toString();
+        return `/shop${query ? `?${query}` : ''}`;
     };
 
     const handleSearchSubmit = (e: FormEvent) => {
@@ -194,7 +207,7 @@ export default function Shop({
                 {openSections.categories && (
                     <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
                         <Link
-                            href="/shop"
+                            href={categoryHref('')}
                             onClick={closeDrawer}
                             className="flex items-center gap-2.5 py-1 text-xs group"
                         >
@@ -221,7 +234,7 @@ export default function Shop({
                             return (
                                 <div key={cat.id} className="space-y-1">
                                     <Link
-                                        href={`/category/${cat.slug}`}
+                                        href={categoryHref(cat.slug)}
                                         onClick={closeDrawer}
                                         className="flex items-center gap-2.5 py-1 text-xs group"
                                     >
@@ -255,7 +268,7 @@ export default function Shop({
                                                 return (
                                                     <Link
                                                         key={sub.id}
-                                                        href={`/category/${sub.slug}`}
+                                                        href={categoryHref(sub.slug)}
                                                         onClick={closeDrawer}
                                                         className="flex items-center gap-2 py-0.5 text-[11px] group"
                                                     >
@@ -322,6 +335,7 @@ export default function Shop({
                                     type="number"
                                     min={0}
                                     placeholder="0"
+                                    aria-label="Min price"
                                     value={minPrice}
                                     onChange={(e) => setMinPrice(e.target.value)}
                                     className="w-full pl-6 pr-2 py-1.5 bg-surface border border-line rounded-lg text-xs text-gray-800 focus:outline-none focus:border-highlight"
@@ -333,6 +347,7 @@ export default function Shop({
                                     type="number"
                                     min={0}
                                     placeholder="5,000"
+                                    aria-label="Max price"
                                     value={maxPrice}
                                     onChange={(e) => setMaxPrice(e.target.value)}
                                     className="w-full pl-6 pr-2 py-1.5 bg-surface border border-line rounded-lg text-xs text-gray-800 focus:outline-none focus:border-highlight"
@@ -422,7 +437,7 @@ export default function Shop({
             />
 
             {/* Top Collection Banner matching Velure Shop & Category Reference */}
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+            {headerStyle === 'brand_banner' ? <section data-shop-header="brand_banner" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
                 <div className="relative rounded-2xl overflow-hidden bg-brand text-brand-text min-h-[155px] sm:min-h-[185px] flex items-center">
                     {/* Right warm cream decorative split */}
                     <div
@@ -485,7 +500,13 @@ export default function Shop({
                         )}
                     </div>
                 </div>
-            </section>
+            </section> : <header data-shop-header={headerStyle} className={headerStyle === 'compact_breadcrumb' ? 'border-b border-line bg-page' : 'border-b border-line bg-surface'}>
+                <div className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${headerStyle === 'compact_breadcrumb' ? 'flex flex-wrap items-center gap-x-4 gap-y-1 py-3' : 'py-8 sm:py-10'}`}>
+                    <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-muted"><Link href="/">Home</Link><ChevronRight className="h-3 w-3" /><Link href="/shop">Shop</Link>{selectedCategory && <><ChevronRight className="h-3 w-3" /><span aria-current="page">{selectedCategory.name}</span></>}</nav>
+                    <h1 className={`font-serif font-bold text-ink ${headerStyle === 'compact_breadcrumb' ? 'text-lg' : 'mt-3 text-3xl sm:text-4xl'}`}>{selectedCategory?.name || 'Shop Collection'}</h1>
+                    {headerStyle === 'clean_minimal_header' && <p className="mt-2 max-w-2xl text-sm text-muted">{selectedCategory?.description || `Explore collections at ${theme.store_name}.`}</p>}
+                </div>
+            </header>}
 
             {/* Horizontal Sub-Category / Quick Category Pills Strip */}
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-2">
@@ -493,7 +514,7 @@ export default function Shop({
                     {activeParentCategory && activeParentCategory.children && activeParentCategory.children.length > 0 ? (
                         <>
                             <Link
-                                href={`/category/${activeParentCategory.slug}`}
+                                href={categoryHref(activeParentCategory.slug)}
                                 className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition border ${
                                     selectedCategory?.id === activeParentCategory.id
                                         ? 'bg-cta text-cta-text border-highlight shadow-xs'
@@ -505,7 +526,7 @@ export default function Shop({
                             {activeParentCategory.children.map((sub) => (
                                 <Link
                                     key={sub.id}
-                                    href={`/category/${sub.slug}`}
+                                    href={categoryHref(sub.slug)}
                                     className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition border ${
                                         selectedCategory?.id === sub.id
                                             ? 'bg-cta text-cta-text border-highlight shadow-xs'
@@ -519,7 +540,7 @@ export default function Shop({
                     ) : (
                         <>
                             <Link
-                                href="/shop"
+                                href={categoryHref('')}
                                 className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition border ${
                                     !selectedCategory
                                         ? 'bg-cta text-cta-text border-highlight shadow-xs'
@@ -531,7 +552,7 @@ export default function Shop({
                             {categories.slice(0, 8).map((cat) => (
                                 <Link
                                     key={cat.id}
-                                    href={`/category/${cat.slug}`}
+                                    href={categoryHref(cat.slug)}
                                     className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition border ${
                                         selectedCategory?.id === cat.id
                                             ? 'bg-cta text-cta-text border-highlight shadow-xs'
@@ -546,13 +567,27 @@ export default function Shop({
                 </div>
             </div>
 
+            {shopLayout === 'top_filter_bar' && <div data-shop-filter-bar className="mx-auto max-w-7xl px-4 pt-3 sm:px-6 lg:px-8"><div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-surface p-4">
+                <form onSubmit={handleSearchSubmit} className="min-w-36 flex-1"><label htmlFor="top-search" className="mb-1 block text-xs font-semibold text-ink">Search</label><div className="flex gap-1"><input id="top-search" value={search} onChange={e => setSearch(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-line bg-page px-2 py-2 text-sm text-ink" /><button type="submit" className="rounded-lg bg-brand px-3 text-brand-text" aria-label="Search products"><Search className="h-4 w-4" /></button></div></form>
+                <label className="text-xs font-semibold text-ink">Category<select aria-label="Category" value={filters.category || ''} onChange={e => applyFilters({category:e.target.value})} className="mt-1 block max-w-48 rounded-lg border border-line bg-page px-2 py-2 text-sm"><option value="">All Products</option>{categories.map(cat => <optgroup key={cat.id} label={cat.name}><option value={cat.slug}>{cat.name}</option>{cat.children?.map(sub => <option key={sub.id} value={sub.slug}>{sub.name}</option>)}</optgroup>)}</select></label>
+                <form onSubmit={handlePriceSubmit} className="flex flex-wrap items-end gap-2"><label className="text-xs font-semibold text-ink">Min price<input aria-label="Min price" type="number" min="0" value={minPrice} onChange={e=>setMinPrice(e.target.value)} className="mt-1 block w-24 rounded-lg border border-line bg-page px-2 py-2 text-sm" /></label><label className="text-xs font-semibold text-ink">Max price<input aria-label="Max price" type="number" min="0" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)} className="mt-1 block w-24 rounded-lg border border-line bg-page px-2 py-2 text-sm" /></label><button type="submit" className="rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-brand-text">Apply Price</button></form>
+                <label className="flex min-h-10 items-center gap-2 text-xs font-semibold text-ink"><input type="checkbox" checked={inStock} onChange={e=>handleStockChange(e.target.checked)} className="accent-highlight" />In Stock Only</label>
+                {hasActiveFilters && <button type="button" onClick={clearAllFilters} className="min-h-10 rounded-lg border border-line px-3 text-xs font-semibold text-ink">Reset All Filters</button>}
+            </div>{hasActiveFilters && <div aria-label="Active filters" className="flex flex-wrap gap-2 pt-2">
+                {filters.category && <button type="button" onClick={() => applyFilters({category:''})} className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-ink">{selectedCategory?.name || filters.category} ×</button>}
+                {filters.search && <button type="button" onClick={() => {setSearch('');applyFilters({search:''});}} className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-ink">{filters.search} ×</button>}
+                {filters.in_stock && <button type="button" onClick={() => handleStockChange(false)} className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-ink">In Stock ×</button>}
+                {(filters.min_price || filters.max_price) && <button type="button" onClick={() => {setMinPrice('');setMaxPrice('');applyFilters({min_price:'',max_price:''});}} className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-ink">Price ×</button>}
+                {filters.sort && filters.sort !== 'latest' && <button type="button" onClick={() => handleSortChange('latest')} className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-ink">Sort ×</button>}
+            </div>}</div>}
+
             {/* Main 2-Column Shop Body */}
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 pb-14">
-                <div className="flex flex-col lg:flex-row gap-7 items-start">
+            <div data-shop-layout={shopLayout} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 pb-14">
+                <div className={`flex flex-col items-start ${shopLayout === 'top_filter_bar' ? '' : 'lg:flex-row'} ${shopLayout === 'compact_catalog' ? 'gap-4' : 'gap-7'}`}>
                     {/* Left Filter Sidebar (Desktop) */}
-                    <aside className="hidden lg:block w-64 xl:w-68 shrink-0 bg-surface rounded-2xl border border-line/80 p-5 shadow-xs">
+                    {shopLayout !== 'top_filter_bar' && <aside className={`hidden lg:sticky lg:top-4 lg:block shrink-0 rounded-2xl border border-line/80 bg-surface shadow-xs ${shopLayout === 'compact_catalog' ? 'w-48 p-3' : 'w-64 xl:w-68 p-5'}`}>
                         {renderFilterContent()}
-                    </aside>
+                    </aside>}
 
                     {/* Right Product Listing Area */}
                     <div className="flex-1 w-full">
@@ -571,7 +606,7 @@ export default function Shop({
                                 <button
                                     type="button"
                                     onClick={() => setIsMobileFilterOpen(true)}
-                                    className="lg:hidden inline-flex items-center gap-1.5 px-3.5 py-2 bg-surface border border-line hover:bg-stone-50 text-gray-800 rounded-xl text-xs font-semibold transition"
+                                    className={`${shopLayout === 'top_filter_bar' ? 'hidden' : 'lg:hidden inline-flex'} items-center gap-1.5 px-3.5 py-2 bg-surface border border-line hover:bg-stone-50 text-gray-800 rounded-xl text-xs font-semibold transition`}
                                 >
                                     <Filter className="w-3.5 h-3.5 text-gray-600" />
                                     <span>Filters</span>
@@ -583,6 +618,7 @@ export default function Shop({
                                     </label>
                                     <select
                                         id="shop-sort"
+                                        aria-label="Sort by"
                                         value={sort}
                                         onChange={(e) => handleSortChange(e.target.value)}
                                         className="px-3 py-2 bg-surface border border-line rounded-lg text-xs font-semibold text-stone-700 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
@@ -594,11 +630,12 @@ export default function Shop({
                                     </select>
                                 </div>
 
-                                <div className="hidden sm:flex items-center gap-1.5">
+                                <div className={`${shopLayout === 'compact_catalog' ? 'flex' : 'hidden sm:flex'} items-center gap-1.5`}>
                                     <button
                                         type="button"
                                         onClick={() => setViewMode('grid')}
                                         aria-label="Grid view"
+                                        aria-pressed={viewMode === 'grid'}
                                         className={`w-9 h-9 rounded-lg flex items-center justify-center transition ${
                                             viewMode === 'grid'
                                                 ? 'bg-brand text-brand-text'
@@ -611,6 +648,7 @@ export default function Shop({
                                         type="button"
                                         onClick={() => setViewMode('list')}
                                         aria-label="List view"
+                                        aria-pressed={viewMode === 'list'}
                                         className={`w-9 h-9 rounded-lg flex items-center justify-center transition ${
                                             viewMode === 'list'
                                                 ? 'bg-brand text-brand-text'
@@ -644,18 +682,15 @@ export default function Shop({
                         ) : (
                             <>
                                 {viewMode === 'grid' ? (
-                                    <div className={productGridClasses(storefrontProductCardConfigured ? storefrontProductCard : null, 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5')}>
-                                        {products.data.map((product) => (
-                                            <ProductCard key={product.id} product={product} />
-                                        ))}
+                                    <div className={shopLayout === 'compact_catalog' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5' : productGridClasses(storefrontProductCardConfigured ? storefrontProductCard : null, 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5')}>
+                                        {products.data.map((product) => shopLayout === 'compact_catalog' ? <div key={product.id} className="min-w-0"><ProductCard product={product} /><p className="mt-1 truncate px-1 text-[11px] text-muted">{product.variants?.[0]?.sku && <>SKU: {product.variants[0].sku} · </>}{!product.variants?.length || product.variants.some(v => !v.manage_stock || v.stock_quantity > 0) ? 'In stock' : 'Stock Out'}</p></div> : <ProductCard key={product.id} product={product} />)}
                                     </div>
                                 ) : (
                                     <div className="space-y-3.5">
                                         {products.data.map((product) => {
-                                            const activePrice = product.sale_price ?? product.regular_price;
-                                            const hasDiscount =
-                                                product.sale_price !== null &&
-                                                Number(product.sale_price) < Number(product.regular_price);
+                                            const hasDiscount = product.sale_price !== null && product.sale_price !== undefined && Number(product.sale_price) < Number(product.regular_price);
+                                            const activePrice = hasDiscount ? product.sale_price! : product.regular_price;
+                                            const available = !product.variants?.length || product.variants.some(v => !v.manage_stock || v.stock_quantity > 0);
 
                                             return (
                                                 <div
@@ -684,6 +719,7 @@ export default function Shop({
                                                                 {product.categories[0].name}
                                                             </p>
                                                         )}
+                                                        {shopLayout === 'compact_catalog' && <p className="mt-1 text-xs text-muted">{product.variants?.[0]?.sku && <span>SKU: {product.variants[0].sku} · </span>}{product.variants && product.variants.length > 1 && <span>{product.variants.length} options · </span>}<span>{available ? 'In stock' : 'Stock Out'}</span></p>}
                                                         <div className="flex items-baseline gap-2 mt-2">
                                                             <span className="text-base font-bold text-price">
                                                                 {formatBdt(activePrice)}
@@ -732,12 +768,13 @@ export default function Shop({
                         className="fixed inset-0 bg-stone-900/50 backdrop-blur-xs"
                         onClick={() => setIsMobileFilterOpen(false)}
                     />
-                    <div className="relative ml-auto w-4/5 max-w-sm bg-surface h-full shadow-xl p-6 z-10 overflow-y-auto">
+                    <div ref={drawerRef} role="dialog" aria-modal="true" aria-label="Filters" tabIndex={-1} className="relative ml-auto w-4/5 max-w-sm bg-surface h-full shadow-xl p-6 z-10 overflow-y-auto">
                         <div className="flex items-center justify-between pb-4 mb-4 border-b border-stone-100">
                             <span className="font-serif font-bold text-heading text-base">Filters</span>
                             <button
                                 type="button"
                                 onClick={() => setIsMobileFilterOpen(false)}
+                                aria-label="Close filters"
                                 className="p-1.5 text-stone-400 hover:text-stone-700 rounded-lg"
                             >
                                 <X className="w-5 h-5" />
