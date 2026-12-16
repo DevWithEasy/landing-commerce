@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Settings\Services;
 
 use App\Modules\Settings\Models\Setting;
+use App\Modules\Settings\Support\HeaderFooterConfig;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
 
@@ -93,6 +94,24 @@ class SettingsService
         'store.name' => 'app.name',
         'store.whatsapp' => 'services.whatsapp.merchant_phone',
     ];
+
+    /** @return array<string, mixed> */
+    public function getHeaderConfig(): array
+    {
+        $raw = $this->get('storefront.header_config');
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+
+        return HeaderFooterConfig::sanitizeHeaderConfig(is_array($decoded) ? $decoded : [], $this);
+    }
+
+    /** @return array<string, mixed> */
+    public function getFooterConfig(): array
+    {
+        $raw = $this->get('storefront.footer_config');
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+
+        return HeaderFooterConfig::sanitizeFooterConfig(is_array($decoded) ? $decoded : [], $this);
+    }
 
     /**
      * Determine if a setting key contains sensitive secrets.

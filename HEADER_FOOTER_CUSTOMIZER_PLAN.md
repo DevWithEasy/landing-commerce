@@ -156,6 +156,8 @@ export interface StorefrontFooterConfig {
 
 ## 4. Step-by-Step Implementation Phases
 
+**Current progress (Phase 1):** Header/footer structured defaults, bounded sanitizer, settings readers and non-admin Inertia shared props are implemented. Storefront rendering and the admin customizer do not use these props yet; the existing storefront remains unchanged. The sanitizer only checks image URL scheme and raster extension; Phase 2 must verify selected images against the Media Library or validated storage before accepting saved configuration. Phase 1 unit/feature tests were added, but Laravel/Composer/Pint are unavailable in this environment, so those tests have not run. PHP-WASM syntax and standalone sanitizer smoke checks passed. Type-check and build passed. Full JS suite: 149/153 passed; four existing builder tests failed because the `builder-language` element was absent. Browser/device verification has not been performed.
+
 ### Phase 1: Backend Schema, Sanitizer & Defaults Service
 1. Create `app/Modules/Settings/Support/HeaderFooterConfig.php` (`declare(strict_types=1);`):
    - `defaultHeaderConfig(SettingsService $settings): array`
