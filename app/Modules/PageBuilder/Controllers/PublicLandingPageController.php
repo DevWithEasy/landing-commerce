@@ -10,6 +10,8 @@ use App\Modules\PageBuilder\Services\BlockRendererService;
 use App\Modules\PageBuilder\Services\PrimaryProductFromAst;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Tracking\Services\TrackingService;
+use App\Modules\Settings\Actions\ApplyIndustryThemePresetAction;
+use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -94,6 +96,22 @@ class PublicLandingPageController extends Controller
             'landingPage' => $landingPage,
             'product' => $landingPage->product,
         ];
+
+        // A previously published revision without an explicit color used the store CTA as a
+        // fallback. Presets must not silently recolor those existing campaign revisions.
+        $astPrimary = $ast['settings']['primaryColor'] ?? null;
+        if (! is_string($astPrimary) || preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i', trim($astPrimary)) !== 1) {
+            $raw = app(SettingsService::class)->get(ApplyIndustryThemePresetAction::LEGACY_CAMPAIGN_KEY);
+            $history = is_string($raw) ? json_decode($raw, true) : null;
+            if (is_array($history) && array_is_list($history)) {
+                foreach ($history as $entry) {
+                    if (is_array($entry) && is_int($entry['until'] ?? null) && $revision->id <= $entry['until'] && is_string($entry['color'] ?? null) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i', $entry['color'])) {
+                        $context['themePrimaryColor'] = strtolower($entry['color']);
+                        break;
+                    }
+                }
+            }
+        }
 
         $renderedBlocksHtml = $renderer->renderAst($ast, $context);
         $settings = $ast['settings'] ?? [];

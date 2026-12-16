@@ -1,5 +1,7 @@
 # Working Procedure: 1-Click Industry Theme Presets System
 
+> **Progress (Phase 1):** The six preset registry and transactional apply/one-level undo actions are implemented, including raw-row snapshots with presence/metadata, safe merges, legacy campaign fallback protection and tests. No admin route or UI is available until Phases 2–3. The proposed white text on orange CTAs did not meet 4.5:1; Fashion and Bazaar use dark CTA text, Bazaar announcement uses dark text, and Bazaar CTA hover is lighter so the pair remains accessible. The other documented colors remain unchanged. PHP-WASM syntax, standalone registry/sanitizer/contrast checks and an in-memory action simulation passed; Laravel/Pest, Pint and real browser verification remain unrun because native PHP, Composer and vendor are unavailable. Frontend type-check, build and full bounded JS suite (168/168) passed. Existing npm audit reports 12 vulnerabilities. Continue with Phase 2 after user confirmation.
+
 > **Handoff Guide for AI Coding Agents**
 > Read `AGENTS.md` and `PROJECT_STATUS.md` first, then follow this document step-by-step. Execute one phase at a time, run automated verification at every phase, and never invent test results.
 

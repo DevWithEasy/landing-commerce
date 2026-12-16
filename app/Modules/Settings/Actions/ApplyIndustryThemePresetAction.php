@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Settings\Actions;
+
+use App\Modules\PageBuilder\Models\LandingPageRevision;
+use App\Modules\Settings\Models\Setting;
+use App\Modules\Settings\Services\SettingsService;
+use App\Modules\Settings\Support\HeaderFooterConfig;
+use App\Modules\Settings\Support\IndustryThemePresets;
+use App\Modules\Settings\Support\StorefrontCustomizerConfig;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use UnexpectedValueException;
+
+final class ApplyIndustryThemePresetAction
+{
+    public const SNAPSHOT_KEY = 'storefront.previous_theme_snapshot';
+
+    public const LEGACY_CAMPAIGN_KEY = 'storefront.preset_campaign_fallbacks';
+
+    /** Only keys written by the preset are snapshotted; merchant data and unrelated theme settings are untouched. */
+    public const SNAPSHOT_KEYS = [
+        'theme.primary_color', 'theme.secondary_color', 'theme.accent_color', 'theme.background_color',
+        'theme.text_color', 'theme.font_family', 'storefront.colors', 'storefront.header_config',
+        'storefront.footer_config', 'storefront.product_card_config', 'storefront.homepage_config',
+        'storefront.product_checkout_config', 'storefront.active_theme_preset', self::LEGACY_CAMPAIGN_KEY,
+    ];
+
+    public function __construct(private readonly SettingsService $settings) {}
+
+    public function execute(string $presetId): void
+    {
+        $preset = IndustryThemePresets::find($presetId);
+        if ($preset === null) {
+            throw new InvalidArgumentException('Unknown industry theme preset.');
+        }
+
+        DB::transaction(function () use ($preset, $presetId): void {
+            // Acquire the snapshot lock in the same order as undo before touching theme rows.
+            Setting::query()->where('key', self::SNAPSHOT_KEY)->lockForUpdate()->first();
+            // Preserve the actual rows (including empty values and metadata), not get() fallbacks.
+            $rows = Setting::query()->whereIn('key', self::SNAPSHOT_KEYS)->orderBy('key')->lockForUpdate()->get()->keyBy('key');
+            $snapshot = ['version' => 1, 'settings' => []];
+            foreach (self::SNAPSHOT_KEYS as $key) {
+                $row = $rows->get($key);
+                $snapshot['settings'][$key] = $row === null ? ['present' => false] : [
+                    'present' => true,
+                    'value' => $row->getRawOriginal('value'),
+                    'group' => $row->group,
+                    'is_encrypted' => (bool) $row->is_encrypted,
+                    'description' => $row->description,
+                ];
+            }
+
+            // Capture resolved merchant content before changing colors, which are defaults for unconfigured areas.
+            $header = $this->settings->getHeaderConfig();
+            $footer = $this->settings->getFooterConfig();
+            $card = $this->settings->getProductCardConfig();
+            $homepage = $this->settings->getHomepageConfig();
+            $checkout = $this->settings->getProductCheckoutConfig();
+            $history = $this->campaignFallbackHistory();
+            $lastRevisionId = (int) LandingPageRevision::query()->max('id');
+            $lastCutoff = $history === [] ? 0 : $history[array_key_last($history)]['until'];
+            if ($lastRevisionId > $lastCutoff) {
+                $history[] = ['until' => $lastRevisionId, 'color' => $this->settings->resolveBuilderPrimaryColor()];
+            }
+
+            $this->settings->set(self::SNAPSHOT_KEY, self::encode($snapshot), 'appearance');
+            if ($history !== []) {
+                $this->settings->set(self::LEGACY_CAMPAIGN_KEY, self::encode($history), 'appearance');
+            }
+            foreach ($preset['theme'] as $key => $value) {
+                $this->settings->set('theme.'.$key, $value, 'theme');
+            }
+            $this->settings->saveStorefrontColors($preset['storefront_colors']);
+
+            $header = array_replace($header, [
+                'layout_preset' => $preset['header']['layout_preset'],
+                'sticky_enabled' => $preset['header']['sticky_enabled'],
+                'announcement' => array_replace($header['announcement'], $preset['header']['announcement']),
+                'colors' => array_replace($header['colors'], $preset['header']['colors']),
+            ]);
+            $footer['columns_count'] = $preset['footer']['columns_count'];
+            $footer['colors'] = array_replace($footer['colors'], $preset['footer']['colors']);
+            $cardColors = array_replace($card['colors'], $preset['product_card']['colors']);
+            $card = array_replace($card, $preset['product_card']);
+            $card['colors'] = $cardColors;
+            $sections = array_column($homepage['sections'], null, 'key');
+            $homepage['sections'] = array_map(static fn (string $key): array => $sections[$key], $preset['homepage_order']);
+            $checkout['product_detail']['colors'] = array_replace($checkout['product_detail']['colors'], $preset['product_checkout']['product_detail']['colors']);
+            $checkout['checkout'] = array_replace($checkout['checkout'], $preset['product_checkout']['checkout']);
+
+            $this->settings->set('storefront.header_config', self::encode(HeaderFooterConfig::sanitizeHeaderConfig($header, $this->settings)), 'appearance');
+            $this->settings->set('storefront.footer_config', self::encode(HeaderFooterConfig::sanitizeFooterConfig($footer, $this->settings)), 'appearance');
+            $this->settings->set('storefront.product_card_config', self::encode(StorefrontCustomizerConfig::sanitizeProductCardConfig($card, $this->settings)), 'appearance');
+            $this->settings->set('storefront.homepage_config', self::encode(StorefrontCustomizerConfig::sanitizeHomepageConfig($homepage)), 'appearance');
+            $this->settings->set('storefront.product_checkout_config', self::encode(StorefrontCustomizerConfig::sanitizeProductCheckoutConfig($checkout, $this->settings)), 'appearance');
+            $this->settings->set('storefront.active_theme_preset', $presetId, 'appearance');
+        });
+    }
+
+    /** @return list<array{until: int, color: string}> */
+    private function campaignFallbackHistory(): array
+    {
+        $raw = $this->settings->get(self::LEGACY_CAMPAIGN_KEY);
+        if ($raw === null) {
+            return [];
+        }
+        $history = json_decode((string) $raw, true, 512, JSON_THROW_ON_ERROR);
+        if (! is_array($history) || ! array_is_list($history)) {
+            throw new UnexpectedValueException('Invalid campaign fallback history.');
+        }
+        $previous = 0;
+        foreach ($history as $entry) {
+            if (! is_array($entry) || ! is_int($entry['until'] ?? null) || $entry['until'] <= $previous || ! is_string($entry['color'] ?? null) || ! preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i', $entry['color'])) {
+                throw new UnexpectedValueException('Invalid campaign fallback history.');
+            }
+            $previous = $entry['until'];
+        }
+
+        return $history;
+    }
+
+    /** Avoid silent truncation of the settings table's TEXT column. */
+    public static function encode(array $value): string
+    {
+        $json = json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if (strlen($json) > 60000) {
+            throw new UnexpectedValueException('Theme snapshot exceeds safe storage capacity.');
+        }
+
+        return $json;
+    }
+}

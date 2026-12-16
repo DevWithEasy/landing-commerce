@@ -1,5 +1,11 @@
 # Project Status & Session Handover: Landing Commerce Starter Kit
 
+## Industry theme presets — Phase 1
+
+Six bilingual industry preset definitions and transactional apply/one-level undo actions are implemented; admin routes and gallery are **not yet implemented**. The action snapshots exact present/missing raw rows and metadata, preserves merchant text/menu/links and legacy homepage visibility, updates only visual settings, and applies existing sanitizers. A bounded, snapshotted fallback history prevents an existing campaign revision without an explicit AST primary color from being recolored by a preset; new revisions resolve the then-current builder theme. Undo restores that history as well. Review this behavior during the Phase 4 Laravel and browser verification pass.
+
+The spec's original white-on-orange Fashion/Bazaar CTA, Bazaar announcement, and Bazaar hover combination fail the requested 4.5:1 contrast: CTA/announcement text was changed to dark and Bazaar CTA hover to `#f97316` to meet AA without altering the main CTA background. PHP-WASM syntax, standalone preset/sanitizer/CTA+hover contrast checks and an in-memory apply/undo simulation passed. Full JS suite passed 168/168 (bounded concurrency), type-check and build passed (large-chunk warning). The new Pest action tests, transactional database behavior, campaign Blade integration, Pint, and real-browser testing remain unverified because PHP CLI, Composer and vendor are unavailable. `npm ci --ignore-scripts` reported 12 vulnerabilities (10 moderate, 1 high, 1 critical); no automatic fixes were applied. Continue with Phase 2 on the user's next instruction.
+
 ## Screenshot review carousel builder block
 
 The block heading now has independent Show title and Show subtitle controls; hidden text is retained and previously saved blocks remain visible by default. React preview and Blade rendering use the same visibility semantics. Bounded JS suite 168/168, type-check, targeted ESLint, build and PHP-WASM syntax/standalone visibility checks passed; Laravel feature tests and real browser verification remain unrun here.
