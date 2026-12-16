@@ -1,6 +1,6 @@
 export * from './cart';
 import type { CartSummary } from './cart';
-import type { StorefrontTheme, StorefrontHeaderConfig, StorefrontFooterConfig } from './storefront';
+import type { StorefrontTheme, StorefrontHeaderConfig, StorefrontFooterConfig, StorefrontProductCardConfig, StorefrontHomepageConfig, StorefrontProductCheckoutConfig } from './storefront';
 
 export interface User {
     id: number;
@@ -37,6 +37,12 @@ export interface SharedProps extends Record<string, unknown> {
     storefrontFooterConfigured?: boolean;
     storefrontHeader?: StorefrontHeaderConfig | null;
     storefrontFooter?: StorefrontFooterConfig | null;
+    storefrontProductCardConfigured?: boolean;
+    storefrontHomepageConfigured?: boolean;
+    storefrontProductCheckoutConfigured?: boolean;
+    storefrontProductCard?: StorefrontProductCardConfig | null;
+    storefrontHomepage?: StorefrontHomepageConfig | null;
+    storefrontProductCheckout?: StorefrontProductCheckoutConfig | null;
     errors: Record<string, string>;
 }
 

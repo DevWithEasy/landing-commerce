@@ -1,0 +1,54 @@
+import type { CSSProperties } from 'react';
+import { Headphones, Heart, RefreshCw, ShieldCheck, ShoppingCart, Truck } from 'lucide-react';
+import type { StorefrontHomepageConfig, StorefrontProductCardConfig, StorefrontProductCheckoutConfig } from '@/types/storefront';
+import { sectionName, type Translate } from './StorefrontCustomizerControls';
+
+const color = (value: string, fallback: string) => /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) ? value : fallback;
+const badge = (bg: string, text: string): CSSProperties => ({backgroundColor:color(bg,'#f96d16'),color:color(text,'#ffffff')});
+
+export function CardPreview({config: c, t}: {config: StorefrontProductCardConfig; t: Translate}) {
+    const co = c.colors;
+    const cardStyle: CSSProperties = {backgroundColor:color(co.card_bg,'#fff'),borderColor:color(co.card_border,'#e7e5e4'),color:color(co.title_color,'#1c1917'),textAlign:c.text_align};
+    const radius = {none:'rounded-none',md:'rounded-md',xl:'rounded-xl','2xl':'rounded-2xl'}[c.border_radius];
+    const aspect = {'1/1':'aspect-square','4/5':'aspect-[4/5]','4/3':'aspect-[4/3]'}[c.image_aspect];
+    const style = c.card_style === 'shadow' ? 'border shadow-lg' : c.card_style === 'minimal' ? 'border border-transparent' : 'border';
+    const buttonStyle = (bg: string, text: string): CSSProperties => c.button_style === 'outline'
+        ? {border:`1px solid ${color(bg,'#f96d16')}`,color:color(bg,'#f96d16'),backgroundColor:'transparent'}
+        : {backgroundColor:color(bg,'#f96d16'),color:color(text,'#fff')};
+    return <div className={`group mx-auto max-w-56 overflow-hidden ${radius} ${style}`} style={cardStyle} data-testid="card-preview">
+        <div className={`relative overflow-hidden bg-slate-100 ${aspect}`}><div className={`flex h-full items-center justify-center text-4xl text-slate-300 transition-transform ${c.hover_zoom ? 'group-hover:scale-105' : ''}`} aria-hidden="true">◇</div>
+            {c.show_discount_badge && <span className="absolute left-2 top-2 rounded-full px-2 py-1 text-xs" style={badge(co.badge_bg,co.badge_text)}>-20%</span>}
+            {c.show_wishlist && <span className="absolute right-2 top-2 rounded-full bg-white p-2 text-slate-600"><Heart aria-label={t('Wishlist','উইশলিস্ট')} className="h-4 w-4" /></span>}
+            {c.show_stock_badge && <span className="absolute bottom-2 left-2 rounded bg-slate-800 px-2 py-1 text-xs text-white">{c.out_of_stock_label}</span>}
+        </div>
+        <div className="space-y-2 p-3">{c.show_category && <p className="text-xs text-slate-500">{t('Sample category','নমুনা ক্যাটাগরি')}</p>}<p className="font-semibold text-sm">{t('Sample product','নমুনা পণ্য')}</p>
+            <p className="flex flex-wrap items-center gap-2 text-sm" style={{justifyContent:c.text_align === 'center' ? 'center' : 'flex-start'}}><strong style={{color:color(co.sale_price_color,'#ea580c')}}>৳800</strong><span className="text-xs line-through" style={{color:color(co.regular_price_color,'#78716c')}}>৳1,000</span></p>
+            <div className={`flex flex-wrap gap-2 ${c.text_align === 'center' ? 'justify-center' : ''}`}>
+                {(c.button_mode === 'icon_cart' || c.button_mode === 'add_to_cart' || c.button_mode === 'both') && <span className="rounded-md px-2 py-1.5 text-xs font-semibold" style={buttonStyle(co.button_bg,co.button_text)}>{c.button_mode === 'icon_cart' ? <ShoppingCart aria-label={t('Cart icon','কার্ট আইকন')} className="h-4 w-4" /> : c.add_to_cart_label}</span>}
+                {(c.button_mode === 'order_now' || c.button_mode === 'both') && <span className="rounded-md px-2 py-1.5 text-xs font-semibold" style={buttonStyle(co.secondary_button_bg,co.secondary_button_text)}>{c.order_now_label}</span>}
+            </div>
+        </div>
+    </div>;
+}
+
+export function HomepagePreview({config: c, t}: {config: StorefrontHomepageConfig; t: Translate}) {
+    const icons = {truck: Truck, shield: ShieldCheck, refresh: RefreshCw, headphones: Headphones};
+    return <div className="space-y-2" data-testid="homepage-preview">{c.sections.filter(item => item.enabled).map(item => <div key={item.key} className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
+        <p className="text-xs font-semibold text-slate-500">{sectionName(item.key,t)}</p>{item.title && <p className="mt-1 font-semibold break-words">{item.title}</p>}{item.subtitle && <p className="text-xs break-words">{item.subtitle}</p>}
+        {item.key === 'trust_badges' && <div className="mt-2 grid grid-cols-2 gap-1">{c.trust_badges.filter(b => b.visible).map(b => { const Icon = icons[b.icon]; return <div key={b.id} className="rounded bg-white p-2 text-xs break-words"><Icon className="mb-1 h-4 w-4 text-emerald-700" aria-hidden="true" /><strong>{b.title}</strong><p>{b.subtitle}</p></div>; })}</div>}
+        {item.view_all_label && ['new_arrivals','categories','category_sections','other_products'].includes(item.key) && <p className="mt-1 text-xs text-emerald-700">{item.view_all_label} →</p>}
+    </div>)}</div>;
+}
+
+export function ProductCheckoutPreview({config: c, t}: {config: StorefrontProductCheckoutConfig; t: Translate}) {
+    const d = c.product_detail, q = c.checkout;
+    return <div className="space-y-4 text-sm" data-testid="product-checkout-preview">
+        <div className="space-y-2 rounded-lg border border-slate-200 p-3"><p className="font-semibold">{t('Sample product','নমুনা পণ্য')}</p><div className="flex flex-wrap gap-2">
+            <span className="rounded px-2 py-1.5 text-xs" style={badge(d.colors.secondary_btn_bg,d.colors.secondary_btn_text)}>{d.add_to_cart_label}</span>
+            <span className="rounded px-2 py-1.5 text-xs" style={badge(d.colors.primary_btn_bg,d.colors.primary_btn_text)}>{d.order_now_label}</span>
+            {d.show_whatsapp_order && <span className="rounded px-2 py-1.5 text-xs" style={badge(d.colors.whatsapp_btn_bg,d.colors.whatsapp_btn_text)}>{d.whatsapp_order_label}</span>}
+            {d.show_wishlist_button && <span className="rounded border px-2 py-1.5 text-xs">♡ {t('Wishlist','উইশলিস্ট')}</span>}
+        </div>{d.show_delivery_box && <p className="text-xs text-slate-500">{t('Delivery charge information','ডেলিভারি চার্জের তথ্য')}</p>}{d.show_return_policy && <p className="text-xs text-slate-500">{t('Return policy','রিটার্ন নীতিমালা')}</p>}{d.show_related_products && <p className="text-xs font-semibold">{d.related_title}</p>}</div>
+        <div className="space-y-2 rounded-lg border border-slate-200 p-3"><p className="font-semibold break-words">{q.page_title}</p><p className="text-xs text-slate-500 break-words">{q.page_subtitle}</p><span className="inline-block rounded px-3 py-2 text-xs" style={badge(q.submit_button_bg,q.submit_button_text)}>{q.submit_button_label}</span>{q.show_trust_note && <p className="text-xs text-slate-500 break-words">{q.trust_note_text}</p>}</div>
+    </div>;
+}
