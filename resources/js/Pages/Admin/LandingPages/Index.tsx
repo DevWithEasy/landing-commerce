@@ -21,7 +21,9 @@ import { AdminLayout } from '@/Layouts/AdminLayout';
 import { Button } from '@/Shared/Button';
 import { Pagination } from '@/Shared/Pagination';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
-import type { LandingPageData, PaginatedData } from '@/types';
+import type { LandingPageData, LandingPageFunnelSettings, PaginatedData } from '@/types';
+import FunnelSettingsModal from './components/FunnelSettingsModal';
+import type { FunnelVariant, FunnelShipping, FunnelPayment } from './components/FunnelSettingsModal';
 
 interface ProductOption {
     id: number;
@@ -29,6 +31,7 @@ interface ProductOption {
     slug: string;
     regular_price: string | number;
     sale_price: string | number | null;
+    variants?: FunnelVariant[];
 }
 
 interface LandingPagesIndexProps {
@@ -38,18 +41,26 @@ interface LandingPagesIndexProps {
         status: string;
     };
     products: ProductOption[];
+    shippingMethods: FunnelShipping[];
+    paymentMethods: FunnelPayment[];
+    funnelDefaults: LandingPageFunnelSettings;
 }
 
 export default function LandingPagesIndex({
     landingPages,
     filters,
     products,
+    shippingMethods,
+    paymentMethods,
+    funnelDefaults,
 }: LandingPagesIndexProps) {
     const language = useAdminLanguage();
     const bn = language === 'bn';
     const localizedDigits = (value: string | number) => bn ? String(value).replace(/[0-9]/g, (digit) => '০১২৩৪৫৬৭৮৯'[Number(digit)]) : String(value);
     const [search, setSearch] = useState(filters.search || '');
     const [statusFilter, setStatusFilter] = useState(filters.status || '');
+
+    const [funnelPage, setFunnelPage] = useState<LandingPageData | null>(null);
 
     // Create Modal State
     const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -421,6 +432,11 @@ export default function LandingPagesIndex({
                                                             )}
                                                         </button>
                                                     </div>
+                                                    <div className="mt-2 flex flex-wrap gap-1 text-[11px] font-medium">
+                                                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{bn ? 'অর্ডার' : 'Orders'}: {localizedDigits(page.orders_count ?? 0)}</span>
+                                                        <a href="/admin/incomplete-orders" title={bn ? 'সব অসম্পূর্ণ অর্ডার দেখুন' : 'View all incomplete orders'} className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800 underline">{bn ? 'অসম্পূর্ণ' : 'Incomplete'}: {localizedDigits(page.incomplete_orders_count ?? 0)}</a>
+                                                        <span title={bn ? 'Cancelled, returned ও spam অর্ডার বাদে' : 'Excludes cancelled, returned and spam orders'} className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800">{bn ? 'আয়' : 'Revenue'}: ৳{localizedDigits(page.orders_revenue ?? '0.00')}</span>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </td>
@@ -518,6 +534,10 @@ export default function LandingPagesIndex({
                                                 >
                                                     <ExternalLink className="w-3.5 h-3.5" />
                                                 </a>
+
+                                                <button type="button" onClick={() => setFunnelPage(page)} className="rounded-lg border border-indigo-200 px-2 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50" aria-label={`${bn ? 'ফানেল সেটিংস' : 'Funnel / Checkout'}: ${page.title}`}>
+                                                    {bn ? 'ফানেল সেটিংস' : 'Funnel / Checkout'}
+                                                </button>
 
                                                 {/* Settings / Edit Info */}
                                                 <button
@@ -941,6 +961,8 @@ export default function LandingPagesIndex({
                     </div>
                 </div>
             )}
+
+            {funnelPage && <FunnelSettingsModal key={funnelPage.id} page={funnelPage} defaults={funnelDefaults} products={products} shippingMethods={shippingMethods} paymentMethods={paymentMethods} onClose={() => setFunnelPage(null)} />}
 
             {/* Delete Confirmation Modal */}
             {isDeleteOpen && deletingPage && (

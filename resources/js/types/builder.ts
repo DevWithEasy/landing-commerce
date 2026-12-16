@@ -1165,6 +1165,16 @@ export interface LandingPageRevisionSummary {
     created_at: string;
 }
 
+export interface LandingPageFunnelSettings {
+    shipping_mode: 'global' | 'free' | 'custom_methods';
+    free_shipping_label: string;
+    shipping_method_ids: number[];
+    payment_mode: 'global' | 'cod_only' | 'custom_methods';
+    payment_method_codes: string[];
+    order_bump: { enabled: boolean; product_id: number | null; variant_id: number | null; badge_text: string; headline: string; description: string; offer_price: string | number | null; highlight_color: string };
+    thank_you: { custom_title: string; custom_message: string; whatsapp_button_text: string; whatsapp_message_prefix: string };
+}
+
 export interface LandingPageData {
     id: number;
     product_id: number | null;
@@ -1183,6 +1193,10 @@ export interface LandingPageData {
         regular_price: string | number;
         sale_price: string | number | null;
     } | null;
+    funnel_settings?: LandingPageFunnelSettings | null;
+    orders_count?: number;
+    incomplete_orders_count?: number;
+    orders_revenue?: number | string | null;
     revisions_count?: number;
     revisions?: LandingPageRevisionSummary[];
 }

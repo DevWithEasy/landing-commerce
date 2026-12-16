@@ -151,6 +151,8 @@ export interface LandingPageFunnelSettings {
      3. 1-Click Order Bump (toggle, product/variant picker, offer price, badge/headline/description, highlight color)
      4. Optional Thank You Note (custom title, custom message, custom WhatsApp button text)
 
+**Phase 4 status:** Admin landing-page rows now display order and incomplete-lead counts and revenue excluding cancelled, returned and spam orders. The incomplete-orders link opens the overall list (not a page-filtered list). An authorized bilingual Funnel / Checkout modal edits shipping, payment, order bump and shared Thank You copy, preserving edits on language switch and supporting Escape/focus handling. The PATCH endpoint validates active methods and product/variant ownership, caps the bump price to current variant price, sanitizes and saves the configuration. A composite order index migration supports the aggregate query; migrations were not run here. Added admin feature and JS interaction tests. TypeScript, targeted ESLint, build, PHP-WASM syntax and 174/174 bounded JS tests passed; the JS interaction test was rerun after final label changes. Native PHP/vendor are absent, so Laravel/Pest, Pint, database migrations and actual query plans remain unverified. Real browser/accessibility verification remains outstanding. Continue with Phase 5 after approval.
+
 ### Phase 5: Automated Tests, Verification & Documentation
 1. **Backend Pest Tests (`tests/Feature/LandingPageFunnelTest.php`):**
    - RBAC: `super_admin` & `store_manager` can update funnel settings; `fulfillment_agent` & `customer` get 403; guest redirected.

@@ -263,3 +263,10 @@ Added checkout feature tests and a JS Thank You test. TypeScript, targeted ESLin
 The public landing checkout now has free/allowlisted shipping, active custom-payment radios and conditional transaction ID, plus an escaped opt-in order-bump card with accurate live summary and signed form submission. It disables ordering when required options are unavailable. The broken incomplete-order token parser reference was replaced by signature verification. Payment and shipping are batched into a single combined method query for custom payment; bump products are included in the renderer's existing batch. Enabling the first referenced bump product or first product with variant images can still introduce catalog queries, so absolute zero-extra-query performance is not guaranteed.
 
 PHP-WASM lint, `npm run type-check`, build and the full bounded JS suite (173/173) passed, including public form interaction tests. Laravel/Pest could not run (`php: command not found`); Blade compilation, the combined query on SQLite/MySQL, real query counts, mobile/browser and MySQL stock concurrency remain unverified. No migration or production database changes were run. Phase 4 will provide the admin funnel editor and statistics.
+
+
+## Independent Landing Page Funnel — Phase 4
+
+The bilingual landing-page admin list now exposes per-page order/incomplete counts and revenue, plus an accessible Funnel / Checkout editor for shipping, payment, bump and Thank You settings. The incomplete-order link opens the overall list, not a page-filtered view. The gated PATCH validates and sanitizes settings and checks current method/product/variant availability and price. A new composite order index migration is included but was not applied.
+
+TypeScript, targeted ESLint, build, PHP-WASM syntax and bounded JS suite (174/174) passed; the modal interaction test passed again after final label changes. Laravel/Pest and Pint cannot run without native PHP/vendor, and migrations, query plans, real browser and assistive-technology behavior remain unverified. Proceed to Phase 5 after approval.

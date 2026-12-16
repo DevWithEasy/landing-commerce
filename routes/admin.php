@@ -96,6 +96,7 @@ Route::middleware(['web', 'auth:web'])->prefix('admin')->name('admin.')->group(f
         ->name('landing-pages.revisions.store');
     Route::post('landing-pages/{landing_page}/revisions/{revision}/restore', [LandingPageRevisionController::class, 'restore'])
         ->name('landing-pages.revisions.restore');
+    Route::patch('landing-pages/{landing_page}/funnel', [LandingPageController::class, 'updateFunnel'])->name('landing-pages.funnel.update');
     Route::resource('landing-pages', LandingPageController::class)->except(['create', 'show', 'edit']);
 
     // AI Design Generator (customer-owned Gemini key; returns validated blocks only)

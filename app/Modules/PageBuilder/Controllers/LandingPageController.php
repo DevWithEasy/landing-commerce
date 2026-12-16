@@ -6,6 +6,7 @@ namespace App\Modules\PageBuilder\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Orders\Models\Order;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Models\LandingPageRevision;
@@ -13,14 +14,19 @@ use App\Modules\PageBuilder\Requests\StoreLandingPageRequest;
 use App\Modules\PageBuilder\Requests\UpdateLandingPageRequest;
 use App\Modules\PageBuilder\Services\BlockRegistry;
 use App\Modules\PageBuilder\Services\PageAstValidator;
-use App\Modules\PageBuilder\Support\AdminAstValidation;
 use App\Modules\PageBuilder\Services\PrimaryProductFromAst;
+use App\Modules\PageBuilder\Support\AdminAstValidation;
+use App\Modules\PageBuilder\Support\LandingPageFunnelConfig;
+use App\Modules\Payments\Models\PaymentMethod;
+use App\Modules\Shipping\Models\ShippingMethod;
 use App\Support\AdminValidationLanguage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -40,7 +46,8 @@ class LandingPageController extends Controller
 
         $query = LandingPage::query()
             ->with(['product:id,title,slug,regular_price,sale_price'])
-            ->withCount('revisions')
+            ->withCount(['revisions', 'orders', 'incompleteOrders'])
+            ->withSum(['orders as orders_revenue' => fn ($q) => $q->whereNotIn('status', ['cancelled', 'returned', 'spam'])], 'total')
             ->orderByDesc('updated_at');
 
         if ($search !== '') {
@@ -58,6 +65,7 @@ class LandingPageController extends Controller
 
         $products = Product::where('status', 'active')
             ->select(['id', 'title', 'slug', 'regular_price', 'sale_price'])
+            ->with(['variants:id,product_id,name,regular_price,sale_price,stock_quantity,manage_stock'])
             ->orderBy('title')
             ->get();
 
@@ -68,7 +76,74 @@ class LandingPageController extends Controller
                 'status' => $status,
             ],
             'products' => $products,
+            'shippingMethods' => ShippingMethod::active()->select(['id', 'name', 'rate'])->orderBy('sort_order')->orderBy('id')->get(),
+            'paymentMethods' => PaymentMethod::forCheckout()->select(['id', 'code', 'name'])->get(),
+            'funnelDefaults' => LandingPageFunnelConfig::defaults(),
         ]);
+    }
+
+    /** Save only validated, server-sanitized funnel configuration. */
+    public function updateFunnel(LandingPage $landingPage, Request $request): RedirectResponse|JsonResponse
+    {
+        Gate::authorize('manage-landing-pages');
+        $bn = $this->usesBengaliAdminLanguage($request);
+        $customShipping = $request->input('shipping_mode') === 'custom_methods';
+        $customPayment = $request->input('payment_mode') === 'custom_methods';
+        $bumpEnabled = $request->boolean('order_bump.enabled');
+        $validator = Validator::make($request->all(), [
+            'shipping_mode' => ['required', Rule::in(['global', 'free', 'custom_methods'])],
+            'free_shipping_label' => ['nullable', 'string', 'max:120'],
+            'shipping_method_ids' => [$customShipping ? 'required' : 'present', 'array', 'max:100', ...($customShipping ? ['min:1'] : [])],
+            'shipping_method_ids.*' => ['integer', 'min:1', 'distinct', ...($customShipping ? [Rule::exists('shipping_methods', 'id')->where('is_active', true)->whereNull('deleted_at')] : [])],
+            'payment_mode' => ['required', Rule::in(['global', 'cod_only', 'custom_methods'])],
+            'payment_method_codes' => [$customPayment ? 'required' : 'present', 'array', 'max:100', ...($customPayment ? ['min:1'] : [])],
+            'payment_method_codes.*' => ['string', 'max:50', 'regex:/\A[a-z0-9][a-z0-9_-]*\z/', 'distinct', ...($customPayment ? [Rule::exists('payment_methods', 'code')->where('is_active', true)->whereNull('deleted_at')] : [])],
+            'order_bump' => ['required', 'array:enabled,product_id,variant_id,badge_text,headline,description,offer_price,highlight_color'],
+            'order_bump.enabled' => ['required', 'boolean'],
+            'order_bump.product_id' => [$bumpEnabled ? 'required' : 'nullable', 'integer', 'min:1'],
+            'order_bump.variant_id' => [$bumpEnabled ? 'required' : 'nullable', 'integer', 'min:1'],
+            'order_bump.badge_text' => ['nullable', 'string', 'max:80'],
+            'order_bump.headline' => ['nullable', 'string', 'max:160'],
+            'order_bump.description' => ['nullable', 'string', 'max:500'],
+            'order_bump.offer_price' => ['nullable', 'regex:/\A(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?\z/'],
+            'order_bump.highlight_color' => ['required', 'string', 'regex:/\A#[a-f0-9]{6}\z/i'],
+            'thank_you' => ['required', 'array:custom_title,custom_message,whatsapp_button_text,whatsapp_message_prefix'],
+            'thank_you.custom_title' => ['nullable', 'string', 'max:160'],
+            'thank_you.custom_message' => ['nullable', 'string', 'max:2000'],
+            'thank_you.whatsapp_button_text' => ['nullable', 'string', 'max:120'],
+            'thank_you.whatsapp_message_prefix' => ['nullable', 'string', 'max:500'],
+        ], $this->adminValidationMessages($request), $bn ? [
+            'shipping_mode' => 'Shipping পদ্ধতি', 'shipping_method_ids' => 'Shipping তালিকা', 'shipping_method_ids.*' => 'Shipping পদ্ধতি',
+            'payment_mode' => 'Payment পদ্ধতি', 'payment_method_codes' => 'Payment তালিকা', 'payment_method_codes.*' => 'Payment পদ্ধতি',
+            'order_bump.product_id' => 'Order Bump পণ্য', 'order_bump.variant_id' => 'Order Bump ভ্যারিয়েন্ট',
+            'order_bump.offer_price' => 'Offer Price', 'order_bump.highlight_color' => 'Highlight Color',
+            'thank_you.custom_title' => 'শিরোনাম', 'thank_you.custom_message' => 'বার্তা',
+        ] : []);
+        $validator->after(function ($validator) use ($request, $bumpEnabled, $bn): void {
+            if (! $bumpEnabled || $validator->errors()->has('order_bump.product_id') || $validator->errors()->has('order_bump.variant_id')) {
+                return;
+            }
+            $variant = ProductVariant::query()->with('product')->whereKey((int) $request->input('order_bump.variant_id'))->first();
+            if (! $variant || (int) $variant->product_id !== (int) $request->input('order_bump.product_id') || ! $variant->product || $variant->product->status !== 'active') {
+                $validator->errors()->add('order_bump.variant_id', $bn ? 'সক্রিয় পণ্যের সঠিক ভ্যারিয়েন্ট নির্বাচন করুন।' : 'Choose a variant belonging to the selected active product.');
+                return;
+            }
+            $price = $request->input('order_bump.offer_price');
+            if ($price !== null && $price !== '' && ! $validator->errors()->has('order_bump.offer_price')) {
+                $toCents = static function (string $amount): int {
+                    [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
+                    return (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
+                };
+                if ($toCents((string) $price) > $toCents((string) ($variant->sale_price ?? $variant->regular_price))) {
+                    $validator->errors()->add('order_bump.offer_price', $bn ? 'Offer Price বর্তমান বিক্রয়মূল্যের বেশি হতে পারবে না।' : 'Offer price cannot exceed the current variant price.');
+                }
+            }
+        });
+        $validated = $validator->validate();
+        $landingPage->update(['funnel_settings' => LandingPageFunnelConfig::sanitize($validated)]);
+        $message = $bn ? 'ফানেল সেটিংস সংরক্ষিত হয়েছে।' : 'Funnel settings saved.';
+
+        return $request->expectsJson() ? response()->json(['message' => $message, 'funnel_settings' => $landingPage->funnel_settings]) : back()->with('success', $message);
     }
 
     /**
