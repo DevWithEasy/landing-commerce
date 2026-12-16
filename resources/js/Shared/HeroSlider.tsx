@@ -22,9 +22,9 @@ export function HeroSlider({ layout = 'boxed_slider', categories = [], promoBann
         <div className={layout === 'compact_flash_hero' ? '' : 'grid gap-4 lg:grid-cols-12'}>
             {layout === 'sidebar_mega_hero' && categories.length > 0 && <nav aria-label="Shop categories" className="hidden rounded-xl border border-line bg-surface p-4 lg:col-span-3 lg:block"><h2 className="mb-2 font-bold text-ink">Shop categories</h2>{categories.slice(0, 8).map(category => <Link key={category.id} href={`/category/${encodeURIComponent(category.slug)}`} className="flex justify-between rounded-lg px-2 py-2 text-sm text-ink hover:bg-soft"><span>{category.name}</span>{Boolean(category.children?.length) && <span aria-hidden="true">›</span>}</Link>)}</nav>}
             <div className={layout === 'bento_split' ? 'lg:col-span-8' : layout === 'sidebar_mega_hero' && categories.length > 0 ? 'lg:col-span-9' : 'lg:col-span-12'}><HeroSliderCore {...props} embedded compact={layout === 'compact_flash_hero'} /></div>
-            {layout === 'bento_split' && <div className="grid grid-cols-2 gap-3 lg:col-span-4 lg:grid-cols-1">{([offers?.seasonal, offers?.combo] as const).map((offer, i) => <Link key={i} href={safeLink(offer?.button_url)} className="relative flex min-h-28 overflow-hidden rounded-xl border border-line bg-surface p-4 text-ink"><div className="relative z-10"><p className="text-xs font-semibold text-muted">{offer?.subtitle || (i ? 'Explore more' : 'Discover offers')}</p><p className="mt-1 font-bold">{offer?.title || (i ? 'Combo Deals' : 'Featured collection')}</p><span className="mt-2 inline-block text-xs font-semibold text-price">{offer?.button_text || 'Shop now'} →</span></div>{safeStorefrontImage(offer?.image_url) && <img src={safeStorefrontImage(offer?.image_url)} alt="" className="ml-auto h-20 w-20 rounded-lg object-cover" />}</Link>)}</div>}
+            {layout === 'bento_split' && <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:col-span-4 lg:grid-cols-1">{([offers?.seasonal, offers?.combo] as const).map((offer, i) => <Link key={i} href={safeLink(offer?.button_url)} className="relative flex min-h-28 overflow-hidden rounded-xl border border-line bg-surface p-4 text-ink"><div className="relative z-10 min-w-0 flex-1"><p className="text-xs font-semibold text-muted">{offer?.subtitle || (i ? 'Explore more' : 'Discover offers')}</p><p className="mt-1 font-bold">{offer?.title || (i ? 'Combo Deals' : 'Featured collection')}</p><span className="mt-2 inline-block text-xs font-semibold text-price">{offer?.button_text || 'Shop now'} →</span></div>{safeStorefrontImage(offer?.image_url) && <img src={safeStorefrontImage(offer?.image_url)} alt="" className="ml-3 h-20 w-20 shrink-0 rounded-lg object-cover" />}</Link>)}</div>}
         </div>
-        {layout === 'compact_flash_hero' && <div className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-brand px-4 py-2 text-sm text-brand-text"><span>{offers?.seasonal.title || 'Explore our latest offers'}</span><Link className="shrink-0 font-bold underline" href={safeLink(offers?.seasonal.button_url)}>{offers?.seasonal.button_text || 'Shop now'} →</Link></div>}
+        {layout === 'compact_flash_hero' && <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-brand px-4 py-2 text-sm text-brand-text"><span>{offers?.seasonal?.title || 'Explore our latest offers'}</span><Link className="shrink-0 font-bold underline" href={safeLink(offers?.seasonal?.button_url)}>{offers?.seasonal?.button_text || 'Shop now'} →</Link></div>}
     </div>;
 }
 
@@ -119,7 +119,7 @@ function HeroSliderCore({ sliders, theme, defaultHero, embedded = false, compact
                                     {secondaryBtnText && (
                                         <Link
                                             href={secondaryBtnUrl}
-                                            className="inline-flex items-center h-11 px-6 border border-white/40 hover:bg-white/10 text-white font-medium rounded-lg transition text-sm"
+                                            className="inline-flex items-center h-11 px-6 border border-current/40 hover:bg-white/10 text-brand-text font-medium rounded-lg transition text-sm"
                                         >
                                             {secondaryBtnText}
                                         </Link>
@@ -171,7 +171,7 @@ function HeroSliderCore({ sliders, theme, defaultHero, embedded = false, compact
                 aria-label="Homepage Banners"
             >
                 {/* Slide Track */}
-                <div className={`relative w-full ${compact ? 'h-[220px] sm:h-[260px]' : 'aspect-[16/8] sm:aspect-[21/8] md:aspect-[24/8.5] max-h-[430px] min-h-[280px]'}`}>
+                <div className={`relative w-full ${compact ? 'aspect-[16/7] min-h-[235px] sm:min-h-[260px] max-h-[300px]' : 'aspect-[16/8] sm:aspect-[21/8] md:aspect-[24/8.5] max-h-[430px] min-h-[280px]'}`}>
                     {activeSlides.map((slide, index) => {
                         const isActive = index === currentIndex % activeSlides.length;
 
@@ -217,7 +217,7 @@ function HeroSliderCore({ sliders, theme, defaultHero, embedded = false, compact
                                                     </Link>
                                                     <Link
                                                         href="/shop?sort=latest"
-                                                        className="inline-flex items-center h-11 px-5 border border-white/40 hover:bg-white/10 text-white font-medium text-xs sm:text-sm rounded-lg transition"
+                                                        className="inline-flex items-center h-11 px-5 border border-current/40 hover:bg-white/10 text-brand-text font-medium text-xs sm:text-sm rounded-lg transition"
                                                     >
                                                         Explore Collection
                                                     </Link>

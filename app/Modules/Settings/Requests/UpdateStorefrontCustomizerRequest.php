@@ -122,12 +122,12 @@ class UpdateStorefrontCustomizerRequest extends FormRequest
         }
 
         return [
-            'productCardConfig.card_variant' => 'Card Design Variant', 'homepageConfig.hero_layout' => 'Hero Layout',
-            'homepageConfig.category_layout' => 'Category Layout', 'homepageConfig.promo_layout' => 'Promo Layout',
-            'homepageConfig.section_heading_style' => 'Section Heading Style', 'productCheckoutConfig.shop.shop_layout' => 'Shop Layout',
-            'productCheckoutConfig.shop.shop_hero_style' => 'Shop Header Style', 'productCheckoutConfig.shop.default_view' => 'Default View',
-            'productCheckoutConfig.product_detail.detail_layout' => 'Product Detail Layout', 'productCheckoutConfig.product_detail.tabs_style' => 'Product Info Display',
-            'productCheckoutConfig.checkout.checkout_layout' => 'Checkout Layout',
+            'productCardConfig.card_variant' => 'পণ্য কার্ডের ধরন', 'homepageConfig.hero_layout' => 'হিরো লেআউট',
+            'homepageConfig.category_layout' => 'ক্যাটাগরি স্ট্রিপ', 'homepageConfig.promo_layout' => 'প্রমো ব্যানার লেআউট',
+            'homepageConfig.section_heading_style' => 'শিরোনামের স্টাইল', 'productCheckoutConfig.shop.shop_layout' => 'শপ লেআউট',
+            'productCheckoutConfig.shop.shop_hero_style' => 'শপ হেডার স্টাইল', 'productCheckoutConfig.shop.default_view' => 'ডিফল্ট ভিউ মোড',
+            'productCheckoutConfig.product_detail.detail_layout' => 'পণ্য পেজের লেআউট', 'productCheckoutConfig.product_detail.tabs_style' => 'পণ্যের তথ্য প্রদর্শন',
+            'productCheckoutConfig.checkout.checkout_layout' => 'চেকআউট লেআউট',
             'section' => 'বিভাগ', 'productCardConfig' => 'পণ্য কার্ড সেটিংস', 'homepageConfig' => 'হোমপেজ সেটিংস',
             'productCheckoutConfig' => 'পণ্য ও চেকআউট সেটিংস', 'productCardConfig.desktop_columns' => 'Desktop কলাম সংখ্যা',
             'productCardConfig.mobile_columns' => 'Mobile কলাম সংখ্যা', 'productCardConfig.colors.*' => 'কার্ডের রং',

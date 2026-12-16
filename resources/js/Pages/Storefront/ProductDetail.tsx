@@ -63,7 +63,7 @@ export default function ProductDetail({
         return product.variants.filter((v) => !v.manage_stock || v.stock_quantity > 0);
     }, [product.variants]);
 
-    const [selectedVariant, setSelectedVariant] = useState<ProductVariant>(() => {
+    const [selectedVariant, setSelectedVariant] = useState<ProductVariant | undefined>(() => {
         return availableVariants[0] || product.variants[0];
     });
 
@@ -628,7 +628,7 @@ export default function ProductDetail({
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14">
                 <div data-detail-layout={detailLayout} className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
                     {/* Column 1: Vertical Thumbnails + Main Image (5 cols) */}
-                    {detailLayout === 'editorial_stacked' ? <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:col-span-7" aria-label="Product lookbook">
+                    {detailLayout === 'editorial_stacked' ? <div className={`grid gap-2 sm:gap-3 lg:col-span-7 ${allImages.length <= 1 ? 'grid-cols-1' : 'grid-cols-2'}`} aria-label="Product lookbook">
                         {(allImages.length ? allImages : [{ id: 0, url: activeImageUrl, alt_text: product.title }]).map((img, index) => <button key={`${img.id}-${index}`} type="button" aria-label={`Zoom image ${index + 1}`} onClick={() => { setActiveImageUrl(img.url); setIsLightboxOpen(true); }} className="aspect-[3/4] overflow-hidden rounded-xl bg-soft focus-visible:outline-2 focus-visible:outline-highlight"><SafeImage src={img.url} alt={img.alt_text || product.title} className="h-full w-full object-cover" fallbackText="No Image Available" /></button>)}
                     </div> : <div className="lg:col-span-5 flex flex-col-reverse sm:flex-row gap-3">
                         {/* Vertical Thumbnail Rail */}
@@ -735,7 +735,7 @@ export default function ProductDetail({
                             )}
                         </div>
 
-                        {detailLayout === 'spec_first_wide' && <section aria-label="Quick Specs and Highlights" className="rounded-xl border border-line bg-page p-4"><h2 className="mb-2 text-sm font-bold text-ink">Quick Specs / Highlights</h2><dl className="grid grid-cols-2 gap-2 text-xs text-body"><div><dt className="text-muted">SKU</dt><dd className="font-semibold">{selectedVariant?.sku || 'N/A'}</dd></div><div><dt className="text-muted">Availability</dt><dd className="font-semibold">{isCurrentInStock ? 'In Stock' : 'Out of Stock'}</dd></div>{product.is_free_shipping && <div><dt className="text-muted">Delivery</dt><dd className="font-semibold">Free Delivery</dd></div>}{(custom?.show_return_policy ?? true) && <div><dt className="text-muted">Return policy</dt><dd className="font-semibold">{deliveryInfo.return_policy_days} days return</dd></div>}{selectedVariant?.attributes && Object.entries(selectedVariant.attributes).map(([key, value]) => <div key={key}><dt className="capitalize text-muted">{key}</dt><dd className="font-semibold">{value}</dd></div>)}</dl></section>}
+                        {detailLayout === 'spec_first_wide' && <section aria-label="Quick Specs and Highlights" className="rounded-xl border border-line bg-page p-4"><h2 className="mb-2 text-sm font-bold text-ink">Quick Specs / Highlights</h2><dl className="grid grid-cols-2 gap-2 text-xs text-body"><div><dt className="text-muted">SKU</dt><dd className="font-semibold">{selectedVariant?.sku || 'N/A'}</dd></div><div><dt className="text-muted">Availability</dt><dd className="font-semibold">{isCurrentInStock ? 'In Stock' : 'Out of Stock'}</dd></div><div><dt className="text-muted">Authenticity</dt><dd className="font-semibold">100% Authentic</dd></div>{product.is_free_shipping && <div><dt className="text-muted">Delivery</dt><dd className="font-semibold">Free Delivery</dd></div>}{(custom?.show_return_policy ?? true) && <div><dt className="text-muted">Return policy</dt><dd className="font-semibold">{deliveryInfo.return_policy_days} days return</dd></div>}{selectedVariant?.attributes && Object.entries(selectedVariant.attributes).map(([key, value]) => <div key={key}><dt className="capitalize text-muted">{key}</dt><dd className="font-semibold">{value}</dd></div>)}</dl></section>}
 
                         {/* Combo Pack Mode (`combo_pack_size > 1`) OR Standard Variants Selector */}
                         {isComboProduct ? (
@@ -923,11 +923,11 @@ export default function ProductDetail({
                                 <div className="space-y-2.5 pt-2 border-t border-line/70">
                                     <label className="block text-xs font-semibold text-stone-700">
                                         Select Option:{' '}
-                                        <span className="font-bold text-ink">{selectedVariant.name}</span>
+                                        <span className="font-bold text-ink">{selectedVariant?.name}</span>
                                     </label>
                                     <div className="flex flex-wrap gap-2">
                                         {product.variants.map((v) => {
-                                            const isSelected = selectedVariant.id === v.id;
+                                            const isSelected = selectedVariant?.id === v.id;
                                             const isOutOfStock = v.manage_stock && v.stock_quantity <= 0;
 
                                             return (
@@ -1252,11 +1252,12 @@ export default function ProductDetail({
                         </button>
                     </div>}
 
-                    <div role={tabsStyle === 'tabs' ? 'tabpanel' : undefined} id={tabsStyle === 'tabs' ? 'product-info-panel' : undefined} aria-labelledby={tabsStyle === 'tabs' ? `product-tab-${activeTab}` : undefined} className={tabsStyle === 'stacked_cards' ? 'space-y-4 text-xs sm:text-sm text-gray-700 leading-relaxed' : 'pt-6 text-xs sm:text-sm text-gray-700 leading-relaxed max-w-4xl'}>
+                    <div role={tabsStyle === 'tabs' ? 'tabpanel' : undefined} id={tabsStyle === 'tabs' ? 'product-info-panel' : undefined} aria-labelledby={tabsStyle === 'tabs' ? `product-tab-${activeTab}` : undefined} className={tabsStyle === 'stacked_cards' || tabsStyle === 'accordion' ? 'space-y-4 text-xs sm:text-sm text-gray-700 leading-relaxed pt-4' : 'pt-6 text-xs sm:text-sm text-gray-700 leading-relaxed max-w-4xl'}>
                         {(tabsStyle !== 'tabs' || activeTab === 'desc') && (
-                            <div className={tabsStyle === 'stacked_cards' ? 'rounded-2xl border border-line bg-surface p-5' : ''}>
+                            <div className={tabsStyle === 'stacked_cards' ? 'rounded-2xl border border-line bg-surface p-5' : tabsStyle === 'accordion' ? 'rounded-xl border border-line bg-surface px-4 py-1' : ''}>
                                 {tabsStyle === 'stacked_cards' && <h2 className="mb-3 text-base font-bold text-ink">Description</h2>}
-                                <details open={tabsStyle === 'tabs' || tabsStyle === 'stacked_cards' ? true : undefined}><summary className={tabsStyle === 'accordion' ? 'cursor-pointer font-bold text-ink py-3' : 'hidden'}>Description</summary>
+                                <details open><summary className={tabsStyle === 'accordion' ? 'cursor-pointer font-bold text-ink py-3' : 'hidden'}>Description</summary>
+                                <div className={tabsStyle === 'accordion' ? 'pb-3' : ''}>
                                 {product.description ? (
                                     /<[a-z][\s\S]*>/i.test(product.description) ? (
                                         <div
@@ -1269,14 +1270,15 @@ export default function ProductDetail({
                                 ) : (
                                     <p className="text-gray-400 italic">No additional description provided.</p>
                                 )}
+                                </div>
                                 </details>
                             </div>
                         )}
 
                         {(tabsStyle !== 'tabs' || activeTab === 'specs') && (
-                            <div className="border border-line rounded-xl overflow-hidden bg-surface">
-                                {tabsStyle === 'stacked_cards' && <h2 className="px-5 pt-4 text-base font-bold text-ink">Specifications</h2>}
-                                <details open={tabsStyle !== 'accordion' ? true : undefined}><summary className={tabsStyle === 'accordion' ? 'cursor-pointer font-bold text-ink p-3' : 'hidden'}>Specifications</summary>
+                            <div className={`border border-line overflow-hidden bg-surface ${tabsStyle === 'stacked_cards' ? 'rounded-2xl' : 'rounded-xl'}`}>
+                                {tabsStyle === 'stacked_cards' && <h2 className="px-5 pt-4 pb-3 text-base font-bold text-ink">Specifications</h2>}
+                                <details open={tabsStyle !== 'accordion' ? true : undefined}><summary className={tabsStyle === 'accordion' ? 'cursor-pointer font-bold text-ink px-4 py-3' : 'hidden'}>Specifications</summary>
                                 <table className="min-w-full divide-y divide-line text-left text-xs sm:text-sm">
                                     <tbody className="divide-y divide-stone-100">
                                         <tr className="bg-page">
@@ -1313,9 +1315,10 @@ export default function ProductDetail({
                         )}
 
                         {(tabsStyle !== 'tabs' || activeTab === 'delivery') && (
-                            <div className={`space-y-2.5 text-xs sm:text-sm text-gray-600 ${tabsStyle === 'stacked_cards' ? 'rounded-2xl border border-line bg-surface p-5' : ''}`}>
+                            <div className={`space-y-2.5 text-xs sm:text-sm text-gray-600 ${tabsStyle === 'stacked_cards' ? 'rounded-2xl border border-line bg-surface p-5' : tabsStyle === 'accordion' ? 'rounded-xl border border-line bg-surface px-4 py-1' : ''}`}>
                                 {tabsStyle === 'stacked_cards' && <h2 className="text-base font-bold text-ink">Delivery &amp; Return Policy</h2>}
                                 <details open={tabsStyle !== 'accordion' ? true : undefined}><summary className={tabsStyle === 'accordion' ? 'cursor-pointer font-bold text-ink py-3' : 'hidden'}>Delivery &amp; Return Policy</summary>
+                                <div className={tabsStyle === 'accordion' ? 'pb-3 space-y-2' : 'space-y-2.5'}>
                                 <p className="font-bold text-gray-900">Delivery &amp; Return Guidelines:</p>
                                 <ul className="list-disc list-inside space-y-1.5 pl-1">
                                     <li>
@@ -1332,6 +1335,7 @@ export default function ProductDetail({
                                         eligible items.
                                     </li>
                                 </ul>
+                                </div>
                                 </details>
                             </div>
                         )}
@@ -1399,6 +1403,13 @@ export default function ProductDetail({
             {/* Combo Slot Color Picker Popup Modal */}
             {isComboProduct && isComboModalOpen && (
                 <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Combo color selector"
+                    tabIndex={-1}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Escape') setIsComboModalOpen(false);
+                    }}
                     className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
                     onClick={() => setIsComboModalOpen(false)}
                 >
@@ -1487,12 +1498,14 @@ export default function ProductDetail({
                     >
                         <X className="w-5 h-5" />
                     </button>
-                    <img
-                        src={activeImageUrl}
-                        alt={product.title}
-                        className="max-w-full max-h-[88vh] rounded-xl object-contain shadow-xl"
-                        onClick={(e) => e.stopPropagation()}
-                    />
+                    <div onClick={(e) => e.stopPropagation()} className="max-w-full max-h-[88vh]">
+                        <SafeImage
+                            src={activeImageUrl}
+                            alt={product.title}
+                            className="max-w-full max-h-[88vh] rounded-xl object-contain shadow-xl"
+                            fallbackText={product.title}
+                        />
+                    </div>
                 </div>
             )}
         </StorefrontLayout>

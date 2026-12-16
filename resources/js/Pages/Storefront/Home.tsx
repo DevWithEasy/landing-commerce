@@ -63,7 +63,9 @@ export default function Home({
     const categoryEnabled = enabled('category_sections', sectionsConfig.category_sections_enabled);
     const customHeading = (key: HomepageSectionKey) => {
         const item = section(key);
-        return item && (item.title || item.subtitle || item.view_all_label) ? <div className={headingStyle === 'classic' ? 'mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 pt-5 sm:px-6 lg:px-8' : `mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8 ${headingClass}`}><div>{item.title && <h2 className="text-2xl font-bold text-ink">{item.title}</h2>}{item.subtitle && <p className="mt-1 text-sm text-muted">{item.subtitle}</p>}</div>{item.view_all_label && <Link href="/shop" className="text-xs font-semibold text-stone-700 hover:text-price">{item.view_all_label} →</Link>}</div> : null;
+        return item && (item.title || item.subtitle || item.view_all_label)
+            ? <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8"><div className={`${headingClass} mb-0`}><div>{item.title && <h2 className="text-2xl font-bold text-ink">{item.title}</h2>}{item.subtitle && <p className="mt-1 text-sm text-muted">{item.subtitle}</p>}</div>{item.view_all_label && <Link href="/shop" className="text-xs font-semibold text-stone-700 hover:text-price">{item.view_all_label} →</Link>}</div></div>
+            : null;
     };
     const [loadedCategorySections, setLoadedCategorySections] = useState<Category[]>(categorySections);
     const [pendingCategoryIds, setPendingCategoryIds] = useState<number[]>(remainingCategoryIds);
@@ -182,7 +184,7 @@ export default function Home({
                         {categories.slice(0, 10).map((cat) => (
                             <Link
                                 key={cat.id}
-                                href={`/category/${cat.slug}`}
+                                href={`/category/${encodeURIComponent(cat.slug)}`}
                                 className="group bg-soft hover:brightness-95 border border-line/60 rounded-xl p-2.5 transition-all text-center flex flex-col items-center justify-between"
                             >
                                 <div className="w-full aspect-square mb-1.5 flex items-center justify-center overflow-hidden">

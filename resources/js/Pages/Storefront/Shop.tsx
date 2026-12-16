@@ -502,7 +502,7 @@ export default function Shop({
                 </div>
             </section> : <header data-shop-header={headerStyle} className={headerStyle === 'compact_breadcrumb' ? 'border-b border-line bg-page' : 'border-b border-line bg-surface'}>
                 <div className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${headerStyle === 'compact_breadcrumb' ? 'flex flex-wrap items-center gap-x-4 gap-y-1 py-3' : 'py-8 sm:py-10'}`}>
-                    <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-muted"><Link href="/">Home</Link><ChevronRight className="h-3 w-3" /><Link href="/shop">Shop</Link>{selectedCategory && <><ChevronRight className="h-3 w-3" /><span aria-current="page">{selectedCategory.name}</span></>}</nav>
+                    <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-muted"><Link href="/">Home</Link><ChevronRight className="h-3 w-3" /><Link href="/shop">Shop</Link>{activeParentCategory && selectedCategory && activeParentCategory.id !== selectedCategory.id && <><ChevronRight className="h-3 w-3" /><Link href={categoryHref(activeParentCategory.slug)}>{activeParentCategory.name}</Link></>}{selectedCategory && <><ChevronRight className="h-3 w-3" /><span aria-current="page">{selectedCategory.name}</span></>}</nav>
                     <h1 className={`font-serif font-bold text-ink ${headerStyle === 'compact_breadcrumb' ? 'text-lg' : 'mt-3 text-3xl sm:text-4xl'}`}>{selectedCategory?.name || 'Shop Collection'}</h1>
                     {headerStyle === 'clean_minimal_header' && <p className="mt-2 max-w-2xl text-sm text-muted">{selectedCategory?.description || `Explore collections at ${theme.store_name}.`}</p>}
                 </div>
@@ -683,7 +683,7 @@ export default function Shop({
                             <>
                                 {viewMode === 'grid' ? (
                                     <div className={shopLayout === 'compact_catalog' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5' : productGridClasses(storefrontProductCardConfigured ? storefrontProductCard : null, 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5')}>
-                                        {products.data.map((product) => shopLayout === 'compact_catalog' ? <div key={product.id} className="min-w-0"><ProductCard product={product} /><p className="mt-1 truncate px-1 text-[11px] text-muted">{product.variants?.[0]?.sku && <>SKU: {product.variants[0].sku} · </>}{!product.variants?.length || product.variants.some(v => !v.manage_stock || v.stock_quantity > 0) ? 'In stock' : 'Stock Out'}</p></div> : <ProductCard key={product.id} product={product} />)}
+                                        {products.data.map((product) => shopLayout === 'compact_catalog' ? <div key={product.id} className="min-w-0"><ProductCard product={product} /><p className="mt-1 truncate px-1 text-[11px] text-muted">{product.variants?.[0]?.sku && <>SKU: {product.variants[0].sku}{!(storefrontProductCardConfigured && storefrontProductCard?.card_variant === 'tech_spec') && ' · '}</>}{!(storefrontProductCardConfigured && storefrontProductCard?.card_variant === 'tech_spec') && (!product.variants?.length || product.variants.some(v => !v.manage_stock || v.stock_quantity > 0) ? 'In stock' : 'Stock Out')}</p></div> : <ProductCard key={product.id} product={product} />)}
                                     </div>
                                 ) : (
                                     <div className="space-y-3.5">

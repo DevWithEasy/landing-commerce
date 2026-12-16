@@ -503,7 +503,7 @@ export default function CheckoutShow({
                             />
 
                             <div>
-                                <div className="flex items-center gap-2.5 mb-4"><span className="w-6 h-6 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center">1</span><h2 className="font-serif text-lg font-bold text-gray-900">Contact & Delivery Information</h2></div>
+                                <div className="flex items-center gap-2.5 mb-4"><span className="w-6 h-6 rounded-full bg-brand text-brand-text text-xs font-bold flex items-center justify-center">1</span><h2 className="font-serif text-lg font-bold text-gray-900">Contact & Delivery Information</h2></div>
                                 <div className={isCompact ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-4'}>
                                     {checkoutFields.map((field) => {
                                         const id = `checkout_${field.id}`;
@@ -767,7 +767,7 @@ export default function CheckoutShow({
                                 >
                                     {isSubmitting ? (
                                         <>
-                                            <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                                            <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                                             <span>Processing...</span>
                                         </>
                                     ) : (
@@ -784,14 +784,20 @@ export default function CheckoutShow({
                     {/* Right Column: Order Summary & Trust Card (4 cols) */}
                     <div className={`${isExpress ? 'w-full order-1' : isCompact ? 'lg:col-span-5 lg:sticky lg:top-4' : 'lg:col-span-4 lg:sticky lg:top-4'} space-y-5`}>
                         {/* One summary instance shared across all layouts */}
-                        <SummaryContainer className={`bg-surface rounded-xl border border-line/80 ${isCompact ? 'p-4' : 'p-6'}`}>
-                            {isExpress && <summary className="flex cursor-pointer items-center justify-between gap-3 text-sm font-bold text-ink"><span>Order Summary · {isCartMode && cart ? cart.total_items : quantity} items</span><span>{formatBdt(grandTotal)}</span></summary>}
-                            <div className={`flex items-center justify-between pb-3.5 mb-4 border-b border-stone-100 ${isExpress ? 'mt-4' : ''}`}>
-                                <h3 className="font-serif text-lg font-bold text-gray-900">Order Summary</h3>
-                                <span className="text-xs font-medium text-gray-500">
-                                    {isCartMode && cart ? `${cart.total_items} Items` : `${quantity} Item${quantity > 1 ? 's' : ''}`}
-                                </span>
-                            </div>
+                        <SummaryContainer open={isExpress ? true : undefined} className={`bg-surface rounded-xl border border-line/80 ${isCompact ? 'p-4' : 'p-6'}`}>
+                            {isExpress ? (
+                                <summary className="flex cursor-pointer items-center justify-between gap-3 text-sm font-bold text-ink pb-3 mb-4 border-b border-stone-100">
+                                    <span>Order Summary · {(isCartMode && cart ? cart.total_items : quantity)} {(isCartMode && cart ? cart.total_items : quantity) === 1 ? 'item' : 'items'}</span>
+                                    <span>{formatBdt(grandTotal)}</span>
+                                </summary>
+                            ) : (
+                                <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-stone-100">
+                                    <h3 className="font-serif text-lg font-bold text-gray-900">Order Summary</h3>
+                                    <span className="text-xs font-medium text-gray-500">
+                                        {isCartMode && cart ? `${cart.total_items} Items` : `${quantity} Item${quantity > 1 ? 's' : ''}`}
+                                    </span>
+                                </div>
+                            )}
 
                             {isCartMode && cart ? (
                                 <div className="space-y-3.5 divide-y divide-stone-100">

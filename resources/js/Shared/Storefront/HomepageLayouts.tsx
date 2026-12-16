@@ -23,9 +23,15 @@ export function PromoLayouts({ layout, promo }: { layout: Exclude<PromoBannerLay
         const offer = kind === 'seasonal' ? seasonal : combo;
         const name = offer?.title || (kind === 'seasonal' ? 'Up to 50% OFF' : 'Combo Deals');
         const image = safeStorefrontImage(offer?.image_url);
-        return <article className={`${kind === 'seasonal' ? 'bg-brand text-brand-text' : 'border border-line bg-surface text-ink'} flex ${layout === 'full_strip' && kind === 'combo' ? 'min-h-0 rounded-full px-5 py-3' : 'min-h-32 rounded-xl p-5'} items-center justify-between gap-3 ${layout === 'asymmetric_showcase' ? (kind === 'seasonal' ? 'lg:col-span-7' : 'lg:col-span-5') : ''}`}>
-            <div><h3 className="text-xl font-bold">{name}</h3><p className="mt-1 text-sm opacity-80">{offer?.subtitle ?? (kind === 'seasonal' ? 'On Selected Items' : 'Buy More, Save More')}</p>{(offer?.button_text ?? 'Shop now') && <Link href={href(offer?.button_url)} className="mt-3 inline-flex items-center gap-1 rounded-lg bg-cta px-4 py-2 text-xs font-semibold text-cta-text">{offer?.button_text ?? 'Shop now'} <ArrowRight className="h-4 w-4" /></Link>}</div>
-            {image && <img src={image} alt="" className="h-24 w-24 shrink-0 rounded-lg object-cover" />}
+        return <article className={`${kind === 'seasonal' ? 'bg-brand text-brand-text' : 'border border-line bg-surface text-ink'} flex ${layout === 'full_strip' && kind === 'combo' ? 'min-h-0 rounded-2xl px-6 py-4' : 'min-h-32 rounded-xl p-5'} items-center justify-between gap-3 ${layout === 'asymmetric_showcase' ? (kind === 'seasonal' ? 'lg:col-span-7' : 'lg:col-span-5') : ''}`}>
+            <div className="min-w-0">
+                {kind === 'seasonal' && seasonal?.badge && <span className="mb-1 inline-block text-[11px] font-semibold uppercase tracking-[0.16em] opacity-80">{seasonal.badge}</span>}
+                {kind === 'combo' && (combo?.badge_label || combo?.badge_value) && <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-sale px-2 py-0.5 text-[10px] font-bold text-white">{combo.badge_label} {combo.badge_value}</span>}
+                <h3 className="text-xl font-bold">{name}</h3>
+                <p className="mt-1 text-sm opacity-80">{offer?.subtitle ?? (kind === 'seasonal' ? 'On Selected Items' : 'Buy More, Save More')}</p>
+                {(offer?.button_text ?? 'Shop now') && <Link href={href(offer?.button_url)} className="mt-3 inline-flex items-center gap-1 rounded-lg bg-cta px-4 py-2 text-xs font-semibold text-cta-text">{offer?.button_text ?? 'Shop now'} <ArrowRight className="h-4 w-4" /></Link>}
+            </div>
+            {image && <SafeImage src={image} alt={name} className="h-24 w-24 shrink-0 rounded-lg object-cover" fallbackText="" />}
         </article>;
     };
     return <section data-promo-layout={layout} className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8"><div className={layout === 'asymmetric_showcase' ? 'grid gap-4 lg:grid-cols-12' : layout === 'three_column_mini' ? 'grid gap-4 md:grid-cols-3' : 'grid gap-2'}>{card('seasonal')}{card('combo')}{layout === 'three_column_mini' && <article className="flex items-center gap-3 rounded-xl border border-line bg-surface p-5 text-ink"><Truck className="h-8 w-8 text-price" aria-hidden="true" /><div><h3 className="font-bold">Fast Delivery</h3><p className="text-sm text-muted">Cash on delivery available</p></div></article>}</div></section>;
