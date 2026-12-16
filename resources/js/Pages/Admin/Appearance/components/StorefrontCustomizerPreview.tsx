@@ -15,15 +15,19 @@ export function CardPreview({config: c, t}: {config: StorefrontProductCardConfig
     const buttonStyle = (bg: string, text: string): CSSProperties => c.button_style === 'outline'
         ? {border:`1px solid ${color(bg,'#f96d16')}`,color:color(bg,'#f96d16'),backgroundColor:'transparent'}
         : {backgroundColor:color(bg,'#f96d16'),color:color(text,'#fff')};
-    return <div className={`group mx-auto max-w-56 overflow-hidden ${radius} ${style}`} style={cardStyle} data-testid="card-preview">
+    const variant = c.card_variant ?? 'classic';
+    return <div className={`group mx-auto max-w-56 overflow-hidden ${radius} ${variant === 'editorial_minimal' ? 'border border-transparent' : style}`} style={cardStyle} data-testid="card-preview" data-preview-card-variant={variant}>
+        {variant === 'tech_spec' && <div className="flex justify-between border-b px-2 py-1 text-xs"><span>{t('In stock','স্টকে আছে')}</span><span>−20%</span></div>}
         <div className={`relative overflow-hidden bg-slate-100 ${aspect}`}><div className={`flex h-full items-center justify-center text-4xl text-slate-300 transition-transform ${c.hover_zoom ? 'group-hover:scale-105' : ''}`} aria-hidden="true">◇</div>
-            {c.show_discount_badge && <span className="absolute left-2 top-2 rounded-full px-2 py-1 text-xs" style={badge(co.badge_bg,co.badge_text)}>-20%</span>}
+            {c.show_discount_badge && <span className="absolute left-2 top-2 rounded-full px-2 py-1 text-xs" style={badge(co.badge_bg,co.badge_text)}>{variant === 'bazaar_express' ? 'Save ৳200' : '-20%'}</span>}
             {c.show_wishlist && <span className="absolute right-2 top-2 rounded-full bg-white p-2 text-slate-600"><Heart aria-label={t('Wishlist','উইশলিস্ট')} className="h-4 w-4" /></span>}
             {c.show_stock_badge && <span className="absolute bottom-2 left-2 rounded bg-slate-800 px-2 py-1 text-xs text-white">{c.out_of_stock_label}</span>}
         </div>
-        <div className="space-y-2 p-3">{c.show_category && <p className="text-xs text-slate-500">{t('Sample category','নমুনা ক্যাটাগরি')}</p>}<p className="font-semibold text-sm">{t('Sample product','নমুনা পণ্য')}</p>
+        <div className="space-y-2 p-3">{c.show_category && <p className="text-xs text-slate-500">{t('Sample category','নমুনা ক্যাটাগরি')}</p>}<p className={`text-sm ${variant === 'editorial_minimal' ? 'font-serif text-base' : 'font-semibold'}`}>{t('Sample product','নমুনা পণ্য')}</p>
             <p className="flex flex-wrap items-center gap-2 text-sm" style={{justifyContent:c.text_align === 'center' ? 'center' : 'flex-start'}}><strong style={{color:color(co.sale_price_color,'#ea580c')}}>৳800</strong><span className="text-xs line-through" style={{color:color(co.regular_price_color,'#78716c')}}>৳1,000</span></p>
-            <div className={`flex flex-wrap gap-2 ${c.text_align === 'center' ? 'justify-center' : ''}`}>
+            {variant === 'tech_spec' && <span className="rounded bg-slate-100 px-2 py-1 text-xs">{t('Options available','বিকল্প আছে')}</span>}
+            <div className={`flex flex-wrap gap-2 ${variant === 'tech_spec' ? 'border-t pt-2' : ''} ${c.text_align === 'center' ? 'justify-center' : ''}`}>
+                {variant === 'grocery_quick_qty' && c.button_mode !== 'none' && c.button_mode !== 'order_now' && <span className="rounded border px-2 py-1 text-xs">− &nbsp;1&nbsp; +</span>}
                 {(c.button_mode === 'icon_cart' || c.button_mode === 'add_to_cart' || c.button_mode === 'both') && <span className="rounded-md px-2 py-1.5 text-xs font-semibold" style={buttonStyle(co.button_bg,co.button_text)}>{c.button_mode === 'icon_cart' ? <ShoppingCart aria-label={t('Cart icon','কার্ট আইকন')} className="h-4 w-4" /> : c.add_to_cart_label}</span>}
                 {(c.button_mode === 'order_now' || c.button_mode === 'both') && <span className="rounded-md px-2 py-1.5 text-xs font-semibold" style={buttonStyle(co.secondary_button_bg,co.secondary_button_text)}>{c.order_now_label}</span>}
             </div>

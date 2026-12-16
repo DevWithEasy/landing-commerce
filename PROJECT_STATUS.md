@@ -289,3 +289,10 @@ Verification: `npm run type-check`, production build, full bounded JS suite (174
 ## Multi-Layout Storefront — Phase 2 homepage
 
 With user approval to defer unavailable Phase 1 PHP verification, implemented homepage hero, category, promo and section-heading layouts with bilingual admin selectors and schematic preview. Default layout remains in place, and category lazy loading is preserved. New JS interaction tests cover variants, empty data, carousel navigation, safe new-layout links and observer behavior. TypeScript, build, targeted lint and the full bounded JS suite (176/176) passed; targeted tests were rerun after the final test assertion. Full ESLint reported 0 errors and 5 existing warnings. Browser/mobile and screen-reader checks remain outstanding. PHP/vendor remain unavailable, so Phase 1 Laravel tests are still unverified.
+
+
+## Multi-Layout Storefront — Phase 3 product cards
+
+Added editorial, tech, grocery quick-quantity and express-COD card variants alongside the unchanged classic design, with bilingual selection and an illustrative admin preview. Cart, stock and selection logic remain shared; grocery quantity is carried into the real quick-select modal and checked against selected variant stock before submission, while server enforcement remains authoritative. The existing cart endpoint is `/cart/items`. Added tests cover all variants, zero-price and discounts, out-of-stock, simple cart/direct order, and real variant/combo selection.
+
+TypeScript, build and the bounded JS suite (178/178) passed; targeted interaction tests, lint and build passed again after a final style refinement. Full ESLint had 0 errors and 5 existing warnings. Real browser/mobile/accessibility checks remain outstanding, as do Phase 1 Laravel/Pest tests (native PHP/vendor unavailable).

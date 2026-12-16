@@ -141,6 +141,8 @@ Upgrade `ProductCard.tsx` from a single card structure into 5 distinct card arch
   - `npm run build`
 - **STOP after Phase 3 verification passes before starting Phase 4.**
 
+**Phase 3 status:** Added editorial, tech, grocery quantity and express-COD card designs while preserving the classic card and shared cart/checkout/selection logic. Grocery quantities carry into the real variant/combo selector, and selected-variant stock is checked before submission; server-side validation remains authoritative. Admin offers bilingual selection and illustrative previews. Tests exercise five variants, stock, discount, zero-price, real variant/combo cart selection and checkout navigation; this repository uses the existing `/cart/items` endpoint rather than the plan's `/cart/add`. TypeScript, build and 178/178 bounded JS tests passed; targeted interaction tests, lint and final build passed after a final style change. Full ESLint had 0 errors and 5 existing warnings. Browser/mobile/screen-reader checks and Phase 1 Laravel/Pest verification remain outstanding. Continue after user approval.
+
 ---
 
 ## Phase 4: Shop Catalog Multi-Layout System (`Shop.tsx`)

@@ -1,29 +1,25 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Heart, ShoppingCart } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { isComboProduct } from '@/Builder/blocks/commerceComboHelpers';
 import type { Product, SharedProps } from '@/types';
-import { safeStorefrontColor } from './Storefront/safeLinks';
+import { safeStorefrontColor, safeStorefrontImage } from './Storefront/safeLinks';
 import { ProductQuickSelectModal } from './ProductQuickSelectModal';
 import { SafeImage } from './SafeImage';
+import { VariantProductCard } from './Storefront/VariantProductCard';
 
 interface ProductCardProps {
     product: Product;
 }
 
-export function formatBdt(amount: number | string): string {
-    const num = typeof amount === 'string' ? parseFloat(amount) : amount;
-    return `৳${(isNaN(num) ? 0 : num).toLocaleString('en-IN', {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
-    })}`;
-}
+export { formatBdt } from './Storefront/formatBdt';
+import { formatBdt } from './Storefront/formatBdt';
 
 export function ProductCard({ product }: ProductCardProps) {
     const shared = usePage<SharedProps>().props;
     const config = shared.storefrontProductCardConfigured ? shared.storefrontProductCard : null;
     const regular = typeof product.regular_price === 'string' ? parseFloat(product.regular_price) : product.regular_price;
-    const sale = product.sale_price ? (typeof product.sale_price === 'string' ? parseFloat(product.sale_price) : product.sale_price) : null;
+    const sale = product.sale_price !== null && product.sale_price !== undefined && product.sale_price !== '' ? (typeof product.sale_price === 'string' ? parseFloat(product.sale_price) : product.sale_price) : null;
     const currentPrice = sale !== null && sale < regular ? sale : regular;
 
     const discountPercent = useMemo(() => {
@@ -49,6 +45,10 @@ export function ProductCard({ product }: ProductCardProps) {
     const primaryVariant = product.variants?.[0];
     const isCombo = isComboProduct(product);
     const requiresSelection = isCombo || Boolean(product.variants && product.variants.length > 1);
+    const [quantity, setQuantity] = useState(1);
+    useEffect(() => { setQuantity(1); }, [product.id]);
+    const maxQuantity = !requiresSelection && primaryVariant?.manage_stock ? Math.max(1, Math.min(20, primaryVariant.stock_quantity)) : 20;
+    const effectiveQuantity = Math.min(quantity, maxQuantity);
     const [isAdding, setIsAdding] = useState(false);
     const [isSelectModalOpen, setIsSelectModalOpen] = useState(false);
     const [selectionAction, setSelectionAction] = useState<'cart' | 'order'>('cart');
@@ -80,7 +80,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 body: JSON.stringify({
                     product_id: product.id,
                     variant_id: primaryVariant?.id,
-                    quantity: 1,
+                    quantity: config?.card_variant === 'grocery_quick_qty' ? effectiveQuantity : 1,
                 }),
             });
 
@@ -105,13 +105,22 @@ export function ProductCard({ product }: ProductCardProps) {
     const handleOrder = () => {
         if (!isInStock) return;
         if (requiresSelection) { setSelectionAction('order'); setIsSelectModalOpen(true); }
-        else router.visit(checkoutUrl(primaryVariant?.id));
+        else router.visit(checkoutUrl(primaryVariant?.id, config?.card_variant === 'grocery_quick_qty' ? effectiveQuantity : 1));
     };
     const selector = requiresSelection && <ProductQuickSelectModal
         product={product} isOpen={isSelectModalOpen} onClose={() => setIsSelectModalOpen(false)}
+        initialQuantity={config?.card_variant === 'grocery_quick_qty' ? effectiveQuantity : 1}
         onSelectForCheckout={selectionAction === 'order' ? item => router.visit(checkoutUrl(item.variantId, item.quantity, item.comboSummary)) : undefined}
         ctaLabel={selectionAction === 'order' ? (config?.order_now_label || 'Order Now') : undefined}
         onAdded={cartData => { window.dispatchEvent(new CustomEvent('open-mini-cart', { detail: cartData })); router.reload({ only: ['cart'] }); }} />;
+
+    if (config && config.card_variant && config.card_variant !== 'classic') {
+        const secondaryImage = product.images?.map(image => safeStorefrontImage(image.url)).find(url => url && url !== imageUrl) || '';
+        return <VariantProductCard product={product} config={config} imageUrl={imageUrl} secondaryImage={secondaryImage}
+            currentPrice={currentPrice} regular={regular} sale={sale} discountPercent={discountPercent} isInStock={isInStock}
+            requiresSelection={requiresSelection} isAdding={isAdding} quantity={effectiveQuantity} maxQuantity={maxQuantity}
+            onQuantityChange={setQuantity} onAdd={handleQuickAddToCart} onOrder={handleOrder} selector={selector} />;
+    }
 
     if (config) {
         const c = config.colors;
