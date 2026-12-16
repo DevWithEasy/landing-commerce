@@ -8,10 +8,12 @@ use App\Modules\Cart\Services\CartManagerService;
 use App\Modules\Checkout\Support\CheckoutFormToken;
 use App\Modules\Orders\Models\IncompleteOrder;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\ValidationException;
 
 class CaptureIncompleteOrderRequest extends FormRequest
 {
     private ?int $resolvedLandingPageId = null;
+    private bool $hasCheckoutToken = false;
 
     public function authorize(): bool
     {
@@ -38,9 +40,12 @@ class CaptureIncompleteOrderRequest extends FormRequest
 
         $formToken = $this->input('checkout_form');
         if (is_string($formToken) && $formToken !== '') {
-            $parsed = CheckoutFormToken::parse($formToken);
-            if ($parsed !== null && isset($parsed['landing_page_id']) && is_int($parsed['landing_page_id'])) {
+            $this->hasCheckoutToken = true;
+            try {
+                $parsed = CheckoutFormToken::verify($formToken);
                 $this->resolvedLandingPageId = $parsed['landing_page_id'];
+            } catch (ValidationException) {
+                // An invalid token must never promote an unsigned page ID into trusted context.
             }
         }
     }
@@ -91,7 +96,7 @@ class CaptureIncompleteOrderRequest extends FormRequest
 
     public function resolvedLandingPageId(): ?int
     {
-        if ($this->resolvedLandingPageId !== null) {
+        if ($this->hasCheckoutToken) {
             return $this->resolvedLandingPageId;
         }
 

@@ -370,7 +370,12 @@
     $trustIconSize = $safeCss($props['trustIconSize'] ?? '14px') ?: '14px';
 
     // Only show configured, active methods. Invented methods cannot be fulfilled.
-    $activeMethods = $shippingMethods ?? collect();
+    $funnelShipping = $funnelShipping ?? ['mode' => 'global', 'methods' => $shippingMethods ?? collect(), 'free_label' => 'Free Delivery'];
+    $shippingFree = $funnelShipping['mode'] === 'free';
+    $activeMethods = $funnelShipping['methods'];
+    $funnelPaymentMode = $funnelPaymentMode ?? 'global';
+    $funnelPayments = $funnelPayments ?? collect();
+    $funnelOrderBump = $funnelOrderBump ?? null;
     $firstMethod = $activeMethods->first();
     $defaultShippingFee = (float) ($firstMethod?->rate ?? 0);
 
@@ -524,6 +529,7 @@
 
             <form id="landing-cod-form" method="POST" action="{{ route('checkout.cod.store') }}"
                 data-incomplete-url="{{ route('checkout.incomplete.capture') }}"
+                data-shipping-free="{{ $shippingFree ? '1' : '0' }}" data-payment-mode="{{ $funnelPaymentMode }}"
                 {!! $bodyStyle !!}>
                 @csrf
                 <input type="hidden" name="checkout_form" value="{{ $checkoutToken }}" />
@@ -943,6 +949,9 @@
                                     <span style="color: {{ e($requiredMarkColor) }};">*</span>
                                 @endif
                             </h3>
+                            @if ($shippingFree)
+                                <p class="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900" data-funnel-free-shipping>{{ $funnelShipping['free_label'] }} · ৳0</p>
+                            @else
                             @if ($activeMethods->isEmpty())
                                 <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">ডেলিভারি পদ্ধতি এখনো সেট করা হয়নি। অর্ডারের জন্য ব্যবসার সঙ্গে যোগাযোগ করুন।</p>
                             @endif
@@ -980,6 +989,7 @@
                                     </label>
                                 @endforeach
                             </div>
+                            @endif
                         </div>
                     </div>
 
@@ -1005,8 +1015,11 @@
                                 <div class="flex justify-between">
                                     <span>{{ $summaryShipmentLabel }}</span>
                                     <span id="cod-summary-shipping" class="font-bold"
-                                        style="color: {{ e($accentColor) }};">{{ $firstMethod ? '৳'.number_format($defaultShippingFee, 0) : 'সেট করা হয়নি' }}</span>
+                                        style="color: {{ e($accentColor) }};">{{ $shippingFree ? '৳0' : ($firstMethod ? '৳'.number_format($defaultShippingFee, 2) : 'সেট করা হয়নি') }}</span>
                                 </div>
+                                @if ($funnelOrderBump)
+                                <div id="cod-bump-summary" class="hidden justify-between gap-3"><span>{{ $funnelOrderBump['headline'] ?: $funnelOrderBump['product_title'] }}</span><span>৳{{ $funnelOrderBump['offer_price'] }}</span></div>
+                                @endif
                                 <div class="flex justify-between border-t pt-2 font-extrabold"
                                     style="border-color: {{ e($summaryBorderColor) }};">
                                     <span>{{ $summaryTotalLabel }}</span>
@@ -1015,15 +1028,31 @@
                             </div>
                         @endif
 
-                        {{-- Payment Method Info Box --}}
-                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
-                            <div class="text-sm font-bold text-slate-800">
-                                {{ $paymentTitle }}
-                            </div>
-                            <div class="rounded-lg bg-slate-200/70 px-3.5 py-2.5 text-xs text-slate-600">
-                                {{ $paymentDescription }}
-                            </div>
-                        </div>
+                        {{-- Payment methods are enabled only when the page explicitly restricts them. --}}
+                        @if ($funnelPaymentMode === 'custom_methods')
+                            <fieldset class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+                                <legend class="px-1 text-sm font-bold text-slate-800">পেমেন্ট পদ্ধতি</legend>
+                                @forelse ($funnelPayments as $method)
+                                    <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 bg-white p-3 text-sm">
+                                        <input type="radio" class="cod-payment-radio mt-1" name="payment_method" value="{{ $method->code }}" data-requires-transaction="{{ $method->requires_transaction_id ? '1' : '0' }}" {{ $loop->first ? 'checked' : '' }} />
+                                        <span><strong>{{ $method->name }}</strong>@if ($method->account_number)<span class="block text-xs text-slate-600">{{ $method->account_number }}</span>@endif @if ($method->instructions)<span class="block whitespace-pre-line text-xs text-slate-600">{{ $method->instructions }}</span>@endif</span>
+                                    </label>
+                                @empty
+                                    <p class="text-sm text-amber-900">এই পেজের জন্য কোনো পেমেন্ট পদ্ধতি উপলব্ধ নেই। ব্যবসার সঙ্গে যোগাযোগ করুন।</p>
+                                @endforelse
+                                <div id="cod-payment-transaction-wrap" class="hidden"><label for="cod-payment-transaction" class="block text-sm font-medium text-slate-700">Transaction ID (TrxID)</label><input type="text" maxlength="100" id="cod-payment-transaction" name="payment_transaction_id" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" /></div>
+                            </fieldset>
+                        @else
+                            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5"><div class="text-sm font-bold text-slate-800">{{ $paymentTitle }}</div><div class="rounded-lg bg-slate-200/70 px-3.5 py-2.5 text-xs text-slate-600">{{ $paymentDescription }}</div></div>
+                        @endif
+
+                        @if ($funnelOrderBump)
+                            <label data-funnel-order-bump class="flex cursor-pointer gap-3 rounded-xl border-2 border-dashed bg-amber-50 p-4" style="border-color: {{ $funnelOrderBump['highlight_color'] }};">
+                                <input type="checkbox" name="accept_order_bump" value="1" id="cod-order-bump" data-price="{{ $funnelOrderBump['offer_price'] }}" class="mt-1 h-5 w-5 shrink-0" />
+                                @if ($funnelOrderBump['image_url'])<img src="{{ $funnelOrderBump['image_url'] }}" alt="" class="h-16 w-16 shrink-0 rounded-lg border border-amber-200 bg-white object-cover" />@endif
+                                <span class="min-w-0"><span class="block text-xs font-bold text-amber-900">{{ $funnelOrderBump['badge_text'] ?: 'বিশেষ অফার' }}</span><strong class="mt-1 block text-sm text-slate-900">{{ $funnelOrderBump['headline'] ?: $funnelOrderBump['product_title'] }}</strong>@if ($funnelOrderBump['description'])<span class="mt-1 block text-xs text-slate-700">{{ $funnelOrderBump['description'] }}</span>@endif<span class="mt-2 block text-sm font-bold text-slate-900">৳{{ $funnelOrderBump['offer_price'] }} @if ($funnelOrderBump['regular_price'] !== $funnelOrderBump['offer_price'])<span class="ml-1 text-xs font-normal text-slate-500 line-through">৳{{ $funnelOrderBump['regular_price'] }}</span>@endif</span></span>
+                            </label>
+                        @endif
 
                         @if ($privacyNoticeText !== '')
                             <p class="text-[11px] leading-relaxed text-slate-500">
@@ -1032,7 +1061,7 @@
                         @endif
 
                         <div id="cod-submit-btn-wrap" class="relative">
-                            <button type="submit" id="cod-submit-btn" @disabled($activeMethods->isEmpty())
+                            <button type="submit" id="cod-submit-btn" @disabled((! $shippingFree && $activeMethods->isEmpty()) || ($funnelPaymentMode === 'custom_methods' && $funnelPayments->isEmpty()))
                                 data-default-text="{{ e($buttonText) }}" data-lc-el="button" {!! $buttonStyle !!}
                                 class="cod-submit-btn flex w-full cursor-pointer items-center justify-center space-x-2 text-white transition disabled:cursor-not-allowed disabled:opacity-60 {{ $buttonPulse ? 'animate-pulse' : '' }}">
                                 <span id="cod-btn-spinner" class="hidden">
@@ -1117,6 +1146,13 @@
             var btnText = document.getElementById('cod-btn-text');
             var toggles = form.querySelectorAll('.cod-product-toggle');
             var shippingRadios = form.querySelectorAll('.cod-shipping-radio');
+            var shippingFree = form.getAttribute('data-shipping-free') === '1';
+            var paymentMode = form.getAttribute('data-payment-mode') || 'global';
+            var paymentRadios = form.querySelectorAll('.cod-payment-radio');
+            var transactionWrap = document.getElementById('cod-payment-transaction-wrap');
+            var transactionInput = document.getElementById('cod-payment-transaction');
+            var orderBump = document.getElementById('cod-order-bump');
+            var bumpSummary = document.getElementById('cod-bump-summary');
             var districtInput = document.getElementById('cod_district');
             var variantBtns = form.querySelectorAll('.cod-variant-btn');
             var defaultButtonText = submitBtn ? (submitBtn.getAttribute('data-default-text') || 'Confirm Order - Cash on Delivery') : 'Confirm Order - Cash on Delivery';
@@ -1572,7 +1608,23 @@
 
             function getShippingRate() {
                 var radio = getSelectedShippingRadio();
-                return radio ? parseFloat(radio.getAttribute('data-rate') || '70') : 70;
+                if (shippingFree) return 0;
+                return radio ? (parseFloat(radio.getAttribute('data-rate') || '0') || 0) : 0;
+            }
+
+            function getBumpPrice() {
+                return orderBump && orderBump.checked ? (parseFloat(orderBump.getAttribute('data-price') || '0') || 0) : 0;
+            }
+
+            function formatAmount(value) {
+                return (Math.round(value * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 });
+            }
+
+            function updatePaymentFields() {
+                var selected = form.querySelector('.cod-payment-radio:checked');
+                var required = !!selected && selected.getAttribute('data-requires-transaction') === '1';
+                if (transactionWrap) transactionWrap.classList.toggle('hidden', !required);
+                if (transactionInput) { transactionInput.required = required; transactionInput.disabled = !required; }
             }
 
             function checkComboIncompleteness() {
@@ -1610,10 +1662,10 @@
 
             function updateSubmitButtonState() {
                 if (!submitBtn) return;
-                if (shippingRadios.length === 0) { submitBtn.disabled = true; return; }
+                if ((!shippingFree && shippingRadios.length === 0) || (paymentMode === 'custom_methods' && paymentRadios.length === 0)) { submitBtn.disabled = true; return; }
                 var check = checkComboIncompleteness();
                 var shipFee = getShippingRate();
-                var grandTotal = Math.round(currentSubtotal + shipFee);
+                var grandTotal = currentSubtotal + getBumpPrice() + shipFee;
 
                 if (check.isIncomplete) {
                     submitBtn.disabled = true;
@@ -1635,7 +1687,7 @@
                     submitBtn.classList.remove('cursor-not-allowed', 'opacity-50');
                     submitBtn.classList.add('cursor-pointer');
                     if (btnText) {
-                        btnText.innerText = defaultButtonText + ' ৳' + grandTotal.toLocaleString();
+                        btnText.innerText = defaultButtonText + ' ৳' + formatAmount(grandTotal);
                     }
                     if (comboIncompleteNotice) {
                         comboIncompleteNotice.textContent = '';
@@ -1646,10 +1698,14 @@
 
             function updateTotals() {
                 var shipFee = getShippingRate();
-                var grandTotal = Math.round(currentSubtotal + shipFee);
-                if (shippingEl) shippingEl.innerText = '৳' + Math.round(shipFee).toLocaleString();
-                if (subtotalEl) subtotalEl.innerText = '৳' + Math.round(currentSubtotal).toLocaleString();
-                if (totalEl) totalEl.innerText = '৳' + grandTotal.toLocaleString();
+                var grandTotal = currentSubtotal + getBumpPrice() + shipFee;
+                if (shippingEl) shippingEl.innerText = '৳' + formatAmount(shipFee);
+                if (subtotalEl) subtotalEl.innerText = '৳' + formatAmount(currentSubtotal + getBumpPrice());
+                if (totalEl) totalEl.innerText = '৳' + formatAmount(grandTotal);
+                if (bumpSummary) {
+                    bumpSummary.classList.toggle('hidden', !orderBump || !orderBump.checked);
+                    bumpSummary.classList.toggle('flex', !!orderBump && orderBump.checked);
+                }
 
                 var radio = getSelectedShippingRadio();
                 if (radio && districtInput) {
@@ -1794,7 +1850,7 @@
 
                         var priceSpan = document.createElement('span');
                         priceSpan.className = 'font-bold text-slate-800 min-w-[54px] text-right';
-                        priceSpan.textContent = '৳' + Math.round(lineTotal).toLocaleString();
+                        priceSpan.textContent = '৳' + formatAmount(lineTotal);
 
                         var removeBtn = document.createElement('button');
                         removeBtn.type = 'button';
@@ -1899,6 +1955,9 @@
             shippingRadios.forEach(function(radio) {
                 radio.addEventListener('change', updateTotals);
             });
+            if (orderBump) orderBump.addEventListener('change', updateTotals);
+            paymentRadios.forEach(function(radio) { radio.addEventListener('change', updatePaymentFields); });
+            updatePaymentFields();
 
             if (toggles.length > 0) {
                 toggles.forEach(function(t) {
@@ -2302,6 +2361,7 @@
                     delivery_address: deliveryAddress || null,
                     district: String(fd.get('district') || 'Dhaka'),
                     shipping_method_id: shippingRadio ? parseInt(shippingRadio.value || '0', 10) || null : null,
+                    payment_method: String(fd.get('payment_method') || 'cod'),
                     items: items,
                     custom_fields: Object.keys(customFieldsObj).length > 0 ? customFieldsObj : null
                 };
