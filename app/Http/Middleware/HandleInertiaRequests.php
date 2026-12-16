@@ -95,6 +95,26 @@ class HandleInertiaRequests extends Middleware
                     return [];
                 }
             },
+            'storefrontHeaderConfigured' => function () use ($request): bool {
+                if ($request->is('admin*')) {
+                    return false;
+                }
+                try {
+                    return app(SettingsService::class)->has('storefront.header_config');
+                } catch (Throwable) {
+                    return false;
+                }
+            },
+            'storefrontFooterConfigured' => function () use ($request): bool {
+                if ($request->is('admin*')) {
+                    return false;
+                }
+                try {
+                    return app(SettingsService::class)->has('storefront.footer_config');
+                } catch (Throwable) {
+                    return false;
+                }
+            },
             'storefrontHeader' => function () use ($request) {
                 if ($request->is('admin*')) {
                     return null;

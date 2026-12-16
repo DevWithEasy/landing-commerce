@@ -64,6 +64,8 @@ class HeaderFooterController extends Controller
         $url = ['nullable', 'string', 'max:2048', $safeUrl];
         $image = ['nullable', 'string', 'max:2048', $safeImage];
         $rules = [
+            'saveHeader' => ['sometimes', 'boolean'],
+            'saveFooter' => ['sometimes', 'boolean'],
             'headerConfig' => ['required', 'array:layout_preset,sticky_enabled,announcement,branding,elements,colors,menu_items'],
             'headerConfig.layout_preset' => ['sometimes', 'required', 'in:classic_two_row,clean_single_row,centered_logo'],
             'headerConfig.sticky_enabled' => ['sometimes', 'required', 'boolean'],
@@ -134,9 +136,15 @@ class HeaderFooterController extends Controller
         $validated = $request->validate($rules, $this->adminValidationMessages($request));
         $header = HeaderFooterConfig::sanitizeHeaderConfig($validated['headerConfig'], $this->settings);
         $footer = HeaderFooterConfig::sanitizeFooterConfig($validated['footerConfig'], $this->settings);
-        DB::transaction(function () use ($header, $footer): void {
-            $this->settings->set('storefront.header_config', json_encode($header, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), 'appearance');
-            $this->settings->set('storefront.footer_config', json_encode($footer, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), 'appearance');
+        $saveHeader = array_key_exists('saveHeader', $validated) ? $request->boolean('saveHeader') : true;
+        $saveFooter = array_key_exists('saveFooter', $validated) ? $request->boolean('saveFooter') : true;
+        DB::transaction(function () use ($header, $footer, $saveHeader, $saveFooter): void {
+            if ($saveHeader) {
+                $this->settings->set('storefront.header_config', json_encode($header, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), 'appearance');
+            }
+            if ($saveFooter) {
+                $this->settings->set('storefront.footer_config', json_encode($footer, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), 'appearance');
+            }
         });
 
         return back()->with('success', $bn ? 'হেডার ও ফুটারের সেটিংস সংরক্ষিত হয়েছে।' : 'Header and footer settings saved.');

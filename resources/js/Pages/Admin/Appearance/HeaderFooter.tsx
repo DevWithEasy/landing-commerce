@@ -32,6 +32,8 @@ export default function HeaderFooterPage({ headerConfig, footerConfig, defaultHe
     const bn = useAdminLanguage() === 'bn';
     const [header, setHeader] = useState(headerConfig);
     const [footer, setFooter] = useState(footerConfig);
+    const [savedHeader, setSavedHeader] = useState(headerConfig);
+    const [savedFooter, setSavedFooter] = useState(footerConfig);
     const [tab, setTab] = useState<'header' | 'footer'>('header');
     const [viewport, setViewport] = useState<'desktop' | 'mobile'>('desktop');
     const [picker, setPicker] = useState<Picker>(null);
@@ -41,6 +43,8 @@ export default function HeaderFooterPage({ headerConfig, footerConfig, defaultHe
     const [localError, setLocalError] = useState(false);
     const resetDialog = useAdminDialogFocus(resetTarget !== null, () => { if (!busy) setResetTarget(null); });
     const t = (en: string, bangla: string) => bn ? bangla : en;
+    const headerDirty = JSON.stringify(header) !== JSON.stringify(savedHeader);
+    const footerDirty = JSON.stringify(footer) !== JSON.stringify(savedFooter);
     const changeHeader = (patch: Partial<StorefrontHeaderConfig>) => setHeader(current => ({ ...current, ...patch }));
     const changeFooter = (patch: Partial<StorefrontFooterConfig>) => setFooter(current => ({ ...current, ...patch }));
     const changeMenu = (id: string, patch: Partial<HeaderMenuItem>) => setHeader(current => ({ ...current, menu_items: current.menu_items.map(item => item.id === id ? { ...item, ...patch } : item) }));
@@ -50,9 +54,12 @@ export default function HeaderFooterPage({ headerConfig, footerConfig, defaultHe
         const urls = [header.announcement.link_url, ...header.menu_items.map(item => item.url), ...Object.values(footer.social_links), ...footer.columns.flatMap(column => [column.image_link_url, ...column.links.map(link => link.url)])];
         if (urls.some(url => !isSafeLink(url))) { setLocalError(true); return; }
         setLocalError(false); setErrors({}); setBusy(true);
-        const payload = JSON.parse(JSON.stringify({ headerConfig: header, footerConfig: footer })) as Record<string, FormDataConvertible>;
+        const saveHeader = headerDirty;
+        const saveFooter = footerDirty;
+        const payload = JSON.parse(JSON.stringify({ headerConfig: header, footerConfig: footer, saveHeader, saveFooter })) as Record<string, FormDataConvertible>;
         router.post('/admin/appearance/header-footer', payload, {
             preserveScroll: true,
+            onSuccess: () => { if (saveHeader) setSavedHeader(structuredClone(header)); if (saveFooter) setSavedFooter(structuredClone(footer)); },
             onError: value => setErrors(value),
             onFinish: () => setBusy(false),
         });
@@ -63,8 +70,8 @@ export default function HeaderFooterPage({ headerConfig, footerConfig, defaultHe
         router.post('/admin/appearance/header-footer/reset', { target }, {
             preserveScroll: true,
             onSuccess: () => {
-                if (target === 'header' || target === 'both') setHeader(structuredClone(defaultHeaderConfig));
-                if (target === 'footer' || target === 'both') setFooter(structuredClone(defaultFooterConfig));
+                if (target === 'header' || target === 'both') { setHeader(structuredClone(defaultHeaderConfig)); setSavedHeader(structuredClone(defaultHeaderConfig)); }
+                if (target === 'footer' || target === 'both') { setFooter(structuredClone(defaultFooterConfig)); setSavedFooter(structuredClone(defaultFooterConfig)); }
                 setLocalError(false); setResetTarget(null);
             },
             onError: value => setErrors(value),
@@ -88,13 +95,13 @@ export default function HeaderFooterPage({ headerConfig, footerConfig, defaultHe
     return <AdminLayout title={title} subtitle={t('Customize your storefront navigation and footer.', 'আপনার storefront-এর navigation ও footer সাজান।')}>
         <Head title={title} />
         <div className="space-y-5 pb-10">
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t('Preview only: storefront rendering will be connected in the next phase. Saved settings do not change the storefront yet.', 'এখন শুধু preview: পরবর্তী ধাপে storefront-এর সঙ্গে যুক্ত হবে। সংরক্ষিত সেটিংস এখনো storefront পরিবর্তন করবে না।')}</div>
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t('Changes appear on the main storefront after saving. Campaign landing pages are not affected.', 'সংরক্ষণের পর মূল storefront-এ পরিবর্তন দেখা যাবে। ক্যাম্পেইন ল্যান্ডিং পেজ অপরিবর্তিত থাকবে।')}</div>
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex gap-2" role="group" aria-label={t('Customizer section', 'কাস্টমাইজার বিভাগ')}>
                     <Button variant={tab === 'header' ? 'accent' : 'outline'} aria-pressed={tab === 'header'} onClick={() => setTab('header')}>{t('Header', 'হেডার')}</Button>
                     <Button variant={tab === 'footer' ? 'accent' : 'outline'} aria-pressed={tab === 'footer'} onClick={() => setTab('footer')}>{t('Footer', 'ফুটার')}</Button>
                 </div>
-                <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={() => setResetTarget(tab)}>{t('Reset to defaults', 'ডিফল্টে ফিরুন')}</Button><Button variant="accent" isLoading={busy} onClick={save}>{t('Save changes', 'পরিবর্তন সংরক্ষণ')}</Button></div>
+                <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={() => setResetTarget(tab)}>{t('Reset to defaults', 'ডিফল্টে ফিরুন')}</Button><Button variant="accent" disabled={!headerDirty && !footerDirty} isLoading={busy} onClick={save}>{t('Save changes', 'পরিবর্তন সংরক্ষণ')}</Button></div>
             </div>
             {(localError || Object.keys(errors).length > 0) && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"><p>{localError ? t('A link is unsafe or invalid. Use a relative path, http, https, tel, mailto or an anchor.', 'কোনো URL নিরাপদ বা বৈধ নয়। Relative path, http, https, tel, mailto অথবা anchor ব্যবহার করুন।') : t('Please correct the following fields:', 'নিচের তথ্যগুলো ঠিক করুন:')}</p>{Object.entries(errors).map(([key, message]) => <p key={key} className="mt-1 break-words">{key}: {message}</p>)}</div>}
             <Panel title={t('Live preview', 'লাইভ preview')}>

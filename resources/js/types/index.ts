@@ -33,6 +33,8 @@ export interface SharedProps extends Record<string, unknown> {
     cart?: CartSummary | null;
     navCategories?: Category[];
     storefrontTheme?: StorefrontTheme | null;
+    storefrontHeaderConfigured?: boolean;
+    storefrontFooterConfigured?: boolean;
     storefrontHeader?: StorefrontHeaderConfig | null;
     storefrontFooter?: StorefrontFooterConfig | null;
     errors: Record<string, string>;

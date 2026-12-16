@@ -54,6 +54,7 @@ test('customizer retains edits, supports destinations and sorting, guards links 
         await change(input('Facebook URL'), 'https://example.com');
         await click(byText('পরিবর্তন সংরক্ষণ'));
         assert.equal(requests.length, 1);
+        assert.equal(requests[0][1].saveHeader, true); assert.equal(requests[0][1].saveFooter, true);
         assert.equal(requests[0][1].headerConfig.announcement.text, 'Keep my announcement');
         assert.equal(requests[0][1].headerConfig.menu_items[1].url, '/category/fashion');
         assert.equal(requests[0][1].footerConfig.bottom_bar.copyright_text, 'My custom copyright');

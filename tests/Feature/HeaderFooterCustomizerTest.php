@@ -82,3 +82,17 @@ test('referenced raster media can be used as a header logo', function () {
     $this->actingAs(headerFooterUser('store_manager'))->post('/admin/appearance/header-footer', $payload)->assertSessionHasNoErrors();
     expect(app(SettingsService::class)->getHeaderConfig()['branding']['logo_url'])->toBe(Storage::disk('public')->url($path));
 });
+
+
+test('saving one side leaves the other unconfigured and preserves legacy rendering', function () {
+    $payload = headerFooterPayload();
+    $payload['headerConfig']['announcement']['text'] = 'Header only';
+    $payload['saveHeader'] = true;
+    $payload['saveFooter'] = false;
+    $this->actingAs(headerFooterUser('super_admin'))->post('/admin/appearance/header-footer', $payload)->assertSessionHasNoErrors();
+    expect(app(SettingsService::class)->has('storefront.header_config'))->toBeTrue()
+        ->and(app(SettingsService::class)->has('storefront.footer_config'))->toBeFalse();
+    $this->get('/shop')->assertInertia(fn (Assert $page) => $page
+        ->where('storefrontHeaderConfigured', true)
+        ->where('storefrontFooterConfigured', false));
+});
