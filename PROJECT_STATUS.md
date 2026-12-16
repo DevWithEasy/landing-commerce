@@ -235,3 +235,10 @@ Admin index/apply/undo endpoints now enforce `manage-appearance`, validate prese
 ## Industry Theme Presets — Phase 3
 
 The responsive bilingual gallery provides illustrative, preset-specific storefront previews, palette and layout details, active indicators, safe-content information, confirmation and one-level undo. It uses the store name/logo and preset data without changing merchant content. TypeScript, targeted ESLint, build and selector interaction test passed; the full JS suite passed 169/169 before final minor dialog refinements, followed by a successful targeted rerun. Laravel/Pest, Pint and real-browser, keyboard and screen-reader verification remain outstanding. Phase 4 is the final verification gate.
+
+
+## Industry Theme Presets — Phase 4 verification and handoff
+
+Phase 4 expanded feature tests for endpoint RBAC, bilingual validation, actual visual settings, merchant content preservation and exact raw-row undo, plus campaign fallback preservation for revisions created between apply and undo. The undo action records such revisions in a separate bounded internal range history, preserving the original snapshot and avoiding recoloring those campaigns on subsequent preset changes. Added gallery tests check six cards and palettes, active state, language changes while a dialog is open, focus, Escape, error and request behavior.
+
+Final results: `npm run type-check`, targeted ESLint, `npm run build`, and `node --test --test-concurrency=4 tests/js/*.test.mjs` (169/169) passed. PHP-WASM lint passed on both actions, registry, controllers, routes and feature tests; a mocked standalone undo-range simulation passed. The requested Laravel tests could not start (`php: command not found`); Pint could not start (`./vendor/bin/pint: No such file or directory`). No native PHP, Composer or vendor dependencies are available. The standalone checks are not Laravel integration tests. Real-browser/mobile/keyboard/screen-reader testing and concurrent campaign publication versus preset changes on MySQL remain outstanding. The implementation plan is retained pending user approval; no production database or migration was touched.

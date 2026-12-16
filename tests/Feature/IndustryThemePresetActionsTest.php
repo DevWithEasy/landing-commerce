@@ -116,3 +116,19 @@ test('undo is single-level and restores the prior preset instead of the original
         ->and($settings->getProductCardConfig())->toBe($before)
         ->and($undo->execute())->toBeFalse();
 });
+
+test('undo preserves fallback color of campaigns created after applying a preset across later applies', function () {
+    $apply = app(ApplyIndustryThemePresetAction::class);
+    $undo = app(UndoIndustryThemePresetAction::class);
+    $apply->execute('silicon_pc');
+    $page = LandingPage::create(['title' => 'New campaign', 'slug' => 'new-preset-campaign', 'status' => 'published']);
+    $revision = LandingPageRevision::create(['landing_page_id' => $page->id, 'revision_number' => 1, 'ast_content' => ['version' => 1, 'settings' => [], 'blocks' => [['id' => 'btn', 'type' => 'ButtonBlock', 'props' => ['text' => 'Order now']]]]]);
+    $page->update(['published_revision_id' => $revision->id]);
+    $before = $this->get('/p/new-preset-campaign')->assertOk()->getContent();
+    expect($undo->execute())->toBeTrue();
+    expect($this->get('/p/new-preset-campaign')->assertOk()->getContent())->toBe($before);
+    $apply->execute('freshmart_grocery');
+    expect($this->get('/p/new-preset-campaign')->assertOk()->getContent())->toBe($before);
+    expect($undo->execute())->toBeTrue();
+    expect($this->get('/p/new-preset-campaign')->assertOk()->getContent())->toBe($before);
+});

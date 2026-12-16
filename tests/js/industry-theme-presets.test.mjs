@@ -22,6 +22,11 @@ test('preset selection confirms, posts, displays errors and supports bilingual u
         await act(async()=>root.render(React.createElement(Page,props)));
         assert.match(document.body.textContent,/Merchant/); assert.match(document.body.textContent,/Active/);
         assert.equal(document.querySelectorAll('article').length,6); assert.equal(document.querySelectorAll('[data-testid="mini-product"]').length,25);
+        assert.equal(document.querySelectorAll('[aria-label="Theme colors"]').length, 6);
+        for (const palette of document.querySelectorAll('[aria-label="Theme colors"]')) assert.equal(palette.querySelectorAll('span').length, 4);
+        assert.equal(document.querySelectorAll('article').length, props.presets.length);
+        assert.match(document.querySelectorAll('article')[2].textContent, /Active/);
+        assert.equal(document.querySelectorAll('article')[2].querySelector('[title="#123456"]').style.backgroundColor, 'rgb(18, 52, 86)');
         assert.equal(document.querySelector('[data-testid="preview-silicon_pc"]').querySelectorAll('[data-testid="mini-product"]').length,5);
         await click(button('Preview Details')); assert.match(document.querySelector('[role=dialog]').textContent,/Full color palette/); assert.match(document.querySelector('[role=dialog]').textContent,/4:5 Portrait/);
         await act(async()=>{const el=document.getElementById('admin-language');el.value='bn';el.dispatchEvent(new dom.window.Event('change',{bubbles:true}));});

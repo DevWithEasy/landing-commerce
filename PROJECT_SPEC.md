@@ -10,6 +10,14 @@ The starter kit combines the conversion power of a **visual drag-and-drop landin
 
 ---
 
+### Industry Theme Presets
+
+The bilingual, appearance-manager-only gallery at `/admin/appearance/presets` offers six server-owned industry presets. Illustrative previews display each preset's colors and layout; applying one changes storefront visual settings and homepage section order while retaining merchant-written content, products, logo, menus and visibility choices. The previous visual settings can be restored once; applying another preset replaces that undo snapshot. Campaign revisions without explicit primary colors retain their resolved fallback across preset apply/undo through bounded internal fallback history. The gallery preview is illustrative, not a live rendering.
+
+**Verification boundary:** PHP-WASM syntax and a standalone undo-history simulation, frontend TypeScript, targeted ESLint, production build and 169 JavaScript tests passed in Arena. Laravel/Pest, Pint, real-browser/mobile and screen-reader checks were not runnable here. Concurrent revision publication and preset apply/undo have not been verified on MySQL. See `INDUSTRY_THEME_PRESETS_PLAN.md` for the handoff and remaining verification.
+
+---
+
 ### Storefront Customizer
 
 The main Inertia storefront supports a bilingual, role-gated customizer at `/admin/appearance/storefront`. Three independent settings cover product cards and responsive grids, ordered homepage sections and trust badges, and product detail and storefront checkout labels, colors and visibility. The editor saves and resets one tab at a time; its preview is illustrative. Unconfigured or reset areas use the existing storefront layout, and the editor initially reflects existing homepage visibility switches. Existing cart, quick-selection and checkout flows remain in place. Campaign landing pages are independent. Merchant-entered text is rendered as React text; structured values and colors are validated and sanitized server-side.

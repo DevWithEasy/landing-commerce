@@ -1,6 +1,6 @@
 # Working Procedure: 1-Click Industry Theme Presets System
 
-> **Progress (Phase 1):** The six preset registry and transactional apply/one-level undo actions are implemented, including raw-row snapshots with presence/metadata, safe merges, legacy campaign fallback protection and tests. Phase 2 provides the admin routes and Phase 3 adds the visual gallery. The proposed white text on orange CTAs did not meet 4.5:1; Fashion and Bazaar use dark CTA text, Bazaar announcement uses dark text, and Bazaar CTA hover is lighter so the pair remains accessible. The other documented colors remain unchanged. PHP-WASM syntax, standalone registry/sanitizer/contrast checks and an in-memory action simulation passed; Laravel/Pest, Pint and real browser verification remain unrun because native PHP, Composer and vendor are unavailable. Frontend type-check, build and full bounded JS suite (168/168) passed. Existing npm audit reports 12 vulnerabilities. Continue with Phase 4 after user confirmation.
+> **Progress (Phase 1):** The six preset registry and transactional apply/one-level undo actions are implemented, including raw-row snapshots with presence/metadata, safe merges, legacy campaign fallback protection and tests. Phase 2 provides the admin routes and Phase 3 adds the visual gallery. The proposed white text on orange CTAs did not meet 4.5:1; Fashion and Bazaar use dark CTA text, Bazaar announcement uses dark text, and Bazaar CTA hover is lighter so the pair remains accessible. The other documented colors remain unchanged. PHP-WASM syntax, standalone registry/sanitizer/contrast checks and an in-memory action simulation passed; Laravel/Pest, Pint and real browser verification remain unrun because native PHP, Composer and vendor are unavailable. Frontend type-check, build and full bounded JS suite (168/168) passed. Existing npm audit reports 12 vulnerabilities. Phase 4 implementation and available checks are complete; external verification remains outstanding.
 
 > **Handoff Guide for AI Coding Agents**
 > Read `AGENTS.md` and `PROJECT_STATUS.md` first, then follow this document step-by-step. Execute one phase at a time, run automated verification at every phase, and never invent test results.
@@ -186,3 +186,13 @@ Build `resources/js/Pages/Admin/Appearance/Presets.tsx` (strict TypeScript, zero
    - `php artisan test tests/Feature/IndustryThemePresetsTest.php tests/Feature/StorefrontCustomizerTest.php tests/Feature/HeaderFooterCustomizerTest.php tests/Feature/StorefrontHomeSectionsTest.php`
    - `./vendor/bin/pint --test`
 4. **Wrap-Up:** Update `PROJECT_SPEC.md` and `PROJECT_STATUS.md` accurately, and leave `INDUSTRY_THEME_PRESETS_PLAN.md` ready for deletion once the user approves.
+
+
+**Phase 4 handoff:** Feature and gallery tests were extended, including endpoint preservation/undo and fallback protection for campaigns created between apply and undo. A separate bounded undo-range history protects those new revisions without altering the original setting snapshot. Final TypeScript, targeted ESLint, build and bounded JS suite (169/169) passed. PHP-WASM syntax checks and a mocked undo-range simulation passed, but they do not replace Laravel integration tests. `php artisan test ...` failed to start because `php` is unavailable; `./vendor/bin/pint --test` failed because `vendor/bin/pint` is unavailable. On an environment with PHP/Composer dependencies, run:
+
+```sh
+php artisan test tests/Feature/IndustryThemePresetControllerTest.php tests/Feature/IndustryThemePresetActionsTest.php tests/Feature/StorefrontCustomizerTest.php tests/Feature/HeaderFooterCustomizerTest.php tests/Feature/StorefrontHomeSectionsTest.php
+./vendor/bin/pint --test
+```
+
+Also verify real-browser desktop/mobile, keyboard, screen-reader behavior, and concurrent campaign publication with preset apply/undo on MySQL. The implementation is not fully verified until those checks complete. Keep this plan until the user explicitly approves deletion.
