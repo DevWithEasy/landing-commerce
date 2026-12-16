@@ -421,7 +421,7 @@ test('non-admin user is rejected from dispatching order sms', function () {
 test('order sms validation and admin errors respect the language preference', function () {
     $admin = User::factory()->create(['role' => 'super_admin']);
     $order = createPersistedSmsOrder();
-    $this->actingAs($admin)->withUnencryptedCookie('admin_language', 'bn');
+    $this->actingAs($admin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn');
     $this->postJson(route('admin.orders.sms.send', $order), ['driver' => 'invalid', 'template' => 'custom', 'message' => ''])
         ->assertUnprocessable()->assertJsonValidationErrors(['driver', 'message'])
         ->assertJsonFragment(['driver' => ['নির্বাচিত SMS গেটওয়ে বৈধ নয়।']])
@@ -437,7 +437,7 @@ test('order sms validation and admin errors respect the language preference', fu
             ->assertUnprocessable()->assertJsonFragment(['message' => ['Custom SMS message content is required when using custom template.']]);
     }
     $customer = User::factory()->create(['role' => 'customer']);
-    $this->actingAs($customer)->withUnencryptedCookie('admin_language', 'bn')
+    $this->actingAs($customer)->withCredentials()->withUnencryptedCookie('admin_language', 'bn')
         ->postJson(route('admin.orders.sms.send', $order), ['driver' => 'mock', 'template' => 'custom', 'message' => 'Hello'])->assertForbidden();
     expect(MockSmsDriver::getSentMessages())->toHaveCount(0)->and($order->fresh()->histories)->toHaveCount(0);
 });
@@ -446,7 +446,7 @@ test('order sms success message is localized without changing customer text or a
     $admin = User::factory()->create(['role' => 'super_admin']);
     $order = createPersistedSmsOrder();
     $text = 'Customer message exactly as typed';
-    $this->actingAs($admin)->withUnencryptedCookie('admin_language', 'bn')
+    $this->actingAs($admin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn')
         ->postJson(route('admin.orders.sms.send', $order), ['driver' => 'mock', 'template' => 'custom', 'message' => $text])
         ->assertOk()->assertJsonPath('message', "mock দিয়ে {$order->customer_phone} নম্বরে SMS সফলভাবে পাঠানো হয়েছে।")
         ->assertJsonPath('result.content', $text)->assertJsonPath('result.provider', 'mock');
@@ -462,7 +462,7 @@ test('external sms gateway failures remain verbatim in bengali admin mode', func
     $order = createPersistedSmsOrder();
     config()->set('sms.drivers.greenweb.token', 'test-token');
     Http::fake(['api.greenweb.com.bd/api.php*' => Http::response([['status' => 'FAILED', 'statusmsg' => 'Invalid Access Token']], 200)]);
-    $this->actingAs($admin)->withUnencryptedCookie('admin_language', 'bn')
+    $this->actingAs($admin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn')
         ->postJson(route('admin.orders.sms.send', $order), ['driver' => 'greenweb', 'template' => 'custom', 'message' => 'Original text'])
         ->assertUnprocessable()->assertJsonPath('message', 'Greenweb error: Invalid Access Token');
     expect($order->fresh()->histories)->toHaveCount(0);

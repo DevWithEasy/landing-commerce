@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -5,7 +6,7 @@ import React, { act } from 'react';
 import { JSDOM } from 'jsdom';
 import { resolve } from 'node:path';
 const out = new URL('../../node_modules/.cache/builder-sidebar-language.mjs', import.meta.url);
-await build({ stdin: { contents: `export { PageSettingsInspector } from './resources/js/Builder/components/PageSettingsInspector'; export { ResponsiveWorkflow } from './resources/js/Builder/components/ResponsiveWorkflow'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore';`, resolveDir: resolve('.'), sourcefile: 'entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: out.pathname });
+await build({ stdin: { contents: `export { PageSettingsInspector } from './resources/js/Builder/components/PageSettingsInspector'; export { ResponsiveWorkflow } from './resources/js/Builder/components/ResponsiveWorkflow'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore';`, resolveDir: resolve('.'), sourcefile: 'entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: fileURLToPath(out) });
 const { PageSettingsInspector, ResponsiveWorkflow, setAdminLanguage, useBuilderStore } = await import(out.href);
 const h = React.createElement;
 const btn = text => [...document.querySelectorAll('button')].find(el => el.textContent.trim() === text);

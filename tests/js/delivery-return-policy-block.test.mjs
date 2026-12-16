@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -8,8 +9,8 @@ import { resolve } from 'node:path';
 const block = new URL('../../node_modules/.cache/policy-test.mjs', import.meta.url);
 const inspector = new URL('../../node_modules/.cache/policy-inspector-test.mjs', import.meta.url);
 await Promise.all([
-    build({ entryPoints: ['resources/js/Builder/blocks/DeliveryReturnPolicyBlock.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', outfile: block.pathname }),
-    build({ entryPoints: ['resources/js/Builder/components/inspector/DeliveryReturnPolicyInspector.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: inspector.pathname }),
+    build({ entryPoints: ['resources/js/Builder/blocks/DeliveryReturnPolicyBlock.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', outfile: fileURLToPath(block) }),
+    build({ entryPoints: ['resources/js/Builder/components/inspector/DeliveryReturnPolicyInspector.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: fileURLToPath(inspector) }),
 ]);
 const { DeliveryReturnPolicyBlock } = await import(block.href); const { DeliveryReturnPolicyInspector } = await import(inspector.href); const h = React.createElement;
 

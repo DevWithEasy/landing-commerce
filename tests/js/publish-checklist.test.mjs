@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -5,7 +6,7 @@ import React, { act } from 'react';
 import { JSDOM } from 'jsdom';
 import { resolve } from 'node:path';
 const output = new URL('../../node_modules/.cache/publish-checklist-test.mjs', import.meta.url);
-await build({ stdin: { contents: `export { buildPublishChecklist } from './resources/js/Builder/publishChecklist'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage'; export { PublishChecklist } from './resources/js/Builder/components/PublishChecklist';`, resolveDir: resolve('.'), sourcefile: 'checklist-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
+await build({ stdin: { contents: `export { buildPublishChecklist } from './resources/js/Builder/publishChecklist'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage'; export { PublishChecklist } from './resources/js/Builder/components/PublishChecklist';`, resolveDir: resolve('.'), sourcefile: 'checklist-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: fileURLToPath(output) });
 const { buildPublishChecklist, PublishChecklist, setAdminLanguage } = await import(output.href);
 const block = (id, type, props = {}, children) => ({ id, type, props, styles: {}, ...(children ? { children } : {}) });
 const ast = blocks => ({ version: 1, blocks });

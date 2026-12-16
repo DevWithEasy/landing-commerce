@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -9,9 +10,9 @@ const block = new URL('../../node_modules/.cache/footer-test.mjs', import.meta.u
 const inspector = new URL('../../node_modules/.cache/footer-inspector-test.mjs', import.meta.url);
 const helpers = new URL('../../node_modules/.cache/footer-links-test.mjs', import.meta.url);
 await Promise.all([
-    build({ entryPoints: ['resources/js/Builder/blocks/FooterBlock.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', outfile: block.pathname }),
-    build({ entryPoints: ['resources/js/Builder/components/inspector/FooterInspector.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: inspector.pathname }),
-    build({ entryPoints: ['resources/js/Builder/blocks/footerLinks.ts'], bundle: true, format: 'esm', platform: 'node', packages: 'external', outfile: helpers.pathname }),
+    build({ entryPoints: ['resources/js/Builder/blocks/FooterBlock.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', outfile: fileURLToPath(block) }),
+    build({ entryPoints: ['resources/js/Builder/components/inspector/FooterInspector.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: fileURLToPath(inspector) }),
+    build({ entryPoints: ['resources/js/Builder/blocks/footerLinks.ts'], bundle: true, format: 'esm', platform: 'node', packages: 'external', outfile: fileURLToPath(helpers) }),
 ]);
 const { FooterBlock } = await import(block.href); const { FooterInspector } = await import(inspector.href); const { safeFooterLink } = await import(helpers.href); const h = React.createElement;
 

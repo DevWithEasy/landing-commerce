@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -6,8 +7,8 @@ import React, { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 const output = new URL('../../node_modules/.cache/background-controls-test.mjs', import.meta.url);
-await build({ entryPoints: [new URL('../../resources/js/Builder/components/inspector/BackgroundControls.tsx', import.meta.url).pathname],
-    bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', outfile: output.pathname });
+await build({ entryPoints: [fileURLToPath(new URL('../../resources/js/Builder/components/inspector/BackgroundControls.tsx', import.meta.url))],
+    bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', outfile: fileURLToPath(output) });
 const { BackgroundControls } = await import(output.href);
 const h = React.createElement;
 

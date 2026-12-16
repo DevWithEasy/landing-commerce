@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -6,7 +7,7 @@ import { JSDOM } from 'jsdom';
 import { resolve } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 const output = new URL('../../node_modules/.cache/section-presets-test.mjs', import.meta.url);
-await build({ stdin: { contents: `export { buildPublishChecklist } from './resources/js/Builder/publishChecklist'; export { SECTION_PRESETS, searchSectionPresets, buildSectionPreset } from './resources/js/Builder/presets/sectionPresets'; export { sectionInsertionIndex } from './resources/js/Builder/presets/sectionInsertion'; export { useBuilderStore, findBlockInTree } from './resources/js/Builder/stores/useBuilderStore'; export { SectionPresetItem, LeftSidebar } from './resources/js/Builder/components/LeftSidebar'; export { renderAstBlock } from './resources/js/Builder/blocks';`, resolveDir: resolve('.'), sourcefile: 'preset-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
+await build({ stdin: { contents: `export { buildPublishChecklist } from './resources/js/Builder/publishChecklist'; export { SECTION_PRESETS, searchSectionPresets, buildSectionPreset } from './resources/js/Builder/presets/sectionPresets'; export { sectionInsertionIndex } from './resources/js/Builder/presets/sectionInsertion'; export { useBuilderStore, findBlockInTree } from './resources/js/Builder/stores/useBuilderStore'; export { SectionPresetItem, LeftSidebar } from './resources/js/Builder/components/LeftSidebar'; export { renderAstBlock } from './resources/js/Builder/blocks';`, resolveDir: resolve('.'), sourcefile: 'preset-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: fileURLToPath(output) });
 const { buildPublishChecklist, SECTION_PRESETS, searchSectionPresets, buildSectionPreset, sectionInsertionIndex, useBuilderStore, findBlockInTree, SectionPresetItem, LeftSidebar, renderAstBlock } = await import(output.href);
 const { DndContext } = await import('@dnd-kit/core'); const h = React.createElement;
 const types = ['ContainerBlock', 'HeadingBlock', 'DividerBlock', ...SECTION_PRESETS.map(p => p.blockType)];

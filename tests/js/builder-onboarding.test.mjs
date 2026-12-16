@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -5,7 +6,7 @@ import React, { act, useState } from 'react';
 import { JSDOM } from 'jsdom';
 import { resolve } from 'node:path';
 const output = new URL('../../node_modules/.cache/builder-onboarding-test.mjs', import.meta.url);
-await build({ stdin: { contents: `export { BuilderStartChoices } from './resources/js/Builder/components/BuilderStartChoices'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage'; export { TemplatesModal } from './resources/js/Builder/components/TemplatesModal'; export { AiGenerateModal } from './resources/js/Builder/components/AiGenerateModal'; export { applyTemplateChoice } from './resources/js/Builder/applyTemplate'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore';`, resolveDir: resolve('.'), sourcefile: 'onboarding-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
+await build({ stdin: { contents: `export { BuilderStartChoices } from './resources/js/Builder/components/BuilderStartChoices'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage'; export { TemplatesModal } from './resources/js/Builder/components/TemplatesModal'; export { AiGenerateModal } from './resources/js/Builder/components/AiGenerateModal'; export { applyTemplateChoice } from './resources/js/Builder/applyTemplate'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore';`, resolveDir: resolve('.'), sourcefile: 'onboarding-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: fileURLToPath(output) });
 const { BuilderStartChoices, setAdminLanguage, TemplatesModal, AiGenerateModal, applyTemplateChoice, useBuilderStore } = await import(output.href); const h = React.createElement;
 const original = { version: 1, settings: { primaryColor: '#123456' }, blocks: [{ id: 'old', type: 'TextBlock', props: { content: 'Existing work' }, styles: {} }] };
 

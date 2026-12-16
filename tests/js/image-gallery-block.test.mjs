@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -9,9 +10,9 @@ const block = new URL('../../node_modules/.cache/gallery-test.mjs', import.meta.
 const inspector = new URL('../../node_modules/.cache/gallery-inspector-test.mjs', import.meta.url);
 const helper = new URL('../../node_modules/.cache/gallery-url-test.mjs', import.meta.url);
 await Promise.all([
-    build({ entryPoints: ['resources/js/Builder/blocks/ImageGalleryBlock.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', outfile: block.pathname }),
-    build({ entryPoints: ['resources/js/Builder/components/inspector/ImageGalleryInspector.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: inspector.pathname }),
-    build({ entryPoints: ['resources/js/Builder/blocks/galleryImageUrl.ts'], bundle: true, format: 'esm', platform: 'node', packages: 'external', outfile: helper.pathname }),
+    build({ entryPoints: ['resources/js/Builder/blocks/ImageGalleryBlock.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', outfile: fileURLToPath(block) }),
+    build({ entryPoints: ['resources/js/Builder/components/inspector/ImageGalleryInspector.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: fileURLToPath(inspector) }),
+    build({ entryPoints: ['resources/js/Builder/blocks/galleryImageUrl.ts'], bundle: true, format: 'esm', platform: 'node', packages: 'external', outfile: fileURLToPath(helper) }),
 ]);
 const { ImageGalleryBlock } = await import(block.href); const { ImageGalleryInspector } = await import(inspector.href); const { safeGalleryImageUrl } = await import(helper.href); const h = React.createElement;
 const item = (id, imageUrl, altText, caption = '', visible = true) => ({ id, imageUrl, altText, caption, visible });

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -6,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 
 const output = new URL('../../node_modules/.cache/image-text-block-test.mjs', import.meta.url);
-await build({ entryPoints: ['resources/js/Builder/blocks/ImageTextBlock.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', outfile: output.pathname });
+await build({ entryPoints: ['resources/js/Builder/blocks/ImageTextBlock.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', outfile: fileURLToPath(output) });
 const { ImageTextBlock, safeImageTextUrl } = await import(output.href);
 const render = (props, isEditor = true) => renderToStaticMarkup(React.createElement(ImageTextBlock, { props, isEditor }));
 

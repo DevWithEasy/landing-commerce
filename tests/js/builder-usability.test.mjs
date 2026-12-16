@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -5,7 +6,7 @@ import React, { act } from 'react';
 import { JSDOM } from 'jsdom';
 import { resolve } from 'node:path';
 const output = new URL('../../node_modules/.cache/builder-usability-test.mjs', import.meta.url);
-await build({ stdin: { contents: `export { TopBar } from './resources/js/Builder/components/TopBar'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage'; export { AiGenerateModal } from './resources/js/Builder/components/AiGenerateModal'; export { RevisionsDrawer } from './resources/js/Builder/components/RevisionsDrawer'; export { LeftSidebar } from './resources/js/Builder/components/LeftSidebar'; export { DndContext } from '@dnd-kit/core';`, resolveDir: resolve('.'), sourcefile: 'usability-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
+await build({ stdin: { contents: `export { TopBar } from './resources/js/Builder/components/TopBar'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage'; export { AiGenerateModal } from './resources/js/Builder/components/AiGenerateModal'; export { RevisionsDrawer } from './resources/js/Builder/components/RevisionsDrawer'; export { LeftSidebar } from './resources/js/Builder/components/LeftSidebar'; export { DndContext } from '@dnd-kit/core';`, resolveDir: resolve('.'), sourcefile: 'usability-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: fileURLToPath(output) });
 const { TopBar, setAdminLanguage, AiGenerateModal, RevisionsDrawer, LeftSidebar, DndContext } = await import(output.href);
 const h = React.createElement;
 function setup() {

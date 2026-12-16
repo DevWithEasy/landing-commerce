@@ -1016,7 +1016,7 @@ it('generates an editable delivery return policy block without inventing terms',
 test('AI generation validation and safe errors follow the admin language', function (): void {
     Http::fake();
     aiTestConfigure(enabled: false);
-    $this->actingAs($this->storeManager)->withUnencryptedCookie('admin_language', 'bn');
+    $this->actingAs($this->storeManager)->withCredentials()->withUnencryptedCookie('admin_language', 'bn');
     $this->postJson(route('admin.ai.generate-design'), ['landing_page_id' => $this->landingPage->id, 'prompt' => 'abc'])
         ->assertUnprocessable()->assertJsonValidationErrors('prompt')
         ->assertJsonPath('errors.prompt.0', 'ডিজাইনের নির্দেশনা আরেকটু বিস্তারিত লিখুন।');
@@ -1033,7 +1033,7 @@ test('AI generation validation and safe errors follow the admin language', funct
 
 test('AI key feedback follows admin language without exposing or changing page content', function () {
     app(SettingsService::class)->forget('ai.gemini.api_key');
-    $this->actingAs($this->superAdmin)->withUnencryptedCookie('admin_language', 'bn')
+    $this->actingAs($this->superAdmin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn')
         ->postJson(route('admin.ai.test-connection'), [])
         ->assertStatus(422)
         ->assertJsonPath('message', 'সংযোগ পরীক্ষা করার আগে Gemini API key লিখুন অথবা সংরক্ষণ করুন।');

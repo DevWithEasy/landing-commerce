@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -7,13 +8,13 @@ import { createRoot } from 'react-dom/client';
 
 const output = new URL('../../node_modules/.cache/inspector-accordion-test.mjs', import.meta.url);
 await build({
-    entryPoints: [new URL('../../resources/js/Builder/components/controls/index.tsx', import.meta.url).pathname],
+    entryPoints: [fileURLToPath(new URL('../../resources/js/Builder/components/controls/index.tsx', import.meta.url))],
     bundle: true,
     format: 'esm',
     platform: 'node',
     packages: 'external',
     jsx: 'automatic',
-    outfile: output.pathname,
+    outfile: fileURLToPath(output),
 });
 const { ControlAccordion, ControlSection } = await import(output.href);
 const h = React.createElement;

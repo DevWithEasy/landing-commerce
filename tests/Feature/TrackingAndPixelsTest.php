@@ -429,7 +429,7 @@ test('meta test_event_code validation rejects invalid patterns', function () {
 test('tracking validation follows admin language preference', function () {
     $admin = createTrackingUser('super_admin');
     $payload = ['meta_pixel' => ['enabled' => true, 'pixel_id' => 'BAD']];
-    $bn = $this->actingAs($admin)->withUnencryptedCookie('admin_language', 'bn')
+    $bn = $this->actingAs($admin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn')
         ->postJson(route('admin.tracking.update'), $payload);
     $bn->assertUnprocessable()->assertJsonValidationErrors(['meta_pixel.pixel_id']);
     expect($bn->json('errors')['meta_pixel.pixel_id'][0])->toContain('শুধুমাত্র');

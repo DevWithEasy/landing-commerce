@@ -512,9 +512,9 @@ test('public landing page renders multi-product in single (radio) and multiple (
     $radioResponse = $this->get('/p/multi-prod-deal');
     $radioResponse->assertOk()
         ->assertSee('type="radio"', false)
+        ->assertSee('data-selection-mode="single"', false)
         ->assertSee($this->productA->title)
-        ->assertSee($this->productB->title)
-        ->assertSee('Radio Selection');
+        ->assertSee($this->productB->title);
 
     // 2. Checkbox mode (multiple selection)
     $checkboxAst = [
@@ -547,8 +547,7 @@ test('public landing page renders multi-product in single (radio) and multiple (
     $checkboxResponse = $this->get('/p/multi-prod-deal');
     $checkboxResponse->assertOk()
         ->assertSee('type="checkbox"', false)
-        ->assertSee('Checkbox Selection')
-        ->assertSee('Order Items (Check Multiple):');
+        ->assertSee('data-selection-mode="multiple"', false);
 });
 
 test('restore creates a draft and only explicit publish updates live', function (): void {
@@ -697,7 +696,7 @@ test('landing page list flash messages follow preference while preserving page a
 test('draft and publication messages follow admin language without changing revision semantics', function (): void {
     $page = LandingPage::create(['title' => 'Merchant page', 'slug' => 'merchant-page', 'status' => 'draft']);
     $ast = ['version' => 1, 'blocks' => []];
-    $this->actingAs($this->storeManager)->withUnencryptedCookie('admin_language', 'bn');
+    $this->actingAs($this->storeManager)->withCredentials()->withUnencryptedCookie('admin_language', 'bn');
     $saved = $this->postJson("/admin/landing-pages/{$page->id}/revisions", ['ast' => $ast, 'base_revision_id' => 0])
         ->assertCreated()->assertJsonPath('message', 'খসড়া সংস্করণ #1 সংরক্ষিত হয়েছে। প্রকাশ না করা পর্যন্ত লাইভ পেজ অপরিবর্তিত থাকবে।');
     expect($page->fresh()->published_revision_id)->toBeNull();
@@ -714,7 +713,7 @@ test('admin AST errors are localized without changing paths or accepting unsafe 
     $page = LandingPage::create(['title' => 'Merchant Page', 'slug' => 'ast-language', 'status' => 'draft']);
     $url = "/admin/landing-pages/{$page->id}/revisions";
     $ast = ['version' => 1, 'blocks' => [['id' => 'x', 'type' => 'HtmlBlock', 'props' => ['html' => '<script>alert(1)</script>']]]];
-    $bn = $this->actingAs($this->storeManager)->withUnencryptedCookie('admin_language', 'bn')
+    $bn = $this->actingAs($this->storeManager)->withCredentials()->withUnencryptedCookie('admin_language', 'bn')
         ->postJson($url, ['ast' => $ast])->assertUnprocessable()->assertJsonValidationErrors('blocks.0.props.html');
     expect($bn->json('errors')['blocks.0.props.html'][0])->toBe('HTML block-এ <script> ট্যাগ অনুমোদিত নয়।');
     $en = $this->withUnencryptedCookie('admin_language', 'en')->postJson($url, ['ast' => $ast])

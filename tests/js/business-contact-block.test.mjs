@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -9,8 +10,8 @@ import { resolve } from 'node:path';
 const block = new URL('../../node_modules/.cache/business-contact-test.mjs', import.meta.url);
 const inspector = new URL('../../node_modules/.cache/business-contact-inspector-test.mjs', import.meta.url);
 await Promise.all([
-    build({ entryPoints: ['resources/js/Builder/blocks/BusinessContactBlock.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', outfile: block.pathname }),
-    build({ entryPoints: ['resources/js/Builder/components/inspector/BusinessContactInspector.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: inspector.pathname }),
+    build({ entryPoints: ['resources/js/Builder/blocks/BusinessContactBlock.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', outfile: fileURLToPath(block) }),
+    build({ entryPoints: ['resources/js/Builder/components/inspector/BusinessContactInspector.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: fileURLToPath(inspector) }),
 ]);
 const { BusinessContactBlock } = await import(block.href);
 const { BusinessContactInspector } = await import(inspector.href);

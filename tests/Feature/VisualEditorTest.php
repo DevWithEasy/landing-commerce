@@ -157,7 +157,7 @@ test('builder saves valid revision and increments revision number', function () 
     $response->assertStatus(201)
         ->assertJson([
             'success' => true,
-            'message' => 'Revision #1 saved successfully.',
+            'message' => 'Draft revision #1 saved. Live content is unchanged until published.',
         ]);
 
     $this->assertDatabaseHas('landing_page_revisions', [

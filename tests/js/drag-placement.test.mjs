@@ -1,10 +1,11 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { resolve } from 'node:path';
 
 const output = new URL('../../node_modules/.cache/drag-placement-test.mjs', import.meta.url);
-await build({ stdin: { contents: `export { resolveDragPlacement, dragPlacementFromEvent } from './resources/js/Builder/dragPlacement'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore'; export { MAX_BLOCK_DEPTH } from './resources/js/Builder/treeRules'; export { applyTemplateChoice } from './resources/js/Builder/applyTemplate';`, resolveDir: resolve('.'), loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
+await build({ stdin: { contents: `export { resolveDragPlacement, dragPlacementFromEvent } from './resources/js/Builder/dragPlacement'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore'; export { MAX_BLOCK_DEPTH } from './resources/js/Builder/treeRules'; export { applyTemplateChoice } from './resources/js/Builder/applyTemplate';`, resolveDir: resolve('.'), loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', alias: { '@': resolve('resources/js') }, outfile: fileURLToPath(output) });
 const { resolveDragPlacement: place, dragPlacementFromEvent, useBuilderStore: store, MAX_BLOCK_DEPTH, applyTemplateChoice } = await import(output.href);
 const block = (id, type = 'TextBlock', children) => ({ id, type, props: {}, styles: {}, ...(children ? { children } : {}) });
 const reset = blocks => store.getState().setAst({ version: 1, settings: {}, blocks });

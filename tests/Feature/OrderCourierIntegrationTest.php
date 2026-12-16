@@ -292,7 +292,7 @@ test('orders index inertia view provides courier config payload', function () {
 test('courier dispatch validation and guard messages follow admin language without changing permissions', function () {
     $admin = createAdminUser();
     $order = createPersistedOrder(OrderStatus::CANCELLED);
-    $this->actingAs($admin)->withUnencryptedCookie('admin_language', 'bn');
+    $this->actingAs($admin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn');
     $this->postJson("/admin/orders/{$order->id}/courier/dispatch", ['driver' => 'bad', 'weight' => -1])
         ->assertUnprocessable()->assertJsonValidationErrors(['driver', 'weight'])
         ->assertJsonFragment(['driver' => ['নির্বাচিত কুরিয়ার গেটওয়ে বৈধ নয়।']])
@@ -304,7 +304,7 @@ test('courier dispatch validation and guard messages follow admin language witho
     $this->withUnencryptedCookie('admin_language', 'unexpected')->postJson("/admin/orders/{$order->id}/courier/dispatch", ['driver' => 'mock'])
         ->assertUnprocessable()->assertJsonPath('message', "Order #{$order->order_number} cannot be dispatched in 'cancelled' status.");
     $customer = User::factory()->create(['role' => 'customer']);
-    $this->actingAs($customer)->withUnencryptedCookie('admin_language', 'bn')
+    $this->actingAs($customer)->withCredentials()->withUnencryptedCookie('admin_language', 'bn')
         ->postJson("/admin/orders/{$order->id}/courier/dispatch", ['driver' => 'mock'])->assertForbidden();
     expect($order->fresh()->courier_tracking_id)->toBeNull()->and($order->fresh()->status)->toBe(OrderStatus::CANCELLED);
 });
@@ -312,7 +312,7 @@ test('courier dispatch validation and guard messages follow admin language witho
 test('courier messages localize while gateway names, order data and audit entries stay unchanged', function () {
     $admin = createAdminUser();
     $order = createPersistedOrder(OrderStatus::PROCESSING);
-    $this->actingAs($admin)->withUnencryptedCookie('admin_language', 'bn');
+    $this->actingAs($admin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn');
     $this->postJson("/admin/orders/{$order->id}/courier/track")
         ->assertUnprocessable()->assertJsonPath('message', "অর্ডার #{$order->order_number} এখনো কুরিয়ারে পাঠানো হয়নি।");
     config()->set('courier.drivers.steadfast.api_key', null);
@@ -333,7 +333,7 @@ test('courier provider error messages remain verbatim when admin language is ben
     config()->set('courier.drivers.steadfast.api_key', 'test_key');
     config()->set('courier.drivers.steadfast.secret_key', 'test_secret');
     Http::fake(['https://portal.steadfast.com.bd/api/v1/create_order' => Http::response(['status' => 400, 'message' => 'Invalid delivery address provided.'], 400)]);
-    $this->actingAs($admin)->withUnencryptedCookie('admin_language', 'bn')
+    $this->actingAs($admin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn')
         ->postJson("/admin/orders/{$order->id}/courier/dispatch", ['driver' => 'steadfast'])
         ->assertUnprocessable()->assertJsonPath('message', 'Invalid delivery address provided.');
     expect($order->fresh()->status)->toBe(OrderStatus::PROCESSING)->and($order->fresh()->courier_tracking_id)->toBeNull();

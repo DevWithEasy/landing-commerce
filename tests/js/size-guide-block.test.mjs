@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -11,9 +12,9 @@ const blockOut = new URL('../../node_modules/.cache/size-guide-test.mjs', import
 const inspectorOut = new URL('../../node_modules/.cache/size-guide-inspector-test.mjs', import.meta.url);
 const helperOut = new URL('../../node_modules/.cache/size-guide-chart-test.mjs', import.meta.url);
 await Promise.all([
-    build({ entryPoints: ['resources/js/Builder/blocks/SizeGuideBlock.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', outfile: blockOut.pathname }),
-    build({ entryPoints: ['resources/js/Builder/components/inspector/SizeGuideInspector.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: inspectorOut.pathname }),
-    build({ entryPoints: ['resources/js/Builder/blocks/sizeGuideChart.ts'], bundle: true, format: 'esm', platform: 'node', packages: 'external', outfile: helperOut.pathname }),
+    build({ entryPoints: ['resources/js/Builder/blocks/SizeGuideBlock.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', outfile: fileURLToPath(blockOut) }),
+    build({ entryPoints: ['resources/js/Builder/components/inspector/SizeGuideInspector.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: fileURLToPath(inspectorOut) }),
+    build({ entryPoints: ['resources/js/Builder/blocks/sizeGuideChart.ts'], bundle: true, format: 'esm', platform: 'node', packages: 'external', outfile: fileURLToPath(helperOut) }),
 ]);
 const { SizeGuideBlock } = await import(blockOut.href);
 const { SizeGuideInspector } = await import(inspectorOut.href);

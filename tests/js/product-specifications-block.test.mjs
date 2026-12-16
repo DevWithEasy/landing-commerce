@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -9,8 +10,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 const out = new URL('../../node_modules/.cache/product-specifications-test.mjs', import.meta.url);
 const inspectorOut = new URL('../../node_modules/.cache/product-specifications-inspector-test.mjs', import.meta.url);
 await Promise.all([
-    build({ entryPoints: ['resources/js/Builder/blocks/ProductSpecificationsBlock.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', outfile: out.pathname }),
-    build({ entryPoints: ['resources/js/Builder/components/inspector/ProductSpecificationsInspector.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', outfile: inspectorOut.pathname }),
+    build({ entryPoints: ['resources/js/Builder/blocks/ProductSpecificationsBlock.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', outfile: fileURLToPath(out) }),
+    build({ entryPoints: ['resources/js/Builder/components/inspector/ProductSpecificationsInspector.tsx'], bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', outfile: fileURLToPath(inspectorOut) }),
 ]);
 const { ProductSpecificationsBlock } = await import(out.href);
 const { ProductSpecificationsInspector } = await import(inspectorOut.href);

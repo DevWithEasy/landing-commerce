@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -8,7 +9,7 @@ const dom = new JSDOM('<!doctype html><div id="root"></div>');
 globalThis.window = dom.window; globalThis.document = dom.window.document; globalThis.HTMLElement = dom.window.HTMLElement; globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 dom.window.performance.getEntriesByType = () => [];
 const out = new URL('../../node_modules/.cache/preset-sidebar-test.mjs', import.meta.url);
-await build({ stdin: { contents: `export { LeftSidebar } from './resources/js/Builder/components/LeftSidebar'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore';`, resolveDir: resolve('.'), sourcefile: 'entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: out.pathname });
+await build({ stdin: { contents: `export { LeftSidebar } from './resources/js/Builder/components/LeftSidebar'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore';`, resolveDir: resolve('.'), sourcefile: 'entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: fileURLToPath(out) });
 const { LeftSidebar, useBuilderStore, setAdminLanguage } = await import(out.href); const { DndContext } = await import('@dnd-kit/core'); const h = React.createElement;
 const definitions = Object.fromEntries(['ContainerBlock','HeadingBlock','DividerBlock','ImageTextBlock','DeliveryPaymentBlock','ProductSpecificationsBlock','SizeGuideBlock','BusinessContactBlock','FooterBlock','ImageGalleryBlock','DeliveryReturnPolicyBlock'].map(type => [type, { type, defaultProps: {}, defaultStyles: {} }]));
 test('ready sections match Basic block cards and remain searchable and clickable', async () => {

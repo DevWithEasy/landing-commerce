@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -6,7 +7,7 @@ import { JSDOM } from 'jsdom';
 import { resolve } from 'node:path';
 const output = new URL('../../node_modules/.cache/builder-draft-publish-test.mjs', import.meta.url);
 const stubs = new Map([['Canvas','Canvas'], ['LeftSidebar','LeftSidebar'], ['RevisionsDrawer','RevisionsDrawer'], ['TemplatesModal','TemplatesModal'], ['AiGenerateModal','AiGenerateModal']]);
-await build({ stdin: { contents: `export { default as Editor } from './resources/js/Pages/Admin/Builder/Editor'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore';`, resolveDir: resolve('.'), sourcefile: 'draft-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname, plugins: [{ name: 'editor-stubs', setup(build) {
+await build({ stdin: { contents: `export { default as Editor } from './resources/js/Pages/Admin/Builder/Editor'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore';`, resolveDir: resolve('.'), sourcefile: 'draft-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: fileURLToPath(output), plugins: [{ name: 'editor-stubs', setup(build) {
     build.onResolve({ filter: /^@inertiajs\/react$/ }, () => ({ path: 'inertia', namespace: 'stub' }));
     build.onResolve({ filter: /^@\/Builder\/components\// }, args => { const name = args.path.split('/').pop(); return stubs.has(name) ? { path: name, namespace: 'stub' } : null; });
     build.onLoad({ filter: /.*/, namespace: 'stub' }, args => args.path === 'inertia' ? { contents: `import React from 'react'; export const Head = () => null; export const Link = ({ children, href, ...props }) => React.createElement('a', { href, ...props }, children);`, loader: 'jsx', resolveDir: resolve('.') } : { contents: `export const ${stubs.get(args.path)} = () => null;`, loader: 'jsx' });

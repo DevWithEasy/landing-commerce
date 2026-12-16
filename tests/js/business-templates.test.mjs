@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -6,7 +7,7 @@ import { JSDOM } from 'jsdom';
 import { resolve } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 const output = new URL('../../node_modules/.cache/business-templates-test.mjs', import.meta.url);
-await build({ stdin: { contents: `export { LANDING_PAGE_TEMPLATES } from './resources/js/Builder/templates/landingPageTemplates'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage'; export { TemplatesModal } from './resources/js/Builder/components/TemplatesModal'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore'; export { ProductSelectorBlock } from './resources/js/Builder/blocks/ProductSelectorBlock'; export { buildPublishChecklist } from './resources/js/Builder/publishChecklist';`, resolveDir: resolve('.'), sourcefile: 'business-template-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: output.pathname });
+await build({ stdin: { contents: `export { LANDING_PAGE_TEMPLATES } from './resources/js/Builder/templates/landingPageTemplates'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage'; export { TemplatesModal } from './resources/js/Builder/components/TemplatesModal'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore'; export { ProductSelectorBlock } from './resources/js/Builder/blocks/ProductSelectorBlock'; export { buildPublishChecklist } from './resources/js/Builder/publishChecklist';`, resolveDir: resolve('.'), sourcefile: 'business-template-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: fileURLToPath(output) });
 const { LANDING_PAGE_TEMPLATES, setAdminLanguage, TemplatesModal, useBuilderStore, ProductSelectorBlock, buildPublishChecklist } = await import(output.href);
 const h = React.createElement;
 const types = ['HeroBlock','ProductSelectorBlock','ProductsBlock','ImageGalleryBlock','ImageTextBlock','ProductSpecificationsBlock','SizeGuideBlock','DeliveryPaymentBlock','DeliveryReturnPolicyBlock','CodCheckoutBlock','BusinessContactBlock','FooterBlock'];

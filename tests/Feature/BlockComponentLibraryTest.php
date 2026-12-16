@@ -1091,7 +1091,7 @@ test('guarantee banner block renders seal card and compact trust strip layouts',
 });
 
 test('whatsapp call cta block sanitizes phone and whatsapp links cleanly', function () {
-    $html = $this->renderer->renderBlock([
+    $unsafeHtml = $this->renderer->renderBlock([
         'id' => 'wa-cta-1',
         'type' => 'WhatsAppCallCtaBlock',
         'props' => [
@@ -1106,11 +1106,31 @@ test('whatsapp call cta block sanitizes phone and whatsapp links cleanly', funct
         ],
     ]);
 
-    expect($html)
-        ->toContain('href="tel:+88017110000001"')
-        ->toContain('href="https://wa.me/8801711000000?text=Order%20inquiry"')
+    expect($unsafeHtml)
         ->not->toContain('onclick=')
         ->not->toContain('<script>')
+        ->not->toContain('href="tel:')
+        ->not->toContain('href="https://wa.me/')
+        ->toContain('সকাল ৯টা – রাত ১১টা');
+
+    $safeHtml = $this->renderer->renderBlock([
+        'id' => 'wa-cta-2',
+        'type' => 'WhatsAppCallCtaBlock',
+        'props' => [
+            'layout' => 'compact',
+            'headline' => 'সরাসরি কল বা হোয়াটসঅ্যাপে অর্ডার করুন',
+            'phoneNumber' => '+880-1711-000000',
+            'callButtonLabel' => 'কল করুন',
+            'whatsappNumber' => '+880 1711-000000',
+            'whatsappMessage' => 'Order inquiry',
+            'whatsappButtonLabel' => 'WhatsApp',
+            'availabilityNote' => 'সকাল ৯টা – রাত ১১টা',
+        ],
+    ]);
+
+    expect($safeHtml)
+        ->toContain('href="tel:+8801711000000"')
+        ->toContain('href="https://wa.me/8801711000000?text=Order%20inquiry"')
         ->toContain('সকাল ৯টা – রাত ১১টা');
 });
 
@@ -1191,7 +1211,7 @@ test('offer bundle block renders combo cards, highlighted tier, features, and sa
         ->toContain('৳৬,৫০০')
         ->toContain('২,৫০০৳ সাশ্রয়')
         ->toContain('ফ্রি ডেলিভারি')
-        ->toContain('href="#"')
+        ->toContain('aria-disabled="true"')
         ->not->toContain('javascript:alert');
 });
 
@@ -1496,6 +1516,17 @@ test('floating chat block renders sanitized call, whatsapp, messenger, telegram,
 });
 
 test('checkout and delivery layouts are independent and preserve old defaults', function () {
+    \App\Modules\Shipping\Models\ShippingMethod::create([
+        'name' => 'Inside Dhaka',
+        'code' => 'inside_dhaka_layout_test',
+        'zone_code' => 'inside_dhaka',
+        'rate' => 70.00,
+        'delivery_time' => '24-48 hours',
+        'is_active' => true,
+        'is_default' => true,
+        'sort_order' => 1,
+    ]);
+
     $render = fn (array $props): string => $this->renderer->renderBlock([
         'id' => 'cod-layout',
         'type' => 'CodCheckoutBlock',

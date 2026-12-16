@@ -346,7 +346,7 @@ test('standalone invoice renders both 80mm thermal receipt and A4 packing slip w
 
 test('order transition and bulk deletion validation follows the admin language', function () {
     $order = createSampleOrder();
-    $this->actingAs($this->superAdmin)->withUnencryptedCookie('admin_language', 'bn');
+    $this->actingAs($this->superAdmin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn');
     $this->from('/admin/orders')->post('/admin/orders/'.$order->id.'/transition', [])
         ->assertSessionHasErrors(['status' => 'অবস্থা দেওয়া আবশ্যক।']);
     $this->from('/admin/orders')->post('/admin/orders/bulk-transition', ['order_ids' => [], 'status' => 'invalid'])
@@ -368,7 +368,7 @@ test('order deletion messages follow preference while deletion and restocking re
     $single = createSampleOrder(OrderStatus::PENDING, ['order_number' => 'ORD-TRANSLATE-1']);
     $bulk1 = createSampleOrder(OrderStatus::PENDING, ['order_number' => 'ORD-TRANSLATE-2']);
     $bulk2 = createSampleOrder(OrderStatus::PENDING, ['order_number' => 'ORD-TRANSLATE-3']);
-    $this->actingAs($this->superAdmin)->withUnencryptedCookie('admin_language', 'bn');
+    $this->actingAs($this->superAdmin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn');
     $this->deleteJson('/admin/orders/'.$single->id)
         ->assertOk()->assertJsonPath('message', 'অর্ডার ORD-TRANSLATE-1 সফলভাবে মুছে ফেলা হয়েছে।');
     $this->postJson('/admin/orders/bulk-delete', ['order_ids' => [$bulk1->id, $bulk2->id]])
@@ -386,7 +386,7 @@ test('order deletion messages follow preference while deletion and restocking re
 test('order transition messages respect admin preference without changing status data or audit notes', function () {
     $order = createSampleOrder(OrderStatus::PENDING, ['order_number' => 'ORD-LANGUAGE-1']);
     $invalid = createSampleOrder(OrderStatus::PENDING, ['order_number' => 'ORD-LANGUAGE-2']);
-    $this->actingAs($this->superAdmin)->withUnencryptedCookie('admin_language', 'bn');
+    $this->actingAs($this->superAdmin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn');
     $this->postJson('/admin/orders/'.$order->id.'/transition', ['status' => 'confirmed', 'comment' => 'Merchant note unchanged'])
         ->assertOk()->assertJsonPath('message', 'অর্ডার ORD-LANGUAGE-1-এর অবস্থা নিশ্চিত করা হয়েছে।')
         ->assertJsonPath('order.status', 'confirmed');
@@ -403,7 +403,7 @@ test('order transition messages respect admin preference without changing status
 test('bulk transition translates outcomes but preserves structured statuses and failures', function () {
     $valid = createSampleOrder(OrderStatus::PENDING, ['order_number' => 'ORD-LANGUAGE-3']);
     $invalid = createSampleOrder(OrderStatus::DELIVERED, ['order_number' => 'ORD-LANGUAGE-4']);
-    $this->actingAs($this->superAdmin)->withUnencryptedCookie('admin_language', 'bn');
+    $this->actingAs($this->superAdmin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn');
     $this->postJson('/admin/orders/bulk-transition', ['order_ids' => [$valid->id, $invalid->id], 'status' => 'confirmed', 'comment' => 'Bulk note unchanged'])
         ->assertUnprocessable()->assertJsonPath('successful_count', 1)->assertJsonPath('failure_count', 1)
         ->assertJsonPath('failures.0.from_status', 'delivered')
