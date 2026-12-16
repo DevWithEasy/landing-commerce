@@ -146,6 +146,12 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                       icon: LayoutDashboard,
                       current: pathname.startsWith('/admin/appearance/header-footer'),
                   },
+                  ...(['super_admin', 'store_manager'].includes(user?.role ?? '') ? [{
+                      name: bn ? 'স্টোরফ্রন্ট কাস্টমাইজার' : 'Storefront Customizer',
+                      href: '/admin/appearance/storefront',
+                      icon: Palette,
+                      current: pathname.startsWith('/admin/appearance/storefront'),
+                  }] : []),
                   {
                       name: bn ? 'হিরো স্লাইডার' : 'Hero Sliders',
                       href: '/admin/sliders',

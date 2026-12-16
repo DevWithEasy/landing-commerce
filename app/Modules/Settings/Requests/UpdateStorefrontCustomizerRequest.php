@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Settings\Requests;
+
+use App\Support\AdminValidationLanguage;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
+
+class UpdateStorefrontCustomizerRequest extends FormRequest
+{
+    use AdminValidationLanguage;
+
+    public function authorize(): bool
+    {
+        return Gate::allows('manage-appearance');
+    }
+
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        $rules = ['section' => ['required', 'in:product_card,homepage,product_checkout,all']];
+        $section = $this->input('section');
+        $bool = ['sometimes', 'required', 'boolean'];
+        $color = ['sometimes', 'required', 'string', 'regex:/\A#(?:[a-fA-F0-9]{3}|[a-fA-F0-9]{6})\z/'];
+        if (in_array($section, ['product_card', 'all'], true)) {
+            $rules += [
+                'productCardConfig' => ['required', 'array:card_style,image_aspect,hover_zoom,border_radius,text_align,desktop_columns,mobile_columns,show_discount_badge,show_stock_badge,show_category,show_wishlist,button_mode,button_style,add_to_cart_label,order_now_label,out_of_stock_label,colors'],
+                'productCardConfig.card_style' => ['sometimes', 'required', 'in:bordered,shadow,minimal'],
+                'productCardConfig.image_aspect' => ['sometimes', 'required', 'in:1/1,4/5,4/3'],
+                'productCardConfig.border_radius' => ['sometimes', 'required', 'in:none,md,xl,2xl'],
+                'productCardConfig.text_align' => ['sometimes', 'required', 'in:left,center'],
+                'productCardConfig.desktop_columns' => ['sometimes', 'required', 'integer', 'in:3,4,5'],
+                'productCardConfig.mobile_columns' => ['sometimes', 'required', 'integer', 'in:1,2'],
+                'productCardConfig.button_mode' => ['sometimes', 'required', 'in:icon_cart,add_to_cart,order_now,both,none'],
+                'productCardConfig.button_style' => ['sometimes', 'required', 'in:solid,outline'],
+                'productCardConfig.colors' => ['sometimes', 'required', 'array:card_bg,card_border,title_color,sale_price_color,regular_price_color,badge_bg,badge_text,button_bg,button_text,secondary_button_bg,secondary_button_text'],
+            ];
+            foreach (['hover_zoom', 'show_discount_badge', 'show_stock_badge', 'show_category', 'show_wishlist'] as $key) {
+                $rules['productCardConfig.'.$key] = $bool;
+            }
+            foreach (['add_to_cart_label', 'order_now_label', 'out_of_stock_label'] as $key) {
+                $rules['productCardConfig.'.$key] = ['nullable', 'string', 'max:120'];
+            }
+            foreach (['card_bg', 'card_border', 'title_color', 'sale_price_color', 'regular_price_color', 'badge_bg', 'badge_text', 'button_bg', 'button_text', 'secondary_button_bg', 'secondary_button_text'] as $key) {
+                $rules['productCardConfig.colors.'.$key] = $color;
+            }
+        }
+        if (in_array($section, ['homepage', 'all'], true)) {
+            $rules += [
+                'homepageConfig' => ['required', 'array:sections,trust_badges'],
+                'homepageConfig.sections' => ['sometimes', 'array', 'list', 'max:7'],
+                'homepageConfig.sections.*' => ['required', 'array:key,enabled,title,subtitle,view_all_label'],
+                'homepageConfig.sections.*.key' => ['required', 'distinct', 'in:hero_slider,trust_badges,categories,new_arrivals,promo_banners,category_sections,other_products'],
+                'homepageConfig.sections.*.enabled' => $bool,
+                'homepageConfig.sections.*.title' => ['nullable', 'string', 'max:160'],
+                'homepageConfig.sections.*.subtitle' => ['nullable', 'string', 'max:300'],
+                'homepageConfig.sections.*.view_all_label' => ['nullable', 'string', 'max:120'],
+                'homepageConfig.trust_badges' => ['sometimes', 'array', 'list', 'max:4'],
+                'homepageConfig.trust_badges.*' => ['required', 'array:id,icon,title,subtitle,visible'],
+                'homepageConfig.trust_badges.*.id' => ['required', 'string', 'distinct', 'regex:/\A[a-zA-Z0-9_-]{1,80}\z/'],
+                'homepageConfig.trust_badges.*.icon' => ['required', 'in:truck,shield,refresh,headphones'],
+                'homepageConfig.trust_badges.*.title' => ['nullable', 'string', 'max:120'],
+                'homepageConfig.trust_badges.*.subtitle' => ['nullable', 'string', 'max:200'],
+                'homepageConfig.trust_badges.*.visible' => $bool,
+            ];
+        }
+        if (in_array($section, ['product_checkout', 'all'], true)) {
+            $rules += [
+                'productCheckoutConfig' => ['required', 'array:product_detail,checkout'],
+                'productCheckoutConfig.product_detail' => ['sometimes', 'required', 'array:show_delivery_box,show_return_policy,show_wishlist_button,show_whatsapp_order,show_related_products,add_to_cart_label,order_now_label,whatsapp_order_label,related_title,colors'],
+                'productCheckoutConfig.product_detail.colors' => ['sometimes', 'required', 'array:primary_btn_bg,primary_btn_text,secondary_btn_bg,secondary_btn_text,whatsapp_btn_bg,whatsapp_btn_text'],
+                'productCheckoutConfig.checkout' => ['sometimes', 'required', 'array:page_title,page_subtitle,submit_button_label,submit_button_bg,submit_button_text,show_trust_note,trust_note_text'],
+            ];
+            foreach (['show_delivery_box', 'show_return_policy', 'show_wishlist_button', 'show_whatsapp_order', 'show_related_products'] as $key) {
+                $rules['productCheckoutConfig.product_detail.'.$key] = $bool;
+            }
+            foreach (['add_to_cart_label' => 120, 'order_now_label' => 120, 'whatsapp_order_label' => 120, 'related_title' => 160] as $key => $max) {
+                $rules['productCheckoutConfig.product_detail.'.$key] = ['nullable', 'string', 'max:'.$max];
+            }
+            foreach (['primary_btn_bg', 'primary_btn_text', 'secondary_btn_bg', 'secondary_btn_text', 'whatsapp_btn_bg', 'whatsapp_btn_text'] as $key) {
+                $rules['productCheckoutConfig.product_detail.colors.'.$key] = $color;
+            }
+            foreach (['page_title' => 160, 'page_subtitle' => 300, 'submit_button_label' => 120, 'trust_note_text' => 300] as $key => $max) {
+                $rules['productCheckoutConfig.checkout.'.$key] = ['nullable', 'string', 'max:'.$max];
+            }
+            foreach (['submit_button_bg', 'submit_button_text'] as $key) {
+                $rules['productCheckoutConfig.checkout.'.$key] = $color;
+            }
+            $rules['productCheckoutConfig.checkout.show_trust_note'] = $bool;
+        }
+
+        return $rules;
+    }
+
+    /** @return array<string, string|array<string, string>> */
+    public function messages(): array
+    {
+        return $this->adminValidationMessages();
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        if (! $this->usesBengaliAdminLanguage()) {
+            return [];
+        }
+
+        return [
+            'section' => 'বিভাগ', 'productCardConfig' => 'পণ্য কার্ড সেটিংস', 'homepageConfig' => 'হোমপেজ সেটিংস',
+            'productCheckoutConfig' => 'পণ্য ও চেকআউট সেটিংস', 'productCardConfig.desktop_columns' => 'Desktop কলাম সংখ্যা',
+            'productCardConfig.mobile_columns' => 'Mobile কলাম সংখ্যা', 'productCardConfig.colors.*' => 'কার্ডের রং',
+            'homepageConfig.sections.*.key' => 'সেকশন', 'homepageConfig.trust_badges.*.id' => 'ব্যাজ আইডি',
+            'productCheckoutConfig.checkout.submit_button_bg' => 'চেকআউট বাটনের পটভূমির রং',
+        ];
+    }
+}

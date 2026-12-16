@@ -46,3 +46,11 @@ it('sanitizes product and checkout labels, switches and colors without accepting
         ->and($config['checkout']['page_title'])->toBe('Checkout')->and($config['checkout']['submit_button_bg'])->toBe('#f00')
         ->and($config['checkout']['show_trust_note'])->toBeFalse()->and($config['checkout'])->not->toHaveKey('unknown');
 });
+
+
+it('preserves explicitly cleared nullable text and tolerates malformed saved badge text', function () {
+    $card = Config::sanitizeProductCardConfig(['add_to_cart_label' => null], new SettingsService);
+    $home = Config::sanitizeHomepageConfig(['trust_badges' => [['id' => 'a', 'title' => ['bad'], 'subtitle' => 2]]]);
+    expect($card['add_to_cart_label'])->toBe('')->and($home['trust_badges'][0]['title'])->toBe('')
+        ->and($home['trust_badges'][0]['subtitle'])->toBe('');
+});

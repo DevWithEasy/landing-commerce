@@ -165,11 +165,11 @@ final class StorefrontCustomizerConfig
     {
         $result = $defaults;
         foreach ($defaults as $key => $default) {
-            $value = $input[$key] ?? $default;
+            $value = array_key_exists($key, $input) ? $input[$key] : $default;
             if (isset($choices[$key])) {
                 $result[$key] = self::choice($value, $choices[$key], $default);
             } elseif (isset($textLimits[$key])) {
-                $result[$key] = is_string($value) ? self::text($value, $textLimits[$key]) : $default;
+                $result[$key] = $value === null ? '' : (is_string($value) ? self::text($value, $textLimits[$key]) : $default);
             } elseif (is_bool($default)) {
                 $result[$key] = self::boolean($value, $default);
             }
@@ -195,8 +195,11 @@ final class StorefrontCustomizerConfig
         return is_string($value) && in_array($value, $allowed, true) ? $value : $default;
     }
 
-    private static function text(string $value, int $limit): string
+    private static function text(mixed $value, int $limit): string
     {
+        if (! is_string($value)) {
+            return '';
+        }
         $text = preg_replace('/[\x00-\x1f\x7f]/u', '', strip_tags($value));
 
         return mb_substr(trim($text ?? ''), 0, $limit);

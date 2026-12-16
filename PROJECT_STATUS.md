@@ -1,10 +1,10 @@
 # Project Status & Session Handover: Landing Commerce Starter Kit
 
-## Current handoff: Storefront Customizer (Phase 1)
+## Current handoff: Storefront Customizer (Phases 1–2)
 
-`STOREFRONT_CUSTOMIZER_PLAN.md` Phase 1 adds allowlisted defaults and sanitizers for product cards, homepage sections, and product/checkout, settings getters, and non-admin Inertia props with separate configured flags. This is backend foundation only: no admin editor or storefront rendering integration exists yet. Phases 2–5 remain pending. The flags must be consulted during Phase 4 so unconfigured or independently reset areas retain current behavior, including existing homepage settings.
+`STOREFRONT_CUSTOMIZER_PLAN.md` Phases 1–2 add allowlisted defaults and sanitizers for product cards, homepage sections and product/checkout; settings getters and non-admin Inertia props with separate configured flags; and gated routes with bilingual validation and independent save/reset. The sidebar leads to a temporary bilingual placeholder: actual editing controls and preview are Phase 3. Storefront rendering integration is Phase 4, which must consult configured flags to preserve the current behavior, including existing homepage settings. Phases 3–5 remain pending.
 
-Verification in this environment: PHP-WASM syntax and standalone sanitizer checks, `npm run type-check`, the full JS suite (158/158, bounded concurrency), and `npm run build` passed. Laravel/Pest and Pint were not run because PHP CLI, Composer and vendor are unavailable. The production build reports a large-chunk warning. No real browser/device testing was performed.
+Verification in this environment: PHP-WASM syntax and standalone request-rule/sanitizer checks, `npm run type-check`, targeted ESLint, the full JS suite (158/158, bounded concurrency), and `npm run build` passed. Laravel/Pest and Pint were not run because PHP CLI, Composer and vendor are unavailable. The production build reports a large-chunk warning. No real browser/device testing was performed.
 
 ## Current handoff: Header & Footer Customizer
 

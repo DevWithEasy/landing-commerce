@@ -9,7 +9,7 @@ const dom = new JSDOM('<div id="root"></div>', { url: 'https://example.test/admi
 Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Node: dom.window.Node, IS_REACT_ACT_ENVIRONMENT: true });
 const outfile = resolve('node_modules/.cache/admin-language-test.mjs');
 await build({ stdin: { contents: `export { AdminLayout } from './resources/js/Layouts/AdminLayout'; export { default as Dashboard } from './resources/js/Pages/Admin/Dashboard';`, resolveDir: resolve('.'), loader: 'tsx' }, bundle: true, platform: 'node', format: 'esm', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile,
-    plugins: [{ name: 'inertia-stub', setup(build) { build.onResolve({ filter: /^@inertiajs\/react$/ }, () => ({ path: 'inertia', namespace: 'stub' })); build.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ loader: 'jsx', resolveDir: resolve('.'), contents: `import React from 'react'; export const Link = ({href,children,...props}) => <a href={href} {...props}>{children}</a>; export const router = { post() {} }; export const usePage = () => ({props:{auth:{user:{name:'Test',role:'super_admin'}},flash:{}}});` })); } }] });
+    plugins: [{ name: 'inertia-stub', setup(build) { build.onResolve({ filter: /^@inertiajs\/react$/ }, () => ({ path: 'inertia', namespace: 'stub' })); build.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ loader: 'jsx', resolveDir: resolve('.'), contents: `import React from 'react'; export const Link = ({href,children,...props}) => <a href={href} {...props}>{children}</a>; export const router = { post() {} }; export const usePage = () => ({props:{auth:{user:{name:'Test',role:globalThis.adminRole || 'super_admin'}},flash:{}}});` })); } }] });
 const { AdminLayout, Dashboard } = await import(`file://${outfile}`);
 const { createRoot } = await import('react-dom/client');
 
@@ -20,12 +20,20 @@ test('admin language switcher translates sidebar, persists choice and responds t
         const select = document.getElementById('admin-language');
         assert.equal(select.value, 'en'); assert.match(document.body.textContent, /Products & Inventory/);
         assert.equal(document.querySelector('a[href="/admin/appearance/header-footer"]').textContent.trim(), 'Header & Footer');
+        assert.equal(document.querySelector('a[href="/admin/appearance/storefront"]').textContent.trim(), 'Storefront Customizer');
         await act(async () => { select.value = 'bn'; select.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
         assert.equal(document.querySelector('a[href="/admin/appearance/header-footer"]').textContent.trim(), 'হেডার ও ফুটার');
+        assert.equal(document.querySelector('a[href="/admin/appearance/storefront"]').textContent.trim(), 'স্টোরফ্রন্ট কাস্টমাইজার');
         assert.equal(localStorageValue(), 'bn'); assert.match(document.cookie, /(?:^|;\s*)admin_language=bn(?:;|$)/); assert.match(document.body.textContent, /পণ্য ও ইনভেন্টরি/);
         assert.equal(document.querySelector('a[href="/admin/products"]').getAttribute('href'), '/admin/products');
         await act(async () => { dom.window.localStorage.setItem('admin-language', 'en'); dom.window.dispatchEvent(new dom.window.StorageEvent('storage', { key: 'admin-language' })); });
         assert.equal(select.value, 'en'); assert.match(document.cookie, /(?:^|;\s*)admin_language=en(?:;|$)/); assert.match(document.body.textContent, /Products & Inventory/);
+        for (const role of ['store_manager', 'fulfillment_agent', 'customer']) {
+            globalThis.adminRole = role;
+            await act(async () => root.render(React.createElement(AdminLayout, null, `Content ${role}`)));
+            assert.equal(Boolean(document.querySelector('a[href="/admin/appearance/storefront"]')), role === 'store_manager');
+        }
+        delete globalThis.adminRole;
     } finally { await act(async () => root.unmount()); }
 });
 function localStorageValue() { return dom.window.localStorage.getItem('admin-language'); }
