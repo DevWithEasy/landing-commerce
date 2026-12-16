@@ -138,7 +138,13 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                       name: bn ? 'ডিজাইন ও থিম' : 'Appearance & Theme',
                       href: '/admin/appearance/theme',
                       icon: Palette,
-                      current: window.location.pathname.startsWith('/admin/appearance'),
+                      current: window.location.pathname.startsWith('/admin/appearance/theme'),
+                  },
+                  {
+                      name: bn ? 'হেডার ও ফুটার' : 'Header & Footer',
+                      href: '/admin/appearance/header-footer',
+                      icon: LayoutDashboard,
+                      current: pathname.startsWith('/admin/appearance/header-footer'),
                   },
                   {
                       name: bn ? 'হিরো স্লাইডার' : 'Hero Sliders',

@@ -18,6 +18,7 @@ use App\Modules\PageBuilder\Controllers\LandingPageRevisionController;
 use App\Modules\PageBuilder\Controllers\PolicyPageController;
 use App\Modules\Payments\Controllers\PaymentMethodController;
 use App\Modules\Settings\Controllers\AppearanceController;
+use App\Modules\Settings\Controllers\HeaderFooterController;
 use App\Modules\Settings\Controllers\SettingController;
 use App\Modules\Shipping\Controllers\ShippingMethodController;
 use App\Modules\Sms\Controllers\OrderSmsController;
@@ -106,6 +107,9 @@ Route::middleware(['web', 'auth:web'])->prefix('admin')->name('admin.')->group(f
     Route::resource('pages', PolicyPageController::class)->except(['create', 'show', 'edit']);
 
     // Appearance & Storefront Theme Customization
+    Route::get('appearance/header-footer', [HeaderFooterController::class, 'edit'])->name('appearance.header-footer.edit');
+    Route::post('appearance/header-footer', [HeaderFooterController::class, 'update'])->name('appearance.header-footer.update');
+    Route::post('appearance/header-footer/reset', [HeaderFooterController::class, 'reset'])->name('appearance.header-footer.reset');
     Route::get('appearance/theme', [AppearanceController::class, 'index'])->name('appearance.theme');
     Route::post('appearance/theme', [AppearanceController::class, 'update'])->name('appearance.theme.update');
 

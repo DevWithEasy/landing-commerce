@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\User;
+use App\Modules\Media\Models\MediaAsset;
+use App\Modules\Settings\Services\SettingsService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
+
+uses(RefreshDatabase::class);
+
+function headerFooterUser(string $role): User
+{
+    return User::factory()->create(['role' => $role]);
+}
+
+function headerFooterPayload(): array
+{
+    $settings = app(SettingsService::class);
+
+    return ['headerConfig' => $settings->getHeaderConfig(), 'footerConfig' => $settings->getFooterConfig()];
+}
+
+test('only appearance managers can view or modify header footer settings', function () {
+    $this->get('/admin/appearance/header-footer')->assertRedirect('/login');
+    foreach (['super_admin', 'store_manager'] as $role) {
+        $this->actingAs(headerFooterUser($role))->get('/admin/appearance/header-footer')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Admin/Appearance/HeaderFooter')->has('categories')->has('landingPages')->has('policyPages'));
+    }
+    $agent = headerFooterUser('fulfillment_agent');
+    $this->actingAs($agent)->get('/admin/appearance/header-footer')->assertForbidden();
+    $this->actingAs($agent)->post('/admin/appearance/header-footer', headerFooterPayload())->assertForbidden();
+    $this->actingAs($agent)->post('/admin/appearance/header-footer/reset', ['target' => 'both'])->assertForbidden();
+});
+
+test('settings save safely, appear on storefront and reset independently', function () {
+    $admin = headerFooterUser('super_admin');
+    $payload = headerFooterPayload();
+    $payload['headerConfig']['announcement']['text'] = '<b>Offer</b>';
+    $payload['headerConfig']['announcement']['link_url'] = '/shop';
+    $payload['footerConfig']['bottom_bar']['copyright_text'] = 'My shop';
+    $this->actingAs($admin)->withUnencryptedCookie('admin_language', 'bn')
+        ->post('/admin/appearance/header-footer', $payload)->assertSessionHasNoErrors()
+        ->assertSessionHas('success', 'হেডার ও ফুটারের সেটিংস সংরক্ষিত হয়েছে।');
+    $this->get('/shop')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('storefrontHeader.announcement.text', 'Offer')
+        ->where('storefrontFooter.bottom_bar.copyright_text', 'My shop'));
+    $this->actingAs($admin)->post('/admin/appearance/header-footer/reset', ['target' => 'header'])->assertSessionHasNoErrors();
+    $settings = app(SettingsService::class);
+    expect($settings->getHeaderConfig()['announcement']['text'])->toBe('Free Delivery Over ৳2,000')
+        ->and($settings->getFooterConfig()['bottom_bar']['copyright_text'])->toBe('My shop');
+    $this->actingAs($admin)->post('/admin/appearance/header-footer/reset', ['target' => 'both'])->assertSessionHasNoErrors();
+    expect($settings->has('storefront.footer_config'))->toBeFalse();
+});
+
+test('malicious URLs, colors, unknown fields and unverified images are rejected without saving', function () {
+    $admin = headerFooterUser('super_admin');
+    foreach (['javascript:alert(1)', 'data:text/html,x', '//evil.example', '/%2fevil.example'] as $url) {
+        $payload = headerFooterPayload();
+        $payload['headerConfig']['announcement']['link_url'] = $url;
+        $this->actingAs($admin)->withUnencryptedCookie('admin_language', 'bn')->post('/admin/appearance/header-footer', $payload)
+            ->assertSessionHasErrors(['headerConfig.announcement.link_url' => 'নিরাপদ ও বৈধ URL দিন।']);
+    }
+    $payload = headerFooterPayload();
+    $payload['headerConfig']['colors']['bg_color'] = 'red';
+    $payload['footerConfig']['social_links']['facebook'] = 'javascript:alert(1)';
+    $payload['headerConfig']['branding']['logo_url'] = 'https://evil.example/logo.png';
+    $this->actingAs($admin)->post('/admin/appearance/header-footer', $payload)
+        ->assertSessionHasErrors(['headerConfig.colors.bg_color', 'headerConfig.branding.logo_url', 'footerConfig.social_links.facebook']);
+    expect(app(SettingsService::class)->has('storefront.header_config'))->toBeFalse();
+});
+
+test('referenced raster media can be used as a header logo', function () {
+    Storage::fake('public');
+    $path = 'media/test.png';
+    Storage::disk('public')->put($path, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/o1sAAAAASUVORK5CYII='));
+    MediaAsset::create(['file_path' => $path, 'original_name' => 'test.png', 'mime_type' => 'image/png', 'size_bytes' => 68, 'width' => 1, 'height' => 1]);
+    $payload = headerFooterPayload();
+    $payload['headerConfig']['branding']['logo_url'] = Storage::disk('public')->url($path);
+    $this->actingAs(headerFooterUser('store_manager'))->post('/admin/appearance/header-footer', $payload)->assertSessionHasNoErrors();
+    expect(app(SettingsService::class)->getHeaderConfig()['branding']['logo_url'])->toBe(Storage::disk('public')->url($path));
+});

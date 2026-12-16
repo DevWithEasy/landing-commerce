@@ -109,7 +109,7 @@ final class HeaderFooterConfig
                 'label' => self::text($item['label'] ?? '', 120),
                 'link_type' => self::choice($item['link_type'] ?? null, ['custom', 'shop', 'track_order', 'category', 'landing_page', 'policy_page'], 'custom'),
                 'url' => self::url($item['url'] ?? null),
-                'ref_id' => is_int($ref) && $ref > 0 ? $ref : null,
+                'ref_id' => (is_int($ref) || (is_string($ref) && ctype_digit($ref))) && (int) $ref > 0 ? (int) $ref : null,
                 'open_in_new_tab' => self::boolean($item['open_in_new_tab'] ?? null, false),
                 'visible' => self::boolean($item['visible'] ?? null, true),
             ];
@@ -120,7 +120,7 @@ final class HeaderFooterConfig
             'sticky_enabled' => self::boolean($input['sticky_enabled'] ?? null, $d['sticky_enabled']),
             'announcement' => [
                 'enabled' => self::boolean($a['enabled'] ?? null, $d['announcement']['enabled']),
-                'text' => self::text($a['text'] ?? $d['announcement']['text'], 240),
+                'text' => self::text(array_key_exists('text', $a) ? $a['text'] : $d['announcement']['text'], 240),
                 'link_url' => self::url($a['link_url'] ?? null),
                 'bg_color' => self::color($a['bg_color'] ?? null, $d['announcement']['bg_color']),
                 'text_color' => self::color($a['text_color'] ?? null, $d['announcement']['text_color']),
@@ -179,6 +179,7 @@ final class HeaderFooterConfig
         }
         $bottom = self::section($input, 'bottom_bar');
         $count = $input['columns_count'] ?? 4;
+        $count = is_int($count) || (is_string($count) && ctype_digit($count)) ? (int) $count : 4;
 
         return [
             'columns_count' => in_array($count, [2, 3, 4], true) ? $count : 4,
@@ -197,7 +198,11 @@ final class HeaderFooterConfig
 
     private static function boolean(mixed $value, bool $fallback): bool
     {
-        return is_bool($value) ? $value : $fallback;
+        return match ($value) {
+            true, 1, '1' => true,
+            false, 0, '0' => false,
+            default => $fallback,
+        };
     }
 
     private static function choice(mixed $value, array $allowed, string $fallback): string
