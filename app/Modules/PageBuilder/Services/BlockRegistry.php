@@ -15,6 +15,7 @@ class BlockRegistry
     public const APPROVED_BLOCKS = [
         'HeroBlock',
         'ProductSelectorBlock',
+        'ProductsBlock',
         'CodCheckoutBlock',
         'BenefitsGridBlock',
         'ReviewsBlock',
@@ -29,10 +30,30 @@ class BlockRegistry
         'HeadingBlock',
         'TextBlock',
         'ImageBlock',
+        'ImageTextBlock',
+        'DeliveryPaymentBlock',
+        'ProductSpecificationsBlock',
+        'SizeGuideBlock',
+        'BusinessContactBlock',
+        'FooterBlock',
+        'ImageGalleryBlock',
+        'DeliveryReturnPolicyBlock',
         'ButtonBlock',
         'IconListBlock',
         'ImageCarouselBlock',
         'TestimonialBlock',
+        'PriceBoxBlock',
+        'FeatureBadgeListBlock',
+        'ComparisonTableBlock',
+        'AnnouncementBarBlock',
+        'DividerBlock',
+        'StepsTimelineBlock',
+        'GuaranteeBannerBlock',
+        'WhatsAppCallCtaBlock',
+        'StatsCounterBlock',
+        'BeforeAfterBlock',
+        'OfferBundleBlock',
+        'FloatingChatBlock',
     ];
 
     /**
@@ -54,12 +75,44 @@ class BlockRegistry
     }
 
     /**
+     * Validate and normalize a hex color string (#RGB or #RRGGBB).
+     */
+    private static function normalizeHexColor(?string $color): ?string
+    {
+        if ($color === null) {
+            return null;
+        }
+
+        $trimmed = trim($color);
+        if (preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $trimmed) !== 1) {
+            return null;
+        }
+
+        return strtolower($trimmed);
+    }
+
+    /**
      * Get default properties for a block type.
      *
      * @return array<string, mixed>
      */
-    public static function getDefaultProps(string $blockType): array
+    public static function getDefaultProps(string $blockType, ?string $themePrimaryColor = null): array
     {
+        $themePrimary = self::normalizeHexColor($themePrimaryColor);
+        $primary = $themePrimary ?? '#16a34a';
+        $primaryDeep = $themePrimary ?? '#059669';
+        $primaryLight = $themePrimary ?? '#10b981';
+        $hex = ltrim($themePrimary ?? '#10b981', '#');
+        if (strlen($hex) === 3) {
+            $hex = $hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2];
+        }
+        $rgb = array_map('hexdec', str_split($hex, 2));
+        $tint = sprintf('#%02x%02x%02x', ...array_map(
+            static fn ($channel) => (int) round(255 * 0.92 + $channel * 0.08),
+            $rgb
+        ));
+        $focusRing = sprintf('rgba(%d, %d, %d, 0.18)', ...$rgb);
+
         return match ($blockType) {
             'HeroBlock' => [
                 'headline' => 'Exclusive Premium Collection',
@@ -69,6 +122,12 @@ class BlockRegistry
                 'ctaTarget' => '#cod-checkout',
                 'imageUrl' => '',
                 'imagePosition' => 'right',
+                'showImagePlaceholder' => false,
+                'overlayOpacity' => 75,
+                'secondaryCtaText' => '',
+                'secondaryCtaTarget' => '#cod-checkout',
+                'secondaryCtaStyle' => 'outline',
+                'trustNote' => '',
                 'headlineColor' => '#0f172a',
                 'headlineFontSize' => '',
                 'headlineFontWeight' => '',
@@ -82,7 +141,7 @@ class BlockRegistry
                 'badgeBorderRadius' => '9999px',
                 'buttonSize' => 'lg',
                 'buttonWidth' => 'auto',
-                'buttonBgColor' => '#16a34a',
+                'buttonBgColor' => $primary,
                 'buttonTextColor' => '#ffffff',
                 'buttonBorderRadius' => '12px',
                 'buttonPulseAnimation' => false,
@@ -101,7 +160,30 @@ class BlockRegistry
                 'orderButtonText' => 'অর্ডার করুন — ক্যাশ অন ডেলিভারি',
                 'displayMode' => 'grid',
             ],
+            'ProductsBlock' => [
+                'title' => '',
+                'subtitle' => '',
+                'source' => 'all',
+                'categoryIds' => [],
+                'manualQuery' => '',
+                'productIds' => [],
+                'limit' => 0,
+                'orderBy' => 'name',
+                'order' => 'asc',
+                'columns' => 4,
+                'tabletColumns' => 2,
+                'mobileColumns' => 2,
+                'showPrice' => true,
+                'showDiscountBadge' => true,
+                'showDescription' => false,
+                'showCategoryTabs' => false,
+                'allCategoryTabLabel' => 'সবগুলো',
+                'orderButtonText' => 'অর্ডার করুন',
+                'loadMoreText' => 'আরও দেখুন',
+                'accentColor' => $primary,
+            ],
             'CodCheckoutBlock' => [
+                'usePredefinedProducts' => true,
                 'productId' => 0,
                 'productIds' => [],
                 'selectionMode' => 'single',
@@ -120,7 +202,7 @@ class BlockRegistry
                 'addressLabel' => 'সম্পূর্ণ ডেলিভারি ঠিকানা (Full Address)',
                 'addressPlaceholder' => 'বাসা/হোল্ডিং নং, রোড নং, এলাকা, থানা ও জেলা...',
                 'shippingLabel' => 'শিপিং মেথড (Shipping Method)',
-                'highlightColor' => '#16a34a',
+                'highlightColor' => $primary,
 
                 // Content visibility & copy
                 'showHeader' => true,
@@ -138,10 +220,25 @@ class BlockRegistry
                 'showRequiredMark' => true,
                 'trustText1' => '১০০% ক্যাশ অন ডেলিভারি',
                 'trustText2' => 'প্রোডাক্ট দেখে মূল্য পরিশোধ',
+                'productsSectionTitle' => 'Your Products',
+                'productsSectionHintSingle' => 'Select Product',
+                'productsSectionHintMultiple' => 'Multiple Selection',
+                'billingTitle' => 'Billing details',
+                'orderSummaryTitle' => 'Your order',
+                'summaryProductLabel' => 'Product',
+                'summarySubtotalLabel' => 'Subtotal',
+                'summaryShipmentLabel' => 'Shipment',
+                'summaryTotalLabel' => 'Total',
+                'paymentTitle' => 'Cash on delivery',
+                'paymentDescription' => 'Pay with cash upon delivery.',
+                'privacyNoticeText' => 'Your personal data will be used to process your order, support your experience throughout this website, and for other purposes described in our privacy policy.',
+                'emptyProductMessage' => 'অর্ডার করতে উপরে থেকে একটি প্রোডাক্ট সিলেক্ট করুন অথবা অর্ডার বাটনে ক্লিক করুন।',
 
                 // Typography & layout
+                'checkoutLayout' => 'two-column',
+                'shippingLayout' => 'one-column',
                 'fontFamily' => '',
-                'accentColor' => '#059669',
+                'accentColor' => $primaryDeep,
                 'containerMaxWidth' => '1280px',
                 'containerPaddingX' => '16px',
                 'fieldGap' => '16px',
@@ -152,8 +249,8 @@ class BlockRegistry
                 'headerBorderColor' => '#f1f5f9',
                 'headerBorderWidth' => '1px',
                 'bodyPaddingTop' => '24px',
-                'badgeBgColor' => '#d1fae5',
-                'badgeTextColor' => '#065f46',
+                'badgeBgColor' => $tint,
+                'badgeTextColor' => $primaryDeep,
                 'badgeBorderRadius' => '9999px',
                 'badgeFontSize' => '11px',
                 'badgeFontWeight' => '700',
@@ -172,7 +269,7 @@ class BlockRegistry
 
                 // Card design
                 'cardBgColor' => '#ffffff',
-                'cardBorderColor' => '#10b981',
+                'cardBorderColor' => $primaryLight,
                 'cardBorderWidth' => '2px',
                 'cardBorderStyle' => 'solid',
                 'cardBorderRadius' => '24px',
@@ -206,8 +303,8 @@ class BlockRegistry
                 'inputMinHeight' => '44px',
                 'inputIconColor' => '#94a3b8',
                 'inputPlaceholderColor' => '#94a3b8',
-                'inputFocusColor' => '#10b981',
-                'inputFocusRingColor' => 'rgba(16, 185, 129, 0.18)',
+                'inputFocusColor' => $primaryLight,
+                'inputFocusRingColor' => $focusRing,
                 'inputFocusRingWidth' => '3px',
 
                 // Product cards
@@ -217,9 +314,9 @@ class BlockRegistry
                 'productPanelPadding' => '12px',
                 'productPanelTitleColor' => '#334155',
                 'productCardBgColor' => '#ffffff',
-                'productCardSelectedBgColor' => '#ecfdf5',
+                'productCardSelectedBgColor' => $tint,
                 'productCardBorderColor' => '#e2e8f0',
-                'productCardSelectedBorderColor' => '#10b981',
+                'productCardSelectedBorderColor' => $primaryLight,
                 'productCardBorderWidth' => '1px',
                 'productCardSelectedBorderWidth' => '2px',
                 'productCardBorderRadius' => '12px',
@@ -228,7 +325,7 @@ class BlockRegistry
                 'productTitleColor' => '#0f172a',
                 'productTitleFontSize' => '12px',
                 'productTitleFontWeight' => '700',
-                'productPriceColor' => '#059669',
+                'productPriceColor' => $primaryDeep,
                 'productPriceFontSize' => '14px',
                 'productOldPriceColor' => '#94a3b8',
                 'productInfoTextColor' => '#64748b',
@@ -243,16 +340,16 @@ class BlockRegistry
                 'variantBgColor' => '#ffffff',
                 'variantTextColor' => '#334155',
                 'variantBorderColor' => '#e2e8f0',
-                'variantSelectedBgColor' => '#059669',
+                'variantSelectedBgColor' => $primaryDeep,
                 'variantSelectedTextColor' => '#ffffff',
-                'variantSelectedBorderColor' => '#059669',
+                'variantSelectedBorderColor' => $primaryDeep,
                 'variantBorderRadius' => '6px',
                 'variantFontSize' => '10px',
 
                 // Shipping select
-                'shippingBgColor' => '#ecfdf5',
+                'shippingBgColor' => $tint,
                 'shippingTextColor' => '#0f172a',
-                'shippingBorderColor' => '#10b981',
+                'shippingBorderColor' => $primaryLight,
                 'shippingBorderWidth' => '2px',
                 'shippingBorderRadius' => '12px',
                 'shippingPadding' => '10px',
@@ -268,23 +365,23 @@ class BlockRegistry
                 'summaryRowGap' => '8px',
                 'summaryTextColor' => '#475569',
                 'summaryValueColor' => '#1e293b',
-                'summaryTotalColor' => '#059669',
+                'summaryTotalColor' => $primaryDeep,
                 'summaryTotalFontSize' => '18px',
                 'summaryFontSize' => '12px',
 
                 // Submit button
-                'buttonBgColor' => '#059669',
+                'buttonBgColor' => $primaryDeep,
                 'buttonTextColor' => '#ffffff',
-                'buttonHoverBgColor' => '#047857',
+                'buttonHoverBgColor' => $themePrimary ?? '#047857',
                 'buttonBorderWidth' => '0px',
-                'buttonBorderColor' => '#059669',
+                'buttonBorderColor' => $primaryDeep,
                 'buttonBorderRadius' => '12px',
                 'buttonMinHeight' => '',
                 'buttonPaddingY' => '16px',
                 'buttonPaddingX' => '24px',
                 'buttonFontSize' => '16px',
                 'buttonFontWeight' => '800',
-                'buttonShadow' => '0 20px 25px -5px rgb(5 150 105 / 0.3)',
+                'buttonShadow' => sprintf('0 20px 25px -5px rgba(%d, %d, %d, 0.3)', ...$rgb),
                 'buttonWidth' => 'full',
                 'buttonTextTransform' => 'none',
                 'buttonLetterSpacing' => '0px',
@@ -293,7 +390,7 @@ class BlockRegistry
                 'trustTextColor' => '#64748b',
                 'trustFontSize' => '11px',
                 'trustFontWeight' => '400',
-                'trustIconColor' => '#059669',
+                'trustIconColor' => $primaryDeep,
                 'trustIconSize' => '14px',
                 'trustGap' => '16px',
                 'trustPaddingTop' => '8px',
@@ -301,6 +398,14 @@ class BlockRegistry
             'BenefitsGridBlock' => [
                 'title' => 'Why Order From Us?',
                 'columns' => 3,
+                'layout' => 'centered',
+                'sectionTitleColor' => '',
+                'cardBgColor' => '#ffffff',
+                'cardBorderColor' => '#f1f5f9',
+                'iconBgColor' => '',
+                'iconColor' => $themePrimary ?? '',
+                'titleColor' => '#0f172a',
+                'textColor' => '#475569',
                 'items' => [
                     [
                         'id' => 'b1',
@@ -388,7 +493,7 @@ class BlockRegistry
                 'showQuoteIcon' => true,
                 'showRating' => true,
                 'layout' => 'card',
-                'accentColor' => '#059669',
+                'accentColor' => $primaryDeep,
                 'cardBgColor' => '#ffffff',
                 'quoteColor' => '#1e293b',
                 'authorColor' => '#0f172a',
@@ -401,13 +506,17 @@ class BlockRegistry
                 'showArrows' => true,
                 'showDots' => true,
                 'loop' => true,
-                'starColor' => '#059669',
+                'starColor' => $primaryDeep,
                 'starSize' => '16px',
                 'starStyle' => 'filled',
             ],
             'VideoBlock' => [
                 'videoUrl' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
                 'aspectRatio' => '16:9',
+                'posterUrl' => '',
+                'useFacade' => false,
+                'playButtonColor' => '#dc2626',
+                'caption' => '',
                 'autoplay' => false,
                 'controls' => true,
             ],
@@ -443,16 +552,35 @@ class BlockRegistry
             ],
             'CountdownTimerBlock' => [
                 'targetDate' => date('Y-m-d\TH:i:s\Z', strtotime('+2 days')),
+                'timerMode' => 'fixed',
+                'evergreenMinutes' => 120,
+                'showDays' => true,
                 'headline' => 'Flash Sale Ending Soon!',
                 'urgencyText' => 'Special discount pricing expires in:',
                 'expiryAction' => 'show_message',
                 'expiryMessage' => 'Offer has concluded. Regular prices now apply.',
+                'daysLabel' => 'Days',
+                'hoursLabel' => 'Hours',
+                'minutesLabel' => 'Minutes',
+                'secondsLabel' => 'Seconds',
+                'accentColor' => $themePrimary ?? '#e11d48',
+                'sectionBgColor' => '#fff1f2',
+                'boxBgColor' => '#ffffff',
+                'boxTextColor' => $themePrimary ?? '#e11d48',
+                'labelColor' => '#9f1239',
+                'borderColor' => '#fecdd3',
             ],
             'StickyBarBlock' => [
                 'message' => 'Special Campaign Discount - Order Now & Save ৳200!',
                 'buttonText' => 'Order Now',
                 'buttonTarget' => '#cod-checkout',
                 'placement' => 'bottom',
+                'priceText' => '',
+                'oldPriceText' => '',
+                'discountBadge' => '',
+                'secondaryActionType' => 'none',
+                'secondaryActionLabel' => '',
+                'secondaryActionTarget' => '',
             ],
             'HtmlBlock' => [
                 'html' => '<div class="custom-promo p-5 text-center bg-white rounded-2xl shadow-sm border border-gray-100 max-w-2xl mx-auto my-1">'."\n".
@@ -494,6 +622,89 @@ class BlockRegistry
                 'fontSize' => '16px',
                 'lineHeight' => '1.6',
             ],
+            'DeliveryReturnPolicyBlock' => [
+                'title' => 'ডেলিভারি ও রিটার্ন নীতি', 'policyLayout' => 'full', 'accentColor' => $primary,
+                'showDelivery' => true, 'deliveryTitle' => 'ডেলিভারি নীতি', 'deliveryText' => '', 'deliveryLink' => '', 'deliveryLinkLabel' => 'বিস্তারিত দেখুন',
+                'showReturn' => true, 'returnTitle' => 'রিটার্ন নীতি', 'returnText' => '', 'returnLink' => '', 'returnLinkLabel' => 'বিস্তারিত দেখুন',
+            ],
+            'ImageGalleryBlock' => [
+                'title' => 'ছবির গ্যালারি', 'description' => '', 'galleryImages' => [],
+                'desktopColumns' => '3', 'tabletColumns' => '2', 'mobileColumns' => '1',
+                'imageRatio' => 'square', 'imageFit' => 'cover', 'galleryGap' => '16',
+            ],
+            'FooterBlock' => [
+                'brandName' => '', 'brandDescription' => '', 'contactHeading' => 'যোগাযোগ',
+                'address' => '', 'phone' => '', 'email' => '', 'copyright' => '',
+                'groups' => [], 'desktopColumns' => '3', 'mobileColumns' => '1',
+                'backgroundColor' => '#0f172a', 'textColor' => '#f8fafc', 'linkColor' => '#cbd5e1',
+            ],
+            'BusinessContactBlock' => [
+                'title' => 'যোগাযোগ করুন',
+                'displayLayout' => 'cards',
+                'accentColor' => $primary,
+                'businessName' => '', 'showBusinessName' => true,
+                'address' => '', 'showAddress' => true,
+                'phone' => '', 'showPhone' => true,
+                'email' => '', 'showEmail' => true,
+                'businessHours' => '', 'showBusinessHours' => true,
+                'websiteUrl' => '', 'showWebsite' => true,
+                'contactLinks' => [],
+            ],
+            'SizeGuideBlock' => [
+                'title' => 'সাইজ গাইড',
+                'instructions' => '',
+                'sizeUnit' => '',
+                'imageUrl' => '',
+                'altText' => '',
+                'guideImagePosition' => 'below',
+                'accentColor' => $primary,
+                'sizeChart' => [
+                    'columns' => [
+                        ['id' => 'size', 'label' => 'সাইজ'],
+                        ['id' => 'measure-1', 'label' => 'মাপ ১'],
+                        ['id' => 'measure-2', 'label' => 'মাপ ২'],
+                    ],
+                    'rows' => [
+                        ['id' => 'size-row-1', 'cells' => ['', '', ''], 'visible' => true],
+                    ],
+                ],
+            ],
+            'ProductSpecificationsBlock' => [
+                'title' => 'পণ্যের বিস্তারিত',
+                'description' => '',
+                'specLayout' => 'table',
+                'accentColor' => $primary,
+                'specRows' => [
+                    ['id' => 'material', 'label' => 'উপাদান', 'value' => '', 'visible' => true],
+                    ['id' => 'size', 'label' => 'সাইজ', 'value' => '', 'visible' => true],
+                    ['id' => 'color', 'label' => 'রং', 'value' => '', 'visible' => true],
+                    ['id' => 'weight', 'label' => 'ওজন', 'value' => '', 'visible' => true],
+                ],
+            ],
+            'DeliveryPaymentBlock' => [
+                'title' => 'ডেলিভারি ও পেমেন্ট',
+                'displayLayout' => 'cards',
+                'accentColor' => $primary,
+                'items' => [
+                    ['id' => 'delivery-area', 'title' => 'ডেলিভারি এলাকা', 'description' => '', 'visible' => true],
+                    ['id' => 'delivery-time', 'title' => 'ডেলিভারি সময়', 'description' => '', 'visible' => true],
+                    ['id' => 'delivery-fee', 'title' => 'ডেলিভারি চার্জ', 'description' => '', 'visible' => true],
+                    ['id' => 'payment', 'title' => 'পেমেন্ট পদ্ধতি', 'description' => '', 'visible' => true],
+                ],
+            ],
+            'ImageTextBlock' => [
+                'title' => 'পণ্যের বৈশিষ্ট্য লিখুন',
+                'description' => 'আপনার পণ্যের উপকারিতা ও গুরুত্বপূর্ণ তথ্য এখানে লিখুন।',
+                'imageUrl' => '',
+                'altText' => '',
+                'imagePosition' => 'left',
+                'mobileImagePosition' => 'first',
+                'showButton' => true,
+                'buttonText' => 'অর্ডার করুন',
+                'buttonTarget' => '#cod-checkout',
+                'buttonBgColor' => $primary,
+                'buttonTextColor' => '#ffffff',
+            ],
             'ImageBlock' => [
                 'imageUrl' => '',
                 'altText' => 'Product Feature Image',
@@ -504,11 +715,17 @@ class BlockRegistry
             ],
             'ButtonBlock' => [
                 'text' => 'অর্ডার করুন — ক্যাশ অন ডেলিভারি',
+                'subText' => '',
                 'target' => '#cod-checkout',
+                'productId' => 0,
+                'variant' => 'solid',
+                'gradientEndColor' => $primaryDeep,
+                'icon' => 'none',
+                'iconPosition' => 'left',
                 'size' => 'lg',
                 'width' => 'auto',
                 'align' => 'center',
-                'backgroundColor' => '#16a34a',
+                'backgroundColor' => $primary,
                 'textColor' => '#ffffff',
                 'borderRadius' => '12px',
                 'pulseAnimation' => false,
@@ -560,6 +777,220 @@ class BlockRegistry
                 'autoplayInterval' => 4000,
                 'loop' => true,
             ],
+            'PriceBoxBlock' => [
+                'salePrice' => '৳৩,৫০০',
+                'regularPrice' => '৳৪,৫০০',
+                'discountBadge' => '২২% ছাড়',
+                'offerNote' => 'সারাদেশে সম্পূর্ণ ফ্রি ডেলিভারি! কোনো অগ্রিম পেমেন্ট নয়।',
+                'layout' => 'inline',
+                'align' => 'left',
+                'salePriceColor' => '#dc2626',
+                'salePriceFontSize' => '36px',
+                'regularPriceColor' => '#64748b',
+                'badgeBgColor' => $primary,
+                'badgeTextColor' => '#ffffff',
+                'cardBgColor' => '#f8fafc',
+                'cardBorderColor' => '#e2e8f0',
+                'borderRadius' => '14px',
+            ],
+            'FeatureBadgeListBlock' => [
+                'layout' => 'vertical',
+                'iconType' => 'check',
+                'iconColor' => $primary,
+                'textColor' => '#1e293b',
+                'pillStyle' => 'none',
+                'pillBgColor' => '#f0fdf4',
+                'fontSize' => '15px',
+                'gap' => '10px',
+                'items' => [
+                    ['id' => 'fb1', 'text' => '২ বছরের সার্ভিস ওয়ারেন্টি'],
+                    ['id' => 'fb2', 'text' => 'সারাদেশে ফ্রি ডেলিভারি'],
+                ],
+            ],
+            'ComparisonTableBlock' => [
+                'title' => 'কেন আমাদের প্রোডাক্ট অন্যদের চেয়ে সেরা?',
+                'subtitle' => 'সাধারণ মানের পণ্যের সাথে আমাদের প্রিমিয়াম কোয়ালিটির পার্থক্য দেখুন',
+                'leftHeader' => 'আমাদের প্রোডাক্ট',
+                'rightHeader' => 'সাধারণ প্রোডাক্ট',
+                'leftAccentColor' => $primary,
+                'rightAccentColor' => '#64748b',
+                'rows' => [
+                    ['id' => 'cmp1', 'feature' => 'উপাদানের মান', 'leftValue' => '১০০% প্রিমিয়াম ও আসল', 'rightValue' => 'নিম্নমানের লোকাল'],
+                    ['id' => 'cmp2', 'feature' => 'ওয়ারেন্টি সুবিধা', 'leftValue' => '২ বছরের অফিসিয়াল ওয়ারেন্টি', 'rightValue' => 'কোনো ওয়ারেন্টি নেই'],
+                    ['id' => 'cmp3', 'feature' => 'ডেলিভারি ও পেমেন্ট', 'leftValue' => 'ফ্রি ডেলিভারি ও ক্যাশ অন ডেলিভারি', 'rightValue' => 'অগ্রিম চার্জ ও দেরিতে ডেলিভারি'],
+                ],
+            ],
+            'AnnouncementBarBlock' => [
+                'badgeText' => 'অফার',
+                'message' => 'সারাদেশে ফ্রি ডেলিভারি • ২ বছরের ওয়ারেন্টি • আজকের অর্ডারে বিশেষ ছাড়!',
+                'linkText' => 'এখনই অর্ডার করুন',
+                'linkUrl' => '#cod-checkout',
+                'icon' => 'truck',
+                'backgroundColor' => '#0f172a',
+                'textColor' => '#ffffff',
+                'badgeBgColor' => $primary,
+                'badgeTextColor' => '#ffffff',
+                'fontSize' => '13px',
+                'align' => 'center',
+            ],
+            'DividerBlock' => [
+                'lineStyle' => 'solid',
+                'color' => '#e2e8f0',
+                'thickness' => 1,
+                'widthPercent' => 100,
+                'spacingY' => 24,
+                'mobileSpacingY' => 16,
+                'align' => 'center',
+                'label' => '',
+                'labelColor' => '#64748b',
+            ],
+            'StepsTimelineBlock' => [
+                'title' => 'সহজ ৪ ধাপে অর্ডার করুন',
+                'subtitle' => 'কোনো অগ্রিম পেমেন্ট ছাড়াই ঘরে বসে প্রোডাক্ট বুঝে নিন',
+                'layout' => 'horizontal',
+                'accentColor' => $primary,
+                'cardBgColor' => '#ffffff',
+                'cardBorderColor' => '#e2e8f0',
+                'titleColor' => '#0f172a',
+                'textColor' => '#475569',
+                'steps' => [
+                    ['id' => 'st1', 'badge' => 'ধাপ ১', 'title' => 'অর্ডার ফর্ম পূরণ করুন', 'description' => 'আপনার নাম, মোবাইল নাম্বার ও ঠিকানা দিয়ে অর্ডার কনফার্ম করুন।'],
+                    ['id' => 'st2', 'badge' => 'ধাপ ২', 'title' => 'কল কনফার্মেশন', 'description' => 'আমাদের প্রতিনিধি কল করে আপনার অর্ডারটি নিশ্চিত করবে।'],
+                    ['id' => 'st3', 'badge' => 'ধাপ ৩', 'title' => 'দ্রুত হোম ডেলিভারি', 'description' => '২৪-৭২ ঘণ্টার মধ্যে কুরিয়ার আপনার ঠিকানায় পৌঁছে দেবে।'],
+                    ['id' => 'st4', 'badge' => 'ধাপ ৪', 'title' => 'দেখে মূল্য পরিশোধ', 'description' => 'প্রোডাক্ট হাতে পেয়ে চেক করে তারপর টাকা পরিশোধ করুন।'],
+                ],
+            ],
+            'GuaranteeBannerBlock' => [
+                'layout' => 'card',
+                'icon' => 'shield',
+                'sealText' => '১০০% গ্যারান্টি',
+                'headline' => '১০০% অরিজিনাল প্রোডাক্ট ও ৭ দিনের সহজ রিপ্লেসমেন্ট গ্যারান্টি',
+                'description' => 'প্রোডাক্ট হাতে পেয়ে চেক করে মূল্য পরিশোধ করুন। কোনো ত্রুটি থাকলে কোনো প্রশ্ন ছাড়াই সম্পূর্ণ ফ্রি রিপ্লেসমেন্ট।',
+                'highlights' => [
+                    ['id' => 'gh1', 'text' => '১০০% ক্যাশ অন ডেলিভারি'],
+                    ['id' => 'gh2', 'text' => 'কোনো অগ্রিম পেমেন্ট নেই'],
+                    ['id' => 'gh3', 'text' => '২ বছরের সার্ভিস ওয়ারেন্টি'],
+                ],
+                'accentColor' => $primaryDeep,
+                'bgColor' => '#ecfdf5',
+                'borderColor' => '#a7f3d0',
+                'titleColor' => '#064e3b',
+                'textColor' => '#065f46',
+            ],
+            'WhatsAppCallCtaBlock' => [
+                'layout' => 'card',
+                'headline' => 'অর্ডার করতে বা যেকোনো প্রশ্নে সরাসরি কথা বলুন',
+                'subtitle' => 'আমাদের কাস্টমার কেয়ার প্রতিনিধি প্রতিদিন আপনার সেবায় নিয়োজিত',
+                'phoneNumber' => '+8801700000000',
+                'callButtonLabel' => 'কল করুন: ০১৭০০-০০০০০০',
+                'whatsappNumber' => '8801700000000',
+                'whatsappMessage' => 'আসসালামু আলাইকুম, আমি এই প্রোডাক্টটি সম্পর্কে জানতে / অর্ডার করতে চাই।',
+                'whatsappButtonLabel' => 'WhatsApp-এ মেসেজ দিন',
+                'availabilityNote' => 'সকাল ৯টা – রাত ১১টা (সপ্তাহে ৭ দিন)',
+                'bgColor' => '#f0fdf4',
+                'borderColor' => '#bbf7d0',
+                'titleColor' => '#0f172a',
+                'callButtonBgColor' => '#0f172a',
+                'whatsappButtonBgColor' => '#16a34a',
+            ],
+            'StatsCounterBlock' => [
+                'title' => '',
+                'layout' => 'cards',
+                'columns' => 3,
+                'accentColor' => $primary,
+                'cardBgColor' => '#ffffff',
+                'cardBorderColor' => '#e2e8f0',
+                'labelColor' => '#0f172a',
+                'sublabelColor' => '#64748b',
+                'stats' => [
+                    ['id' => 'stat1', 'value' => '১৫,০০০+', 'label' => 'সন্তুষ্ট ক্রেতা', 'sublabel' => 'সারাদেশে সফল ডেলিভারি'],
+                    ['id' => 'stat2', 'value' => '৬৪ জেলা', 'label' => 'হোম ডেলিভারি', 'sublabel' => '২৪–৭২ ঘণ্টার মধ্যে'],
+                    ['id' => 'stat3', 'value' => '৪.৯/৫★', 'label' => 'ভেরিফায়েড রেটিং', 'sublabel' => '১০০% অরিজিনাল কোয়ালিটি'],
+                ],
+            ],
+            'BeforeAfterBlock' => [
+                'title' => 'ব্যবহারের আগে ও পরের পার্থক্য দেখুন',
+                'subtitle' => 'স্লাইডারটি ডানে-বামে টেনে বাস্তব পরিবর্তন নিজেই যাচাই করুন',
+                'beforeImageUrl' => '',
+                'afterImageUrl' => '',
+                'beforeLabel' => 'আগে',
+                'afterLabel' => 'পরে',
+                'initialPosition' => 50,
+                'aspectRatio' => '16:9',
+                'accentColor' => $primary,
+            ],
+            'OfferBundleBlock' => [
+                'title' => 'আপনার পছন্দের প্যাকেজটি বেছে নিন',
+                'subtitle' => 'কম্বো প্যাকেজে থাকছে সর্বোচ্চ ছাড় ও সম্পূর্ণ ফ্রি ডেলিভারি',
+                'accentColor' => $primary,
+                'cardBgColor' => '#ffffff',
+                'borderColor' => '#e2e8f0',
+                'bundles' => [
+                    [
+                        'id' => 'bnd1',
+                        'name' => '১ পিস স্ট্যান্ডার্ড',
+                        'badge' => 'স্টার্টার',
+                        'salePrice' => '৳৩,৫০০',
+                        'regularPrice' => '৳৪,৫০০',
+                        'savingsText' => '১,০০০৳ সাশ্রয়',
+                        'featuresText' => "১টি সম্পূর্ণ প্রোডাক্ট সেট\n২ বছরের সার্ভিস ওয়ারেন্টি\nক্যাশ অন ডেলিভারি",
+                        'ctaText' => 'এটি অর্ডার করুন',
+                        'ctaTarget' => '#cod-checkout',
+                        'highlighted' => false,
+                    ],
+                    [
+                        'id' => 'bnd2',
+                        'name' => '২ পিস কম্বো প্যাক',
+                        'badge' => 'সবচেয়ে জনপ্রিয়',
+                        'salePrice' => '৳৬,৫০০',
+                        'regularPrice' => '৳৯,০০০',
+                        'savingsText' => '২,৫০০৳ সাশ্রয় + ফ্রি ডেলিভারি',
+                        'featuresText' => "২টি সম্পূর্ণ প্রোডাক্ট সেট\nসারাদেশে সম্পূর্ণ ফ্রি ডেলিভারি\n২ বছরের সার্ভিস ওয়ারেন্টি\nপ্রায়োরিটি সাপোর্ট",
+                        'ctaText' => 'কম্বো অর্ডার করুন',
+                        'ctaTarget' => '#cod-checkout',
+                        'highlighted' => true,
+                    ],
+                    [
+                        'id' => 'bnd3',
+                        'name' => '৩ পিস ফ্যামিলি প্যাক',
+                        'badge' => 'সর্বোচ্চ সাশ্রয়',
+                        'salePrice' => '৳৯,৩০০',
+                        'regularPrice' => '৳১৩,৫০০',
+                        'savingsText' => '৪,২০০৳ সাশ্রয় + ফ্রি ডেলিভারি',
+                        'featuresText' => "৩টি সম্পূর্ণ প্রোডাক্ট সেট\nসারাদেশে সম্পূর্ণ ফ্রি ডেলিভারি\n২ বছরের সার্ভিস ওয়ারেন্টি\nএক্সট্রা স্পেয়ার পার্টস ফ্রি",
+                        'ctaText' => 'ফ্যামিলি প্যাক নিন',
+                        'ctaTarget' => '#cod-checkout',
+                        'highlighted' => false,
+                    ],
+                ],
+            ],
+            'FloatingChatBlock' => [
+                'position' => 'bottom-right',
+                'offsetBottom' => '24px',
+                'offsetSide' => '20px',
+                'buttonLabel' => 'কথা বলুন',
+                'greetingTitle' => 'সাহায্য প্রয়োজন?',
+                'greetingSubtitle' => 'যেকোনো মাধ্যমে সরাসরি আমাদের সাথে যোগাযোগ করুন',
+                'primaryColor' => $primary,
+                'pulseAnimation' => true,
+                'defaultOpen' => false,
+                'showCall' => true,
+                'phoneNumber' => '+8801700000000',
+                'callLabel' => 'সরাসরি কল করুন',
+                'showWhatsApp' => true,
+                'whatsappNumber' => '8801700000000',
+                'whatsappMessage' => 'আসসালামু আলাইকুম, আমি প্রোডাক্ট সম্পর্কে জানতে চাই।',
+                'whatsappLabel' => 'WhatsApp মেসেজ',
+                'showMessenger' => true,
+                'messengerUsername' => 'yourpage',
+                'messengerLabel' => 'Messenger চ্যাট',
+                'showTelegram' => false,
+                'telegramUsername' => '',
+                'telegramLabel' => 'Telegram চ্যাট',
+                'showEmail' => false,
+                'emailAddress' => '',
+                'emailLabel' => 'ইমেইল করুন',
+            ],
             default => [],
         };
     }
@@ -569,8 +1000,10 @@ class BlockRegistry
      *
      * @return array<string, string>
      */
-    public static function getDefaultStyles(string $blockType): array
+    public static function getDefaultStyles(string $blockType, ?string $themePrimaryColor = null): array
     {
+        $themePrimary = self::normalizeHexColor($themePrimaryColor);
+
         return match ($blockType) {
             'HeroBlock' => [
                 'backgroundColor' => '#f8fafc',
@@ -588,12 +1021,13 @@ class BlockRegistry
                 'paddingTop' => '48px',
                 'paddingBottom' => '48px',
             ],
-            'StickyBarBlock' => [
+            'StickyBarBlock' => array_filter([
                 'position' => 'fixed',
                 'backgroundColor' => '#0f172a',
                 'color' => '#ffffff',
                 'zIndex' => '40',
-            ],
+                'buttonBgColor' => $themePrimary,
+            ], static fn ($value) => $value !== null),
             'HtmlBlock' => [
                 'paddingTop' => '12px',
                 'paddingBottom' => '12px',
@@ -655,6 +1089,32 @@ class BlockRegistry
                 'marginTop' => '0px',
                 'marginBottom' => '0px',
             ],
+            'PriceBoxBlock' => [
+                'marginTop' => '8px',
+                'marginBottom' => '8px',
+            ],
+            'FeatureBadgeListBlock' => [
+                'marginTop' => '6px',
+                'marginBottom' => '6px',
+            ],
+            'ComparisonTableBlock' => [
+                'backgroundColor' => '#ffffff',
+                'paddingTop' => '48px',
+                'paddingBottom' => '48px',
+            ],
+            'AnnouncementBarBlock' => [
+                'paddingTop' => '10px',
+                'paddingBottom' => '10px',
+            ],
+            'ProductsBlock' => [
+                'backgroundColor' => '#ffffff',
+                'paddingTop' => '36px',
+                'paddingBottom' => '36px',
+            ],
+            'FloatingChatBlock' => [
+                'paddingTop' => '8px',
+                'paddingBottom' => '8px',
+            ],
             default => [
                 'paddingTop' => '32px',
                 'paddingBottom' => '32px',
@@ -667,7 +1127,7 @@ class BlockRegistry
      *
      * @return array<string, array{type: string, name: string, description: string, category: string, icon: string, defaultProps: array<string, mixed>, defaultStyles: array<string, mixed>}>
      */
-    public static function getAllBlockDefinitions(): array
+    public static function getAllBlockDefinitions(?string $themePrimaryColor = null): array
     {
         $definitions = [
             'HeroBlock' => [
@@ -678,9 +1138,15 @@ class BlockRegistry
             ],
             'ProductSelectorBlock' => [
                 'name' => 'Product Showcase',
-                'description' => 'Display selected product with title, pricing, images, and variant swatches.',
+                'description' => 'Showcase a single featured product with images, pricing, variants, and direct checkout order button.',
                 'category' => 'Commerce',
                 'icon' => 'Package',
+            ],
+            'ProductsBlock' => [
+                'name' => 'Products',
+                'description' => 'Display a grid of multiple products filtered by categories, manual IDs/slugs, sale status, limit, and sorting.',
+                'category' => 'Commerce',
+                'icon' => 'ShoppingBag',
             ],
             'CodCheckoutBlock' => [
                 'name' => 'COD Checkout Form',
@@ -766,6 +1232,48 @@ class BlockRegistry
                 'category' => 'Basic',
                 'icon' => 'FileText',
             ],
+            'DeliveryReturnPolicyBlock' => [
+                'name' => 'Delivery & Return Policy', 'description' => 'Present your actual delivery and return terms and policy links.',
+                'category' => 'Commerce', 'icon' => 'FileText',
+            ],
+            'ImageGalleryBlock' => [
+                'name' => 'Image Gallery', 'description' => 'Responsive image grid with editable images, alt text and captions.',
+                'category' => 'Media', 'icon' => 'Images',
+            ],
+            'FooterBlock' => [
+                'name' => 'Footer', 'description' => 'Editable brand, contact information and policy or navigation link groups.',
+                'category' => 'Commerce', 'icon' => 'LayoutGrid',
+            ],
+            'BusinessContactBlock' => [
+                'name' => 'Contact & Business Information',
+                'description' => 'Show your business details and safe contact and social links.',
+                'category' => 'Commerce',
+                'icon' => 'Phone',
+            ],
+            'SizeGuideBlock' => [
+                'name' => 'Size Guide',
+                'description' => 'Editable size chart, measurement instructions and optional image.',
+                'category' => 'Commerce',
+                'icon' => 'LayoutGrid',
+            ],
+            'ProductSpecificationsBlock' => [
+                'name' => 'Product Specifications',
+                'description' => 'Editable name and value rows for product details.',
+                'category' => 'Commerce',
+                'icon' => 'ListChecks',
+            ],
+            'DeliveryPaymentBlock' => [
+                'name' => 'Delivery & Payment',
+                'description' => 'Show your own delivery areas, times, charges and payment information.',
+                'category' => 'Commerce',
+                'icon' => 'Truck',
+            ],
+            'ImageTextBlock' => [
+                'name' => 'Image + Text',
+                'description' => 'Editable image, description and optional call to action.',
+                'category' => 'Content',
+                'icon' => 'Images',
+            ],
             'ImageBlock' => [
                 'name' => 'Image',
                 'description' => 'Responsive image media element with optional link and aspect ratio control.',
@@ -790,12 +1298,84 @@ class BlockRegistry
                 'category' => 'Media',
                 'icon' => 'Images',
             ],
+            'PriceBoxBlock' => [
+                'name' => 'Price & Offer Box',
+                'description' => 'Customizable sale price, strikethrough regular price, discount pill badge, and offer note.',
+                'category' => 'Commerce',
+                'icon' => 'Tag',
+            ],
+            'FeatureBadgeListBlock' => [
+                'name' => 'Trust & Feature Highlights',
+                'description' => 'Compact checkmark/icon highlights or trust pill strip for heroes and product sections.',
+                'category' => 'Content',
+                'icon' => 'CheckCircle2',
+            ],
+            'ComparisonTableBlock' => [
+                'name' => 'Comparison Table',
+                'description' => 'High-converting Us vs Others comparison table highlighting your product advantages.',
+                'category' => 'Marketing',
+                'icon' => 'Columns2',
+            ],
+            'AnnouncementBarBlock' => [
+                'name' => 'Announcement Bar',
+                'description' => 'Slim top promo ribbon for free delivery, warranty, or flash deal announcements.',
+                'category' => 'Marketing',
+                'icon' => 'Megaphone',
+            ],
+            'DividerBlock' => [
+                'name' => 'Divider / Spacer',
+                'description' => 'Clean section divider line or adjustable vertical spacer between blocks.',
+                'category' => 'Layout',
+                'icon' => 'Minus',
+            ],
+            'StepsTimelineBlock' => [
+                'name' => 'How It Works / Steps',
+                'description' => 'Numbered 3-4 step visual flow for order process or product usage instructions.',
+                'category' => 'Content',
+                'icon' => 'ListOrdered',
+            ],
+            'GuaranteeBannerBlock' => [
+                'name' => 'Guarantee & Trust Banner',
+                'description' => 'Warranty, money-back seal box, or compact horizontal trust badge strip.',
+                'category' => 'Marketing',
+                'icon' => 'ShieldCheck',
+            ],
+            'WhatsAppCallCtaBlock' => [
+                'name' => 'Call & WhatsApp Order Bar',
+                'description' => 'Direct phone call and pre-filled WhatsApp chat order helpline block.',
+                'category' => 'Marketing',
+                'icon' => 'Phone',
+            ],
+            'StatsCounterBlock' => [
+                'name' => 'Stats & Social Proof',
+                'description' => 'Bold metric cards or strip showcasing happy buyers, delivery coverage, and ratings.',
+                'category' => 'Marketing',
+                'icon' => 'BarChart3',
+            ],
+            'BeforeAfterBlock' => [
+                'name' => 'Before / After Slider',
+                'description' => 'Interactive draggable image comparison slider for visual product proof.',
+                'category' => 'Media',
+                'icon' => 'SplitSquareHorizontal',
+            ],
+            'OfferBundleBlock' => [
+                'name' => 'Offer Bundle / Packages',
+                'description' => 'Multi-package combo pricing cards with savings badge, features, and checkout links.',
+                'category' => 'Commerce',
+                'icon' => 'Package',
+            ],
+            'FloatingChatBlock' => [
+                'name' => 'Floating Chat',
+                'description' => 'Chaty-style floating multi-channel contact widget with Call, WhatsApp, Messenger, Telegram, and Email.',
+                'category' => 'Marketing',
+                'icon' => 'MessageCircle',
+            ],
         ];
 
         foreach ($definitions as $type => &$def) {
             $def['type'] = $type;
-            $def['defaultProps'] = self::getDefaultProps($type);
-            $def['defaultStyles'] = self::getDefaultStyles($type);
+            $def['defaultProps'] = self::getDefaultProps($type, $themePrimaryColor);
+            $def['defaultStyles'] = self::getDefaultStyles($type, $themePrimaryColor);
         }
         unset($def);
 
@@ -808,12 +1388,14 @@ class BlockRegistry
      * @param  array<string, mixed>  $settings
      * @return array<string, mixed>
      */
-    public static function generateDefaultAst(?int $productId = null, array $settings = []): array
+    public static function generateDefaultAst(?int $productId = null, array $settings = [], ?string $themePrimaryColor = null): array
     {
+        $primary = self::normalizeHexColor($themePrimaryColor) ?? '#16a34a';
+
         return [
             'version' => 1,
             'settings' => array_merge([
-                'primaryColor' => '#16a34a',
+                'primaryColor' => $primary,
                 'fontFamily' => 'Inter',
                 'containerMaxWidth' => '1200px',
             ], $settings),
@@ -821,28 +1403,28 @@ class BlockRegistry
                 [
                     'id' => 'blk_hero_'.bin2hex(random_bytes(4)),
                     'type' => 'HeroBlock',
-                    'props' => self::getDefaultProps('HeroBlock'),
-                    'styles' => self::getDefaultStyles('HeroBlock'),
+                    'props' => self::getDefaultProps('HeroBlock', $themePrimaryColor),
+                    'styles' => self::getDefaultStyles('HeroBlock', $themePrimaryColor),
                 ],
                 [
                     'id' => 'blk_product_'.bin2hex(random_bytes(4)),
                     'type' => 'ProductSelectorBlock',
-                    'props' => array_merge(self::getDefaultProps('ProductSelectorBlock'), [
+                    'props' => array_merge(self::getDefaultProps('ProductSelectorBlock', $themePrimaryColor), [
                         'productId' => $productId ?? 0,
                         'productIds' => $productId ? [$productId] : [],
                         'selectionMode' => 'single',
                     ]),
-                    'styles' => self::getDefaultStyles('ProductSelectorBlock'),
+                    'styles' => self::getDefaultStyles('ProductSelectorBlock', $themePrimaryColor),
                 ],
                 [
                     'id' => 'blk_cod_'.bin2hex(random_bytes(4)),
                     'type' => 'CodCheckoutBlock',
-                    'props' => array_merge(self::getDefaultProps('CodCheckoutBlock'), [
+                    'props' => array_merge(self::getDefaultProps('CodCheckoutBlock', $themePrimaryColor), [
                         'productId' => $productId ?? 0,
                         'productIds' => $productId ? [$productId] : [],
                         'selectionMode' => 'single',
                     ]),
-                    'styles' => self::getDefaultStyles('CodCheckoutBlock'),
+                    'styles' => self::getDefaultStyles('CodCheckoutBlock', $themePrimaryColor),
                 ],
             ],
         ];

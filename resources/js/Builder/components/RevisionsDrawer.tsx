@@ -1,23 +1,24 @@
+import { formatAdminDate } from '@/Shared/i18n/adminDate';
 import {
     CheckCircle2,
     Clock,
     History,
     Layers,
-    Loader2,
     RotateCcw,
-    UploadCloud,
     User,
     X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useBuilderStore } from '../stores/useBuilderStore';
+import type { EditorFeedback } from '../editorFeedback';
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import type { LandingPageData, LandingPageRevisionSummary } from '@/types';
 
 export interface RevisionsDrawerProps {
     isOpen: boolean;
     landingPage: LandingPageData;
     onClose: () => void;
-    onRestored?: (message: string) => void;
+    onRestored?: (message: EditorFeedback) => void;
 }
 
 export function RevisionsDrawer({
@@ -26,9 +27,31 @@ export function RevisionsDrawer({
     onClose,
     onRestored,
 }: RevisionsDrawerProps) {
+    const bn = useAdminLanguage() === 'bn';
     const { setAst } = useBuilderStore();
-    const [isRestoringId, setIsRestoringId] = useState<number | null>(null);
-    const [restoreError, setRestoreError] = useState<string | null>(null);
+    const [restoreError, setRestoreError] = useState(false);
+    const dialog = useRef<HTMLElement>(null);
+    const close = useRef<HTMLButtonElement>(null);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
+    useEffect(() => {
+        if (!isOpen) return;
+        setRestoreError(false);
+        const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        close.current?.focus();
+        const key = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') { event.preventDefault(); onCloseRef.current(); return; }
+            if (event.key !== 'Tab' || !dialog.current) return;
+            const controls = [...dialog.current.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), [tabindex]:not([tabindex="-1"])')];
+            if (!controls.length) return;
+            const index = controls.indexOf(document.activeElement as HTMLElement);
+            if (event.shiftKey && index <= 0) { event.preventDefault(); controls[controls.length - 1].focus(); }
+            else if (!event.shiftKey && (index < 0 || index === controls.length - 1)) { event.preventDefault(); controls[0].focus(); }
+        };
+        document.addEventListener('keydown', key);
+        return () => { document.removeEventListener('keydown', key); if (previous?.isConnected) previous.focus(); };
+    }, [isOpen]);
+
 
     if (!isOpen) return null;
 
@@ -38,82 +61,23 @@ export function RevisionsDrawer({
     // Handle 1: Quick restore directly into builder canvas
     const handleRestoreToCanvas = (rev: LandingPageRevisionSummary) => {
         if (!rev.ast_content) {
-            setRestoreError('Selected revision has no content.');
+            setRestoreError(true);
             return;
         }
 
         if (
             window.confirm(
-                `Restore Revision #${rev.revision_number} to canvas? Any unsaved edits will be replaced.`
+                bn ? `খসড়া #${rev.revision_number} পেজে আনবেন? বর্তমান অসংরক্ষিত পরিবর্তন প্রতিস্থাপিত হবে।` : `Load draft #${rev.revision_number} into the page? Current unsaved changes will be replaced.`
             )
         ) {
             setAst(rev.ast_content);
             if (onRestored) {
-                onRestored(
-                    `Revision #${rev.revision_number} loaded into canvas. Click "Save Revision" to publish.`
-                );
+                onRestored({
+                    bn: `খসড়া #${rev.revision_number} পেজে আনা হয়েছে। খসড়া সংরক্ষণ করে যাচাইয়ের পর প্রকাশ করুন।`,
+                    en: `Draft #${rev.revision_number} loaded into the page. Save the draft and review it before publishing.`,
+                });
             }
             onClose();
-        }
-    };
-
-    // Handle 2: Restore and publish live directly via backend API
-    const handleRestoreAndPublish = async (rev: LandingPageRevisionSummary) => {
-        if (
-            !window.confirm(
-                `Restore Revision #${rev.revision_number} and immediately publish it to your live page?`
-            )
-        ) {
-            return;
-        }
-
-        setIsRestoringId(rev.id);
-        setRestoreError(null);
-
-        try {
-            const csrfToken =
-                (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ||
-                '';
-
-            const response = await fetch(
-                `/admin/landing-pages/${landingPage.id}/revisions/${rev.id}/restore`,
-                {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        Accept: 'application/json',
-                        'X-CSRF-TOKEN': csrfToken,
-                    },
-                }
-            );
-
-            const data = (await response.json()) as {
-                success?: boolean;
-                message?: string;
-                revision?: { ast_content: unknown };
-                published_revision_id?: number;
-            };
-
-            if (!response.ok) {
-                setRestoreError(data.message || 'Failed to restore revision.');
-                return;
-            }
-
-            if (rev.ast_content) {
-                setAst(rev.ast_content);
-            }
-
-            if (onRestored) {
-                onRestored(data.message || `Revision #${rev.revision_number} restored and published live.`);
-            }
-
-            onClose();
-            // Refresh to sync newly created revision and published_revision_id
-            window.location.reload();
-        } catch {
-            setRestoreError('Network error while restoring revision.');
-        } finally {
-            setIsRestoringId(null);
         }
     };
 
@@ -126,7 +90,7 @@ export function RevisionsDrawer({
             />
 
             <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-                <aside className="w-screen max-w-md bg-white shadow-2xl flex flex-col">
+                <aside ref={dialog} role="dialog" aria-modal="true" aria-labelledby="revision-title" className="w-screen max-w-md bg-white shadow-2xl flex flex-col">
                     {/* Drawer Header */}
                     <div className="p-4 sm:p-5 border-b border-gray-200 flex items-center justify-between bg-gray-50/80">
                         <div className="flex items-center space-x-2">
@@ -134,17 +98,19 @@ export function RevisionsDrawer({
                                 <History className="w-4 h-4" />
                             </div>
                             <div>
-                                <h3 className="text-sm font-bold text-gray-900">
-                                    Revision History
+                                <h3 id="revision-title" className="text-sm font-bold text-gray-900">
+                                    {bn ? 'পূর্বের খসড়া' : 'Previous drafts'}
                                 </h3>
                                 <p className="text-[11px] text-gray-500">
-                                    {revisions.length} saved {revisions.length === 1 ? 'version' : 'versions'} for this landing page
+                                    {revisions.length} {bn ? 'টি সংরক্ষিত সংস্করণ' : 'saved revisions'}
                                 </p>
                             </div>
                         </div>
 
                         <button
                             type="button"
+                            ref={close}
+                            aria-label={bn ? 'পূর্বের খসড়া বন্ধ করুন' : 'Close previous drafts'}
                             onClick={onClose}
                             className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition"
                         >
@@ -154,8 +120,8 @@ export function RevisionsDrawer({
 
                     {/* Error Notice */}
                     {restoreError && (
-                        <div className="p-3 bg-rose-50 border-b border-rose-200 text-xs text-rose-700 font-medium">
-                            {restoreError}
+                        <div role="alert" className="p-3 bg-rose-50 border-b border-rose-200 text-xs text-rose-700 font-medium">
+                            {bn ? 'এই খসড়ায় কোনো তথ্য নেই।' : 'This draft has no content.'}
                         </div>
                     )}
 
@@ -164,15 +130,14 @@ export function RevisionsDrawer({
                         {revisions.length === 0 ? (
                             <div className="text-center py-12 text-gray-400 text-xs">
                                 <Clock className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-                                <p>No revision snapshots found.</p>
+                                <p>{bn ? 'এখনো কোনো খসড়া সংরক্ষণ করা হয়নি। পেজে কাজ করে খসড়া সংরক্ষণ করুন।' : 'No drafts have been saved yet. Edit the page and save a draft.'}</p>
                             </div>
                         ) : (
                             revisions.map((rev) => {
-                                const isCurrentLive = rev.id === activeRevisionId;
-                                const isBusy = isRestoringId === rev.id;
+                                const isCurrentLive = landingPage.status === 'published' && rev.id === activeRevisionId;
                                 const blockCount = rev.ast_content?.blocks?.length || 0;
-                                const formattedDate = new Date(rev.created_at).toLocaleString(
-                                    undefined,
+                                const formattedDate = formatAdminDate(
+                                    rev.created_at, bn ? 'bn-BD' : 'en',
                                     {
                                         month: 'short',
                                         day: 'numeric',
@@ -194,19 +159,19 @@ export function RevisionsDrawer({
                                         <div className="flex items-center justify-between mb-2">
                                             <div className="flex items-center space-x-2">
                                                 <span className="font-extrabold text-sm text-gray-900">
-                                                    Revision #{rev.revision_number}
+                                                    {bn ? 'খসড়া' : 'Draft'} #{rev.revision_number}
                                                 </span>
                                                 {isCurrentLive && (
                                                     <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
                                                         <CheckCircle2 className="w-3 h-3 mr-1" />
-                                                        Active Live
+                                                        {bn ? 'বর্তমানে প্রকাশিত' : 'Currently live'}
                                                     </span>
                                                 )}
                                             </div>
 
                                             <span className="inline-flex items-center text-[11px] text-gray-500 font-medium bg-gray-100 px-2 py-0.5 rounded-md">
                                                 <Layers className="w-3 h-3 mr-1 text-gray-400" />
-                                                {blockCount} blocks
+                                                {blockCount} {bn ? 'টি ব্লক' : 'blocks'}
                                             </span>
                                         </div>
 
@@ -217,7 +182,7 @@ export function RevisionsDrawer({
                                             </div>
                                             <div className="flex items-center space-x-1.5">
                                                 <User className="w-3.5 h-3.5 text-gray-400" />
-                                                <span>{rev.created_by || 'Store Administrator'}</span>
+                                                <span>{rev.created_by || (bn ? 'স্টোর অ্যাডমিন' : 'Store Administrator')}</span>
                                             </div>
                                         </div>
 
@@ -226,37 +191,13 @@ export function RevisionsDrawer({
                                             <button
                                                 type="button"
                                                 onClick={() => handleRestoreToCanvas(rev)}
-                                                disabled={isBusy}
                                                 className="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition cursor-pointer"
-                                                title="Preview / load this revision into canvas"
+                                                title={bn ? 'এই খসড়া পেজে আনুন' : 'Load this draft into the page'}
                                             >
                                                 <RotateCcw className="w-3.5 h-3.5 mr-1" />
-                                                <span>Restore to Canvas</span>
+                                                <span>{bn ? 'পেজে আনুন' : 'Load into page'}</span>
                                             </button>
 
-                                            <button
-                                                type="button"
-                                                onClick={() => handleRestoreAndPublish(rev)}
-                                                disabled={isBusy || isCurrentLive}
-                                                className={`inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${
-                                                    isCurrentLive
-                                                        ? 'bg-gray-50 text-gray-300 cursor-not-allowed'
-                                                        : 'text-white bg-primary-600 hover:bg-primary-700 shadow-xs cursor-pointer'
-                                                }`}
-                                                title={isCurrentLive ? 'Already active live' : 'Restore and make live now'}
-                                            >
-                                                {isBusy ? (
-                                                    <>
-                                                        <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
-                                                        <span>Restoring...</span>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <UploadCloud className="w-3.5 h-3.5 mr-1" />
-                                                        <span>Restore & Publish</span>
-                                                    </>
-                                                )}
-                                            </button>
                                         </div>
                                     </div>
                                 );

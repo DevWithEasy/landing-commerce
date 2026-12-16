@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import {
     Check,
     CheckCircle2,
@@ -15,23 +16,30 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { SafeImage } from '@/Shared/SafeImage';
 import { resolveBlockStyles } from '../styleSystem';
 import { useBuilderStore } from '../stores/useBuilderStore';
-import type { Product } from '@/types';
+import type { CheckoutField, Product } from '@/types';
 import type { BlockStyles, CodCheckoutBlockProps } from '@/types/builder';
 import {
     COD_CHECKOUT_STATIC_CSS,
     buildCheckoutCssVariables,
     safeCheckoutCss,
 } from './codCheckoutDesign';
+import {
+    type ComboColorOption,
+    formatComboSummary,
+    getComboColors,
+    getComboPackSize,
+    getComboSizeForProduct,
+    getComboSizes,
+    getComboSlotsForProduct,
+    getProductFallbackImage,
+    isComboProduct,
+    resolveBlockProductIds,
+} from './commerceComboHelpers';
 
 export interface CodCheckoutBlockComponentProps {
     props: CodCheckoutBlockProps;
     styles?: BlockStyles;
     isEditor?: boolean;
-}
-
-interface ComboColorOption {
-    name: string;
-    imageUrl: string;
 }
 
 export function CodCheckoutBlock({
@@ -40,6 +48,9 @@ export function CodCheckoutBlock({
     isEditor = false,
 }: CodCheckoutBlockComponentProps) {
     const availableProducts = useBuilderStore((state) => state.availableProducts);
+    const pageData = usePage().props;
+    const pageFields = pageData.checkoutFields as CheckoutField[] | undefined;
+    const useBlockDefaults = pageData.checkoutUsesBlockDefaults === true;
     const viewport = useBuilderStore((state) => state.viewport);
     const styles = resolveBlockStyles(rawStyles, viewport);
     const [selectedVariantMap, setSelectedVariantMap] = useState<Record<number, number>>({});
@@ -49,11 +60,15 @@ export function CodCheckoutBlock({
     const [comboSizeMap, setComboSizeMap] = useState<Record<number, string>>({});
     const [comboColorModal, setComboColorModal] = useState<{ product: Product; slotIndex: number } | null>(null);
 
-    const productIds = props.productIds && props.productIds.length > 0
-        ? props.productIds
-        : (props.productId ? [props.productId] : []);
+    const usePredefinedProducts = props.usePredefinedProducts !== false;
+    const productIds = usePredefinedProducts
+        ? resolveBlockProductIds(props.productIds, props.productId)
+        : [];
 
     const [selectedProductIds, setSelectedProductIds] = useState<number[]>(() => {
+        if (!usePredefinedProducts || props.defaultSelection === 'none') {
+            return [];
+        }
         if (props.defaultSelection === 'all') {
             return productIds;
         }
@@ -64,70 +79,26 @@ export function CodCheckoutBlock({
     });
 
     useEffect(() => {
-        if (props.defaultSelection === 'all') {
+        if (!usePredefinedProducts || props.defaultSelection === 'none') {
+            setSelectedProductIds([]);
+        } else if (props.defaultSelection === 'all') {
             setSelectedProductIds(productIds);
         } else if (props.defaultSelection === 'specific' && props.defaultSelectedId) {
             setSelectedProductIds([props.defaultSelectedId]);
         } else {
             setSelectedProductIds(productIds.length > 0 ? [productIds[0]] : []);
         }
-    }, [props.defaultSelection, props.defaultSelectedId, JSON.stringify(productIds)]);
+    }, [usePredefinedProducts, props.defaultSelection, props.defaultSelectedId, JSON.stringify(productIds)]);
 
-    // Combo Helpers
-    const getComboPackSize = (prod?: Product | null): number =>
-        Math.max(1, Number(prod?.combo_pack_size || 1));
+    // Combo Helpers (backed by shared commerceComboHelpers)
+    const getSlotsForProduct = (prod: Product): Array<ComboColorOption | null> =>
+        getComboSlotsForProduct(prod, comboSlotsMap);
 
-    const isComboProduct = (prod?: Product | null): boolean => getComboPackSize(prod) > 1;
+    const getSizeForProduct = (prod: Product): string =>
+        getComboSizeForProduct(prod, comboSizeMap);
 
-    const getProductFallbackImage = (prod?: Product | null): string =>
-        prod?.primaryImage?.url ||
-        prod?.primary_image?.url ||
-        prod?.images?.[0]?.url ||
-        (Array.isArray(prod?.combo_colors) ? prod?.combo_colors.find((c) => c?.image_url)?.image_url || '' : '') ||
-        '';
-
-    const getComboColors = (prod?: Product | null): ComboColorOption[] => {
-        if (!prod || !Array.isArray(prod.combo_colors)) return [];
-        const fallbackImg = getProductFallbackImage(prod);
-        return prod.combo_colors
-            .filter((c) => c && c.name && c.name.trim().length > 0)
-            .map((c) => ({
-                name: c.name.trim(),
-                imageUrl: c.image_url || fallbackImg,
-            }));
-    };
-
-    const getComboSizes = (prod?: Product | null): string[] => {
-        if (!prod || !Array.isArray(prod.combo_sizes)) return [];
-        return prod.combo_sizes.map((s) => String(s || '').trim()).filter(Boolean);
-    };
-
-    const getSlotsForProduct = (prod: Product): Array<ComboColorOption | null> => {
-        const size = getComboPackSize(prod);
-        const existing = comboSlotsMap[prod.id];
-        if (!existing) {
-            return Array.from({ length: size }, () => null);
-        }
-        return Array.from({ length: size }, (_, idx) => existing[idx] ?? null);
-    };
-
-    const getSizeForProduct = (prod: Product): string => {
-        if (comboSizeMap[prod.id] !== undefined) {
-            return comboSizeMap[prod.id];
-        }
-        return getComboSizes(prod)[0] || '';
-    };
-
-    const buildComboSummary = (prod: Product): string | null => {
-        if (!isComboProduct(prod)) return null;
-        const packSize = getComboPackSize(prod);
-        const slots = getSlotsForProduct(prod);
-        const filled = slots.map((s, idx) => (s ? `[${idx + 1}] ${s.name}` : null)).filter(Boolean);
-        if (filled.length === 0) return null;
-        const sizeVal = getSizeForProduct(prod);
-        const sizePart = sizeVal ? ` | Size: ${sizeVal}` : '';
-        return `${packSize} Pcs Combo — Colors: ${filled.join(', ')}${sizePart}`;
-    };
+    const buildComboSummary = (prod: Product): string | null =>
+        formatComboSummary(prod, getSlotsForProduct(prod), getSizeForProduct(prod));
 
     const handlePickComboSlotColor = (prod: Product, slotIndex: number, color: ComboColorOption) => {
         const packSize = getComboPackSize(prod);
@@ -492,7 +463,7 @@ export function CodCheckoutBlock({
         backgroundColor:
             safeCheckoutCss(props.buttonBgColor) ||
             safeCheckoutCss(styles.buttonBgColor) ||
-            '#059669',
+            accentColor,
         color:
             safeCheckoutCss(props.buttonTextColor) ||
             safeCheckoutCss(styles.buttonTextColor) ||
@@ -538,6 +509,11 @@ export function CodCheckoutBlock({
     const phonePlaceholder = props.phonePlaceholder || '01XXXXXXXXX (১১ ডিজিট)';
     const addressLabel = props.addressLabel || 'সম্পূর্ণ ডেলিভারি ঠিকানা (Full Address)';
     const addressPlaceholder = props.addressPlaceholder || 'বাসা/হোল্ডিং নং, রোড নং, এলাকা, থানা ও জেলা...';
+    const checkoutFields: CheckoutField[] = pageFields ?? [
+        { id: 'name', type: 'builtin', label: nameLabel, placeholder: namePlaceholder, required: true },
+        { id: 'address', type: 'builtin', label: addressLabel, placeholder: addressPlaceholder, required: true },
+        { id: 'phone', type: 'builtin', label: phoneLabel, placeholder: phonePlaceholder, required: true },
+    ];
     const shippingLabel = props.shippingLabel || 'শিপিং মেথড (Shipping Method)';
     const buttonText = props.buttonText || 'অর্ডার কনফার্ম করুন — ক্যাশ অন ডেলিভারি';
     const headerBadgeText = props.headerBadgeText || 'Fast & Secure Checkout';
@@ -546,6 +522,23 @@ export function CodCheckoutBlock({
         props.headerSubtitle || 'Pay in cash only after receiving and inspecting your parcel.';
     const trustText1 = props.trustText1 || '১০০% ক্যাশ অন ডেলিভারি';
     const trustText2 = props.trustText2 || 'প্রোডাক্ট দেখে মূল্য পরিশোধ';
+    const productsSectionTitle = props.productsSectionTitle || 'Your Products';
+    const productsSectionHintSingle = props.productsSectionHintSingle || 'Select Product';
+    const productsSectionHintMultiple = props.productsSectionHintMultiple || 'Multiple Selection';
+    const billingTitle = props.billingTitle || 'Billing details';
+    const orderSummaryTitle = props.orderSummaryTitle || 'Your order';
+    const summaryProductLabel = props.summaryProductLabel || 'Product';
+    const summarySubtotalLabel = props.summarySubtotalLabel || 'Subtotal';
+    const summaryShipmentLabel = props.summaryShipmentLabel || 'Shipment';
+    const summaryTotalLabel = props.summaryTotalLabel || 'Total';
+    const paymentTitle = props.paymentTitle || 'Cash on delivery';
+    const paymentDescription = props.paymentDescription || 'Pay with cash upon delivery.';
+    const privacyNoticeText =
+        props.privacyNoticeText ??
+        'Your personal data will be used to process your order, support your experience throughout this website, and for other purposes described in our privacy policy.';
+    const emptyProductMessage =
+        props.emptyProductMessage ||
+        'অর্ডার করতে উপরে থেকে একটি প্রোডাক্ট সিলেক্ট করুন অথবা অর্ডার বাটনে ক্লিক করুন।';
     const productBadges = props.productBadges || {};
     const showRequiredMark = props.showRequiredMark !== false;
 
@@ -732,10 +725,11 @@ export function CodCheckoutBlock({
                                         e.stopPropagation();
                                         setComboSizeMap((prev) => ({ ...prev, [prod.id]: sz }));
                                     }}
+                                    style={isSizeSelected ? { backgroundColor: accentColor, borderColor: accentColor } : undefined}
                                     className={`px-2.5 py-1 rounded-md text-[10px] font-bold border transition cursor-pointer ${
                                         isSizeSelected
-                                            ? 'bg-emerald-600 border-emerald-600 text-white'
-                                            : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-500'
+                                            ? 'text-white'
+                                            : 'bg-white border-slate-200 text-slate-700'
                                     }`}
                                 >
                                     {sz}
@@ -802,11 +796,11 @@ export function CodCheckoutBlock({
                                         fontWeight: 700,
                                     }}
                                 >
-                                    <span>Your Products</span>
+                                    <span>{productsSectionTitle}</span>
                                     <span className="text-xs font-semibold" style={{ color: accentColor }}>
                                         {props.selectionMode === 'multiple'
-                                            ? 'Multiple Selection'
-                                            : 'Select Product'}
+                                            ? productsSectionHintMultiple
+                                            : productsSectionHintSingle}
                                     </span>
                                 </div>
                                 <div
@@ -1116,7 +1110,7 @@ export function CodCheckoutBlock({
                         {/* Bottom 2-Column Layout on PC (Mobile/Tablet stays single-column) */}
                         <div
                             className={`grid grid-cols-1 ${
-                                isEditor && viewport !== 'desktop'
+                                props.checkoutLayout === 'one-column' || (isEditor && viewport !== 'desktop')
                                     ? 'gap-6'
                                     : '@min-[1024px]:grid-cols-12 gap-6 @min-[1024px]:gap-8'
                             } items-start`}
@@ -1124,92 +1118,48 @@ export function CodCheckoutBlock({
                             {/* Left Column: Billing Details & Shipping */}
                             <div
                                 className={`${
-                                    isEditor && viewport !== 'desktop' ? '' : '@min-[1024px]:col-span-6'
+                                    props.checkoutLayout === 'one-column' || (isEditor && viewport !== 'desktop') ? '' : '@min-[1024px]:col-span-6'
                                 } space-y-4`}
                             >
                                 <h3 className="text-base font-bold text-slate-900">
-                                    Billing details
+                                    {billingTitle}
                                 </h3>
 
-                                {/* 1. Customer Name */}
-                                <div>
-                                    <label style={labelStyle} data-lc-el="label">
-                                        {nameLabel}{' '}
-                                        {showRequiredMark && (
-                                            <span style={{ color: requiredMarkColor }}>*</span>
-                                        )}
-                                    </label>
-                                    <div className="relative">
-                                        <User
-                                            className="absolute left-3 top-3 h-4 w-4"
-                                            style={inputIconStyle}
-                                        />
-                                        <input
-                                            type="text"
-                                            disabled={isEditor}
-                                            placeholder={namePlaceholder}
-                                            data-lc-el="input"
-                                            style={inputStyle}
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* 2. Detailed Address */}
-                                <div>
-                                    <label style={labelStyle} data-lc-el="label">
-                                        {addressLabel}{' '}
-                                        {showRequiredMark && (
-                                            <span style={{ color: requiredMarkColor }}>*</span>
-                                        )}
-                                    </label>
-                                    <div className="relative">
-                                        <MapPin
-                                            className="absolute left-3 top-3 h-4 w-4"
-                                            style={inputIconStyle}
-                                        />
-                                        <textarea
-                                            rows={2}
-                                            disabled={isEditor}
-                                            placeholder={addressPlaceholder}
-                                            data-lc-el="input"
-                                            style={{
-                                                ...inputStyle,
-                                                paddingTop: '8px',
-                                                paddingBottom: '8px',
-                                            }}
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* 3. Customer Phone */}
-                                <div>
-                                    <label style={labelStyle} data-lc-el="label">
-                                        {phoneLabel}{' '}
-                                        {showRequiredMark && (
-                                            <span style={{ color: requiredMarkColor }}>*</span>
-                                        )}
-                                    </label>
-                                    <div className="relative">
-                                        <Phone
-                                            className="absolute left-3 top-3 h-4 w-4"
-                                            style={inputIconStyle}
-                                        />
-                                        <input
-                                            type="tel"
-                                            disabled={isEditor}
-                                            placeholder={phonePlaceholder}
-                                            data-lc-el="input"
-                                            style={{ ...inputStyle, fontFamily: 'monospace' }}
-                                        />
-                                    </div>
-                                </div>
+                                {checkoutFields.map((field) => {
+                                    const builtins = {
+                                        name: { label: nameLabel, placeholder: namePlaceholder, Icon: User },
+                                        phone: { label: phoneLabel, placeholder: phonePlaceholder, Icon: Phone },
+                                        address: { label: addressLabel, placeholder: addressPlaceholder, Icon: MapPin },
+                                    };
+                                    const builtin = builtins[field.id as keyof typeof builtins] as (typeof builtins)[keyof typeof builtins] | undefined;
+                                    const label = useBlockDefaults && builtin ? builtin.label : (field.label || builtin?.label || field.id);
+                                    const placeholder = useBlockDefaults && builtin ? builtin.placeholder : (field.placeholder || '');
+                                    const Icon = builtin?.Icon;
+                                    const fieldInputStyle = Icon ? inputStyle : { ...inputStyle, paddingLeft: inputHorizontalPadding };
+                                    return <div key={field.id}>
+                                        {field.type === 'checkbox' ? (
+                                            <label className="flex items-center gap-2 text-sm" style={labelStyle}>
+                                                <input type="checkbox" disabled={isEditor} /> {label} {field.required && showRequiredMark && '*'}
+                                            </label>
+                                        ) : <>
+                                            <label style={labelStyle} data-lc-el="label">{label} {field.required && showRequiredMark && <span style={{ color: requiredMarkColor }}>*</span>}</label>
+                                            <div className="relative">
+                                                {Icon && <Icon className="absolute left-3 top-3 h-4 w-4" style={inputIconStyle} />}
+                                                {field.type === 'select' ? <select disabled={isEditor} data-lc-el="input" style={fieldInputStyle}><option>{placeholder || 'Select an option'}</option>{field.options?.map((option) => <option key={option}>{option}</option>)}</select>
+                                                    : field.type === 'textarea' || field.id === 'address' ? <textarea rows={2} disabled={isEditor} placeholder={placeholder} data-lc-el="input" style={fieldInputStyle} />
+                                                    : <input type={field.id === 'phone' ? 'tel' : 'text'} disabled={isEditor} placeholder={placeholder} data-lc-el="input" style={fieldInputStyle} />}
+                                            </div>
+                                        </>}
+                                    </div>;
+                                })}
 
                                 {/* 4. Shipping Method */}
                                 <div className="pt-2">
                                     <h3 className="text-base font-bold text-slate-900 mb-2.5">
                                         {shippingLabel}
                                     </h3>
-                                    <div className="space-y-2">
+                                    {isEditor && <p className="mb-2 text-xs text-amber-700">প্রিভিউয়ের ডেলিভারি রেট উদাহরণ মাত্র। প্রকাশিত পেজে Settings-এর সক্রিয় ডেলিভারি পদ্ধতি ব্যবহার হবে; কোনো পদ্ধতি না থাকলে অর্ডার বন্ধ থাকবে।</p>}
+                                    <div className={`grid gap-2 ${props.shippingLayout === 'two-column' ? 'grid-cols-2' : 'grid-cols-1'}`}>
                                         <button
                                             type="button"
                                             onClick={() => setSelectedShipping('inside')}
@@ -1223,11 +1173,11 @@ export function CodCheckoutBlock({
                                                           borderWidth: '1px',
                                                       }
                                             }
-                                            className="flex w-full items-center justify-between text-left transition"
+                                            className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 text-left transition"
                                         >
-                                            <span className="flex items-center gap-2.5">
+                                            <span className="flex min-w-0 items-center gap-2.5">
                                                 <span
-                                                    className="h-4 w-4 rounded-full border-2 flex items-center justify-center"
+                                                    className="h-4 w-4 shrink-0 rounded-full border-2 flex items-center justify-center"
                                                     style={{
                                                         borderColor:
                                                             selectedShipping === 'inside'
@@ -1260,11 +1210,11 @@ export function CodCheckoutBlock({
                                                           borderWidth: '1px',
                                                       }
                                             }
-                                            className="flex w-full items-center justify-between text-left transition"
+                                            className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 text-left transition"
                                         >
-                                            <span className="flex items-center gap-2.5">
+                                            <span className="flex min-w-0 items-center gap-2.5">
                                                 <span
-                                                    className="h-4 w-4 rounded-full border-2 flex items-center justify-center"
+                                                    className="h-4 w-4 shrink-0 rounded-full border-2 flex items-center justify-center"
                                                     style={{
                                                         borderColor:
                                                             selectedShipping === 'outside'
@@ -1290,19 +1240,19 @@ export function CodCheckoutBlock({
                             {/* Right Column: Your Order Summary, Payment Method & Submit */}
                             <div
                                 className={`${
-                                    isEditor && viewport !== 'desktop' ? '' : '@min-[1024px]:col-span-6'
+                                    props.checkoutLayout === 'one-column' || (isEditor && viewport !== 'desktop') ? '' : '@min-[1024px]:col-span-6'
                                 } space-y-4`}
                             >
                                 <h3 className="text-base font-bold text-slate-900">
-                                    Your order
+                                    {orderSummaryTitle}
                                 </h3>
 
                                 {/* Live Summary */}
                                 {props.showSummary !== false && (
                                     <div style={summaryStyle} data-lc-el="summary">
                                         <div className="flex justify-between pb-2 border-b border-slate-200 font-bold text-slate-700">
-                                            <span>Product</span>
-                                            <span>Subtotal</span>
+                                            <span>{summaryProductLabel}</span>
+                                            <span>{summarySubtotalLabel}</span>
                                         </div>
 
                                         {selectedOrderItems.length > 0 ? (
@@ -1333,30 +1283,68 @@ export function CodCheckoutBlock({
                                                                 )}
                                                             </div>
                                                         </div>
-                                                        <div className="shrink-0 flex items-center gap-3">
-                                                            <span className="text-slate-500">
-                                                                × {item.qty}
-                                                            </span>
+                                                        <div className="shrink-0 flex items-center gap-2">
+                                                            <div className="inline-flex items-center rounded-md border border-slate-200 bg-white">
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={isEditor}
+                                                                    onClick={() => updateQty(item.pid, -1)}
+                                                                    aria-label="Decrease quantity"
+                                                                    className="px-1.5 py-0.5 text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                                                                >
+                                                                    <Minus className="h-3 w-3" />
+                                                                </button>
+                                                                <span className="px-1.5 text-[11px] font-bold text-slate-800">
+                                                                    {item.qty}
+                                                                </span>
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={isEditor}
+                                                                    onClick={() => updateQty(item.pid, 1)}
+                                                                    aria-label="Increase quantity"
+                                                                    className="px-1.5 py-0.5 text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                                                                >
+                                                                    <Plus className="h-3 w-3" />
+                                                                </button>
+                                                            </div>
                                                             <span
-                                                                className="font-bold"
+                                                                className="font-bold min-w-[54px] text-right"
                                                                 style={summaryValueStyle}
                                                             >
                                                                 ৳{item.lineTotal.toLocaleString()}
                                                             </span>
+                                                            <button
+                                                                type="button"
+                                                                disabled={isEditor}
+                                                                onClick={() =>
+                                                                    setSelectedProductIds((prev) =>
+                                                                        prev.filter((id) => id !== item.pid)
+                                                                    )
+                                                                }
+                                                                aria-label="Remove item"
+                                                                title="Remove"
+                                                                className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                                                            >
+                                                                <X className="h-3.5 w-3.5" />
+                                                            </button>
                                                         </div>
                                                     </div>
                                                 ))}
                                             </div>
-                                        ) : null}
+                                        ) : (
+                                            <div className="py-3 border-b border-slate-200 text-xs text-slate-500 text-center">
+                                                {emptyProductMessage}
+                                            </div>
+                                        )}
 
                                         <div className="flex justify-between">
-                                            <span>Subtotal</span>
+                                            <span>{summarySubtotalLabel}</span>
                                             <span className="font-bold" style={summaryValueStyle}>
                                                 ৳{itemsSubtotal.toLocaleString()}
                                             </span>
                                         </div>
                                         <div className="flex justify-between">
-                                            <span>Shipment</span>
+                                            <span>{summaryShipmentLabel}</span>
                                             <span className="font-bold" style={{ color: accentColor }}>
                                                 ৳{shippingFee.toLocaleString()}
                                             </span>
@@ -1369,7 +1357,7 @@ export function CodCheckoutBlock({
                                                     '#e2e8f0',
                                             }}
                                         >
-                                            <span>Total</span>
+                                            <span>{summaryTotalLabel}</span>
                                             <span className="font-black" style={summaryTotalStyle}>
                                                 ৳{grandTotal.toLocaleString()}
                                             </span>
@@ -1380,18 +1368,18 @@ export function CodCheckoutBlock({
                                 {/* Payment Method Box */}
                                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
                                     <div className="text-sm font-bold text-slate-800">
-                                        Cash on delivery
+                                        {paymentTitle}
                                     </div>
                                     <div className="rounded-lg bg-slate-200/70 px-3.5 py-2.5 text-xs text-slate-600">
-                                        Pay with cash upon delivery.
+                                        {paymentDescription}
                                     </div>
                                 </div>
 
-                                <p className="text-[11px] leading-relaxed text-slate-500">
-                                    Your personal data will be used to process your order, support your
-                                    experience throughout this website, and for other purposes described in
-                                    our privacy policy.
-                                </p>
+                                {privacyNoticeText && (
+                                    <p className="text-[11px] leading-relaxed text-slate-500">
+                                        {privacyNoticeText}
+                                    </p>
+                                )}
 
                                 {/* Submit Button */}
                                 <div>
@@ -1409,7 +1397,7 @@ export function CodCheckoutBlock({
                                             }
                                         }}
                                         className={`cod-submit-btn flex w-full items-center justify-center space-x-2 transition ${
-                                            hasIncompleteComboSelection || selectedProductIds.length === 0
+                                            !isEditor && (hasIncompleteComboSelection || selectedProductIds.length === 0)
                                                 ? 'cursor-not-allowed opacity-50'
                                                 : 'cursor-pointer'
                                         } ${hasIncompleteComboSelection ? '' : buttonPulseClass}`}
@@ -1614,10 +1602,11 @@ export function CodCheckoutBlock({
                                                                         [modalProd.id]: sz,
                                                                     }))
                                                                 }
+                                                                style={isSelected ? { backgroundColor: accentColor, borderColor: accentColor } : undefined}
                                                                 className={`min-w-[40px] px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer flex items-center gap-1 ${
                                                                     isSelected
-                                                                        ? 'bg-emerald-600 border-emerald-600 text-white'
-                                                                        : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-500'
+                                                                        ? 'text-white'
+                                                                        : 'bg-white border-slate-200 text-slate-700'
                                                                 }`}
                                                             >
                                                                 {isSelected && <Check className="w-3 h-3" />}

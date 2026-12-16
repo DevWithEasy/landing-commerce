@@ -1,6 +1,7 @@
 import { create } from 'zustand';
+import { placementError } from '../treeRules';
 import type { Product } from '@/types';
-import type { Block, BlockProps, BlockStyles, PageAst } from '@/types/builder';
+import type { Block, BlockProps, BlockStyles, BuilderCategorySummary, PageAst } from '@/types/builder';
 
 export type ViewportMode = 'desktop' | 'tablet' | 'mobile';
 
@@ -227,10 +228,14 @@ export function moveBlockInTree(
     }
 
     const blockToMove = findBlockInTree(blocks, activeId);
-    if (!blockToMove) return blocks;
-
+    const location = findParentInTree(blocks, activeId);
+    if (!blockToMove || !location || placementError(blocks, blockToMove, targetParentId)) return blocks;
+    const sameParent = (location.parent?.id ?? null) === targetParentId;
+    const remaining = targetParentId ? (findBlockInTree(blocks, targetParentId)?.children?.length ?? 0) : blocks.length;
+    const index = typeof targetIndex === 'number' ? Math.max(0, Math.min(targetIndex, remaining - (sameParent ? 1 : 0))) : remaining - (sameParent ? 1 : 0);
+    if (sameParent && index === location.index) return blocks;
     const treeWithoutMoved = removeBlockFromTree(blocks, activeId);
-    return addBlockToTree(treeWithoutMoved, blockToMove, targetParentId, targetIndex);
+    return addBlockToTree(treeWithoutMoved, blockToMove, targetParentId, index);
 }
 
 export interface BuilderState {
@@ -240,15 +245,21 @@ export interface BuilderState {
     availableProducts: Product[];
     history: PageAst[];
     historyIndex: number;
+    operationError: string | null;
+    lastDeleted: { after: PageAst; id: string; selectedId: string | null } | null;
+    clearOperationError: () => void;
 
     setAst: (ast: PageAst) => void;
     setSelectedBlockId: (id: string | null) => void;
     setViewport: (viewport: ViewportMode) => void;
     setAvailableProducts: (products: Product[]) => void;
+    availableCategories: BuilderCategorySummary[];
+    setAvailableCategories: (categories: BuilderCategorySummary[]) => void;
 
     // Block manipulations
-    addBlock: (block: Block, parentId?: string | null, index?: number) => void;
-    addBlocks: (blocks: Block[], parentId?: string | null) => void;
+    addBlock: (block: Block, parentId?: string | null, index?: number) => boolean;
+    addBlocks: (blocks: Block[], parentId?: string | null) => boolean;
+    replaceBlocks: (blocks: Block[]) => boolean;
     updateBlockProps: (id: string, props: Partial<BlockProps>) => void;
     updateBlockStyles: (id: string, styles: Partial<BlockStyles>) => void;
     setBlockStyles: (id: string, styles: BlockStyles) => void;
@@ -286,10 +297,16 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
     selectedBlockId: null,
     viewport: 'desktop',
     availableProducts: [],
+    availableCategories: [],
     history: [DEFAULT_AST],
     historyIndex: 0,
+    operationError: null,
+    lastDeleted: null,
+    clearOperationError: () => set({ operationError: null }),
 
     setAvailableProducts: (products: Product[]) => set({ availableProducts: products }),
+    setAvailableCategories: (categories: BuilderCategorySummary[]) =>
+        set({ availableCategories: categories }),
 
     setAst: (ast: PageAst) => {
         set({
@@ -297,6 +314,8 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
             history: [ast],
             historyIndex: 0,
             selectedBlockId: null,
+            operationError: null,
+            lastDeleted: null,
         });
     },
 
@@ -308,9 +327,25 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
         set({ viewport });
     },
 
+    replaceBlocks: (blocks: Block[]) => {
+        const error = blocks.map(block => placementError([], block, null)).find(Boolean);
+        if (error) { set({ operationError: error }); return false; }
+        const { ast, history, historyIndex } = get();
+        const usedIds = new Set<string>();
+        const normalizedBlocks = blocks.map((block) => cloneBlockWithUniqueId(block, usedIds));
+        const newAst: PageAst = { ...ast, blocks: normalizedBlocks };
+        const newHistory = history.slice(0, historyIndex + 1);
+        newHistory.push(newAst);
+        set({ ast: newAst, selectedBlockId: null, history: newHistory, historyIndex: newHistory.length - 1, operationError: null });
+        return true;
+    },
+
     addBlock: (block: Block, parentId?: string | null, index?: number) => {
         const { ast, history, historyIndex } = get();
-        const newBlocks = addBlockToTree(ast.blocks, block, parentId, index);
+        const error = placementError(ast.blocks, block, parentId ?? null);
+        if (error) { set({ operationError: error }); return false; }
+        const unique = cloneBlockWithUniqueId(block, collectBlockIds(ast.blocks));
+        const newBlocks = addBlockToTree(ast.blocks, unique, parentId, index);
 
         const newAst: PageAst = { ...ast, blocks: newBlocks };
         const newHistory = history.slice(0, historyIndex + 1);
@@ -318,16 +353,20 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
 
         set({
             ast: newAst,
-            selectedBlockId: block.id,
+            selectedBlockId: unique.id,
             history: newHistory,
             historyIndex: newHistory.length - 1,
+            operationError: null,
         });
+        return true;
     },
 
     addBlocks: (blocks: Block[], parentId?: string | null) => {
-        if (blocks.length === 0) return;
+        if (blocks.length === 0) return true;
 
         const { ast, history, historyIndex } = get();
+        const error = blocks.map(block => placementError(ast.blocks, block, parentId ?? null)).find(Boolean);
+        if (error) { set({ operationError: error }); return false; }
         const usedIds = collectBlockIds(ast.blocks);
         const normalizedBlocks = blocks.map((block) => cloneBlockWithUniqueId(block, usedIds));
 
@@ -347,7 +386,9 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
             selectedBlockId: normalizedBlocks[0]?.id ?? null,
             history: newHistory,
             historyIndex: newHistory.length - 1,
+            operationError: null,
         });
+        return true;
     },
 
     updateBlockProps: (id: string, props: Partial<BlockProps>) => {
@@ -411,6 +452,8 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
 
     removeBlock: (id: string) => {
         const { ast, history, historyIndex, selectedBlockId } = get();
+        const removed = findBlockInTree(ast.blocks, id);
+        if (!removed) return;
         const newBlocks = removeBlockFromTree(ast.blocks, id);
 
         const newAst: PageAst = { ...ast, blocks: newBlocks };
@@ -419,9 +462,11 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
 
         set({
             ast: newAst,
-            selectedBlockId: selectedBlockId === id ? null : selectedBlockId,
+            selectedBlockId: selectedBlockId && findBlockInTree([removed], selectedBlockId) ? null : selectedBlockId,
             history: newHistory,
             historyIndex: newHistory.length - 1,
+            lastDeleted: { after: newAst, id, selectedId: selectedBlockId },
+            operationError: null,
         });
     },
 
@@ -430,6 +475,8 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
         const target = findBlockInTree(ast.blocks, id);
         const location = findParentInTree(ast.blocks, id);
         if (!target || !location) return;
+        const error = placementError(ast.blocks, target, location.parent?.id ?? null);
+        if (error) { set({ operationError: error }); return; }
 
         const cloned = cloneBlockWithFreshIds(target);
         const newBlocks = addBlockToTree(
@@ -453,6 +500,10 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
 
     reorderBlocks: (startIndex: number, endIndex: number, parentId?: string | null) => {
         const { ast, history, historyIndex } = get();
+        const parent = parentId ? findBlockInTree(ast.blocks, parentId) : null;
+        if (parentId && !parent) return;
+        const siblings = parent ? (parent.children || []) : ast.blocks;
+        if (startIndex === endIndex || startIndex < 0 || endIndex < 0 || startIndex >= siblings.length || endIndex >= siblings.length) return;
         const newBlocks = reorderBlocksInTree(ast.blocks, startIndex, endIndex, parentId);
 
         const newAst: PageAst = { ...ast, blocks: newBlocks };
@@ -468,7 +519,12 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
 
     moveBlock: (activeId: string, targetParentId: string | null, targetIndex?: number) => {
         const { ast, history, historyIndex } = get();
+        const block = findBlockInTree(ast.blocks, activeId);
+        if (!block) { set({ operationError: 'সরানোর block পাওয়া যায়নি।' }); return; }
+        const error = placementError(ast.blocks, block, targetParentId);
+        if (error) { set({ operationError: error }); return; }
         const newBlocks = moveBlockInTree(ast.blocks, activeId, targetParentId, targetIndex);
+        if (newBlocks === ast.blocks) return;
 
         const newAst: PageAst = { ...ast, blocks: newBlocks };
         const newHistory = history.slice(0, historyIndex + 1);
@@ -478,6 +534,7 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
             ast: newAst,
             history: newHistory,
             historyIndex: newHistory.length - 1,
+            operationError: null,
         });
     },
 
@@ -485,11 +542,16 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
     findParent: (id: string) => findParentInTree(get().ast.blocks, id),
 
     undo: () => {
-        const { history, historyIndex } = get();
+        const { ast, history, historyIndex, lastDeleted, selectedBlockId } = get();
         if (historyIndex > 0) {
             const nextIndex = historyIndex - 1;
+            const restored = history[nextIndex];
+            const selected = lastDeleted?.after === ast ? lastDeleted.selectedId : selectedBlockId;
             set({
-                ast: history[nextIndex],
+                ast: restored,
+                selectedBlockId: selected && findBlockInTree(restored.blocks, selected) ? selected : null,
+                lastDeleted: null,
+                operationError: null,
                 historyIndex: nextIndex,
             });
         }
@@ -499,8 +561,13 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
         const { history, historyIndex } = get();
         if (historyIndex < history.length - 1) {
             const nextIndex = historyIndex + 1;
+            const nextAst = history[nextIndex];
+            const selected = get().selectedBlockId;
             set({
-                ast: history[nextIndex],
+                ast: nextAst,
+                selectedBlockId: selected && findBlockInTree(nextAst.blocks, selected) ? selected : null,
+                lastDeleted: null,
+                operationError: null,
                 historyIndex: nextIndex,
             });
         }

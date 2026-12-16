@@ -417,3 +417,53 @@ test('non-admin user is rejected from dispatching order sms', function () {
 
     $response->assertForbidden();
 });
+
+test('order sms validation and admin errors respect the language preference', function () {
+    $admin = User::factory()->create(['role' => 'super_admin']);
+    $order = createPersistedSmsOrder();
+    $this->actingAs($admin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn');
+    $this->postJson(route('admin.orders.sms.send', $order), ['driver' => 'invalid', 'template' => 'custom', 'message' => ''])
+        ->assertUnprocessable()->assertJsonValidationErrors(['driver', 'message'])
+        ->assertJsonFragment(['driver' => ['নির্বাচিত SMS গেটওয়ে বৈধ নয়।']])
+        ->assertJsonFragment(['message' => ['কাস্টম টেমপ্লেট ব্যবহারের জন্য SMS বার্তা লিখতে হবে।']]);
+    config()->set('sms.drivers.greenweb.token', null);
+    $this->postJson(route('admin.orders.sms.send', $order), ['driver' => 'greenweb', 'template' => 'custom', 'message' => 'Keep original'])
+        ->assertUnprocessable()->assertJsonPath('message', 'SMS গেটওয়ে [greenweb]-এর প্রয়োজনীয় API তথ্য সেট করা নেই।');
+    $this->postJson(route('admin.orders.sms.send', $order), ['driver' => 'mock', 'template' => 'missing_template'])
+        ->assertUnprocessable()->assertJsonPath('message', 'অনুরোধ করা SMS টেমপ্লেট [missing_template] পাওয়া যায়নি।');
+    foreach (['en', 'unexpected'] as $language) {
+        $this->withUnencryptedCookie('admin_language', $language)
+            ->postJson(route('admin.orders.sms.send', $order), ['driver' => 'mock', 'template' => 'custom', 'message' => ''])
+            ->assertUnprocessable()->assertJsonFragment(['message' => ['Custom SMS message content is required when using custom template.']]);
+    }
+    $customer = User::factory()->create(['role' => 'customer']);
+    $this->actingAs($customer)->withCredentials()->withUnencryptedCookie('admin_language', 'bn')
+        ->postJson(route('admin.orders.sms.send', $order), ['driver' => 'mock', 'template' => 'custom', 'message' => 'Hello'])->assertForbidden();
+    expect(MockSmsDriver::getSentMessages())->toHaveCount(0)->and($order->fresh()->histories)->toHaveCount(0);
+});
+
+test('order sms success message is localized without changing customer text or audit history', function () {
+    $admin = User::factory()->create(['role' => 'super_admin']);
+    $order = createPersistedSmsOrder();
+    $text = 'Customer message exactly as typed';
+    $this->actingAs($admin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn')
+        ->postJson(route('admin.orders.sms.send', $order), ['driver' => 'mock', 'template' => 'custom', 'message' => $text])
+        ->assertOk()->assertJsonPath('message', "mock দিয়ে {$order->customer_phone} নম্বরে SMS সফলভাবে পাঠানো হয়েছে।")
+        ->assertJsonPath('result.content', $text)->assertJsonPath('result.provider', 'mock');
+    expect(MockSmsDriver::getLastMessage()['content'])->toBe($text)
+        ->and($order->fresh()->histories->first()->comment)->toBe("SMS dispatched via mock: {$text}");
+    $this->withUnencryptedCookie('admin_language', 'en')
+        ->postJson(route('admin.orders.sms.send', $order), ['driver' => 'mock', 'template' => 'custom', 'message' => $text])
+        ->assertOk()->assertJsonPath('message', "SMS successfully dispatched to {$order->customer_phone} via mock.");
+});
+
+test('external sms gateway failures remain verbatim in bengali admin mode', function () {
+    $admin = User::factory()->create(['role' => 'super_admin']);
+    $order = createPersistedSmsOrder();
+    config()->set('sms.drivers.greenweb.token', 'test-token');
+    Http::fake(['api.greenweb.com.bd/api.php*' => Http::response([['status' => 'FAILED', 'statusmsg' => 'Invalid Access Token']], 200)]);
+    $this->actingAs($admin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn')
+        ->postJson(route('admin.orders.sms.send', $order), ['driver' => 'greenweb', 'template' => 'custom', 'message' => 'Original text'])
+        ->assertUnprocessable()->assertJsonPath('message', 'Greenweb error: Invalid Access Token');
+    expect($order->fresh()->histories)->toHaveCount(0);
+});

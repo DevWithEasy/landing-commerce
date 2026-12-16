@@ -28,5 +28,9 @@
         @if(!empty($caption))
             <figcaption data-lc-el="caption" class="mt-2 text-xs text-gray-500 text-center">{{ $caption }}</figcaption>
         @endif
+    @else
+        <div class="w-full rounded-2xl bg-slate-200/80 border border-slate-300/60 flex items-center justify-center p-6 text-slate-500 text-xs font-medium" style="min-height: {{ e((string) ($styles['minHeight'] ?? '320px')) }}; border-radius: {{ e((string) ($styles['borderRadius'] ?? '16px')) }}; background-color: {{ e((string) ($styles['backgroundColor'] ?? '#e2e8f0')) }};">
+            <span>{{ $altText }}</span>
+        </div>
     @endif
 </figure>

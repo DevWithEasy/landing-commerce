@@ -8,14 +8,13 @@ use Illuminate\Support\Str;
  * These are source-level contracts for builder UI wiring that cannot be
  * exercised without a browser. They intentionally avoid database access.
  */
-test('builder palette renders compact horizontal icon-left rows', function () {
+test('builder palette renders compact 3-column icon-top tiles', function () {
     $source = file_get_contents(resource_path('js/Builder/components/LeftSidebar.tsx'));
 
     expect($source)
-        ->toContain('grid grid-cols-1 gap-1')
-        ->toContain('flex-row items-center gap-2')
-        ->toContain('min-w-0 flex-1 truncate')
-        ->not->toContain('flex-col items-start gap-1');
+        ->toContain('grid grid-cols-3 gap-1.5')
+        ->toContain('flex-col items-center justify-center')
+        ->toContain('min-h-[64px]');
 });
 
 test('react blocks and published blade blocks expose identical inner element hooks', function () {
@@ -49,7 +48,7 @@ test('react blocks and published blade blocks expose identical inner element hoo
 test('every published blade block exposes a responsive root hook', function () {
     $bladeBlocks = glob(resource_path('views/builder/blocks/*.blade.php'));
 
-    expect($bladeBlocks)->toHaveCount(20);
+    expect($bladeBlocks)->toHaveCount(count(\App\Modules\PageBuilder\Services\BlockRegistry::APPROVED_BLOCKS));
 
     foreach ($bladeBlocks as $bladePath) {
         $source = (string) file_get_contents($bladePath);

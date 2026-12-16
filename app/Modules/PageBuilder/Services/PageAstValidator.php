@@ -269,6 +269,10 @@ class PageAstValidator
      */
     protected function validateProps(array $props, string $prefix, string $blockType, array &$errors): void
     {
+        if (in_array($blockType, ['ProductSelectorBlock', 'CodCheckoutBlock'], true) && isset($props['usePageProductFallback']) && ! is_bool($props['usePageProductFallback'])) {
+            $errors["{$prefix}.props.usePageProductFallback"] = ['Product fallback must be true or false.'];
+        }
+
         if ($blockType === 'HtmlBlock') {
             if (isset($props['html']) && is_string($props['html'])) {
                 $this->assertSafeHtml($props['html'], "{$prefix}.props.html", $errors);
@@ -280,8 +284,333 @@ class PageAstValidator
             return;
         }
 
+        if ($blockType === 'DeliveryReturnPolicyBlock') {
+            foreach (['title' => 120, 'deliveryTitle' => 120, 'returnTitle' => 120, 'deliveryText' => 3000, 'returnText' => 3000, 'deliveryLinkLabel' => 120, 'returnLinkLabel' => 120] as $field => $limit) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $limit)) $errors["{$prefix}.props.{$field}"] = ['Invalid policy text.'];
+            }
+            foreach (['showDelivery', 'showReturn'] as $field) {
+                if (isset($props[$field]) && ! is_bool($props[$field])) $errors["{$prefix}.props.{$field}"] = ['Visibility must be true or false.'];
+            }
+            foreach (['deliveryLink', 'returnLink'] as $field) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || (trim($props[$field]) !== '' && BusinessContactLinks::navigation($props[$field]) === ''))) $errors["{$prefix}.props.{$field}"] = ['Enter a safe policy URL, root path or anchor.'];
+            }
+            if (isset($props['policyLayout']) && ! in_array($props['policyLayout'], ['full', 'compact'], true)) $errors["{$prefix}.props.policyLayout"] = ['Choose a valid policy layout.'];
+            if (isset($props['accentColor']) && (! is_string($props['accentColor']) || ($props['accentColor'] !== '' && ! preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $props['accentColor'])))) $errors["{$prefix}.props.accentColor"] = ['Accent color must be a hex color.'];
+        }
+
+        if ($blockType === 'ImageGalleryBlock') {
+            foreach (['title' => 120, 'description' => 1000] as $field => $limit) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $limit)) $errors["{$prefix}.props.{$field}"] = ['Invalid text length.'];
+            }
+            foreach (['desktopColumns' => ['1', '2', '3', '4', '5', '6'], 'tabletColumns' => ['1', '2', '3', '4'], 'mobileColumns' => ['1', '2'], 'imageRatio' => ['square', 'landscape', 'portrait', 'wide'], 'imageFit' => ['cover', 'contain'], 'galleryGap' => ['0', '8', '16', '24', '32']] as $field => $allowed) {
+                if (isset($props[$field]) && ! in_array($props[$field], $allowed, true)) $errors["{$prefix}.props.{$field}"] = ['Invalid gallery option.'];
+            }
+            if (isset($props['galleryImages'])) {
+                $images = $props['galleryImages']; $ids = [];
+                if (! is_array($images) || ! array_is_list($images) || count($images) > 24) {
+                    $errors["{$prefix}.props.galleryImages"] = ['Gallery must be a list of at most 24 images.'];
+                } else foreach ($images as $i => $image) {
+                    $path = "{$prefix}.props.galleryImages.{$i}";
+                    if (! is_array($image) || array_diff(array_keys($image), ['id', 'imageUrl', 'altText', 'caption', 'visible']) || ! is_string($image['id'] ?? null) || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $image['id']) || ! is_string($image['imageUrl'] ?? null) || (trim($image['imageUrl']) !== '' && BusinessContactLinks::galleryImage($image['imageUrl']) === '') || ! is_string($image['altText'] ?? null) || mb_strlen($image['altText']) > 200 || ! is_string($image['caption'] ?? null) || mb_strlen($image['caption']) > 300 || ! is_bool($image['visible'] ?? null)) {
+                        $errors[$path] = ['Invalid gallery image.']; continue;
+                    }
+                    if (isset($ids[$image['id']])) $errors[$path] = ['Image IDs must be unique.'];
+                    $ids[$image['id']] = true;
+                    foreach (['altText', 'caption', 'imageUrl'] as $key) $this->assertSafeString($image[$key], "{$path}.{$key}", $errors);
+                }
+            }
+        }
+
+        if ($blockType === 'FooterBlock') {
+            foreach (['brandName' => 120, 'brandDescription' => 1000, 'contactHeading' => 120, 'address' => 500, 'copyright' => 500] as $field => $limit) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $limit)) $errors["{$prefix}.props.{$field}"] = ['Invalid text length.'];
+            }
+            foreach (['phone' => 'phone', 'email' => 'email'] as $field => $method) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || (trim($props[$field]) !== '' && BusinessContactLinks::$method($props[$field]) === ''))) $errors["{$prefix}.props.{$field}"] = ['Invalid contact value.'];
+            }
+            foreach (['backgroundColor', 'textColor', 'linkColor'] as $field) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || ($props[$field] !== '' && ! preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $props[$field])))) $errors["{$prefix}.props.{$field}"] = ['Color must be a hex color.'];
+            }
+            foreach (['desktopColumns' => ['2', '3', '4'], 'mobileColumns' => ['1', '2']] as $field => $allowed) {
+                if (isset($props[$field]) && ! in_array($props[$field], $allowed, true)) $errors["{$prefix}.props.{$field}"] = ['Invalid column count.'];
+            }
+            if (isset($props['groups'])) {
+                $groups = $props['groups']; $groupIds = [];
+                if (! is_array($groups) || ! array_is_list($groups) || count($groups) > 6) {
+                    $errors["{$prefix}.props.groups"] = ['Groups must be a list of at most 6.'];
+                } else foreach ($groups as $i => $group) {
+                    $path = "{$prefix}.props.groups.{$i}";
+                    if (! is_array($group) || array_diff(array_keys($group), ['id', 'title', 'visible', 'links']) || ! is_string($group['id'] ?? null) || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $group['id']) || ! is_string($group['title'] ?? null) || mb_strlen($group['title']) > 120 || ! is_bool($group['visible'] ?? null) || ! is_array($group['links'] ?? null) || ! array_is_list($group['links']) || count($group['links']) > 12) {
+                        $errors[$path] = ['Invalid footer link group.']; continue;
+                    }
+                    if (isset($groupIds[$group['id']])) $errors[$path] = ['Group IDs must be unique.'];
+                    $groupIds[$group['id']] = true;
+                    $this->assertSafeString($group['title'], "{$path}.title", $errors);
+                    $ids = [];
+                    foreach ($group['links'] as $j => $link) {
+                        $linkPath = "{$path}.links.{$j}";
+                        if (! is_array($link) || array_diff(array_keys($link), ['id', 'label', 'url', 'visible']) || ! is_string($link['id'] ?? null) || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $link['id']) || ! is_string($link['label'] ?? null) || mb_strlen($link['label']) > 120 || ! is_string($link['url'] ?? null) || (trim($link['url']) !== '' && BusinessContactLinks::navigation($link['url']) === '') || ! is_bool($link['visible'] ?? null)) {
+                            $errors[$linkPath] = ['Invalid footer link.']; continue;
+                        }
+                        if (isset($ids[$link['id']])) $errors[$linkPath] = ['Link IDs must be unique within a group.'];
+                        $ids[$link['id']] = true;
+                        $this->assertSafeString($link['label'], "{$linkPath}.label", $errors);
+                        $this->assertSafeString($link['url'], "{$linkPath}.url", $errors);
+                    }
+                }
+            }
+        }
+
+        if ($blockType === 'BusinessContactBlock') {
+            foreach (['title' => 120, 'businessName' => 120, 'address' => 500, 'businessHours' => 500] as $field => $maxLength) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $maxLength)) {
+                    $errors["{$prefix}.props.{$field}"] = ["Text must be at most {$maxLength} characters."];
+                }
+            }
+            foreach (['showBusinessName', 'showAddress', 'showPhone', 'showEmail', 'showBusinessHours', 'showWebsite'] as $field) {
+                if (isset($props[$field]) && ! is_bool($props[$field])) $errors["{$prefix}.props.{$field}"] = ['Visibility must be true or false.'];
+            }
+            if (isset($props['displayLayout']) && ! in_array($props['displayLayout'], ['cards', 'list'], true)) $errors["{$prefix}.props.displayLayout"] = ['Choose cards or list layout.'];
+            if (isset($props['accentColor']) && (! is_string($props['accentColor']) || ($props['accentColor'] !== '' && ! preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $props['accentColor'])))) $errors["{$prefix}.props.accentColor"] = ['Accent color must be a hex color.'];
+            foreach (['phone' => 'phone', 'email' => 'email', 'websiteUrl' => 'web'] as $field => $method) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || (trim($props[$field]) !== '' && BusinessContactLinks::$method($props[$field]) === ''))) {
+                    $errors["{$prefix}.props.{$field}"] = ['Enter a valid contact value.'];
+                }
+            }
+            if (isset($props['contactLinks'])) {
+                $links = $props['contactLinks'];
+                if (! is_array($links) || ! array_is_list($links) || count($links) > 12) {
+                    $errors["{$prefix}.props.contactLinks"] = ['Links must be a list of at most 12 entries.'];
+                } else {
+                    $seen = [];
+                    foreach ($links as $index => $link) {
+                        $path = "{$prefix}.props.contactLinks.{$index}";
+                        if (! is_array($link) || array_diff(array_keys($link), ['id', 'label', 'url', 'visible'])
+                            || ! is_string($link['id'] ?? null) || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $link['id'])
+                            || ! is_string($link['label'] ?? null) || mb_strlen($link['label']) > 120
+                            || ! is_string($link['url'] ?? null) || (trim($link['url']) !== '' && BusinessContactLinks::web($link['url']) === '')
+                            || ! is_bool($link['visible'] ?? null)) {
+                            $errors[$path] = ['Invalid contact link.'];
+                        } elseif (isset($seen[$link['id']])) {
+                            $errors[$path] = ['Contact link IDs must be unique.'];
+                        } else {
+                            $seen[$link['id']] = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        if ($blockType === 'SizeGuideBlock') {
+            foreach (['title' => 120, 'instructions' => 2000, 'altText' => 200] as $field => $maxLength) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $maxLength)) {
+                    $errors["{$prefix}.props.{$field}"] = ["Text must be at most {$maxLength} characters."];
+                }
+            }
+            if (isset($props['sizeUnit']) && ! in_array($props['sizeUnit'], ['', 'cm', 'in'], true)) {
+                $errors["{$prefix}.props.sizeUnit"] = ['Choose cm, inches, or no unit.'];
+            }
+            if (isset($props['guideImagePosition']) && ! in_array($props['guideImagePosition'], ['above', 'below'], true)) {
+                $errors["{$prefix}.props.guideImagePosition"] = ['Choose above or below.'];
+            }
+            if (isset($props['accentColor']) && (! is_string($props['accentColor']) || ($props['accentColor'] !== '' && ! preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $props['accentColor'])))) {
+                $errors["{$prefix}.props.accentColor"] = ['Accent color must be a hex color.'];
+            }
+            if (isset($props['imageUrl'])) {
+                $url = $props['imageUrl'];
+                if (! is_string($url) || ($url !== '' && (preg_match('/[\s\x00-\x1f\x7f\\\\]/', $url) || ! preg_match('~^(?:/(?!/)|https?://[^/]+)~i', $url)))) {
+                    $errors["{$prefix}.props.imageUrl"] = ['Choose a safe image URL.'];
+                }
+            }
+            if (isset($props['sizeChart'])) {
+                $chart = $props['sizeChart'];
+                $cols = is_array($chart) ? ($chart['columns'] ?? null) : null;
+                $rows = is_array($chart) ? ($chart['rows'] ?? null) : null;
+                if (! is_array($chart) || array_diff(array_keys($chart), ['columns', 'rows']) || ! is_array($cols) || ! array_is_list($cols) || count($cols) < 1 || count($cols) > 8 || ! is_array($rows) || ! array_is_list($rows) || count($rows) > 30) {
+                    $errors["{$prefix}.props.sizeChart"] = ['Chart needs 1–8 columns and at most 30 rows.'];
+                } else {
+                    $seenCols = [];
+                    foreach ($cols as $index => $col) {
+                        $path = "{$prefix}.props.sizeChart.columns.{$index}";
+                        if (! is_array($col) || array_diff(array_keys($col), ['id', 'label']) || ! is_string($col['id'] ?? null) || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $col['id']) || ! is_string($col['label'] ?? null) || mb_strlen($col['label']) > 120) {
+                            $errors[$path] = ['Invalid size column.'];
+                        } elseif (isset($seenCols[$col['id']])) {
+                            $errors[$path] = ['Column IDs must be unique.'];
+                        } else {
+                            $seenCols[$col['id']] = true;
+                        }
+                    }
+                    $seenRows = [];
+                    foreach ($rows as $index => $row) {
+                        $path = "{$prefix}.props.sizeChart.rows.{$index}";
+                        if (! is_array($row) || array_diff(array_keys($row), ['id', 'cells', 'visible']) || ! is_string($row['id'] ?? null) || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $row['id']) || ! is_bool($row['visible'] ?? null) || ! is_array($row['cells'] ?? null) || ! array_is_list($row['cells']) || count($row['cells']) !== count($cols)) {
+                            $errors[$path] = ['Invalid size row or mismatched cell count.'];
+                            continue;
+                        }
+                        if (isset($seenRows[$row['id']])) $errors[$path] = ['Row IDs must be unique.'];
+                        $seenRows[$row['id']] = true;
+                        foreach ($row['cells'] as $cellIndex => $cell) {
+                            if (! is_string($cell) || mb_strlen($cell) > 120) $errors["{$path}.cells.{$cellIndex}"] = ['Cell must be text of at most 120 characters.'];
+                        }
+                    }
+                }
+            }
+        }
+
+        if ($blockType === 'ProductSpecificationsBlock') {
+            foreach (['title' => 120, 'description' => 2000] as $field => $maxLength) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $maxLength)) {
+                    $errors["{$prefix}.props.{$field}"] = ["Text must be at most {$maxLength} characters."];
+                }
+            }
+            if (isset($props['specLayout']) && ! in_array($props['specLayout'], ['table', 'cards'], true)) {
+                $errors["{$prefix}.props.specLayout"] = ['Choose table or cards layout.'];
+            }
+            if (isset($props['accentColor']) && (! is_string($props['accentColor']) || ($props['accentColor'] !== '' && ! preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $props['accentColor'])))) {
+                $errors["{$prefix}.props.accentColor"] = ['Accent color must be a hex color.'];
+            }
+            if (isset($props['specRows'])) {
+                $rows = $props['specRows'];
+                if (! is_array($rows) || ! array_is_list($rows) || count($rows) > 30) {
+                    $errors["{$prefix}.props.specRows"] = ['Specifications must be a list of at most 30 rows.'];
+                } else {
+                    $seen = [];
+                    foreach ($rows as $index => $row) {
+                        $path = "{$prefix}.props.specRows.{$index}";
+                        if (! is_array($row) || array_diff(array_keys($row), ['id', 'label', 'value', 'visible'])
+                            || ! is_string($row['id'] ?? null) || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $row['id'])
+                            || ! is_string($row['label'] ?? null) || mb_strlen($row['label']) > 120
+                            || ! is_string($row['value'] ?? null) || mb_strlen($row['value']) > 1000
+                            || ! is_bool($row['visible'] ?? null)) {
+                            $errors[$path] = ['Invalid specification row.'];
+                        } elseif (isset($seen[$row['id']])) {
+                            $errors[$path] = ['Specification row IDs must be unique.'];
+                        } else {
+                            $seen[$row['id']] = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        if ($blockType === 'DeliveryPaymentBlock') {
+            if (isset($props['title']) && (! is_string($props['title']) || mb_strlen($props['title']) > 120)) {
+                $errors["{$prefix}.props.title"] = ['Section heading must be text of at most 120 characters.'];
+            }
+            if (isset($props['accentColor']) && (! is_string($props['accentColor']) || ($props['accentColor'] !== '' && ! preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $props['accentColor'])))) {
+                $errors["{$prefix}.props.accentColor"] = ['Accent color must be a hex color.'];
+            }
+            if (isset($props['displayLayout']) && ! in_array($props['displayLayout'], ['cards', 'list'], true)) {
+                $errors["{$prefix}.props.displayLayout"] = ['Choose cards or list layout.'];
+            }
+            if (isset($props['items'])) {
+                $items = $props['items'];
+                if (! is_array($items) || ! array_is_list($items) || count($items) > 12) {
+                    $errors["{$prefix}.props.items"] = ['Information items must be a list of at most 12 entries.'];
+                } else {
+                    $seen = [];
+                    foreach ($items as $index => $item) {
+                        $path = "{$prefix}.props.items.{$index}";
+                        if (! is_array($item) || array_diff(array_keys($item), ['id', 'title', 'description', 'visible'])
+                            || ! is_string($item['id'] ?? null) || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $item['id'])
+                            || ! is_string($item['title'] ?? null) || mb_strlen($item['title']) > 120
+                            || ! is_string($item['description'] ?? null) || mb_strlen($item['description']) > 2000
+                            || ! is_bool($item['visible'] ?? null)) {
+                            $errors[$path] = ['Invalid information item.'];
+                        } elseif (isset($seen[$item['id']])) {
+                            $errors[$path] = ['Information item IDs must be unique.'];
+                        } else {
+                            $seen[$item['id']] = true;
+                        }
+                    }
+                }
+            }
+        }
+
         foreach ($props as $key => $value) {
             $propPath = "{$prefix}.props.{$key}";
+
+            // These fields are rendered as escaped plain text, never as URLs.
+            // Do not interpret ordinary headings such as "Payment: cash" as URI schemes.
+            if ($blockType === 'DeliveryReturnPolicyBlock' && in_array($key, ['title', 'deliveryTitle', 'returnTitle', 'deliveryText', 'returnText', 'deliveryLinkLabel', 'returnLinkLabel'], true) && is_string($value)) {
+                $this->assertSafeString($value, $propPath, $errors);
+                continue;
+            }
+            if ($blockType === 'ImageGalleryBlock' && $key === 'galleryImages') continue; // Bounded validation above.
+            if ($blockType === 'ImageGalleryBlock' && in_array($key, ['title', 'description'], true) && is_string($value)) {
+                $this->assertSafeString($value, $propPath, $errors);
+                continue;
+            }
+            if ($blockType === 'FooterBlock' && $key === 'groups') continue; // Validated above with bounded traversal.
+            if ($blockType === 'FooterBlock' && in_array($key, ['brandName', 'brandDescription', 'contactHeading', 'address', 'copyright'], true) && is_string($value)) {
+                $this->assertSafeString($value, $propPath, $errors);
+                continue;
+            }
+            if ($blockType === 'BusinessContactBlock' && in_array($key, ['title', 'businessName', 'address', 'businessHours'], true) && is_string($value)) {
+                $this->assertSafeString($value, $propPath, $errors);
+                continue;
+            }
+            if ($blockType === 'BusinessContactBlock' && $key === 'contactLinks' && is_array($value)) {
+                foreach (array_slice($value, 0, 12) as $index => $link) {
+                    if (! is_array($link)) continue;
+                    foreach (['id', 'label', 'url'] as $field) {
+                        if (is_string($link[$field] ?? null)) $this->assertSafeString($link[$field], "{$propPath}.{$index}.{$field}", $errors);
+                    }
+                }
+                continue;
+            }
+            if ($blockType === 'SizeGuideBlock' && in_array($key, ['title', 'instructions', 'altText'], true) && is_string($value)) {
+                $this->assertSafeString($value, $propPath, $errors);
+                continue;
+            }
+            if ($blockType === 'SizeGuideBlock' && $key === 'sizeChart' && is_array($value)) {
+                foreach (is_array($value['columns'] ?? null) ? array_slice($value['columns'], 0, 8) : [] as $index => $col) {
+                    if (! is_array($col)) continue;
+                    foreach (['id', 'label'] as $field) {
+                        if (is_string($col[$field] ?? null)) $this->assertSafeString($col[$field], "{$propPath}.columns.{$index}.{$field}", $errors);
+                    }
+                }
+                foreach (is_array($value['rows'] ?? null) ? array_slice($value['rows'], 0, 30) : [] as $index => $row) {
+                    if (! is_array($row)) continue;
+                    if (is_string($row['id'] ?? null)) $this->assertSafeString($row['id'], "{$propPath}.rows.{$index}.id", $errors);
+                    if (is_array($row['cells'] ?? null)) {
+                        foreach (array_slice($row['cells'], 0, 8) as $cellIndex => $cell) {
+                            if (is_string($cell)) $this->assertSafeString($cell, "{$propPath}.rows.{$index}.cells.{$cellIndex}", $errors);
+                        }
+                    }
+                }
+                continue;
+            }
+            if ($blockType === 'ProductSpecificationsBlock' && in_array($key, ['title', 'description'], true) && is_string($value)) {
+                $this->assertSafeString($value, $propPath, $errors);
+                continue;
+            }
+            if ($blockType === 'ProductSpecificationsBlock' && $key === 'specRows' && is_array($value)) {
+                foreach ($value as $index => $row) {
+                    if (! is_array($row)) continue;
+                    foreach (['id', 'label', 'value'] as $field) {
+                        if (is_string($row[$field] ?? null)) {
+                            $this->assertSafeString($row[$field], "{$propPath}.{$index}.{$field}", $errors);
+                        }
+                    }
+                }
+                continue;
+            }
+            if ($blockType === 'DeliveryPaymentBlock' && $key === 'title' && is_string($value)) {
+                $this->assertSafeString($value, $propPath, $errors);
+                continue;
+            }
+            if ($blockType === 'DeliveryPaymentBlock' && $key === 'items' && is_array($value)) {
+                foreach ($value as $index => $item) {
+                    if (! is_array($item)) continue;
+                    foreach (['id', 'title', 'description'] as $field) {
+                        if (is_string($item[$field] ?? null)) {
+                            $this->assertSafeString($item[$field], "{$propPath}.{$index}.{$field}", $errors);
+                        }
+                    }
+                }
+                continue;
+            }
 
             if (is_string($value)) {
                 // Assert no unsafe HTML or scripts

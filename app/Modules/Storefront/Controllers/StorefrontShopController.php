@@ -58,7 +58,7 @@ class StorefrontShopController extends Controller
             ->with([
                 'primaryImage',
                 'categories' => fn ($q) => $q->select('categories.id', 'categories.name', 'categories.slug'),
-                'variants' => fn ($q) => $q->orderBy('id'),
+                'variants' => fn ($q) => $q->with('images')->orderBy('id'),
             ]);
 
         // Search Filter

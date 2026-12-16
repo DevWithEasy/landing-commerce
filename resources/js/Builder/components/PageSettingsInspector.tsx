@@ -1,6 +1,7 @@
 import { Check, Layout, Palette, Sparkles, Type } from 'lucide-react';
 import { useBuilderStore } from '../stores/useBuilderStore';
 import { ColorControl, ControlSection, SelectControl } from './controls';
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 
 export interface PageSettingsInspectorProps {
     width?: number;
@@ -60,6 +61,7 @@ export function PageSettingsInspector({
     hasSelectedBlock = false,
     embedded = false,
 }: PageSettingsInspectorProps) {
+    const bn = useAdminLanguage() === 'bn';
     const { ast, updatePageSettings } = useBuilderStore();
     const settings = ast.settings || {};
 
@@ -85,9 +87,9 @@ export function PageSettingsInspector({
                             <Palette className="w-4 h-4" />
                         </div>
                         <div>
-                            <h4 className="text-xs font-bold text-gray-900">Page Settings</h4>
+                            <h4 className="text-xs font-bold text-gray-900">{bn ? 'পেজ সেটিংস' : 'Page Settings'}</h4>
                             <p className="text-[10px] text-gray-500">
-                                Global fonts, background and brand color
+                                {bn ? 'পেজের Font, Background ও ব্র্যান্ডের রং' : 'Global fonts, background and brand color'}
                             </p>
                         </div>
                     </div>
@@ -98,15 +100,15 @@ export function PageSettingsInspector({
                             onClick={onBackToBlock}
                             className="text-[11px] font-medium text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2 py-1 rounded transition-colors"
                         >
-                            Back to block
+                            {bn ? 'ব্লকে ফিরুন' : 'Back to block'}
                         </button>
                     )}
                 </div>
             )}
 
             <div className="flex-1 overflow-y-auto p-2 space-y-2">
-                <ControlSection title="Typography" icon={Type} defaultOpen>
-                    <p className="text-[10px] font-medium text-gray-500">Font family</p>
+                <ControlSection title={bn ? 'Typography' : 'Typography'} icon={Type} defaultOpen>
+                    <p className="text-[10px] font-medium text-gray-500">{bn ? 'Font Family' : 'Font family'}</p>
                     <div className="space-y-1.5">
                         {FONT_OPTIONS.map((font) => {
                             const isSelected = currentFont === font.value;
@@ -124,10 +126,10 @@ export function PageSettingsInspector({
                                     <div className="flex items-center justify-between">
                                         <div className="min-w-0">
                                             <span className="text-xs font-bold text-gray-900">
-                                                {font.name}
+                                                {bn && font.name === 'System Default' ? 'সিস্টেম ডিফল্ট' : font.name}
                                             </span>
                                             <span className="block text-[9.5px] text-gray-400">
-                                                {font.label}
+                                                {bn ? ({ 'Modern Bengali & English': 'আধুনিক বাংলা ও English', 'Classic Bengali serif': 'ক্লাসিক বাংলা সেরিফ', 'Clean English sans-serif': 'পরিচ্ছন্ন English স্যান্স-সেরিফ', 'Device native font stack': 'ডিভাইসের নিজস্ব ফন্ট' } as Record<string, string>)[font.label] : font.label}
                                             </span>
                                         </div>
                                         {isSelected && (
@@ -149,15 +151,15 @@ export function PageSettingsInspector({
                     </div>
                 </ControlSection>
 
-                <ControlSection title="Page Background" icon={Palette} defaultOpen>
+                <ControlSection title={bn ? 'Page Background' : 'Page Background'} icon={Palette} defaultOpen>
                     <ColorControl
-                        label="Background Color"
+                        label={bn ? 'Background Color' : 'Background Color'}
                         value={currentBg}
                         fallback="#ffffff"
                         onChange={(value) => updatePageSettings({ backgroundColor: value })}
                     />
                     <div>
-                        <p className="mb-1 text-[10px] font-medium text-gray-500">Presets</p>
+                        <p className="mb-1 text-[10px] font-medium text-gray-500">{bn ? 'প্রিসেট' : 'Presets'}</p>
                         <div className="grid grid-cols-8 gap-1">
                             {BG_COLOR_PRESETS.map((preset) => {
                                 const isSelected =
@@ -166,7 +168,7 @@ export function PageSettingsInspector({
                                     <button
                                         key={preset.color}
                                         type="button"
-                                        title={preset.label}
+                                        title={bn ? ({ White: 'সাদা', Slate: 'স্লেট', 'Light Gray': 'হালকা ধূসর', Cream: 'ক্রিম', Mint: 'মিন্ট', Rose: 'রোজ', Sky: 'আকাশি', Dark: 'গাঢ়' } as Record<string, string>)[preset.label] : preset.label} aria-label={bn ? ({ White: 'সাদা', Slate: 'স্লেট', 'Light Gray': 'হালকা ধূসর', Cream: 'ক্রিম', Mint: 'মিন্ট', Rose: 'রোজ', Sky: 'আকাশি', Dark: 'গাঢ়' } as Record<string, string>)[preset.label] : preset.label}
                                         onClick={() =>
                                             updatePageSettings({ backgroundColor: preset.color })
                                         }
@@ -183,23 +185,23 @@ export function PageSettingsInspector({
                     </div>
                 </ControlSection>
 
-                <ControlSection title="Brand Accent" icon={Sparkles} defaultOpen>
+                <ControlSection title={bn ? 'ব্র্যান্ড অ্যাকসেন্ট' : 'Brand Accent'} icon={Sparkles} defaultOpen>
                     <ColorControl
-                        label="Primary Brand Color"
+                        label={bn ? 'ব্র্যান্ডের প্রধান রং' : 'Primary Brand Color'}
                         value={settings.primaryColor || '#16a34a'}
                         fallback="#16a34a"
                         onChange={(value) => updatePageSettings({ primaryColor: value })}
                     />
                     <p className="text-[9px] leading-relaxed text-gray-400">
-                        Applied to buttons, badges and highlighted elements across the page.
+                        {bn ? 'পেজের বাটন, ব্যাজ ও হাইলাইট করা অংশে ব্যবহার হয়।' : 'Applied to buttons, badges and highlighted elements across the page.'}
                     </p>
                 </ControlSection>
 
-                <ControlSection title="Layout" icon={Layout} defaultOpen>
+                <ControlSection title={bn ? 'Layout' : 'Layout'} icon={Layout} defaultOpen>
                     <SelectControl
-                        label="Container Width"
+                        label={bn ? 'Container Width' : 'Container Width'}
                         value={currentMaxWidth}
-                        options={CONTAINER_WIDTH_OPTIONS}
+                        options={bn ? CONTAINER_WIDTH_OPTIONS.map((option, index) => ({ ...option, label: ['1200px (সাধারণ)', '1280px (প্রশস্ত)', '1400px (বেশি প্রশস্ত)', '100% (Full Width)'][index] })) : CONTAINER_WIDTH_OPTIONS}
                         onChange={(value) => updatePageSettings({ containerMaxWidth: value })}
                     />
                 </ControlSection>

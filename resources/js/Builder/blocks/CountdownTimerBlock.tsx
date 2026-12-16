@@ -1,6 +1,6 @@
 import { Flame } from 'lucide-react';
 import type { CSSProperties } from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BlockStyles, CountdownTimerBlockProps } from '@/types/builder';
 
 export interface CountdownTimerBlockComponentProps {
@@ -17,30 +17,80 @@ interface TimeRemaining {
     isExpired: boolean;
 }
 
-export function CountdownTimerBlock({ props, styles = {} }: CountdownTimerBlockComponentProps) {
+function splitMilliseconds(difference: number, showDays: boolean): TimeRemaining {
+    if (difference <= 0) {
+        return { days: 0, hours: 0, minutes: 0, seconds: 0, isExpired: true };
+    }
+
+    const totalSeconds = Math.floor(difference / 1000);
+    const days = showDays ? Math.floor(totalSeconds / 86400) : 0;
+    const remainingAfterDays = showDays ? totalSeconds % 86400 : totalSeconds;
+    const hours = Math.floor(remainingAfterDays / 3600);
+    const minutes = Math.floor((remainingAfterDays % 3600) / 60);
+    const seconds = remainingAfterDays % 60;
+
+    return { days, hours, minutes, seconds, isExpired: false };
+}
+
+export function CountdownTimerBlock({
+    props,
+    styles = {},
+    isEditor = false,
+}: CountdownTimerBlockComponentProps) {
+    const timerMode = props.timerMode === 'evergreen' ? 'evergreen' : 'fixed';
+    const evergreenMinutes = Math.min(10080, Math.max(1, Number(props.evergreenMinutes ?? 120)));
+    const showDays = props.showDays !== false;
+
+    const evergreenEndRef = useRef<number | null>(null);
+
+    const resolveEvergreenEnd = useCallback((): number => {
+        const durationMs = evergreenMinutes * 60 * 1000;
+        if (isEditor) {
+            return Date.now() + durationMs;
+        }
+        const storageKey = `lc_evergreen_timer_${evergreenMinutes}`;
+        try {
+            const stored = window.localStorage.getItem(storageKey);
+            if (stored) {
+                const parsed = Number.parseInt(stored, 10);
+                if (Number.isFinite(parsed) && parsed > Date.now()) {
+                    return parsed;
+                }
+            }
+            const nextEnd = Date.now() + durationMs;
+            window.localStorage.setItem(storageKey, String(nextEnd));
+            return nextEnd;
+        } catch {
+            return Date.now() + durationMs;
+        }
+    }, [evergreenMinutes, isEditor]);
+
     const calculateTimeRemaining = useCallback((): TimeRemaining => {
+        if (timerMode === 'evergreen') {
+            if (evergreenEndRef.current === null) {
+                evergreenEndRef.current = resolveEvergreenEnd();
+            }
+            return splitMilliseconds(evergreenEndRef.current - Date.now(), showDays);
+        }
+
         if (!props.targetDate) {
             return { days: 0, hours: 0, minutes: 0, seconds: 0, isExpired: false };
         }
 
-        const difference = new Date(props.targetDate).getTime() - new Date().getTime();
-
-        if (difference <= 0) {
-            return { days: 0, hours: 0, minutes: 0, seconds: 0, isExpired: true };
+        const parsed = new Date(props.targetDate).getTime();
+        if (Number.isNaN(parsed)) {
+            return { days: 0, hours: 0, minutes: 0, seconds: 0, isExpired: false };
         }
 
-        return {
-            days: Math.floor(difference / (1000 * 60 * 60 * 24)),
-            hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
-            minutes: Math.floor((difference / 1000 / 60) % 60),
-            seconds: Math.floor((difference / 1000) % 60),
-            isExpired: false,
-        };
-    }, [props.targetDate]);
+        return splitMilliseconds(parsed - Date.now(), showDays);
+    }, [props.targetDate, resolveEvergreenEnd, showDays, timerMode]);
 
-    const [timeLeft, setTimeLeft] = useState<TimeRemaining>(calculateTimeRemaining());
+    const [timeLeft, setTimeLeft] = useState<TimeRemaining>(() => calculateTimeRemaining());
 
     useEffect(() => {
+        if (timerMode === 'evergreen') {
+            evergreenEndRef.current = resolveEvergreenEnd();
+        }
         setTimeLeft(calculateTimeRemaining());
 
         const timer = setInterval(() => {
@@ -48,12 +98,20 @@ export function CountdownTimerBlock({ props, styles = {} }: CountdownTimerBlockC
         }, 1000);
 
         return () => clearInterval(timer);
-    }, [calculateTimeRemaining]);
+    }, [calculateTimeRemaining, resolveEvergreenEnd, timerMode]);
+
+    const accentColor = props.accentColor || '#e11d48';
+    const sectionBgColor = props.sectionBgColor || '#fff1f2';
+    const boxBgColor = props.boxBgColor || '#ffffff';
+    const boxTextColor = props.boxTextColor || accentColor;
+    const labelColor = props.labelColor || '#9f1239';
+    const borderColor = props.borderColor || '#fecdd3';
 
     const inlineStyles: CSSProperties = {
-        backgroundColor: styles.backgroundColor || (styles.background ? 'transparent' : '#fee2e2'),
+        backgroundColor:
+            styles.backgroundColor || (styles.background ? 'transparent' : sectionBgColor),
         background: styles.background,
-        color: styles.color,
+        color: styles.color || labelColor,
         paddingTop: styles.paddingTop,
         paddingBottom: styles.paddingBottom,
         paddingLeft: styles.paddingLeft,
@@ -66,53 +124,114 @@ export function CountdownTimerBlock({ props, styles = {} }: CountdownTimerBlockC
         boxShadow: styles.boxShadow,
         borderWidth: styles.borderWidth,
         borderStyle: styles.borderStyle,
-        borderColor: styles.borderColor,
+        borderColor: styles.borderColor || borderColor,
         textAlign: styles.textAlign,
         fontSize: styles.fontSize,
         fontWeight: styles.fontWeight,
     };
 
-    if (timeLeft.isExpired && props.expiryAction === 'hide') {
+    if (timeLeft.isExpired && props.expiryAction === 'hide' && !isEditor) {
         return null;
     }
+
+    const daysLabel = props.daysLabel || 'Days';
+    const hoursLabel = props.hoursLabel || 'Hours';
+    const minutesLabel = props.minutesLabel || 'Minutes';
+    const secondsLabel = props.secondsLabel || 'Seconds';
 
     return (
         <section
             style={inlineStyles}
-            className="lc-block-root w-full py-8 text-rose-900 border-y border-rose-200"
+            className="lc-block-root w-full py-8 border-y transition-colors"
         >
             <div className="max-w-4xl mx-auto px-4 @min-[640px]:px-6 text-center">
-                {timeLeft.isExpired ? (
-                    <div className="font-bold text-lg">
+                {timeLeft.isExpired && !isEditor ? (
+                    <div className="font-bold text-lg" style={{ color: accentColor }}>
                         {props.expiryMessage || 'This limited time promotion has concluded.'}
                     </div>
                 ) : (
                     <div>
                         <div
                             data-lc-el="headline"
-                            className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-rose-200/80 text-rose-800 text-xs font-bold uppercase tracking-wider mb-3"
+                            style={{
+                                color: accentColor,
+                                borderColor,
+                                backgroundColor: `color-mix(in srgb, ${accentColor} 12%, transparent)`,
+                            }}
+                            className="inline-flex items-center space-x-1.5 px-3.5 py-1 rounded-full border text-xs font-bold uppercase tracking-wider mb-3"
                         >
-                            <Flame className="w-4 h-4 text-rose-600 animate-pulse" />
+                            <Flame
+                                className="w-4 h-4 animate-pulse shrink-0"
+                                style={{ color: accentColor }}
+                            />
                             <span>{props.headline || 'Urgent Limited Deal'}</span>
                         </div>
 
                         {props.urgencyText && (
                             <p
                                 data-lc-el="urgency"
-                                className="text-sm font-semibold mb-4 text-rose-800"
+                                style={{ color: labelColor }}
+                                className="text-sm font-semibold mb-4"
                             >
                                 {props.urgencyText}
                             </p>
                         )}
 
                         <div className="flex items-center justify-center space-x-2 @min-[640px]:space-x-4">
-                            <TimeBox label="Days" value={timeLeft.days} />
-                            <span className="text-2xl font-bold text-rose-400">:</span>
-                            <TimeBox label="Hours" value={timeLeft.hours} />
-                            <span className="text-2xl font-bold text-rose-400">:</span>
-                            <TimeBox label="Minutes" value={timeLeft.minutes} />
-                            <span className="text-2xl font-bold text-rose-400">:</span>
-                            <TimeBox label="Seconds" value={timeLeft.seconds} />
+                            {showDays && (
+                                <>
+                                    <TimeBox
+                                        label={daysLabel}
+                                        value={timeLeft.days}
+                                        boxBgColor={boxBgColor}
+                                        boxTextColor={boxTextColor}
+                                        labelColor={labelColor}
+                                        borderColor={borderColor}
+                                    />
+                                    <span
+                                        className="text-2xl font-bold opacity-60"
+                                        style={{ color: accentColor }}
+                                    >
+                                        :
+                                    </span>
+                                </>
+                            )}
+                            <TimeBox
+                                label={hoursLabel}
+                                value={timeLeft.hours}
+                                boxBgColor={boxBgColor}
+                                boxTextColor={boxTextColor}
+                                labelColor={labelColor}
+                                borderColor={borderColor}
+                            />
+                            <span
+                                className="text-2xl font-bold opacity-60"
+                                style={{ color: accentColor }}
+                            >
+                                :
+                            </span>
+                            <TimeBox
+                                label={minutesLabel}
+                                value={timeLeft.minutes}
+                                boxBgColor={boxBgColor}
+                                boxTextColor={boxTextColor}
+                                labelColor={labelColor}
+                                borderColor={borderColor}
+                            />
+                            <span
+                                className="text-2xl font-bold opacity-60"
+                                style={{ color: accentColor }}
+                            >
+                                :
+                            </span>
+                            <TimeBox
+                                label={secondsLabel}
+                                value={timeLeft.seconds}
+                                boxBgColor={boxBgColor}
+                                boxTextColor={boxTextColor}
+                                labelColor={labelColor}
+                                borderColor={borderColor}
+                            />
                         </div>
                     </div>
                 )}
@@ -121,18 +240,38 @@ export function CountdownTimerBlock({ props, styles = {} }: CountdownTimerBlockC
     );
 }
 
-function TimeBox({ label, value }: { label: string; value: number }) {
+function TimeBox({
+    label,
+    value,
+    boxBgColor,
+    boxTextColor,
+    labelColor,
+    borderColor,
+}: {
+    label: string;
+    value: number;
+    boxBgColor: string;
+    boxTextColor: string;
+    labelColor: string;
+    borderColor: string;
+}) {
     return (
         <div className="flex flex-col items-center">
             <div
                 data-lc-el="timebox"
-                className="w-14 @min-[640px]:w-16 h-14 @min-[640px]:h-16 bg-white rounded-xl shadow-md border border-rose-200 flex items-center justify-center font-extrabold text-2xl @min-[640px]:text-3xl text-rose-600 font-mono"
+                style={{
+                    backgroundColor: boxBgColor,
+                    color: boxTextColor,
+                    borderColor,
+                }}
+                className="w-14 @min-[640px]:w-16 h-14 @min-[640px]:h-16 rounded-xl shadow-md border flex items-center justify-center font-extrabold text-2xl @min-[640px]:text-3xl font-mono tabular-nums"
             >
                 {String(value).padStart(2, '0')}
             </div>
             <span
                 data-lc-el="timer-label"
-                className="text-[10px] @min-[640px]:text-xs font-bold uppercase tracking-wider text-rose-700 mt-1.5"
+                style={{ color: labelColor }}
+                className="text-[10px] @min-[640px]:text-xs font-bold uppercase tracking-wider mt-1.5"
             >
                 {label}
             </span>

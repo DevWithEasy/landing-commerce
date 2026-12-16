@@ -4,6 +4,7 @@ import {
     CheckCircle2,
     ExternalLink,
     History,
+    LayoutTemplate,
     Loader2,
     Monitor,
     Redo2,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useBuilderStore } from '../stores/useBuilderStore';
 import type { LandingPageData, ViewportMode } from '@/types';
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 
 export interface TopBarProps {
     landingPage: LandingPageData;
@@ -23,7 +25,12 @@ export interface TopBarProps {
     saveError: string | null;
     onSave: () => void;
     onOpenRevisions?: () => void;
+    onOpenTemplates?: () => void;
     onOpenAi: () => void;
+    onOpenPublish?: () => void;
+    hasUnsavedChanges?: boolean;
+    savedRevisionNumber?: number | null;
+    hasUnpublishedDraft?: boolean;
 }
 
 export function TopBar({
@@ -33,180 +40,107 @@ export function TopBar({
     saveError,
     onSave,
     onOpenRevisions,
+    onOpenTemplates,
     onOpenAi,
+    onOpenPublish,
+    hasUnsavedChanges = false,
+    savedRevisionNumber,
+    hasUnpublishedDraft = false,
 }: TopBarProps) {
+    const language = useAdminLanguage();
+    const bn = language === 'bn';
     const { viewport, setViewport, undo, redo, canUndo, canRedo } = useBuilderStore();
-
     const viewports: Array<{ mode: ViewportMode; label: string; icon: typeof Monitor }> = [
-        { mode: 'desktop', label: 'Desktop', icon: Monitor },
-        { mode: 'tablet', label: 'Tablet preview', icon: Tablet },
-        { mode: 'mobile', label: 'Mobile preview', icon: Smartphone },
+        { mode: 'desktop', label: bn ? 'ডেস্কটপ' : 'Desktop', icon: Monitor },
+        { mode: 'tablet', label: bn ? 'ট্যাবলেট প্রিভিউ' : 'Tablet preview', icon: Tablet },
+        { mode: 'mobile', label: bn ? 'মোবাইল প্রিভিউ' : 'Mobile preview', icon: Smartphone },
     ];
+    const draftStatus = hasUnsavedChanges ? (bn ? 'অসংরক্ষিত পরিবর্তন' : 'Unsaved changes')
+        : hasUnpublishedDraft ? (bn ? `খসড়া #${savedRevisionNumber} প্রকাশিত নয়` : `Draft #${savedRevisionNumber} not live`)
+        : savedRevisionNumber ? (bn ? `সংরক্ষিত #${savedRevisionNumber}` : `Saved #${savedRevisionNumber}`) : (bn ? 'সংরক্ষিত নয়' : 'Not saved');
+    const iconButton = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition focus-visible:outline-2 focus-visible:outline-primary-600';
 
     return (
-        <header className="h-16 bg-white border-b border-gray-200 px-4 sm:px-6 flex items-center justify-between z-30 select-none shadow-xs">
-            {/* Left: Back Link & Page Metadata */}
-            <div className="flex items-center space-x-3 sm:space-x-4">
-                <Link
-                    href="/admin/landing-pages"
-                    className="inline-flex items-center text-xs font-semibold text-gray-500 hover:text-gray-900 transition p-1.5 rounded-lg hover:bg-gray-100"
-                    title="Back to Landing Pages"
-                >
-                    <ArrowLeft className="w-4 h-4 mr-1" />
-                    <span className="hidden sm:inline">Landing Pages</span>
-                </Link>
-
-                <div className="h-4 w-px bg-gray-200" />
-
-                <div>
-                    <div className="flex items-center space-x-2">
-                        <span className="font-bold text-sm sm:text-base text-gray-900 truncate max-w-[140px] sm:max-w-xs">
-                            {{ title: landingPage.title }.title}
-                        </span>
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium uppercase tracking-wide ${
-                            landingPage.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-700'
-                        }`}>
-                            {landingPage.status}
-                        </span>
-                    </div>
-                    <div className="flex items-center space-x-2 text-[11px] text-gray-400 -mt-0.5">
-                        <span>Slug: /p/{landingPage.slug}</span>
-                        <a
-                            href={`/p/${landingPage.slug}?preview=1`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center text-primary-600 hover:text-primary-700 hover:underline font-medium ml-1"
-                            title="Open preview in new tab"
-                        >
-                            <ExternalLink className="w-3 h-3 mr-0.5" />
-                            <span>Preview</span>
-                        </a>
+        <header className="relative z-30 shrink-0 border-b border-gray-200 bg-white shadow-xs">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 px-2 py-2 sm:px-4 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:gap-x-3 lg:px-6">
+                {/* Page identity and the saved-draft preview. */}
+                <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-1.5 sm:gap-2">
+                    <Link href="/admin/landing-pages" title={bn ? 'ল্যান্ডিং পেজে ফিরে যান' : 'Back to Landing Pages'} aria-label={bn ? 'ল্যান্ডিং পেজে ফিরে যান' : 'Back to Landing Pages'}
+                        className={`${iconButton} text-gray-500 hover:bg-gray-100 hover:text-gray-900`}>
+                        <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+                    </Link>
+                    <div className="min-w-0">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                            <span className="truncate text-sm font-bold text-gray-900" title={landingPage.title}>{landingPage.title}</span>
+                            <span className={`hidden shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase sm:inline-flex ${landingPage.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-700'}`}>
+                                {bn ? ({ published: 'প্রকাশিত', draft: 'খসড়া', archived: 'আর্কাইভ' }[landingPage.status] || landingPage.status) : landingPage.status}
+                            </span>
+                        </div>
+                        <div className="flex min-w-0 items-center gap-1.5 text-[10px] leading-tight">
+                            <span className="min-w-0 truncate font-semibold text-amber-700" title={draftStatus}>{draftStatus}</span>
+                            <a href={`/p/${landingPage.slug}?preview=1`} target="_blank" rel="noreferrer"
+                                title={bn ? 'সর্বশেষ সংরক্ষিত খসড়া নতুন ট্যাবে খুলুন। আগে পরিবর্তন সংরক্ষণ করুন।' : 'Open the latest saved draft in a new tab. Save changes first.'}
+                                aria-label={bn ? 'সংরক্ষিত খসড়ার প্রিভিউ নতুন ট্যাবে খুলুন' : 'Open saved draft preview in a new tab'}
+                                className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-primary-700 hover:underline">
+                                <ExternalLink aria-hidden="true" className="h-3 w-3" /><span className="hidden sm:inline">{bn ? 'প্রিভিউ' : 'Preview'}</span>
+                            </a>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            {/* Center: Viewport Switcher & History Actions */}
-            <div className="flex items-center space-x-1 sm:space-x-3">
-                {/* Undo / Redo */}
-                <div className="flex items-center bg-gray-100 p-0.5 rounded-lg">
-                    <button
-                        type="button"
-                        onClick={undo}
-                        disabled={!canUndo()}
-                        className={`p-1.5 rounded-md transition ${
-                            canUndo()
-                                ? 'text-gray-700 hover:bg-white hover:shadow-xs cursor-pointer'
-                                : 'text-gray-300 cursor-not-allowed'
-                        }`}
-                        title="Undo (Ctrl+Z)"
-                    >
-                        <Undo2 className="w-4 h-4" />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={redo}
-                        disabled={!canRedo()}
-                        className={`p-1.5 rounded-md transition ${
-                            canRedo()
-                                ? 'text-gray-700 hover:bg-white hover:shadow-xs cursor-pointer'
-                                : 'text-gray-300 cursor-not-allowed'
-                        }`}
-                        title="Redo (Ctrl+Y)"
-                    >
-                        <Redo2 className="w-4 h-4" />
+                {/* Save and publish remain visible even on narrow screens. */}
+                <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1.5 lg:col-start-3">
+                    {onOpenPublish && <button type="button" onClick={onOpenPublish} disabled={isSaving}
+                        title={bn ? 'প্রকাশনার চেকলিস্ট দেখুন' : 'Review the publish checklist'} aria-label={bn ? 'প্রকাশনার চেকলিস্ট' : 'Publish checklist'}
+                        className="h-8 rounded-md border border-primary-700 bg-white px-2 text-xs font-bold text-primary-700 hover:bg-primary-50 disabled:opacity-50 sm:px-3">
+                        {bn ? 'প্রকাশ করুন' : 'Publish'}
+                    </button>}
+                    <button type="button" onClick={onSave} disabled={isSaving} aria-label={isSaving ? (bn ? 'খসড়া সংরক্ষণ হচ্ছে' : 'Saving draft') : (bn ? 'খসড়া সংরক্ষণ করুন' : 'Save Draft')}
+                        className="inline-flex h-8 items-center justify-center gap-1 rounded-md bg-primary-600 px-2 text-xs font-bold text-white shadow-sm hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-70 sm:px-3">
+                        {isSaving ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Save aria-hidden="true" className="h-4 w-4" />}
+                        <span>{isSaving ? (bn ? 'সংরক্ষণ হচ্ছে' : 'Saving') : (bn ? 'সংরক্ষণ' : 'Save')}<span className="hidden sm:inline">{isSaving ? '…' : (bn ? ' খসড়া' : ' Draft')}</span></span>
                     </button>
                 </div>
 
-                <div className="h-4 w-px bg-gray-200 hidden sm:block" />
-
-                {/* Viewport Modes */}
-                <div className="flex items-center bg-gray-100 p-0.5 rounded-lg">
-                    {viewports.map((vp) => {
-                        const Icon = vp.icon;
-                        const isActive = viewport === vp.mode;
-                        return (
-                            <button
-                                key={vp.mode}
-                                type="button"
-                                onClick={() => setViewport(vp.mode)}
-                                className={`flex items-center px-2 sm:px-2.5 py-1.5 rounded-md text-xs font-semibold transition ${
-                                    isActive
-                                        ? 'bg-white text-primary-700 shadow-xs'
-                                        : 'text-gray-600 hover:text-gray-900'
-                                }`}
-                                title={vp.label}
-                                aria-label={vp.label}
-                                aria-pressed={isActive}
-                            >
-                                <Icon className="w-4 h-4 sm:mr-1.5" />
-                                <span className="hidden md:inline">
-                                    {vp.mode.charAt(0).toUpperCase() + vp.mode.slice(1)}
-                                </span>
-                            </button>
-                        );
-                    })}
+                {/* A second compact row on small screens; a single row on desktop. */}
+                <div className="col-span-2 row-start-2 flex min-w-0 flex-wrap items-center justify-between gap-1 sm:gap-2 lg:col-span-1 lg:col-start-2 lg:row-start-1" aria-label={bn ? 'বিল্ডার টুলস' : 'Builder tools'}>
+                    <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+                        <div className="flex items-center rounded-lg bg-gray-100 p-0.5" aria-label={bn ? 'ইতিহাস নিয়ন্ত্রণ' : 'History controls'}>
+                            <button type="button" onClick={undo} disabled={!canUndo()} title={bn ? 'পূর্বাবস্থায় ফেরান (Ctrl+Z)' : 'Undo (Ctrl+Z)'} aria-label={bn ? 'পূর্বাবস্থায় ফেরান' : 'Undo'}
+                                className={`${iconButton} ${canUndo() ? 'text-gray-700 hover:bg-white' : 'cursor-not-allowed text-gray-300'}`}><Undo2 aria-hidden="true" className="h-4 w-4" /></button>
+                            <button type="button" onClick={redo} disabled={!canRedo()} title={bn ? 'পুনরায় করুন (Ctrl+Y)' : 'Redo (Ctrl+Y)'} aria-label={bn ? 'পুনরায় করুন' : 'Redo'}
+                                className={`${iconButton} ${canRedo() ? 'text-gray-700 hover:bg-white' : 'cursor-not-allowed text-gray-300'}`}><Redo2 aria-hidden="true" className="h-4 w-4" /></button>
+                        </div>
+                        <div className="flex items-center rounded-lg bg-gray-100 p-0.5" aria-label={bn ? 'ডিভাইস প্রিভিউ' : 'Device preview'}>
+                            {viewports.map((vp) => {
+                                const Icon = vp.icon;
+                                const active = viewport === vp.mode;
+                                return <button key={vp.mode} type="button" onClick={() => setViewport(vp.mode)} title={vp.label} aria-label={vp.label} aria-pressed={active}
+                                    className={`${iconButton} 2xl:w-auto 2xl:gap-1 2xl:px-2 ${active ? 'bg-white text-primary-700 shadow-xs' : 'text-gray-600 hover:bg-white hover:text-gray-900'}`}>
+                                    <Icon aria-hidden="true" className="h-4 w-4" /><span className="hidden text-xs font-semibold 2xl:inline">{bn ? ({ desktop: 'ডেস্কটপ', tablet: 'ট্যাবলেট', mobile: 'মোবাইল' }[vp.mode]) : vp.mode.charAt(0).toUpperCase() + vp.mode.slice(1)}</span>
+                                </button>;
+                            })}
+                        </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+                        {onOpenRevisions && <button type="button" onClick={onOpenRevisions} title={bn ? 'সংস্করণের ইতিহাস' : 'Revision history'} aria-label={`${bn ? 'সংস্করণ' : 'Revisions'} (${landingPage.revisions?.length ?? 0})`}
+                            className="inline-flex h-8 items-center justify-center gap-1 rounded-md px-2 text-xs font-semibold text-gray-700 hover:bg-gray-100">
+                            <History aria-hidden="true" className="h-4 w-4" /><span className="hidden xl:inline">{bn ? 'সংস্করণ' : 'Revisions'} ({landingPage.revisions?.length ?? 0})</span>
+                        </button>}
+                        {onOpenTemplates && <button type="button" onClick={onOpenTemplates} title={bn ? 'টেমপ্লেট' : 'Templates'} aria-label={bn ? 'টেমপ্লেট' : 'Templates'}
+                            className="inline-flex h-8 items-center justify-center gap-1 rounded-md px-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                            <LayoutTemplate aria-hidden="true" className="h-4 w-4 text-primary-600" /><span className="hidden xl:inline">{bn ? 'টেমপ্লেট' : 'Templates'}</span>
+                        </button>}
+                        <button type="button" onClick={onOpenAi} title={bn ? 'AI দিয়ে তৈরি করুন' : 'Generate with AI'} aria-label={bn ? 'AI দিয়ে তৈরি করুন' : 'Generate with AI'}
+                            className="inline-flex h-8 items-center justify-center gap-1 rounded-md bg-violet-600 px-2 text-xs font-bold text-white hover:bg-violet-700">
+                            <Sparkles aria-hidden="true" className="h-4 w-4" /><span className="hidden xl:inline">{bn ? 'AI দিয়ে তৈরি করুন' : 'Generate with AI'}</span>
+                        </button>
+                    </div>
                 </div>
             </div>
-
-            {/* Right: Feedback & Save Action */}
-            <div className="flex items-center space-x-3">
-                {saveSuccess && (
-                    <div className="hidden sm:inline-flex items-center text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
-                        <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-                        <span>{saveSuccess}</span>
-                    </div>
-                )}
-
-                {saveError && (
-                    <div
-                        className="hidden sm:inline-flex items-center text-xs font-semibold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-md border border-rose-200 max-w-[200px] truncate"
-                        title={saveError}
-                    >
-                        <span>{saveError}</span>
-                    </div>
-                )}
-
-                {onOpenRevisions && (
-                    <button
-                        type="button"
-                        onClick={onOpenRevisions}
-                        className="inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 transition cursor-pointer"
-                        title="View revision history and restore snapshots"
-                    >
-                        <History className="w-4 h-4 mr-1.5 text-gray-500" />
-                        <span>Revisions ({landingPage.revisions?.length ?? 0})</span>
-                    </button>
-                )}
-
-                <button
-                    type="button"
-                    onClick={onOpenAi}
-                    className="inline-flex items-center justify-center px-3 py-2 rounded-lg text-xs font-bold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 shadow-sm transition cursor-pointer"
-                    title="Generate an editable design with your own Gemini API key"
-                >
-                    <Sparkles className="w-4 h-4 sm:mr-1.5" />
-                    <span className="hidden sm:inline">Generate with AI</span>
-                </button>
-
-                <button
-                    type="button"
-                    onClick={onSave}
-                    disabled={isSaving}
-                    className="inline-flex items-center justify-center px-4 py-2 rounded-lg text-sm font-bold text-white bg-primary-600 hover:bg-primary-700 active:scale-98 shadow-sm transition disabled:opacity-70 disabled:cursor-not-allowed"
-                >
-                    {isSaving ? (
-                        <>
-                            <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
-                            <span>Saving...</span>
-                        </>
-                    ) : (
-                        <>
-                            <Save className="w-4 h-4 mr-1.5" />
-                            <span>Save Revision</span>
-                        </>
-                    )}
-                </button>
-            </div>
+            {(saveSuccess || saveError) && <div className="border-t border-gray-100 px-3 py-1 text-xs sm:px-4">
+                {saveError ? <p role="alert" className="break-words font-semibold text-rose-700">{saveError}</p> : <p role="status" className="flex items-center gap-1 break-words font-semibold text-emerald-700"><CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />{saveSuccess}</p>}
+            </div>}
         </header>
     );
 }

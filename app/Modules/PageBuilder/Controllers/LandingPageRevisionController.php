@@ -9,11 +9,17 @@ use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Models\LandingPageRevision;
 use App\Modules\PageBuilder\Requests\StoreRevisionRequest;
 use App\Modules\PageBuilder\Services\PageAstValidator;
+use App\Modules\PageBuilder\Support\AdminAstValidation;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class LandingPageRevisionController extends Controller
 {
+    use AdminValidationLanguage;
+
     public function __construct(
         protected PageAstValidator $astValidator
     ) {}
@@ -28,112 +34,57 @@ class LandingPageRevisionController extends Controller
             : $request->all();
 
         // Perform validation and get sanitized AST
-        $validatedAst = $this->astValidator->validate($payload);
+        $validatedAst = AdminAstValidation::validate($this->astValidator, $payload, $this->usesBengaliAdminLanguage($request));
 
-        // Determine next revision number
-        $latestNumber = $landingPage->revisions()->max('revision_number') ?? 0;
-        $nextNumber = $latestNumber + 1;
-
-        $revision = LandingPageRevision::create([
-            'landing_page_id' => $landingPage->id,
-            'revision_number' => $nextNumber,
-            'ast_content' => $validatedAst,
-            'created_by' => $request->user()?->name ?? 'System',
-        ]);
-
-        // Auto-sync published_revision_id so live pages immediately reflect saved builder changes
-        $updates = [
-            'published_revision_id' => $revision->id,
-        ];
-
-        // Sync primary product_id if found in AST blocks (including nested containers)
-        if (! empty($validatedAst['blocks']) && is_array($validatedAst['blocks'])) {
-            $extractedProductId = $this->extractPrimaryProductId($validatedAst['blocks']);
-            if ($extractedProductId !== null) {
-                $updates['product_id'] = $extractedProductId;
+        $revision = DB::transaction(function () use ($landingPage, $request, $validatedAst) {
+            $page = LandingPage::query()->whereKey($landingPage->id)->lockForUpdate()->firstOrFail();
+            $latest = $page->revisions()->first();
+            if ($request->has('base_revision_id') && (int) $request->input('base_revision_id') !== (int) ($latest?->id ?? 0)) {
+                abort(409, $this->usesBengaliAdminLanguage($request) ? 'আরও নতুন খসড়া আছে। সেটি প্রতিস্থাপন এড়াতে সংরক্ষণের আগে বিল্ডার আবার লোড করুন।' : 'A newer draft exists. Reload the builder before saving to avoid overwriting it.');
             }
-        }
-
-        $landingPage->update($updates);
+            return LandingPageRevision::create([
+                'landing_page_id' => $page->id,
+                'revision_number' => ($latest?->revision_number ?? 0) + 1,
+                'ast_content' => $validatedAst,
+                'created_by' => $request->user()?->name ?? 'System',
+            ]);
+        });
 
         return response()->json([
             'success' => true,
-            'message' => "Revision #{$nextNumber} saved successfully.",
+            'message' => $this->usesBengaliAdminLanguage($request) ? "খসড়া সংস্করণ #{$revision->revision_number} সংরক্ষিত হয়েছে। প্রকাশ না করা পর্যন্ত লাইভ পেজ অপরিবর্তিত থাকবে।" : "Draft revision #{$revision->revision_number} saved. Live content is unchanged until published.",
             'revision' => $revision,
-            'published_revision_id' => $revision->id,
+            'published_revision_id' => $landingPage->published_revision_id,
         ], 201);
     }
 
-    /**
-     * Restore a specific historical revision and make it the active revision.
-     */
+    /** Restore an old snapshot as a new draft; publishing is always a separate action. */
     public function restore(LandingPage $landingPage, LandingPageRevision $revision, Request $request): JsonResponse
     {
+        Gate::authorize('manage-landing-pages');
         if ($revision->landing_page_id !== $landingPage->id) {
-            abort(404, 'Revision does not belong to this landing page.');
+            abort(404, $this->usesBengaliAdminLanguage($request) ? 'সংস্করণটি এই ল্যান্ডিং পেজের নয়।' : 'Revision does not belong to this landing page.');
         }
-
-        $latestNumber = $landingPage->revisions()->max('revision_number') ?? 0;
-        $nextNumber = $latestNumber + 1;
-
-        $newRevision = LandingPageRevision::create([
-            'landing_page_id' => $landingPage->id,
-            'revision_number' => $nextNumber,
-            'ast_content' => $revision->ast_content,
-            'created_by' => $request->user()?->name ?? 'System',
-        ]);
-
-        $updates = [
-            'published_revision_id' => $newRevision->id,
-        ];
-
-        if (! empty($revision->ast_content['blocks']) && is_array($revision->ast_content['blocks'])) {
-            $extractedProductId = $this->extractPrimaryProductId($revision->ast_content['blocks']);
-            if ($extractedProductId !== null) {
-                $updates['product_id'] = $extractedProductId;
+        $validatedAst = AdminAstValidation::validate($this->astValidator, $revision->ast_content, $this->usesBengaliAdminLanguage($request));
+        $newRevision = DB::transaction(function () use ($landingPage, $request, $validatedAst) {
+            $page = LandingPage::query()->whereKey($landingPage->id)->lockForUpdate()->firstOrFail();
+            $latest = $page->revisions()->first();
+            if ($request->has('base_revision_id') && (int) $request->input('base_revision_id') !== (int) ($latest?->id ?? 0)) {
+                abort(409, $this->usesBengaliAdminLanguage($request) ? 'আরও নতুন খসড়া আছে। পুনরুদ্ধারের আগে বিল্ডার আবার লোড করুন।' : 'A newer draft exists. Reload the builder before restoring.');
             }
-        }
-
-        $landingPage->update($updates);
-
+            return LandingPageRevision::create([
+                'landing_page_id' => $page->id,
+                'revision_number' => ($latest?->revision_number ?? 0) + 1,
+                'ast_content' => $validatedAst,
+                'created_by' => $request->user()?->name ?? 'System',
+            ]);
+        });
         return response()->json([
             'success' => true,
-            'message' => "Revision #{$revision->revision_number} restored successfully as Revision #{$nextNumber}.",
+            'message' => $this->usesBengaliAdminLanguage($request) ? "সংস্করণ #{$revision->revision_number} খসড়া #{$newRevision->revision_number} হিসেবে ফেরানো হয়েছে। লাইভ পেজ অপরিবর্তিত।" : "Revision #{$revision->revision_number} restored as draft #{$newRevision->revision_number}. Live content is unchanged.",
             'revision' => $newRevision,
-            'published_revision_id' => $newRevision->id,
+            'published_revision_id' => $landingPage->published_revision_id,
         ]);
     }
 
-    /**
-     * Recursively extract the primary product ID from an AST block tree.
-     *
-     * @param  list<array<string, mixed>>  $blocks
-     */
-    protected function extractPrimaryProductId(array $blocks): ?int
-    {
-        foreach ($blocks as $block) {
-            if (! is_array($block)) {
-                continue;
-            }
-
-            if (in_array($block['type'] ?? '', ['ProductSelectorBlock', 'CodCheckoutBlock'], true)) {
-                $pIds = $block['props']['productIds'] ?? null;
-                if (is_array($pIds) && ! empty($pIds)) {
-                    return (int) $pIds[0];
-                }
-                if (! empty($block['props']['productId'])) {
-                    return (int) $block['props']['productId'];
-                }
-            }
-
-            if (! empty($block['children']) && is_array($block['children'])) {
-                $nestedId = $this->extractPrimaryProductId($block['children']);
-                if ($nestedId !== null) {
-                    return $nestedId;
-                }
-            }
-        }
-
-        return null;
-    }
 }

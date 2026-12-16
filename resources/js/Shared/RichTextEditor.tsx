@@ -1,4 +1,4 @@
-﻿import {
+import {
     AlignCenter,
     AlignJustify,
     AlignLeft,
@@ -28,6 +28,7 @@ import {
 } from 'react';
 
 export interface RichTextEditorProps {
+    language?: 'en' | 'bn';
     value?: string;
     onChange: (html: string) => void;
     placeholder?: string;
@@ -40,9 +41,10 @@ export interface RichTextEditorProps {
 }
 
 export function RichTextEditor({
+    language = 'en',
     value = '',
     onChange,
-    placeholder = 'Start typing your content here...',
+    placeholder,
     minHeight = '220px',
     error,
     id,
@@ -50,6 +52,7 @@ export function RichTextEditor({
     required = false,
     className = '',
 }: RichTextEditorProps) {
+    const bn = language === 'bn';
     const editorRef = useRef<HTMLDivElement>(null);
     const isMounted = useRef(false);
     const [isSourceMode, setIsSourceMode] = useState(false);
@@ -127,7 +130,7 @@ export function RichTextEditor({
     const handleInsertLink = () => {
         if (isSourceMode) return;
         const existingUrl = '';
-        const url = window.prompt('Enter link URL (e.g. https://example.com):', existingUrl);
+        const url = window.prompt(bn ? 'লিংকের URL দিন (যেমন https://example.com):' : 'Enter link URL (e.g. https://example.com):', existingUrl);
         if (url !== null) {
             const trimmed = url.trim();
             if (trimmed) {
@@ -202,7 +205,7 @@ export function RichTextEditor({
                         {label} {required && <span className="text-rose-600">*</span>}
                     </label>
                     <span className="text-[11px] text-gray-400">
-                        {isSourceMode ? 'HTML Source Mode' : 'Visual Rich Editor'}
+                        {isSourceMode ? (bn ? 'HTML সোর্স মোড' : 'HTML Source Mode') : (bn ? 'ভিজ্যুয়াল এডিটর' : 'Visual Rich Editor')}
                     </span>
                 </div>
             )}
@@ -222,15 +225,16 @@ export function RichTextEditor({
                         disabled={isSourceMode}
                         defaultValue="p"
                         className="text-xs h-8 py-1 px-2 border border-gray-300 bg-white rounded-lg font-medium text-gray-700 focus:outline-none focus:ring-1 focus:ring-primary-500 disabled:opacity-50"
-                        title="Text Format"
+                        title={bn ? "টেক্সটের ধরন" : "Text Format"}
+                        aria-label={bn ? "টেক্সটের ধরন" : "Text Format"}
                     >
-                        <option value="p">Paragraph</option>
-                        <option value="h1">Heading 1</option>
-                        <option value="h2">Heading 2</option>
-                        <option value="h3">Heading 3</option>
-                        <option value="h4">Heading 4</option>
-                        <option value="blockquote">Quote Block</option>
-                        <option value="pre">Code Block</option>
+                        <option value="p">{bn ? "অনুচ্ছেদ" : "Paragraph"}</option>
+                        <option value="h1">{bn ? "শিরোনাম ১" : "Heading 1"}</option>
+                        <option value="h2">{bn ? "শিরোনাম ২" : "Heading 2"}</option>
+                        <option value="h3">{bn ? "শিরোনাম ৩" : "Heading 3"}</option>
+                        <option value="h4">{bn ? "শিরোনাম ৪" : "Heading 4"}</option>
+                        <option value="blockquote">{bn ? "উদ্ধৃতি" : "Quote Block"}</option>
+                        <option value="pre">{bn ? "কোড ব্লক" : "Code Block"}</option>
                     </select>
 
                     <div className="w-px h-5 bg-gray-300 mx-1" />
@@ -245,7 +249,8 @@ export function RichTextEditor({
                                 ? 'bg-primary-100 text-primary-700 shadow-xs'
                                 : 'text-gray-600 hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-40'
                         }`}
-                        title="Bold (Ctrl+B)"
+                        title={bn ? "বোল্ড (Ctrl+B)" : "Bold (Ctrl+B)"}
+                        aria-label={bn ? "বোল্ড (Ctrl+B)" : "Bold (Ctrl+B)"}
                     >
                         <Bold className="w-4 h-4" />
                     </button>
@@ -259,7 +264,8 @@ export function RichTextEditor({
                                 ? 'bg-primary-100 text-primary-700 shadow-xs'
                                 : 'text-gray-600 hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-40'
                         }`}
-                        title="Italic (Ctrl+I)"
+                        title={bn ? "ইটালিক (Ctrl+I)" : "Italic (Ctrl+I)"}
+                        aria-label={bn ? "ইটালিক (Ctrl+I)" : "Italic (Ctrl+I)"}
                     >
                         <Italic className="w-4 h-4" />
                     </button>
@@ -273,7 +279,8 @@ export function RichTextEditor({
                                 ? 'bg-primary-100 text-primary-700 shadow-xs'
                                 : 'text-gray-600 hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-40'
                         }`}
-                        title="Underline (Ctrl+U)"
+                        title={bn ? "আন্ডারলাইন (Ctrl+U)" : "Underline (Ctrl+U)"}
+                        aria-label={bn ? "আন্ডারলাইন (Ctrl+U)" : "Underline (Ctrl+U)"}
                     >
                         <Underline className="w-4 h-4" />
                     </button>
@@ -287,7 +294,8 @@ export function RichTextEditor({
                                 ? 'bg-primary-100 text-primary-700 shadow-xs'
                                 : 'text-gray-600 hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-40'
                         }`}
-                        title="Strikethrough"
+                        title={bn ? "কাটাদাগ" : "Strikethrough"}
+                        aria-label={bn ? "কাটাদাগ" : "Strikethrough"}
                     >
                         <Strikethrough className="w-4 h-4" />
                     </button>
@@ -304,7 +312,8 @@ export function RichTextEditor({
                                 ? 'bg-primary-100 text-primary-700 shadow-xs'
                                 : 'text-gray-600 hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-40'
                         }`}
-                        title="Bullet List"
+                        title={bn ? "বুলেট তালিকা" : "Bullet List"}
+                        aria-label={bn ? "বুলেট তালিকা" : "Bullet List"}
                     >
                         <List className="w-4 h-4" />
                     </button>
@@ -318,7 +327,8 @@ export function RichTextEditor({
                                 ? 'bg-primary-100 text-primary-700 shadow-xs'
                                 : 'text-gray-600 hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-40'
                         }`}
-                        title="Numbered List"
+                        title={bn ? "ক্রমিক তালিকা" : "Numbered List"}
+                        aria-label={bn ? "ক্রমিক তালিকা" : "Numbered List"}
                     >
                         <ListOrdered className="w-4 h-4" />
                     </button>
@@ -335,7 +345,8 @@ export function RichTextEditor({
                                 ? 'bg-primary-100 text-primary-700 shadow-xs'
                                 : 'text-gray-600 hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-40'
                         }`}
-                        title="Align Left"
+                        title={bn ? "বামে সারিবদ্ধ" : "Align Left"}
+                        aria-label={bn ? "বামে সারিবদ্ধ" : "Align Left"}
                     >
                         <AlignLeft className="w-4 h-4" />
                     </button>
@@ -349,7 +360,8 @@ export function RichTextEditor({
                                 ? 'bg-primary-100 text-primary-700 shadow-xs'
                                 : 'text-gray-600 hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-40'
                         }`}
-                        title="Align Center"
+                        title={bn ? "মাঝে সারিবদ্ধ" : "Align Center"}
+                        aria-label={bn ? "মাঝে সারিবদ্ধ" : "Align Center"}
                     >
                         <AlignCenter className="w-4 h-4" />
                     </button>
@@ -363,7 +375,8 @@ export function RichTextEditor({
                                 ? 'bg-primary-100 text-primary-700 shadow-xs'
                                 : 'text-gray-600 hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-40'
                         }`}
-                        title="Align Right"
+                        title={bn ? "ডানে সারিবদ্ধ" : "Align Right"}
+                        aria-label={bn ? "ডানে সারিবদ্ধ" : "Align Right"}
                     >
                         <AlignRight className="w-4 h-4" />
                     </button>
@@ -377,7 +390,8 @@ export function RichTextEditor({
                                 ? 'bg-primary-100 text-primary-700 shadow-xs'
                                 : 'text-gray-600 hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-40'
                         }`}
-                        title="Justify"
+                        title={bn ? "সমান সারিবদ্ধ" : "Justify"}
+                        aria-label={bn ? "সমান সারিবদ্ধ" : "Justify"}
                     >
                         <AlignJustify className="w-4 h-4" />
                     </button>
@@ -390,7 +404,8 @@ export function RichTextEditor({
                         onClick={handleInsertLink}
                         disabled={isSourceMode}
                         className="p-1.5 rounded-lg text-gray-600 hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-40 transition"
-                        title="Insert / Edit Link"
+                        title={bn ? "লিংক যোগ / সম্পাদনা" : "Insert / Edit Link"}
+                        aria-label={bn ? "লিংক যোগ / সম্পাদনা" : "Insert / Edit Link"}
                     >
                         <LinkIcon className="w-4 h-4" />
                     </button>
@@ -400,7 +415,8 @@ export function RichTextEditor({
                         onClick={() => exec('unlink')}
                         disabled={isSourceMode}
                         className="p-1.5 rounded-lg text-gray-600 hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-40 transition"
-                        title="Remove Link"
+                        title={bn ? "লিংক সরান" : "Remove Link"}
+                        aria-label={bn ? "লিংক সরান" : "Remove Link"}
                     >
                         <Unlink className="w-4 h-4" />
                     </button>
@@ -410,7 +426,8 @@ export function RichTextEditor({
                         onClick={() => exec('formatBlock', '<blockquote>')}
                         disabled={isSourceMode}
                         className="p-1.5 rounded-lg text-gray-600 hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-40 transition"
-                        title="Quote"
+                        title={bn ? "উদ্ধৃতি" : "Quote"}
+                        aria-label={bn ? "উদ্ধৃতি" : "Quote"}
                     >
                         <Quote className="w-4 h-4" />
                     </button>
@@ -420,7 +437,8 @@ export function RichTextEditor({
                         onClick={() => exec('insertHorizontalRule')}
                         disabled={isSourceMode}
                         className="p-1.5 rounded-lg text-gray-600 hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-40 transition"
-                        title="Horizontal Rule"
+                        title={bn ? "অনুভূমিক রেখা" : "Horizontal Rule"}
+                        aria-label={bn ? "অনুভূমিক রেখা" : "Horizontal Rule"}
                     >
                         <Minus className="w-4 h-4" />
                     </button>
@@ -430,7 +448,8 @@ export function RichTextEditor({
                         onClick={() => exec('removeFormat')}
                         disabled={isSourceMode}
                         className="p-1.5 rounded-lg text-gray-600 hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-40 transition"
-                        title="Clear Formatting"
+                        title={bn ? "ফরম্যাটিং মুছুন" : "Clear Formatting"}
+                        aria-label={bn ? "ফরম্যাটিং মুছুন" : "Clear Formatting"}
                     >
                         <RemoveFormatting className="w-4 h-4" />
                     </button>
@@ -443,7 +462,8 @@ export function RichTextEditor({
                         onClick={() => exec('undo')}
                         disabled={isSourceMode}
                         className="p-1.5 rounded-lg text-gray-600 hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-40 transition"
-                        title="Undo (Ctrl+Z)"
+                        title={bn ? "আগের অবস্থায় (Ctrl+Z)" : "Undo (Ctrl+Z)"}
+                        aria-label={bn ? "আগের অবস্থায় (Ctrl+Z)" : "Undo (Ctrl+Z)"}
                     >
                         <Undo className="w-4 h-4" />
                     </button>
@@ -453,7 +473,8 @@ export function RichTextEditor({
                         onClick={() => exec('redo')}
                         disabled={isSourceMode}
                         className="p-1.5 rounded-lg text-gray-600 hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-40 transition"
-                        title="Redo (Ctrl+Y)"
+                        title={bn ? "আবার প্রয়োগ (Ctrl+Y)" : "Redo (Ctrl+Y)"}
+                        aria-label={bn ? "আবার প্রয়োগ (Ctrl+Y)" : "Redo (Ctrl+Y)"}
                     >
                         <Redo className="w-4 h-4" />
                     </button>
@@ -468,10 +489,12 @@ export function RichTextEditor({
                                     ? 'bg-primary-600 text-white shadow-xs'
                                     : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 hover:text-gray-900'
                             }`}
-                            title={isSourceMode ? 'Switch to Visual Editor' : 'Switch to HTML Code Editor'}
+                            title={isSourceMode ? (bn ? 'ভিজ্যুয়াল এডিটরে যান' : 'Switch to Visual Editor') : (bn ? 'HTML কোড এডিটরে যান' : 'Switch to HTML Code Editor')}
+                            aria-label={isSourceMode ? (bn ? 'ভিজ্যুয়াল এডিটরে যান' : 'Switch to Visual Editor') : (bn ? 'HTML কোড এডিটরে যান' : 'Switch to HTML Code Editor')}
+                            aria-pressed={isSourceMode}
                         >
                             <Code2 className="w-3.5 h-3.5" />
-                            <span>{isSourceMode ? 'Visual' : 'HTML'}</span>
+                            <span>{isSourceMode ? (bn ? 'ভিজ্যুয়াল' : 'Visual') : 'HTML'}</span>
                         </button>
                     </div>
                 </div>
@@ -490,7 +513,8 @@ export function RichTextEditor({
                         className="p-4 text-sm text-gray-800 leading-relaxed focus:outline-none overflow-y-auto prose prose-indigo max-w-none prose-p:my-1.5 prose-headings:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-0.5 prose-blockquote:my-2"
                         role="textbox"
                         aria-multiline="true"
-                        aria-label={label || 'Rich text content'}
+                        aria-label={label || (bn ? 'রিচ টেক্সটের বিষয়বস্তু' : 'Rich text content')}
+                        id={isSourceMode ? undefined : id}
                     />
 
                     {/* Placeholder when visual editor is empty */}
@@ -499,17 +523,19 @@ export function RichTextEditor({
                             onClick={() => editorRef.current?.focus()}
                             className="absolute top-4 left-4 text-sm text-gray-400 pointer-events-none select-none"
                         >
-                            {placeholder}
+                            {placeholder ?? (bn ? 'এখানে লেখা শুরু করুন...' : 'Start typing your content here...')}
                         </div>
                     )}
 
                     {/* HTML Source Textarea Mode */}
                     {isSourceMode && (
                         <textarea
+                            id={id}
+                            aria-label={label || (bn ? 'HTML সোর্স' : 'HTML source')}
                             value={sourceContent}
                             onChange={handleSourceChange}
                             style={{ minHeight }}
-                            placeholder="<p>Write raw HTML here...</p>"
+                            placeholder={bn ? '<p>এখানে HTML লিখুন...</p>' : '<p>Write raw HTML here...</p>'}
                             className="w-full p-4 text-xs font-mono text-gray-800 leading-relaxed bg-slate-900 text-emerald-400 border-none focus:ring-0 focus:outline-none resize-y"
                             spellCheck={false}
                         />

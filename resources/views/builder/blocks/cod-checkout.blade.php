@@ -34,6 +34,21 @@
     $headerAlign = $props['headerAlign'] ?? 'center';
     $trustText1 = $props['trustText1'] ?? '১০০% ক্যাশ অন ডেলিভারি';
     $trustText2 = $props['trustText2'] ?? 'প্রোডাক্ট দেখে মূল্য পরিশোধ';
+    $productsSectionTitle = $props['productsSectionTitle'] ?? 'Your Products';
+    $productsSectionHintSingle = $props['productsSectionHintSingle'] ?? 'Select Product';
+    $productsSectionHintMultiple = $props['productsSectionHintMultiple'] ?? 'Multiple Selection';
+    $billingTitle = $props['billingTitle'] ?? 'Billing details';
+    $orderSummaryTitle = $props['orderSummaryTitle'] ?? 'Your order';
+    $summaryProductLabel = $props['summaryProductLabel'] ?? 'Product';
+    $summarySubtotalLabel = $props['summarySubtotalLabel'] ?? 'Subtotal';
+    $summaryShipmentLabel = $props['summaryShipmentLabel'] ?? 'Shipment';
+    $summaryTotalLabel = $props['summaryTotalLabel'] ?? 'Total';
+    $paymentTitle = $props['paymentTitle'] ?? 'Cash on delivery';
+    $paymentDescription = $props['paymentDescription'] ?? 'Pay with cash upon delivery.';
+    $privacyNoticeText = array_key_exists('privacyNoticeText', $props)
+        ? (string) $props['privacyNoticeText']
+        : 'Your personal data will be used to process your order, support your experience throughout this website, and for other purposes described in our privacy policy.';
+    $emptyProductMessage = $props['emptyProductMessage'] ?? 'অর্ডার করতে উপরে থেকে একটি প্রোডাক্ট সিলেক্ট করুন অথবা অর্ডার বাটনে ক্লিক করুন।';
 
     /**
      * Only design tokens are accepted here. Semicolons, braces and remote
@@ -354,28 +369,10 @@
 
     $trustIconSize = $safeCss($props['trustIconSize'] ?? '14px') ?: '14px';
 
-    // Resolve active shipping methods or fallbacks
+    // Only show configured, active methods. Invented methods cannot be fulfilled.
     $activeMethods = $shippingMethods ?? collect();
-    if ($activeMethods->isEmpty()) {
-        $activeMethods = collect([
-            (object) [
-                'id' => 1,
-                'name' => 'Inside Dhaka',
-                'rate' => 70.0,
-                'delivery_time' => '24-48 hours',
-                'zone_code' => 'inside_dhaka',
-            ],
-            (object) [
-                'id' => 2,
-                'name' => 'Outside Dhaka',
-                'rate' => 130.0,
-                'delivery_time' => '48-72 hours',
-                'zone_code' => 'outside_dhaka',
-            ],
-        ]);
-    }
     $firstMethod = $activeMethods->first();
-    $defaultShippingFee = (float) ($firstMethod?->rate ?? 70.0);
+    $defaultShippingFee = (float) ($firstMethod?->rate ?? 0);
 
     $resolveProductImgUrl = static function ($prod, $variant = null): ?string {
         $vUrl = $variant?->images?->first()?->url;
@@ -419,11 +416,20 @@
     };
 
     $comboMetaByPid = [];
+    $pageCatalogByPid = [];
     $productsCollection = isset($products) && $products->isNotEmpty() ? $products : collect(array_filter([$product ?? null]));
-    foreach ($productsCollection as $metaProd) {
+    $allCatalogProducts = collect(isset($pageProducts) ? $pageProducts->values()->all() : [])
+        ->merge($productsCollection)
+        ->filter()
+        ->unique('id')
+        ->values();
+
+    foreach ($allCatalogProducts as $metaProd) {
         if (!$metaProd) continue;
+        $metaFirstVar = $metaProd->variants?->first();
         $metaPackSize = max(1, (int) ($metaProd->combo_pack_size ?? 1));
-        $metaImg = $resolveProductImgUrl($metaProd, $metaProd->variants?->first());
+        $metaImg = $resolveProductImgUrl($metaProd, $metaFirstVar);
+        $metaEffPrice = (float) ($metaFirstVar?->sale_price ?? ($metaFirstVar?->regular_price ?? ($metaProd->sale_price ?? $metaProd->regular_price)));
         $comboMetaByPid[$metaProd->id] = [
             'id' => $metaProd->id,
             'title' => $metaProd->title,
@@ -432,6 +438,14 @@
             'colors' => $extractComboColors($metaProd, $metaImg),
             'sizes' => $extractComboSizes($metaProd),
             'main_image' => $metaImg ?? '',
+        ];
+        $pageCatalogByPid[$metaProd->id] = [
+            'id' => $metaProd->id,
+            'title' => $metaProd->title,
+            'variant_id' => (int) ($metaFirstVar?->id ?? 0),
+            'price' => $metaEffPrice,
+            'image' => $metaImg ?? '',
+            'is_combo' => $metaPackSize > 1,
         ];
     }
 @endphp
@@ -454,6 +468,13 @@
     #cod-checkout .cod-submit-btn:hover:not(:disabled) {
         background-color: var(--cod-btn-hover, #047857) !important;
     }
+
+    #cod-checkout .cod-combo-size-btn.cod-size-active {
+        background-color: var(--cod-accent) !important;
+        border-color: var(--cod-accent) !important;
+        color: #fff !important;
+    }
+    #cod-checkout .cod-shipping-option:hover { border-color: var(--cod-accent); }
 
     #cod-checkout .cod-product-card {
         transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
@@ -502,10 +523,13 @@
             @endif
 
             <form id="landing-cod-form" method="POST" action="{{ route('checkout.cod.store') }}"
+                data-incomplete-url="{{ route('checkout.incomplete.capture') }}"
                 {!! $bodyStyle !!}>
                 @csrf
+                <input type="hidden" name="checkout_form" value="{{ $checkoutToken }}" />
                 <input type="hidden" name="idempotency_key" id="cod_idempotency_key"
                     value="{{ Str::uuid()->toString() }}" />
+                <input type="hidden" name="draft_token" id="cod_draft_token" value="" />
                 <input type="hidden" name="district" id="cod_district" value="Dhaka" />
 
                 {{-- Off-screen honeypot protection --}}
@@ -515,9 +539,12 @@
                     <input type="text" name="fax_number" tabindex="-1" autocomplete="off" />
                 </div>
 
-                {{-- Global Combo Metadata JSON for JS state (works in both multi & single product modes) --}}
+                {{-- Global Combo Metadata & Page Product Catalog JSON for JS state --}}
                 <script type="application/json" id="cod-products-combo-meta">
                     {!! json_encode($comboMetaByPid, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
+                </script>
+                <script type="application/json" id="cod-page-products-catalog">
+                    {!! json_encode($pageCatalogByPid, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
                 </script>
 
                 {{-- Product selection cards in Checkout form --}}
@@ -525,9 +552,9 @@
                     <div {!! $productPanelStyle !!}>
                         <div class="flex items-center justify-between"
                             style="margin-bottom: 10px; color: {{ e($productPanelTitleColor) }}; font-size: 15px; font-weight: 700;">
-                            <span>Your Products</span>
+                            <span>{{ $productsSectionTitle }}</span>
                             <span class="text-xs font-semibold" style="color: {{ e($accentColor) }};">
-                                {{ $mode === 'multiple' ? 'Multiple Selection' : 'Select Product' }}
+                                {{ $mode === 'multiple' ? $productsSectionHintMultiple : $productsSectionHintSingle }}
                             </span>
                         </div>
 
@@ -561,7 +588,9 @@
                                     $itemBadge = $productBadges[$pItem->id] ?? ($pIndex === 0 ? $badgeText : null);
 
                                     // Determine initial checked state based on defaultSelection
-                                    if ($defaultSelection === 'all') {
+                                    if ($defaultSelection === 'none') {
+                                        $isItemChecked = false;
+                                    } elseif ($defaultSelection === 'all') {
                                         $isItemChecked = true;
                                     } elseif ($defaultSelection === 'specific' && $defaultSelectedId > 0) {
                                         $isItemChecked = $pItem->id === $defaultSelectedId;
@@ -710,7 +739,7 @@
                                                     <span class="text-[10px] font-bold text-slate-600 mr-1">সাইজ (Size):</span>
                                                     @foreach ($pComboSizes as $szIdx => $szVal)
                                                         <button type="button"
-                                                            class="cod-combo-size-btn px-2.5 py-1 rounded-md text-[10px] font-bold border transition cursor-pointer {{ $szIdx === 0 ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-500' }}"
+                                                            class="cod-combo-size-btn px-2.5 py-1 rounded-md text-[10px] font-bold border transition cursor-pointer {{ $szIdx === 0 ? 'cod-size-active' : 'bg-white border-slate-200 text-slate-700' }}"
                                                             data-product-id="{{ $pItem->id }}"
                                                             data-size="{{ e($szVal) }}">
                                                             {{ $szVal }}
@@ -759,7 +788,8 @@
                 @else
                     {{-- Standalone Combo Configurator when Top Product Selector is hidden OR single combo product --}}
                     @php
-                        $standaloneComboProd = ($firstProduct && (($comboMetaByPid[$firstProduct->id]['is_combo'] ?? false))) ? $firstProduct : null;
+                        $usePredefined = ($props['usePredefinedProducts'] ?? true) !== false;
+                        $standaloneComboProd = ($usePredefined && $defaultSelection !== 'none' && $firstProduct && (($comboMetaByPid[$firstProduct->id]['is_combo'] ?? false))) ? $firstProduct : null;
                         $standaloneComboMeta = $standaloneComboProd ? ($comboMetaByPid[$standaloneComboProd->id] ?? null) : null;
                     @endphp
                     @if ($standaloneComboProd && $standaloneComboMeta)
@@ -804,7 +834,7 @@
                                     <span class="text-xs font-bold text-slate-700 mr-1">কমন সাইজ (Size):</span>
                                     @foreach ($sComboSizes as $szIdx => $szVal)
                                         <button type="button"
-                                            class="cod-combo-size-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer {{ $szIdx === 0 ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-500' }}"
+                                            class="cod-combo-size-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer {{ $szIdx === 0 ? 'cod-size-active' : 'bg-white border-slate-200 text-slate-700' }}"
                                             data-product-id="{{ $standaloneComboProd->id }}"
                                             data-size="{{ e($szVal) }}">
                                             {{ $szVal }}
@@ -828,7 +858,9 @@
                                         ($firstVar?->regular_price ??
                                             ($item->sale_price ?? $item->regular_price)));
                                 $itemImgUrl = $resolveProductImgUrl($item, $firstVar) ?? '';
-                                if ($defaultSelection === 'all') {
+                                if ($defaultSelection === 'none') {
+                                    $isChecked = false;
+                                } elseif ($defaultSelection === 'all') {
                                     $isChecked = true;
                                 } elseif ($defaultSelection === 'specific' && $defaultSelectedId > 0) {
                                     $isChecked = $item->id === $defaultSelectedId;
@@ -845,7 +877,7 @@
                                     value="1" />
                             @endif
                         @endforeach
-                    @elseif($firstVariantId)
+                    @elseif($firstVariantId && $defaultSelection !== 'none')
                         @php
                             $firstProductImgUrl = $resolveProductImgUrl($firstProduct, $firstVariant) ?? '';
                         @endphp
@@ -865,45 +897,43 @@
                 </div>
 
                 {{-- Bottom 2-Column Layout on PC (Mobile remains single-column) --}}
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+                <div class="grid grid-cols-1 {{ ($props['checkoutLayout'] ?? 'two-column') === 'one-column' ? '' : 'lg:grid-cols-12' }} gap-6 lg:gap-8 items-start">
                     {{-- Left Column: Billing details & Shipping --}}
-                    <div class="lg:col-span-6 space-y-4">
+                    <div class="{{ ($props['checkoutLayout'] ?? 'two-column') === 'one-column' ? '' : 'lg:col-span-6' }} space-y-4">
                         <h3 class="text-base font-bold text-slate-900">
-                            Billing details
+                            {{ $billingTitle }}
                         </h3>
 
-                        <div>
-                            <label {!! $labelStyle !!} data-lc-el="label">
-                                {{ $nameLabel }}
-                                @if ($showRequiredMark)
-                                    <span style="color: {{ e($requiredMarkColor) }};">*</span>
+                        @foreach ($checkoutFields as $field)
+                            @php
+                                $fieldId = $field['id'];
+                                $isBuiltin = $field['type'] === 'builtin';
+                                $inputName = $isBuiltin ? match ($fieldId) { 'name' => 'customer_name', 'phone' => 'customer_phone', default => 'delivery_address' } : 'custom_fields['.$fieldId.']';
+                                $htmlId = 'cod-field-'.$fieldId;
+                            @endphp
+                            <div>
+                                @if ($field['type'] === 'checkbox')
+                                    <label for="{{ $htmlId }}" class="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                                        <input id="{{ $htmlId }}" type="checkbox" name="{{ $inputName }}" value="1" @if ($field['required']) required @endif />
+                                        <span>{{ $field['label'] }} @if ($field['required'] && $showRequiredMark)<span style="color: {{ e($requiredMarkColor) }};">*</span>@endif</span>
+                                    </label>
+                                @else
+                                    <label for="{{ $htmlId }}" {!! $labelStyle !!} data-lc-el="label">{{ $field['label'] }}
+                                        @if ($field['required'] && $showRequiredMark)<span style="color: {{ e($requiredMarkColor) }};">*</span>@endif
+                                    </label>
+                                    @if ($field['type'] === 'textarea' || $fieldId === 'address')
+                                        <textarea id="{{ $htmlId }}" name="{{ $inputName }}" rows="2" maxlength="2000" placeholder="{{ $field['placeholder'] ?? '' }}" data-lc-el="input" {!! $inputStyle !!} @if ($field['required']) required @endif></textarea>
+                                    @elseif ($field['type'] === 'select')
+                                        <select id="{{ $htmlId }}" name="{{ $inputName }}" data-lc-el="input" {!! $inputStyle !!} @if ($field['required']) required @endif>
+                                            <option value="">{{ $field['placeholder'] ?? 'Select an option' }}</option>
+                                            @foreach ($field['options'] as $option)<option value="{{ $option }}">{{ $option }}</option>@endforeach
+                                        </select>
+                                    @else
+                                        <input id="{{ $htmlId }}" type="{{ $fieldId === 'phone' ? 'tel' : 'text' }}" name="{{ $inputName }}" maxlength="255" placeholder="{{ $field['placeholder'] ?? '' }}" data-lc-el="input" {!! $inputStyle !!} @if ($field['required']) required @endif @if ($fieldId === 'phone') pattern="01[3-9][0-9]{8}" @endif />
+                                    @endif
                                 @endif
-                            </label>
-                            <input type="text" name="customer_name" required data-lc-el="input"
-                                placeholder="{{ $namePlaceholder }}" {!! $inputStyle !!} />
-                        </div>
-
-                        <div>
-                            <label {!! $labelStyle !!} data-lc-el="label">
-                                {{ $addressLabel }}
-                                @if ($showRequiredMark)
-                                    <span style="color: {{ e($requiredMarkColor) }};">*</span>
-                                @endif
-                            </label>
-                            <textarea name="delivery_address" required rows="2" data-lc-el="input"
-                                placeholder="{{ $addressPlaceholder }}" {!! $inputStyle !!}></textarea>
-                        </div>
-
-                        <div>
-                            <label {!! $labelStyle !!} data-lc-el="label">
-                                {{ $phoneLabel }}
-                                @if ($showRequiredMark)
-                                    <span style="color: {{ e($requiredMarkColor) }};">*</span>
-                                @endif
-                            </label>
-                            <input type="tel" name="customer_phone" required placeholder="{{ $phonePlaceholder }}"
-                                pattern="01[3-9][0-9]{8}" data-lc-el="input" {!! $inputStyle !!} />
-                        </div>
+                            </div>
+                        @endforeach
 
                         {{-- Shipping Method Radio Cards --}}
                         <div class="pt-2">
@@ -913,10 +943,13 @@
                                     <span style="color: {{ e($requiredMarkColor) }};">*</span>
                                 @endif
                             </h3>
-                            <div class="space-y-2">
+                            @if ($activeMethods->isEmpty())
+                                <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">ডেলিভারি পদ্ধতি এখনো সেট করা হয়নি। অর্ডারের জন্য ব্যবসার সঙ্গে যোগাযোগ করুন।</p>
+                            @endif
+                            <div class="grid gap-2 {{ ($props['shippingLayout'] ?? 'one-column') === 'two-column' ? 'grid-cols-2' : 'grid-cols-1' }}">
                                 @foreach ($activeMethods as $sMethod)
                                     @php
-                                        $sRate = (float) ($sMethod->rate ?? 70.0);
+                                        $sRate = (float) ($sMethod->rate ?? 0);
                                         $sTime = $sMethod->delivery_time ? "({$sMethod->delivery_time})" : '';
                                         $zCode = $sMethod->zone_code ?? ($sMethod->zone?->code ?? '');
                                         if ($zCode === 'inside_dhaka' || str_contains(strtolower($sMethod->name), 'inside')) {
@@ -927,10 +960,10 @@
                                             $zoneDistrict = 'Chattogram';
                                         }
                                     @endphp
-                                    <label class="cod-shipping-option flex w-full cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 transition hover:border-emerald-500">
-                                        <span class="flex items-center gap-2.5">
+                                    <label class="cod-shipping-option flex w-full min-w-0 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 transition">
+                                        <span class="flex min-w-0 items-center gap-2.5">
                                             <input type="radio" name="shipping_method_id"
-                                                class="cod-shipping-radio h-4 w-4"
+                                                class="cod-shipping-radio h-4 w-4 shrink-0"
                                                 style="accent-color: {{ e($accentColor) }};"
                                                 value="{{ $sMethod->id }}"
                                                 data-rate="{{ $sRate }}"
@@ -951,32 +984,32 @@
                     </div>
 
                     {{-- Right Column: Your order, Payment Method & Submit --}}
-                    <div class="lg:col-span-6 space-y-4">
+                    <div class="{{ ($props['checkoutLayout'] ?? 'two-column') === 'one-column' ? '' : 'lg:col-span-6' }} space-y-4">
                         <h3 class="text-base font-bold text-slate-900">
-                            Your order
+                            {{ $orderSummaryTitle }}
                         </h3>
 
                         {{-- Live Summary Breakdown --}}
                         @if ($showSummary)
                             <div {!! $summaryStyle !!} data-lc-el="summary">
                                 <div class="flex justify-between pb-2 border-b border-slate-200 font-bold text-slate-700">
-                                    <span>Product</span>
-                                    <span>Subtotal</span>
+                                    <span>{{ $summaryProductLabel }}</span>
+                                    <span>{{ $summarySubtotalLabel }}</span>
                                 </div>
-                                <div id="cod-order-items-list" class="space-y-2 py-1 border-b border-slate-200 empty:hidden"></div>
+                                <div id="cod-order-items-list" data-empty-message="{{ e($emptyProductMessage) }}" class="space-y-2 py-1 border-b border-slate-200 empty:hidden"></div>
                                 <div class="flex justify-between">
-                                    <span>Subtotal</span>
+                                    <span>{{ $summarySubtotalLabel }}</span>
                                     <span id="cod-summary-subtotal" class="font-bold"
                                         {!! $summaryValueStyle !!}>৳0</span>
                                 </div>
                                 <div class="flex justify-between">
-                                    <span>Shipment</span>
+                                    <span>{{ $summaryShipmentLabel }}</span>
                                     <span id="cod-summary-shipping" class="font-bold"
-                                        style="color: {{ e($accentColor) }};">৳{{ number_format($defaultShippingFee, 0) }}</span>
+                                        style="color: {{ e($accentColor) }};">{{ $firstMethod ? '৳'.number_format($defaultShippingFee, 0) : 'সেট করা হয়নি' }}</span>
                                 </div>
                                 <div class="flex justify-between border-t pt-2 font-extrabold"
                                     style="border-color: {{ e($summaryBorderColor) }};">
-                                    <span>Total</span>
+                                    <span>{{ $summaryTotalLabel }}</span>
                                     <span id="cod-summary-total" class="font-black" {!! $summaryTotalStyle !!}>৳0</span>
                                 </div>
                             </div>
@@ -985,19 +1018,21 @@
                         {{-- Payment Method Info Box --}}
                         <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
                             <div class="text-sm font-bold text-slate-800">
-                                Cash on delivery
+                                {{ $paymentTitle }}
                             </div>
                             <div class="rounded-lg bg-slate-200/70 px-3.5 py-2.5 text-xs text-slate-600">
-                                Pay with cash upon delivery.
+                                {{ $paymentDescription }}
                             </div>
                         </div>
 
-                        <p class="text-[11px] leading-relaxed text-slate-500">
-                            Your personal data will be used to process your order, support your experience throughout this website, and for other purposes described in our privacy policy.
-                        </p>
+                        @if ($privacyNoticeText !== '')
+                            <p class="text-[11px] leading-relaxed text-slate-500">
+                                {{ $privacyNoticeText }}
+                            </p>
+                        @endif
 
                         <div id="cod-submit-btn-wrap" class="relative">
-                            <button type="submit" id="cod-submit-btn"
+                            <button type="submit" id="cod-submit-btn" @disabled($activeMethods->isEmpty())
                                 data-default-text="{{ e($buttonText) }}" data-lc-el="button" {!! $buttonStyle !!}
                                 class="cod-submit-btn flex w-full cursor-pointer items-center justify-center space-x-2 text-white transition disabled:cursor-not-allowed disabled:opacity-60 {{ $buttonPulse ? 'animate-pulse' : '' }}">
                                 <span id="cod-btn-spinner" class="hidden">
@@ -1208,10 +1243,10 @@
                     container.querySelectorAll('.cod-combo-size-btn').forEach(function(szBtn) {
                         var szVal = szBtn.getAttribute('data-size') || '';
                         if (st.selectedSize === szVal) {
-                            szBtn.classList.add('bg-emerald-600', 'border-emerald-600', 'text-white');
+                            szBtn.classList.add('cod-size-active');
                             szBtn.classList.remove('bg-white', 'border-slate-200', 'text-slate-700');
                         } else {
-                            szBtn.classList.remove('bg-emerald-600', 'border-emerald-600', 'text-white');
+                            szBtn.classList.remove('cod-size-active');
                             szBtn.classList.add('bg-white', 'border-slate-200', 'text-slate-700');
                         }
                     });
@@ -1575,6 +1610,7 @@
 
             function updateSubmitButtonState() {
                 if (!submitBtn) return;
+                if (shippingRadios.length === 0) { submitBtn.disabled = true; return; }
                 var check = checkComboIncompleteness();
                 var shipFee = getShippingRate();
                 var grandTotal = Math.round(currentSubtotal + shipFee);
@@ -1623,11 +1659,25 @@
                 updateSubmitButtonState();
             }
 
+            var currentCartItems = [];
+            var checkoutSelectionMode = '{{ e($mode) }}';
+
             function rebuildFromItems(items) {
                 if (!itemsContainer) return;
+                currentCartItems = Array.isArray(items) ? items.map(function(it) { return Object.assign({}, it); }) : [];
                 itemsContainer.innerHTML = '';
                 if (orderItemsList) orderItemsList.innerHTML = '';
                 var subtotal = 0;
+
+                if (items.length === 0 && orderItemsList) {
+                    var emptyMsg = orderItemsList.getAttribute('data-empty-message') || '';
+                    if (emptyMsg) {
+                        var emptyDiv = document.createElement('div');
+                        emptyDiv.className = 'py-2.5 text-center text-xs text-slate-500';
+                        emptyDiv.textContent = emptyMsg;
+                        orderItemsList.appendChild(emptyDiv);
+                    }
+                }
 
                 items.forEach(function(item, idx) {
                     var qty = item.quantity || 1;
@@ -1704,15 +1754,77 @@
                         left.appendChild(textWrap);
 
                         var right = document.createElement('div');
-                        right.className = 'shrink-0 flex items-center gap-3';
-                        var qtySpan = document.createElement('span');
-                        qtySpan.className = 'text-slate-500';
-                        qtySpan.textContent = '× ' + qty;
+                        right.className = 'shrink-0 flex items-center gap-2';
+
+                        var qtyWrap = document.createElement('div');
+                        qtyWrap.className = 'inline-flex items-center rounded-md border border-slate-200 bg-white';
+
+                        var minusBtn = document.createElement('button');
+                        minusBtn.type = 'button';
+                        minusBtn.className = 'cod-summary-qty-dec px-1.5 py-0.5 text-slate-600 hover:bg-slate-100 text-xs font-bold';
+                        minusBtn.textContent = '−';
+                        minusBtn.setAttribute('aria-label', 'Decrease quantity');
+                        minusBtn.addEventListener('click', function() {
+                            if (currentCartItems[idx]) {
+                                var nextQty = Math.max(1, (currentCartItems[idx].quantity || 1) - 1);
+                                currentCartItems[idx].quantity = nextQty;
+                                rebuildFromItems(currentCartItems);
+                            }
+                        });
+
+                        var qtyVal = document.createElement('span');
+                        qtyVal.className = 'px-1.5 text-[11px] font-bold text-slate-800';
+                        qtyVal.textContent = String(qty);
+
+                        var plusBtn = document.createElement('button');
+                        plusBtn.type = 'button';
+                        plusBtn.className = 'cod-summary-qty-inc px-1.5 py-0.5 text-slate-600 hover:bg-slate-100 text-xs font-bold';
+                        plusBtn.textContent = '+';
+                        plusBtn.setAttribute('aria-label', 'Increase quantity');
+                        plusBtn.addEventListener('click', function() {
+                            if (currentCartItems[idx]) {
+                                currentCartItems[idx].quantity = (currentCartItems[idx].quantity || 1) + 1;
+                                rebuildFromItems(currentCartItems);
+                            }
+                        });
+
+                        qtyWrap.appendChild(minusBtn);
+                        qtyWrap.appendChild(qtyVal);
+                        qtyWrap.appendChild(plusBtn);
+
                         var priceSpan = document.createElement('span');
-                        priceSpan.className = 'font-bold text-slate-800';
+                        priceSpan.className = 'font-bold text-slate-800 min-w-[54px] text-right';
                         priceSpan.textContent = '৳' + Math.round(lineTotal).toLocaleString();
-                        right.appendChild(qtySpan);
+
+                        var removeBtn = document.createElement('button');
+                        removeBtn.type = 'button';
+                        removeBtn.className = 'cod-summary-item-remove rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 text-xs font-bold leading-none';
+                        removeBtn.textContent = '×';
+                        removeBtn.setAttribute('aria-label', 'Remove item');
+                        removeBtn.addEventListener('click', function() {
+                            var removed = currentCartItems[idx];
+                            var nextItems = currentCartItems.filter(function(_, i) { return i !== idx; });
+                            if (removed && removed.productId) {
+                                var rPid = parseInt(removed.productId || '0', 10);
+                                var stillExists = nextItems.some(function(it) {
+                                    return parseInt(it.productId || '0', 10) === rPid;
+                                });
+                                if (!stillExists) {
+                                    toggles.forEach(function(t) {
+                                        if (parseInt(t.getAttribute('data-product-id') || '0', 10) === rPid) {
+                                            t.checked = false;
+                                            var c = t.closest('.cod-product-card');
+                                            if (c) c.classList.remove('cod-card-selected');
+                                        }
+                                    });
+                                }
+                            }
+                            rebuildFromItems(nextItems);
+                        });
+
+                        right.appendChild(qtyWrap);
                         right.appendChild(priceSpan);
+                        right.appendChild(removeBtn);
 
                         row.appendChild(left);
                         row.appendChild(right);
@@ -1826,84 +1938,167 @@
                 rebuildFromItems(readSingleItemsFromDom());
             }
 
-            // Listen to event from external product-selector block
-            window.addEventListener('landing-selection-updated', function(e) {
-                if (e.detail && Array.isArray(e.detail.selectedItems)) {
-                    var selectedPids = e.detail.selectedItems.map(function(i) {
-                        return i.productId;
-                    });
-                    var imageByPid = {};
+            // Load page-wide product catalog (for linked ButtonBlock / ProductSelectorBlock orders)
+            var pageCatalog = {};
+            try {
+                var catalogEl = document.getElementById('cod-page-products-catalog');
+                if (catalogEl && catalogEl.textContent) {
+                    pageCatalog = JSON.parse(catalogEl.textContent) || {};
+                }
+            } catch (err) {
+                pageCatalog = {};
+            }
 
-                    // Sync incoming combo selections into checkout comboState
-                    var firstIncompleteComboPid = null;
-                    e.detail.selectedItems.forEach(function(incoming) {
-                        var pid = parseInt(incoming.productId || '0', 10);
-                        if (!pid) return;
-                        if (comboState[pid] && comboState[pid].isCombo) {
-                            if (Array.isArray(incoming.comboSlots)) {
-                                for (var idx = 0; idx < comboState[pid].packSize; idx++) {
-                                    var incomingSlot = incoming.comboSlots[idx];
-                                    comboState[pid].slots[idx] = incomingSlot
-                                        ? {
-                                            name: incomingSlot.name,
-                                            image_url: incomingSlot.image_url || incomingSlot.imageUrl || comboState[pid].mainImage || ''
-                                        }
-                                        : null;
-                                }
-                            }
-                            if (typeof incoming.comboSize === 'string' && incoming.comboSize) {
-                                comboState[pid].selectedSize = incoming.comboSize;
-                            }
-                            renderComboContainerUI(pid);
-                            if (comboState[pid].slots.indexOf(null) !== -1 && firstIncompleteComboPid === null) {
-                                firstIncompleteComboPid = pid;
-                            }
-                        }
-                    });
+            // Delegated click handler for Order buttons linked to a specific product
+            document.addEventListener('click', function(ev) {
+                var btn = ev.target && ev.target.closest ? ev.target.closest('[data-lc-order-product-id]') : null;
+                if (!btn) return;
+                var linkedPid = parseInt(btn.getAttribute('data-lc-order-product-id') || '0', 10);
+                if (!linkedPid) return;
 
-                    toggles.forEach(function(t) {
-                        var pid = parseInt(t.getAttribute('data-product-id'), 10);
-                        imageByPid[pid] = t.getAttribute('data-image') || '';
-                        t.checked = selectedPids.indexOf(pid) !== -1;
-                        var card = t.closest('.cod-product-card');
-                        var variantContainer = card ? card.querySelector('.cod-variant-container') : null;
-                        var comboContainer = card ? card.querySelector('.cod-combo-container') : null;
-                        if (card) {
-                            if (t.checked) {
-                                card.classList.add('cod-card-selected');
-                            } else {
-                                card.classList.remove('cod-card-selected');
-                            }
-                        }
-                        if (variantContainer) {
-                            if (t.checked) {
-                                variantContainer.classList.remove('hidden');
-                            } else {
-                                variantContainer.classList.add('hidden');
-                            }
-                        }
-                        if (comboContainer) {
-                            if (t.checked) {
-                                comboContainer.classList.remove('hidden');
-                            } else {
-                                comboContainer.classList.add('hidden');
-                            }
-                        }
-                    });
+                window.dispatchEvent(new CustomEvent('landing-selection-updated', {
+                    detail: { productId: linkedPid }
+                }));
 
-                    var enrichedItems = e.detail.selectedItems.map(function(item) {
-                        var pid = parseInt(item.productId || '0', 10);
-                        return Object.assign({}, item, {
-                            image: item.image || imageByPid[pid] || '',
-                            comboSummary: item.comboSummary || (pid ? buildComboSummary(pid) : '')
-                        });
-                    });
-
-                    rebuildFromItems(enrichedItems);
-
-                    if (firstIncompleteComboPid !== null) {
-                        openComboModal(firstIncompleteComboPid);
+                var href = btn.getAttribute('href') || '#cod-checkout';
+                if (href.charAt(0) === '#') {
+                    var targetEl = document.getElementById(href.slice(1));
+                    if (targetEl) {
+                        ev.preventDefault();
+                        targetEl.scrollIntoView({ behavior: 'smooth' });
                     }
+                }
+            });
+
+            // Listen to event from external product-selector block or linked order buttons
+            window.addEventListener('landing-selection-updated', function(e) {
+                if (!e.detail) return;
+
+                var incomingItems = [];
+                if (Array.isArray(e.detail.selectedItems)) {
+                    incomingItems = e.detail.selectedItems;
+                } else if (e.detail.productId) {
+                    var singlePid = parseInt(e.detail.productId || '0', 10);
+                    if (singlePid > 0) {
+                        var catProd = pageCatalog[singlePid] || pageCatalog[String(singlePid)] || null;
+                        var resolvedVariantId = parseInt(e.detail.variantId || '0', 10) || (catProd ? parseInt(catProd.variant_id || '0', 10) : 0);
+                        var resolvedPrice = typeof e.detail.price === 'number' ? e.detail.price : (catProd ? Number(catProd.price || 0) : 0);
+                        var resolvedTitle = e.detail.title || (catProd ? catProd.title : ('Product #' + singlePid));
+                        var resolvedImage = e.detail.image || (catProd ? (catProd.image || '') : '');
+
+                        incomingItems = [{
+                            productId: singlePid,
+                            variantId: resolvedVariantId,
+                            price: resolvedPrice,
+                            title: resolvedTitle,
+                            image: resolvedImage,
+                            quantity: parseInt(e.detail.quantity || '1', 10) || 1,
+                            comboSlots: e.detail.comboSlots,
+                            comboSize: e.detail.comboSize,
+                            comboSummary: e.detail.comboSummary || ''
+                        }];
+                    }
+                }
+
+                if (incomingItems.length === 0) return;
+
+                var selectedPids = incomingItems.map(function(i) {
+                    return parseInt(i.productId || '0', 10);
+                });
+                var imageByPid = {};
+
+                // Sync incoming combo selections into checkout comboState
+                var firstIncompleteComboPid = null;
+                incomingItems.forEach(function(incoming) {
+                    var pid = parseInt(incoming.productId || '0', 10);
+                    if (!pid) return;
+                    if (comboState[pid] && comboState[pid].isCombo) {
+                        if (Array.isArray(incoming.comboSlots)) {
+                            for (var idx = 0; idx < comboState[pid].packSize; idx++) {
+                                var incomingSlot = incoming.comboSlots[idx];
+                                comboState[pid].slots[idx] = incomingSlot
+                                    ? {
+                                        name: incomingSlot.name,
+                                        image_url: incomingSlot.image_url || incomingSlot.imageUrl || comboState[pid].mainImage || ''
+                                    }
+                                    : null;
+                            }
+                        }
+                        if (typeof incoming.comboSize === 'string' && incoming.comboSize) {
+                            comboState[pid].selectedSize = incoming.comboSize;
+                        }
+                        renderComboContainerUI(pid);
+                        if (comboState[pid].slots.indexOf(null) !== -1 && firstIncompleteComboPid === null) {
+                            firstIncompleteComboPid = pid;
+                        }
+                    }
+                });
+
+                toggles.forEach(function(t) {
+                    var pid = parseInt(t.getAttribute('data-product-id'), 10);
+                    imageByPid[pid] = t.getAttribute('data-image') || '';
+                    t.checked = selectedPids.indexOf(pid) !== -1;
+                    var card = t.closest('.cod-product-card');
+                    var variantContainer = card ? card.querySelector('.cod-variant-container') : null;
+                    var comboContainer = card ? card.querySelector('.cod-combo-container') : null;
+                    if (card) {
+                        if (t.checked) {
+                            card.classList.add('cod-card-selected');
+                        } else {
+                            card.classList.remove('cod-card-selected');
+                        }
+                    }
+                    if (variantContainer) {
+                        if (t.checked) {
+                            variantContainer.classList.remove('hidden');
+                        } else {
+                            variantContainer.classList.add('hidden');
+                        }
+                    }
+                    if (comboContainer) {
+                        if (t.checked) {
+                            comboContainer.classList.remove('hidden');
+                        } else {
+                            comboContainer.classList.add('hidden');
+                        }
+                    }
+                });
+
+                var enrichedItems = incomingItems.map(function(item) {
+                    var pid = parseInt(item.productId || '0', 10);
+                    var cat = pageCatalog[pid] || pageCatalog[String(pid)] || null;
+                    return Object.assign({}, item, {
+                        variantId: item.variantId || (cat ? cat.variant_id : 0),
+                        price: typeof item.price === 'number' && item.price > 0 ? item.price : (cat ? Number(cat.price || 0) : 0),
+                        title: item.title || (cat ? cat.title : ''),
+                        image: item.image || imageByPid[pid] || (cat ? (cat.image || '') : ''),
+                        quantity: parseInt(item.quantity || '1', 10) || 1,
+                        comboSummary: item.comboSummary || (pid ? buildComboSummary(pid) : '')
+                    });
+                });
+
+                var shouldAppend = checkoutSelectionMode === 'multiple' && (!Array.isArray(e.detail.selectedItems) || e.detail.append === true);
+                if (shouldAppend && currentCartItems.length > 0) {
+                    var merged = currentCartItems.map(function(it) { return Object.assign({}, it); });
+                    enrichedItems.forEach(function(inc) {
+                        var matchIdx = merged.findIndex(function(ex) {
+                            return parseInt(ex.productId || '0', 10) === parseInt(inc.productId || '0', 10)
+                                && parseInt(ex.variantId || '0', 10) === parseInt(inc.variantId || '0', 10)
+                                && String(ex.comboSummary || '') === String(inc.comboSummary || '');
+                        });
+                        if (matchIdx !== -1) {
+                            merged[matchIdx].quantity = (merged[matchIdx].quantity || 1) + (inc.quantity || 1);
+                        } else {
+                            merged.push(inc);
+                        }
+                    });
+                    rebuildFromItems(merged);
+                } else {
+                    rebuildFromItems(enrichedItems);
+                }
+
+                if (firstIncompleteComboPid !== null) {
+                    openComboModal(firstIncompleteComboPid);
                 }
             });
 
@@ -1997,6 +2192,8 @@
                         }
 
                         // Redirect to thank-you page
+                        orderSubmitted = true;
+                        try { sessionStorage.removeItem(draftStorageKey); } catch (err) {}
                         var orderNum = res.data.order ? res.data.order.order_number : null;
                         if (orderNum) {
                             window.location.href = '/checkout/thank-you/' + encodeURIComponent(
@@ -2034,6 +2231,141 @@
             }
 
             updateSubmitButtonState();
+
+            // Silent Incomplete Order (abandoned checkout) auto-capture
+            var incompleteUrl = form.getAttribute('data-incomplete-url');
+            var draftTokenInput = document.getElementById('cod_draft_token');
+            var draftStorageKey = 'lc_incomplete_draft:' + window.location.pathname;
+            var draftToken = '';
+            try {
+                draftToken = sessionStorage.getItem(draftStorageKey) || '';
+            } catch (err) {
+                draftToken = '';
+            }
+            if (!draftToken) {
+                draftToken = 'lp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
+                try { sessionStorage.setItem(draftStorageKey, draftToken); } catch (err) {}
+            }
+            if (draftTokenInput) {
+                draftTokenInput.value = draftToken;
+            }
+
+            var orderSubmitted = false;
+            var lastCapturedPayload = '';
+            var captureTimer = null;
+
+            function buildIncompletePayload() {
+                var fd = new FormData(form);
+                var customerName = String(fd.get('customer_name') || '').trim();
+                var customerPhone = String(fd.get('customer_phone') || '').trim();
+                var deliveryAddress = String(fd.get('delivery_address') || '').trim();
+                var phoneDigits = customerPhone.replace(/\D+/g, '');
+
+                if (phoneDigits.length < 10 && !(customerName.length >= 2 && deliveryAddress.length >= 5)) {
+                    return null;
+                }
+
+                var items = [];
+                var variantInputs = itemsContainer ? itemsContainer.querySelectorAll('input[name$="[variant_id]"]') : [];
+                variantInputs.forEach(function(vInp) {
+                    var prefix = vInp.name.replace(/\[variant_id\]$/, '');
+                    var qtyInp = itemsContainer.querySelector('input[name="' + prefix + '[quantity]"]');
+                    var comboInp = itemsContainer.querySelector('input[name="' + prefix + '[combo_summary]"]');
+                    var vId = parseInt(vInp.value || '0', 10);
+                    var pId = parseInt(vInp.getAttribute('data-product-id') || '0', 10);
+                    if (vId > 0 || pId > 0) {
+                        var entry = {
+                            quantity: Math.max(1, parseInt(qtyInp ? qtyInp.value : '1', 10) || 1)
+                        };
+                        if (vId > 0) entry.variant_id = vId;
+                        if (pId > 0) entry.product_id = pId;
+                        if (comboInp && comboInp.value) entry.combo_summary = comboInp.value;
+                        items.push(entry);
+                    }
+                });
+
+                var customFieldsObj = {};
+                fd.forEach(function(val, key) {
+                    var m = key.match(/^custom_fields\[([^\]]+)\]$/);
+                    if (m && typeof val === 'string' && val.trim() !== '') {
+                        customFieldsObj[m[1]] = val.trim();
+                    }
+                });
+
+                var shippingRadio = getSelectedShippingRadio();
+                return {
+                    draft_token: draftToken,
+                    source: 'landing_page',
+                    checkout_form: String(fd.get('checkout_form') || ''),
+                    customer_name: customerName || null,
+                    customer_phone: customerPhone || null,
+                    delivery_address: deliveryAddress || null,
+                    district: String(fd.get('district') || 'Dhaka'),
+                    shipping_method_id: shippingRadio ? parseInt(shippingRadio.value || '0', 10) || null : null,
+                    items: items,
+                    custom_fields: Object.keys(customFieldsObj).length > 0 ? customFieldsObj : null
+                };
+            }
+
+            function sendIncompleteCapture(useBeacon) {
+                if (orderSubmitted || !incompleteUrl) return;
+                var payload = buildIncompletePayload();
+                if (!payload) return;
+                var serialized = JSON.stringify(payload);
+                if (serialized === lastCapturedPayload) return;
+                lastCapturedPayload = serialized;
+
+                var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+                var csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : (form.querySelector('input[name="_token"]') ? form.querySelector('input[name="_token"]').value : '');
+
+                if (useBeacon && navigator.sendBeacon) {
+                    var blob = new Blob([serialized], { type: 'application/json' });
+                    if (csrfToken) {
+                        fetch(incompleteUrl, {
+                            method: 'POST',
+                            keepalive: true,
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken
+                            },
+                            body: serialized
+                        }).catch(function() {});
+                        return;
+                    }
+                    navigator.sendBeacon(incompleteUrl, blob);
+                    return;
+                }
+
+                fetch(incompleteUrl, {
+                    method: 'POST',
+                    keepalive: true,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrfToken || ''
+                    },
+                    body: serialized
+                }).catch(function() {});
+            }
+
+            function scheduleIncompleteCapture() {
+                if (orderSubmitted) return;
+                if (captureTimer) clearTimeout(captureTimer);
+                captureTimer = setTimeout(function() {
+                    sendIncompleteCapture(false);
+                }, 1500);
+            }
+
+            form.addEventListener('input', scheduleIncompleteCapture);
+            form.addEventListener('change', scheduleIncompleteCapture);
+            form.addEventListener('focusout', function() {
+                sendIncompleteCapture(false);
+            });
+            window.addEventListener('pagehide', function() {
+                sendIncompleteCapture(true);
+            });
         }
 
         if (document.readyState === 'loading') {

@@ -10,10 +10,12 @@ use App\Modules\Ai\Requests\GenerateDesignRequest;
 use App\Modules\Ai\Requests\TestAiConnectionRequest;
 use App\Modules\Ai\Services\AiBlockGenerator;
 use App\Modules\Ai\Services\GeminiClient;
+use App\Modules\Ai\Support\AdminAiGenerationLanguage;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Throwable;
 
@@ -34,23 +36,65 @@ class AiDesignController extends Controller
 
         $landingPage = LandingPage::query()->findOrFail($request->integer('landing_page_id'));
 
+        $referenceImage = null;
+        if ($request->hasFile('reference_image')) {
+            $file = $request->file('reference_image');
+            $realPath = $file?->getRealPath();
+            if (! $file || ! $realPath || ! is_file($realPath)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $request->cookie('admin_language') === 'bn' ? 'আপলোড করা নমুনা ছবিটি পড়া যায়নি।' : 'Could not read the uploaded reference image.',
+                ], 422);
+            }
+
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            $detectedMime = $finfo ? (string) finfo_file($finfo, $realPath) : '';
+            if ($finfo) {
+                finfo_close($finfo);
+            }
+
+            if (! in_array($detectedMime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $request->cookie('admin_language') === 'bn' ? 'শুধু JPEG, PNG ও WebP নমুনা ছবি সমর্থিত।' : 'Only JPEG, PNG, and WebP reference images are supported.',
+                ], 422);
+            }
+
+            $bytes = file_get_contents($realPath);
+            if ($bytes === false || $bytes === '') {
+                return response()->json([
+                    'success' => false,
+                    'message' => $request->cookie('admin_language') === 'bn' ? 'আপলোড করা নমুনা ছবিটি পড়া যায়নি।' : 'Could not read the uploaded reference image.',
+                ], 422);
+            }
+
+            $referenceImage = [
+                'mime_type' => $detectedMime,
+                'data' => base64_encode($bytes),
+            ];
+        }
+
         try {
-            $blocks = $this->generator->generate((string) $request->input('prompt'), (string) $request->input('mode', 'html'));
+            $blocks = $this->generator->generate(
+                (string) $request->input('prompt'),
+                (string) $request->input('mode', 'html'),
+                $referenceImage
+            );
         } catch (AiGenerationException $exception) {
             return response()->json([
                 'success' => false,
-                'message' => $exception->getMessage(),
+                'message' => AdminAiGenerationLanguage::translate($exception->getMessage(), $request->cookie('admin_language') === 'bn'),
             ], $exception->status());
         } catch (Throwable) {
             return response()->json([
                 'success' => false,
-                'message' => 'AI generation failed unexpectedly. Please try again.',
+                'message' => $request->cookie('admin_language') === 'bn' ? 'AI generation অপ্রত্যাশিতভাবে ব্যর্থ হয়েছে। আবার চেষ্টা করুন।' : 'AI generation failed unexpectedly. Please try again.',
             ], 500);
         }
 
         return response()->json([
             'success' => true,
-            'message' => 'Design generated successfully.',
+            'message' => $request->cookie('admin_language') === 'bn' ? 'ডিজাইন সফলভাবে তৈরি হয়েছে।' : 'Design generated successfully.',
             'blocks' => $blocks,
             'count' => count($blocks),
             'landing_page_id' => $landingPage->id,
@@ -58,7 +102,7 @@ class AiDesignController extends Controller
     }
 
     /**
-     * Test the entered or saved Gemini key against the selected model.
+     * Test the entered or saved key with an automatically selected Gemini model.
      */
     public function testConnection(TestAiConnectionRequest $request): JsonResponse
     {
@@ -72,12 +116,12 @@ class AiDesignController extends Controller
         if ($apiKey === '') {
             return response()->json([
                 'success' => false,
-                'message' => 'Enter a Gemini API key or save one before testing the connection.',
+                'message' => $request->cookie('admin_language') === 'bn' ? 'সংযোগ পরীক্ষা করার আগে Gemini API key লিখুন অথবা সংরক্ষণ করুন।' : 'Enter a Gemini API key or save one before testing the connection.',
             ], 422);
         }
 
         try {
-            $this->geminiClient->testConnection($apiKey, (string) $request->input('model'));
+            $this->geminiClient->testConnection($apiKey);
         } catch (AiGenerationException $exception) {
             return response()->json([
                 'success' => false,
@@ -86,20 +130,20 @@ class AiDesignController extends Controller
         } catch (Throwable) {
             return response()->json([
                 'success' => false,
-                'message' => 'Could not verify the Gemini connection. Please try again.',
+                'message' => $request->cookie('admin_language') === 'bn' ? 'Gemini সংযোগ যাচাই করা যায়নি। আবার চেষ্টা করুন।' : 'Could not verify the Gemini connection. Please try again.',
             ], 500);
         }
 
         return response()->json([
             'success' => true,
-            'message' => 'Connection successful. Gemini generated a test response for the selected model.',
+            'message' => $request->cookie('admin_language') === 'bn' ? 'সংযোগ সফল। Gemini স্বয়ংক্রিয়ভাবে একটি উপলব্ধ model বেছে নিয়েছে।' : 'Connection successful. Gemini automatically selected an available model.',
         ]);
     }
 
     /**
      * Remove the saved key without changing pages, revisions, or generated blocks.
      */
-    public function removeKey(): RedirectResponse
+    public function removeKey(Request $request): RedirectResponse
     {
         Gate::authorize('manage-settings');
 
@@ -107,6 +151,6 @@ class AiDesignController extends Controller
 
         return redirect()
             ->back()
-            ->with('success', 'Gemini API key removed. Existing pages and blocks were not changed.');
+            ->with('success', $request->cookie('admin_language') === 'bn' ? 'Gemini API key সরানো হয়েছে। বিদ্যমান পেজ ও block অপরিবর্তিত আছে।' : 'Gemini API key removed. Existing pages and blocks were not changed.');
     }
 }

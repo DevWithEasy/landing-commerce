@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminValidationLanguage;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Requests\StoreCategoryRequest;
 use App\Modules\Catalog\Requests\UpdateCategoryRequest;
@@ -19,6 +20,8 @@ use Inertia\Response;
 
 class CategoryController extends Controller
 {
+    use AdminValidationLanguage;
+
     public function __construct(
         protected MediaUploadService $mediaUploadService
     ) {}
@@ -116,7 +119,7 @@ class CategoryController extends Controller
 
         return redirect()
             ->route('admin.categories.index')
-            ->with('success', "Category '{$category->name}' created successfully.");
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? "ক্যাটাগরি '{$category->name}' তৈরি হয়েছে।" : "Category '{$category->name}' created successfully.");
     }
 
     /**
@@ -168,7 +171,7 @@ class CategoryController extends Controller
 
         return redirect()
             ->route('admin.categories.index')
-            ->with('success', "Category '{$category->name}' updated successfully.");
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? "ক্যাটাগরি '{$category->name}' আপডেট হয়েছে।" : "Category '{$category->name}' updated successfully.");
     }
 
     /**
@@ -190,7 +193,7 @@ class CategoryController extends Controller
 
         return redirect()
             ->route('admin.categories.index')
-            ->with('success', "Category '{$name}' deleted successfully.");
+            ->with('success', $this->usesBengaliAdminLanguage(request()) ? "ক্যাটাগরি '{$name}' মুছে ফেলা হয়েছে।" : "Category '{$name}' deleted successfully.");
     }
 
     /**
@@ -208,7 +211,7 @@ class CategoryController extends Controller
 
         return redirect()
             ->route('admin.categories.index')
-            ->with('success', "Category '{$category->name}' {$status}.");
+            ->with('success', $this->usesBengaliAdminLanguage(request()) ? "ক্যাটাগরি '{$category->name}' ".($category->is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়').' হয়েছে।' : "Category '{$category->name}' {$status}.");
     }
 
     protected function generateUniqueSlug(string $baseSlug, ?int $ignoreId = null): string

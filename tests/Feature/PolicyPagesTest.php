@@ -161,3 +161,14 @@ test('protected navigation pages cannot be deleted but remain editable', functio
         ->and($page->content)->toContain('Updated privacy content.')
         ->and($page->is_protected)->toBeTrue();
 });
+
+test('policy admin messages respect the language preference without changing content', function () {
+    $admin = makePolicyTestUser('super_admin');
+    $this->actingAs($admin)->withUnencryptedCookie('admin_language', 'bn')
+        ->post('/admin/pages', ['title' => 'Merchant Terms', 'content' => '<p>Original terms</p>'])
+        ->assertSessionHas('success', "নীতিমালা পেজ 'Merchant Terms' তৈরি হয়েছে।");
+    $this->assertDatabaseHas('policy_pages', ['title' => 'Merchant Terms', 'content' => '<p>Original terms</p>']);
+    $this->withUnencryptedCookie('admin_language', 'en')
+        ->post('/admin/pages', ['title' => 'Another Policy', 'content' => '<p>English</p>'])
+        ->assertSessionHas('success', "Policy page 'Another Policy' created successfully.");
+});

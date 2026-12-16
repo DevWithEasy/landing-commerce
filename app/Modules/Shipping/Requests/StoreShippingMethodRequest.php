@@ -4,13 +4,28 @@ declare(strict_types=1);
 
 namespace App\Modules\Shipping\Requests;
 
+use App\Support\AdminValidationLanguage;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreShippingMethodRequest extends FormRequest
 {
+    use AdminValidationLanguage;
+
     public function authorize(): bool
     {
         return $this->user()?->canManageShippingAndPayments() ?? false;
+    }
+
+    /** @return array<string, string|array<string, string>> */
+    public function messages(): array
+    {
+        return $this->adminValidationMessages();
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return $this->adminValidationAttributes();
     }
 
     /**

@@ -38,6 +38,8 @@ class LandingPage extends Model
         'meta_seo',
         'tracking_settings',
         'published_revision_id',
+        'checkout_fields_mode',
+        'checkout_fields',
     ];
 
     /**
@@ -49,6 +51,7 @@ class LandingPage extends Model
             'is_default' => 'boolean',
             'meta_seo' => 'array',
             'tracking_settings' => 'array',
+            'checkout_fields' => 'array',
         ];
     }
 

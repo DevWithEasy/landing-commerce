@@ -343,3 +343,77 @@ test('standalone invoice renders both 80mm thermal receipt and A4 packing slip w
         ->assertSee('Packing Slip')
         ->assertSee('<svg', false);
 });
+
+test('order transition and bulk deletion validation follows the admin language', function () {
+    $order = createSampleOrder();
+    $this->actingAs($this->superAdmin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn');
+    $this->from('/admin/orders')->post('/admin/orders/'.$order->id.'/transition', [])
+        ->assertSessionHasErrors(['status' => 'অবস্থা দেওয়া আবশ্যক।']);
+    $this->from('/admin/orders')->post('/admin/orders/bulk-transition', ['order_ids' => [], 'status' => 'invalid'])
+        ->assertSessionHasErrors(['order_ids' => 'অর্ডার দেওয়া আবশ্যক।', 'status' => 'নির্বাচিত অবস্থা বৈধ নয়।']);
+    $this->postJson('/admin/orders/bulk-delete', ['order_ids' => [999999]])
+        ->assertUnprocessable()->assertJsonValidationErrors(['order_ids.0'])
+        ->assertJsonFragment(['order_ids.0' => ['নির্বাচিত অর্ডার পাওয়া যায়নি।']]);
+    foreach (['en', 'unexpected'] as $language) {
+        $this->withUnencryptedCookie('admin_language', $language)->from('/admin/orders')
+            ->post('/admin/orders/'.$order->id.'/transition', [])
+            ->assertSessionHasErrors(['status' => 'The status field is required.']);
+    }
+    $this->actingAs($this->customer)->withUnencryptedCookie('admin_language', 'bn')
+        ->post('/admin/orders/bulk-delete', ['order_ids' => [$order->id]])->assertForbidden();
+    expect($order->fresh()->status)->toBe(OrderStatus::PENDING);
+});
+
+test('order deletion messages follow preference while deletion and restocking remain unchanged', function () {
+    $single = createSampleOrder(OrderStatus::PENDING, ['order_number' => 'ORD-TRANSLATE-1']);
+    $bulk1 = createSampleOrder(OrderStatus::PENDING, ['order_number' => 'ORD-TRANSLATE-2']);
+    $bulk2 = createSampleOrder(OrderStatus::PENDING, ['order_number' => 'ORD-TRANSLATE-3']);
+    $this->actingAs($this->superAdmin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn');
+    $this->deleteJson('/admin/orders/'.$single->id)
+        ->assertOk()->assertJsonPath('message', 'অর্ডার ORD-TRANSLATE-1 সফলভাবে মুছে ফেলা হয়েছে।');
+    $this->postJson('/admin/orders/bulk-delete', ['order_ids' => [$bulk1->id, $bulk2->id]])
+        ->assertOk()->assertJsonPath('message', 'সফলভাবে 2টি অর্ডার মুছে ফেলা হয়েছে।')->assertJsonPath('deleted_count', 2);
+    expect(Order::find($single->id))->toBeNull()->and(Order::find($bulk1->id))->toBeNull()
+        ->and(Order::find($bulk2->id))->toBeNull()->and($this->variant->fresh()->stock_quantity)->toBe(28);
+    $english = createSampleOrder(OrderStatus::PENDING, ['order_number' => 'ORD-TRANSLATE-4']);
+    $this->withUnencryptedCookie('admin_language', 'en')->deleteJson('/admin/orders/'.$english->id)
+        ->assertOk()->assertJsonPath('message', 'Order ORD-TRANSLATE-4 deleted successfully.');
+    $unknown = createSampleOrder(OrderStatus::PENDING, ['order_number' => 'ORD-TRANSLATE-5']);
+    $this->withUnencryptedCookie('admin_language', 'unexpected')->postJson('/admin/orders/bulk-delete', ['order_ids' => [$unknown->id]])
+        ->assertOk()->assertJsonPath('message', 'Successfully deleted 1 order(s).');
+});
+
+test('order transition messages respect admin preference without changing status data or audit notes', function () {
+    $order = createSampleOrder(OrderStatus::PENDING, ['order_number' => 'ORD-LANGUAGE-1']);
+    $invalid = createSampleOrder(OrderStatus::PENDING, ['order_number' => 'ORD-LANGUAGE-2']);
+    $this->actingAs($this->superAdmin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn');
+    $this->postJson('/admin/orders/'.$order->id.'/transition', ['status' => 'confirmed', 'comment' => 'Merchant note unchanged'])
+        ->assertOk()->assertJsonPath('message', 'অর্ডার ORD-LANGUAGE-1-এর অবস্থা নিশ্চিত করা হয়েছে।')
+        ->assertJsonPath('order.status', 'confirmed');
+    expect($order->fresh()->histories->first()->comment)->toBe('Merchant note unchanged');
+    $this->postJson('/admin/orders/'.$invalid->id.'/transition', ['status' => 'delivered'])
+        ->assertUnprocessable()->assertJsonPath('message', "অর্ডার #ORD-LANGUAGE-2-এর অবস্থা 'অপেক্ষমাণ' থেকে 'ডেলিভারি সম্পন্ন' করা যায় না।");
+    expect($invalid->fresh()->status)->toBe('pending')->and($invalid->fresh()->histories)->toHaveCount(0);
+    $this->withUnencryptedCookie('admin_language', 'en')->postJson('/admin/orders/'.$invalid->id.'/transition', ['status' => 'delivered'])
+        ->assertUnprocessable()->assertJsonPath('message', "Cannot transition order #ORD-LANGUAGE-2 from status 'pending' to 'delivered'.");
+    $this->withUnencryptedCookie('admin_language', 'unexpected')->postJson('/admin/orders/'.$invalid->id.'/transition', ['status' => 'confirmed'])
+        ->assertOk()->assertJsonPath('message', 'Order ORD-LANGUAGE-2 status updated to CONFIRMED.');
+});
+
+test('bulk transition translates outcomes but preserves structured statuses and failures', function () {
+    $valid = createSampleOrder(OrderStatus::PENDING, ['order_number' => 'ORD-LANGUAGE-3']);
+    $invalid = createSampleOrder(OrderStatus::DELIVERED, ['order_number' => 'ORD-LANGUAGE-4']);
+    $this->actingAs($this->superAdmin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn');
+    $this->postJson('/admin/orders/bulk-transition', ['order_ids' => [$valid->id, $invalid->id], 'status' => 'confirmed', 'comment' => 'Bulk note unchanged'])
+        ->assertUnprocessable()->assertJsonPath('successful_count', 1)->assertJsonPath('failure_count', 1)
+        ->assertJsonPath('failures.0.from_status', 'delivered')
+        ->assertJsonPath('failures.0.reason', "অর্ডার #ORD-LANGUAGE-4-এর অবস্থা 'ডেলিভারি সম্পন্ন' থেকে 'নিশ্চিত' করা যায় না।");
+    expect($valid->fresh()->status)->toBe('confirmed')->and($valid->fresh()->histories->first()->comment)->toBe('Bulk note unchanged')
+        ->and($invalid->fresh()->status)->toBe('delivered');
+    $another = createSampleOrder(OrderStatus::PENDING, ['order_number' => 'ORD-LANGUAGE-5']);
+    $this->postJson('/admin/orders/bulk-transition', ['order_ids' => [$another->id], 'status' => 'confirmed'])
+        ->assertOk()->assertJsonPath('message', 'সফলভাবে 1টি অর্ডারের অবস্থা নিশ্চিত করা হয়েছে।')
+        ->assertJsonPath('successful.0', 'ORD-LANGUAGE-5');
+    $this->withUnencryptedCookie('admin_language', 'en')->postJson('/admin/orders/bulk-transition', ['order_ids' => [$invalid->id], 'status' => 'confirmed'])
+        ->assertUnprocessable()->assertJsonPath('failures.0.reason', "Cannot transition order #ORD-LANGUAGE-4 from status 'delivered' to 'confirmed'.");
+});

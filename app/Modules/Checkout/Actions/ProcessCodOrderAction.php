@@ -266,6 +266,7 @@ class ProcessCodOrderAction
                     'payment_details' => $paymentDetails,
                     'status' => OrderStatus::PENDING,
                     'notes' => $data['notes'] ?? null,
+                    'checkout_field_snapshot' => $data['checkout_field_snapshot'] ?? null,
                     'ip_address' => $ipAddress,
                 ]);
 

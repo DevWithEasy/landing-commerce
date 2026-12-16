@@ -1,0 +1,9 @@
+[
+  ["#cod-checkout", "#cod-checkout"], ["#top", "#top"], ["#", "#"],
+  ["/products?x=1&y=2", "/products?x=1&y=2"], ["products/shoes", "products/shoes"],
+  ["https://example.com/?a=1&b=2", "https://example.com/?a=1&b=2"],
+  ["tel:+8801700000000", "tel:+8801700000000"], ["mailto:a@example.com", "mailto:a@example.com"],
+  ["//evil.example", ""], ["/\\evil.example", ""], ["javascript:alert(1)", ""],
+  ["data:text/html,hi", ""], ["https://example.com/\" onclick=\"x", ""],
+  ["tel:++1", ""], ["tel:", ""], ["https://evil.example:99999", ""], ["", ""]
+]

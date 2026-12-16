@@ -6,7 +6,10 @@ use App\Modules\Catalog\Controllers\CategoryController;
 use App\Modules\Catalog\Controllers\ProductController;
 use App\Modules\Catalog\Controllers\ProductImageController;
 use App\Modules\Catalog\Controllers\SliderController;
+use App\Modules\Checkout\Controllers\CheckoutFieldSettingsController;
+use App\Modules\Dashboard\Controllers\DashboardController;
 use App\Modules\Media\Controllers\MediaController;
+use App\Modules\Orders\Controllers\IncompleteOrderController;
 use App\Modules\Orders\Controllers\OrderController;
 use App\Modules\Orders\Controllers\OrderCourierController;
 use App\Modules\PageBuilder\Controllers\LandingPageBuilderController;
@@ -29,14 +32,9 @@ Route::middleware(['web'])->group(function () {
 });
 
 Route::middleware(['web', 'auth:web'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/', function () {
-        $user = auth()->user();
-        if ($user && $user->isFulfillmentAgent()) {
-            return redirect()->route('admin.orders.index');
-        }
-
-        return redirect()->route('admin.products.index');
-    })->name('dashboard');
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('checkout-fields', [CheckoutFieldSettingsController::class, 'index'])->name('checkout-fields.index');
+    Route::post('checkout-fields', [CheckoutFieldSettingsController::class, 'update'])->name('checkout-fields.update');
 
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
 
@@ -76,6 +74,13 @@ Route::middleware(['web', 'auth:web'])->prefix('admin')->name('admin.')->group(f
     Route::post('orders/{order}/courier/track', [OrderCourierController::class, 'trackOrder'])->name('orders.courier.track');
     Route::post('orders/{order}/sms/send', [OrderSmsController::class, 'sendOrderSms'])->name('orders.sms.send');
     Route::resource('orders', OrderController::class)->only(['index', 'show', 'destroy']);
+
+    // Incomplete Orders (Abandoned Checkout Leads)
+    Route::get('incomplete-orders', [IncompleteOrderController::class, 'index'])->name('incomplete-orders.index');
+    Route::patch('incomplete-orders/{incompleteOrder}', [IncompleteOrderController::class, 'update'])->name('incomplete-orders.update');
+    Route::post('incomplete-orders/{incompleteOrder}/convert', [IncompleteOrderController::class, 'convert'])->name('incomplete-orders.convert');
+    Route::post('incomplete-orders/bulk-delete', [IncompleteOrderController::class, 'bulkDestroy'])->name('incomplete-orders.bulk-destroy');
+    Route::delete('incomplete-orders/{incompleteOrder}', [IncompleteOrderController::class, 'destroy'])->name('incomplete-orders.destroy');
 
     // Page Builder & Landing Pages Management
     Route::post('landing-pages/{landing_page}/publish', [LandingPageController::class, 'publish'])

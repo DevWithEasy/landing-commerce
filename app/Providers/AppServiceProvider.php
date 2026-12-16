@@ -8,7 +8,9 @@ use App\Modules\Backup\Commands\CommerceRestoreCommand;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Policies\ProductPolicy;
 use App\Modules\Couriers\Services\CourierManager;
+use App\Modules\Orders\Models\IncompleteOrder;
 use App\Modules\Orders\Models\Order;
+use App\Modules\Orders\Policies\IncompleteOrderPolicy;
 use App\Modules\Orders\Policies\OrderPolicy;
 use App\Modules\Settings\Models\Setting;
 use App\Modules\Settings\Policies\SettingPolicy;
@@ -40,6 +42,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Product::class, ProductPolicy::class);
         Gate::policy(Order::class, OrderPolicy::class);
+        Gate::policy(IncompleteOrder::class, IncompleteOrderPolicy::class);
         Gate::policy(Setting::class, SettingPolicy::class);
 
         Gate::define('manage-settings', fn (User $user) => $user->canManageSettings());

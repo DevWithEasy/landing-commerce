@@ -8,13 +8,17 @@ use App\Http\Controllers\Controller;
 use App\Modules\Payments\Models\PaymentMethod;
 use App\Modules\Payments\Requests\StorePaymentMethodRequest;
 use App\Modules\Payments\Requests\UpdatePaymentMethodRequest;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class PaymentMethodController extends Controller
 {
+    use AdminValidationLanguage;
+
     /**
      * Display a listing of payment methods.
      */
@@ -40,7 +44,7 @@ class PaymentMethodController extends Controller
 
         PaymentMethod::create($request->validated());
 
-        return back()->with('success', 'Payment method created successfully.');
+        return back()->with('success', $this->usesBengaliAdminLanguage($request) ? 'পেমেন্ট পদ্ধতি সফলভাবে তৈরি করা হয়েছে।' : 'Payment method created successfully.');
     }
 
     /**
@@ -52,29 +56,29 @@ class PaymentMethodController extends Controller
 
         $paymentMethod->update($request->validated());
 
-        return back()->with('success', 'Payment method updated successfully.');
+        return back()->with('success', $this->usesBengaliAdminLanguage($request) ? 'পেমেন্ট পদ্ধতি সফলভাবে আপডেট করা হয়েছে।' : 'Payment method updated successfully.');
     }
 
     /**
      * Delete the specified payment method.
      */
-    public function destroy(PaymentMethod $paymentMethod): RedirectResponse
+    public function destroy(Request $request, PaymentMethod $paymentMethod): RedirectResponse
     {
         Gate::authorize('manage-payment-methods');
 
         if ($paymentMethod->code === 'cod') {
-            return back()->with('error', 'The primary Cash on Delivery method cannot be deleted.');
+            return back()->with('error', $this->usesBengaliAdminLanguage($request) ? 'প্রধান ক্যাশ অন ডেলিভারি পদ্ধতি মুছে ফেলা যায় না।' : 'The primary Cash on Delivery method cannot be deleted.');
         }
 
         $paymentMethod->delete();
 
-        return back()->with('success', 'Payment method deleted successfully.');
+        return back()->with('success', $this->usesBengaliAdminLanguage($request) ? 'পেমেন্ট পদ্ধতি সফলভাবে মুছে ফেলা হয়েছে।' : 'Payment method deleted successfully.');
     }
 
     /**
      * Toggle the active status of a payment method.
      */
-    public function toggle(PaymentMethod $paymentMethod): RedirectResponse
+    public function toggle(Request $request, PaymentMethod $paymentMethod): RedirectResponse
     {
         Gate::authorize('manage-payment-methods');
 
@@ -82,6 +86,6 @@ class PaymentMethodController extends Controller
             'is_active' => ! $paymentMethod->is_active,
         ]);
 
-        return back()->with('success', 'Payment method status updated successfully.');
+        return back()->with('success', $this->usesBengaliAdminLanguage($request) ? 'পেমেন্ট পদ্ধতির অবস্থা সফলভাবে আপডেট করা হয়েছে।' : 'Payment method status updated successfully.');
     }
 }

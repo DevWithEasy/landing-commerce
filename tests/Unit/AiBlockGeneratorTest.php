@@ -12,9 +12,14 @@ use App\Modules\PageBuilder\Services\PageAstValidator;
 use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 uses(TestCase::class);
+
+beforeEach(function () {
+    Cache::put(GeminiClient::modelCacheKey('AIzaSy_UNIT_SECRET_123'), ['gemini-3.6-flash'], 300);
+});
 
 /**
  * @param  array<string, string>  $values
@@ -253,4 +258,156 @@ test('generator falls back to the default model when the saved model is unavaila
     Http::assertSent(function (ClientRequest $request): bool {
         return str_contains($request->url(), '/models/gemini-3.6-flash:generateContent');
     });
+});
+
+test('editable generation retries a cross-type property failure and validates the replacement', function () {
+    $bad = ['blocks' => [['type' => 'HeadingBlock', 'props' => ['text' => 'পণ্যের নাম', 'headline' => 'extra']]]];
+    $good = ['blocks' => [['type' => 'HeadingBlock', 'props' => ['text' => 'পণ্যের নাম', 'color' => '#123456']]]];
+    Http::fakeSequence()->push(aiGeneratorResponseBody($bad), 200)->push(aiGeneratorResponseBody($good), 200);
+
+    $blocks = aiGeneratorInstance()->generate('পণ্যের জন্য সুন্দর ল্যান্ডিং পেজ তৈরি করুন', 'blocks');
+
+    expect($blocks)->toHaveCount(1)->and($blocks[0]['props']['text'])->toBe('পণ্যের নাম');
+    Http::assertSentCount(2);
+    Http::assertSent(function (ClientRequest $request): bool {
+        $instruction = $request->data()['systemInstruction']['parts'][0]['text'] ?? '';
+        return str_contains($instruction, 'Retry guidance:') && str_contains($instruction, 'Do not mix properties');
+    });
+});
+
+test('editable generation never accepts unsafe retry output or exposes it in the error', function () {
+    $unsafe = ['blocks' => [['type' => 'ButtonBlock', 'props' => ['text' => 'Click', 'target' => 'javascript:alert(1)']]]];
+    Http::fake(['*' => Http::response(aiGeneratorResponseBody($unsafe), 200)]);
+
+    try {
+        aiGeneratorInstance()->generate('Create an editable product page', 'blocks');
+        $this->fail('Unsafe output was accepted');
+    } catch (AiGenerationException $exception) {
+        expect($exception->getMessage())->toContain('after retrying')->not->toContain('javascript:');
+    }
+    Http::assertSentCount(2);
+});
+
+test('editable generation normalizes schema artifacts, shorthand CSS styles, and style props safely', function () {
+    $payload = [
+        'blocks' => [
+            [
+                'type' => 'HeroBlock',
+                'parentIndex' => null,
+                'props' => [
+                    'headline' => 'প্রিমিয়াম পাঞ্জাবি কালেকশন',
+                    'subheadline' => '১০০% সুতি কাপড়, সারাদেশে ক্যাশ অন ডেলিভারি।',
+                    'ctaText' => 'অর্ডার করুন',
+                    'ctaTarget' => '#cod-checkout',
+                    'align' => 'Center',
+                    'backgroundColor' => '#f8fafc',
+                    'imageUrl' => '',
+                    'targetDate' => null,
+                    'text' => '',
+                ],
+                'styles' => [
+                    'padding' => '48px 20px',
+                    'margin' => '0 auto',
+                    'maxWidth' => '1120px',
+                ],
+            ],
+            [
+                'type' => 'ContainerBlock',
+                'props' => [
+                    'direction' => 'COLUMN',
+                    'gap' => '16px',
+                    'backgroundColor' => '#ffffff',
+                ],
+                'styles' => [
+                    'padding' => '32px 24px',
+                    'borderRadius' => '16px',
+                ],
+            ],
+            [
+                'type' => 'HeadingBlock',
+                'parentIndex' => 1,
+                'props' => [
+                    'text' => 'কেন আমাদের পণ্য বেছে নেবেন?',
+                    'tag' => 'H2',
+                    'align' => 'center',
+                ],
+            ],
+            [
+                'type' => 'BenefitsGridBlock',
+                'parentIndex' => 1,
+                'props' => [
+                    'title' => 'আমাদের বৈশিষ্ট্য',
+                    'columns' => '3',
+                    'items' => [
+                        ['title' => 'খাঁটি মান', 'description' => 'যাচাইকৃত প্রিমিয়াম কোয়ালিটি।', 'altText' => ''],
+                    ],
+                ],
+            ],
+        ],
+    ];
+
+    Http::fake(['*' => Http::response(aiGeneratorResponseBody($payload), 200)]);
+
+    $blocks = aiGeneratorInstance()->generate('পাঞ্জাবির জন্য ল্যান্ডিং পেজ তৈরি করুন', 'blocks');
+
+    expect($blocks)->toHaveCount(2)
+        ->and($blocks[0]['type'])->toBe('HeroBlock')
+        ->and($blocks[0]['props']['headlineAlign'])->toBe('center')
+        ->and($blocks[0]['styles']['backgroundColor'])->toBe('#f8fafc')
+        ->and($blocks[0]['styles']['padding'])->toBe('48px 20px')
+        ->and($blocks[1]['type'])->toBe('ContainerBlock')
+        ->and($blocks[1]['styles']['backgroundColor'])->toBe('#ffffff')
+        ->and($blocks[1]['children'])->toHaveCount(2)
+        ->and($blocks[1]['children'][0]['props']['tag'])->toBe('h2')
+        ->and($blocks[1]['children'][1]['props']['columns'])->toBe(3);
+
+    Http::assertSentCount(1);
+});
+
+test('editable generation still rejects unsafe CSS values relocated from props', function () {
+    $unsafe = [
+        'blocks' => [[
+            'type' => 'HeroBlock',
+            'props' => [
+                'headline' => 'Unsafe Hero',
+                'backgroundColor' => 'url(javascript:alert(1))',
+            ],
+        ]],
+    ];
+
+    Http::fake(['*' => Http::response(aiGeneratorResponseBody($unsafe), 200)]);
+
+    expect(fn () => aiGeneratorInstance()->generate('Create a hero section', 'blocks'))
+        ->toThrow(AiGenerationException::class, 'after retrying');
+});
+
+test('editable generation builds nested 2-column split hero trees using named container keys', function () {
+    $payload = [
+        'blocks' => [
+            ['type' => 'GridBlock', 'key' => 'hero_grid', 'props' => ['columns' => 2, 'mobileColumns' => 1, 'alignItems' => 'center']],
+            ['type' => 'ContainerBlock', 'key' => 'left_col', 'parentKey' => 'hero_grid', 'props' => ['direction' => 'column', 'gap' => '10px']],
+            ['type' => 'HeadingBlock', 'parentKey' => 'left_col', 'props' => ['text' => 'পরিষ্কার ও নিরাপদ পানির নিশ্চয়তা', 'tag' => 'h1', 'align' => 'left']],
+            ['type' => 'ContainerBlock', 'key' => 'price_row', 'parentKey' => 'left_col', 'props' => ['direction' => 'row', 'wrap' => 'wrap', 'gap' => '12px']],
+            ['type' => 'HeadingBlock', 'parentKey' => 'price_row', 'props' => ['text' => '৩,৫০০৳', 'tag' => 'h2'], 'styles' => ['width' => 'auto']],
+            ['type' => 'TextBlock', 'parentKey' => 'price_row', 'props' => ['content' => '৪,৫০০৳'], 'styles' => ['width' => 'auto', 'textDecoration' => 'line-through']],
+            ['type' => 'ButtonBlock', 'parentKey' => 'left_col', 'props' => ['text' => 'এখনই অর্ডার করুন', 'target' => '#cod-checkout', 'align' => 'left']],
+            ['type' => 'ImageBlock', 'parentKey' => 'hero_grid', 'props' => ['altText' => '২০ ইঞ্চি জাম্বো হাউজিং ফিল্টার'], 'styles' => ['minHeight' => '360px']],
+        ],
+    ];
+
+    Http::fake(['*' => Http::response(aiGeneratorResponseBody($payload), 200)]);
+
+    $blocks = aiGeneratorInstance()->generate('Create a left text right image product hero section', 'blocks');
+
+    expect($blocks)->toHaveCount(1)
+        ->and($blocks[0]['type'])->toBe('GridBlock')
+        ->and($blocks[0]['children'])->toHaveCount(2)
+        ->and($blocks[0]['children'][0]['type'])->toBe('ContainerBlock')
+        ->and($blocks[0]['children'][0]['children'])->toHaveCount(3)
+        ->and($blocks[0]['children'][0]['children'][1]['type'])->toBe('ContainerBlock')
+        ->and($blocks[0]['children'][0]['children'][1]['children'])->toHaveCount(2)
+        ->and($blocks[0]['children'][0]['children'][2]['props']['text'])->toBe('এখনই অর্ডার করুন')
+        ->and($blocks[0]['children'][1]['type'])->toBe('ImageBlock');
+
+    Http::assertSentCount(1);
 });

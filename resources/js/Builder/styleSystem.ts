@@ -53,6 +53,25 @@ export function toCssPropertyName(property: string): string {
         .toLowerCase();
 }
 
+/** Preserve CSS cascade order when flattening separate media-query layers. */
+function mergeStyleLayers(...layers: Array<Partial<BlockStyles> | undefined>): BlockStyles {
+    const result: Record<string, unknown> = {};
+    for (const layer of layers) {
+        if (!layer) continue;
+        for (const [key, value] of Object.entries(layer)) {
+            if (key === 'responsive' || key === 'elements') continue;
+            const normalized = key.replace(/[-_]/g, '').toLowerCase();
+            // Support both camelCase and kebab-case keys accepted by the validator.
+            for (const previous of Object.keys(result)) {
+                const previousNormalized = previous.replace(/[-_]/g, '').toLowerCase();
+                if (previousNormalized === normalized || ((normalized === 'padding' || normalized === 'margin') && ['top', 'right', 'bottom', 'left'].some(side => previousNormalized === normalized + side))) delete result[previous];
+            }
+            result[key] = value;
+        }
+    }
+    return result as BlockStyles;
+}
+
 /**
  * Desktop values live on the flat style object. Tablet and mobile only store
  * explicit overrides. Mobile inherits tablet, then desktop, exactly as the
@@ -74,9 +93,7 @@ export function resolveBlockStyles(
     const override = styles.responsive?.[viewport] ?? {};
 
     return {
-        ...styles,
-        ...(viewport === 'mobile' ? tablet : {}),
-        ...override,
+        ...mergeStyleLayers(styles, viewport === 'mobile' ? tablet : undefined, override),
         responsive: styles.responsive,
         elements: mergeElementStyleMaps(styles.elements, override.elements),
     };
@@ -111,9 +128,7 @@ export function resolveElementStyles(
     }
 
     return {
-        ...elementStyles,
-        ...(viewport === 'mobile' ? elementStyles.responsive?.tablet ?? {} : {}),
-        ...(elementStyles.responsive?.[viewport] ?? {}),
+        ...mergeStyleLayers(elementStyles, viewport === 'mobile' ? elementStyles.responsive?.tablet : undefined, elementStyles.responsive?.[viewport]),
     };
 }
 
@@ -273,11 +288,67 @@ export interface ElementStyleOption {
  * the same keys are emitted by both React and the published Blade renderers.
  */
 export const BLOCK_ELEMENT_STYLE_OPTIONS: Record<BlockType, ElementStyleOption[]> = {
+    DeliveryReturnPolicyBlock: [
+        { key: 'title', label: 'Section heading' }, { key: 'item', label: 'Policy item' },
+        { key: 'marker', label: 'Accent marker' }, { key: 'item-title', label: 'Policy heading' },
+        { key: 'description', label: 'Policy text' }, { key: 'link', label: 'Policy link' },
+    ],
+    ImageGalleryBlock: [
+        { key: 'title', label: 'Gallery heading' }, { key: 'description', label: 'Gallery description' },
+        { key: 'item', label: 'Image card' }, { key: 'image', label: 'Image' }, { key: 'caption', label: 'Image caption' },
+    ],
+    FooterBlock: [
+        { key: 'brand', label: 'Brand name' }, { key: 'description', label: 'Brand description' },
+        { key: 'heading', label: 'Group heading' }, { key: 'contact', label: 'Contact details' },
+        { key: 'link', label: 'Link' }, { key: 'copyright', label: 'Copyright' },
+    ],
+    BusinessContactBlock: [
+        { key: 'title', label: 'Section heading' },
+        { key: 'marker', label: 'Accent marker' },
+        { key: 'item', label: 'Information item' },
+        { key: 'label', label: 'Information label' },
+        { key: 'value', label: 'Information value' },
+        { key: 'link', label: 'Contact or social link' },
+    ],
+    SizeGuideBlock: [
+        { key: 'title', label: 'Section heading' },
+        { key: 'instructions', label: 'Measurement instructions' },
+        { key: 'unit', label: 'Unit label' },
+        { key: 'marker', label: 'Accent marker' },
+        { key: 'image', label: 'Guide image' },
+        { key: 'table', label: 'Size table' },
+        { key: 'header', label: 'Table header' },
+        { key: 'row', label: 'Table row' },
+        { key: 'cell', label: 'Table cell' },
+    ],
+    ProductSpecificationsBlock: [
+        { key: 'title', label: 'Section heading' },
+        { key: 'description', label: 'Section description' },
+        { key: 'marker', label: 'Accent marker' },
+        { key: 'row', label: 'Specification row' },
+        { key: 'label', label: 'Specification label' },
+        { key: 'value', label: 'Specification value' },
+    ],
+    DeliveryPaymentBlock: [
+        { key: 'title', label: 'Section heading' },
+        { key: 'item', label: 'Information item' },
+        { key: 'marker', label: 'Accent marker' },
+        { key: 'item-title', label: 'Item heading' },
+        { key: 'description', label: 'Information text' },
+    ],
+    ImageTextBlock: [
+        { key: 'image', label: 'Image' },
+        { key: 'title', label: 'Heading' },
+        { key: 'description', label: 'Description' },
+        { key: 'button', label: 'Button' },
+    ],
     HeroBlock: [
         { key: 'badge', label: 'Badge' },
         { key: 'title', label: 'Headline' },
         { key: 'subtitle', label: 'Subheadline' },
-        { key: 'cta', label: 'CTA button' },
+        { key: 'cta', label: 'Primary CTA' },
+        { key: 'secondary-cta', label: 'Secondary CTA' },
+        { key: 'trust-note', label: 'Trust note' },
         { key: 'image', label: 'Showcase image' },
     ],
     ProductSelectorBlock: [
@@ -374,5 +445,78 @@ export const BLOCK_ELEMENT_STYLE_OPTIONS: Record<BlockType, ElementStyleOption[]
         { key: 'stars', label: 'Stars' },
         { key: 'arrow', label: 'Arrow buttons' },
         { key: 'dot', label: 'Dots' },
+    ],
+    PriceBoxBlock: [
+        { key: 'sale-price', label: 'Sale price' },
+        { key: 'regular-price', label: 'Regular price' },
+        { key: 'badge', label: 'Discount badge' },
+        { key: 'note', label: 'Offer note' },
+    ],
+    FeatureBadgeListBlock: [{ key: 'item', label: 'Feature item' }],
+    ComparisonTableBlock: [
+        { key: 'title', label: 'Section title' },
+        { key: 'subtitle', label: 'Subtitle' },
+    ],
+    AnnouncementBarBlock: [
+        { key: 'badge', label: 'Badge' },
+        { key: 'message', label: 'Message' },
+        { key: 'link', label: 'Action link' },
+    ],
+    DividerBlock: [
+        { key: 'line', label: 'Divider line' },
+        { key: 'label', label: 'Center label' },
+    ],
+    StepsTimelineBlock: [
+        { key: 'title', label: 'Section title' },
+        { key: 'subtitle', label: 'Subtitle' },
+        { key: 'step-number', label: 'Step number' },
+        { key: 'card', label: 'Step card' },
+    ],
+    GuaranteeBannerBlock: [
+        { key: 'card', label: 'Guarantee box' },
+        { key: 'seal', label: 'Seal icon' },
+        { key: 'title', label: 'Headline' },
+        { key: 'description', label: 'Description' },
+        { key: 'highlight', label: 'Highlight pill' },
+    ],
+    WhatsAppCallCtaBlock: [
+        { key: 'card', label: 'CTA container' },
+        { key: 'title', label: 'Headline' },
+        { key: 'subtitle', label: 'Subtitle' },
+        { key: 'call-button', label: 'Call button' },
+        { key: 'whatsapp-button', label: 'WhatsApp button' },
+    ],
+    StatsCounterBlock: [
+        { key: 'title', label: 'Section title' },
+        { key: 'card', label: 'Metric card' },
+        { key: 'value', label: 'Metric number' },
+        { key: 'label', label: 'Metric label' },
+    ],
+    BeforeAfterBlock: [
+        { key: 'title', label: 'Section title' },
+        { key: 'subtitle', label: 'Subtitle' },
+        { key: 'slider', label: 'Comparison frame' },
+        { key: 'before-label', label: 'Before badge' },
+        { key: 'after-label', label: 'After badge' },
+    ],
+    OfferBundleBlock: [
+        { key: 'title', label: 'Section title' },
+        { key: 'subtitle', label: 'Subtitle' },
+        { key: 'card', label: 'Bundle card' },
+        { key: 'badge', label: 'Popular badge' },
+        { key: 'price', label: 'Bundle price' },
+        { key: 'button', label: 'Order button' },
+    ],
+    ProductsBlock: [
+        { key: 'section', label: 'Section' },
+        { key: 'title', label: 'Section title' },
+        { key: 'grid', label: 'Product grid' },
+        { key: 'card', label: 'Product card' },
+        { key: 'button', label: 'Order button' },
+    ],
+    FloatingChatBlock: [
+        { key: 'trigger', label: 'Floating button' },
+        { key: 'panel', label: 'Chat popover' },
+        { key: 'item', label: 'Channel link' },
     ],
 };

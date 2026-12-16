@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tracking\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminValidationLanguage;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\Settings\Services\SettingsService;
 use App\Modules\Tracking\Requests\UpdateTrackingSettingsRequest;
@@ -17,6 +18,8 @@ use Inertia\Response;
 
 class TrackingSettingsController extends Controller
 {
+    use AdminValidationLanguage;
+
     public function __construct(
         protected TrackingService $trackingService
     ) {}
@@ -66,7 +69,7 @@ class TrackingSettingsController extends Controller
 
         return redirect()
             ->route('admin.tracking.index')
-            ->with('success', 'Marketing Pixels & Analytics configuration updated successfully.');
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? 'Marketing Pixels ও Analytics সেটিংস আপডেট হয়েছে।' : 'Marketing Pixels & Analytics configuration updated successfully.');
     }
 
     /**
@@ -100,12 +103,12 @@ class TrackingSettingsController extends Controller
             'gtm' => ['nullable', 'array'],
             'gtm.enabled' => ['boolean'],
             'gtm.container_id' => ['nullable', 'string', 'regex:'.TrackingService::GTM_REGEX],
-        ]);
+        ], $this->adminValidationMessages($request), []);
 
         $landingPage->update([
             'tracking_settings' => $validated,
         ]);
 
-        return redirect()->route('admin.tracking.index')->with('success', "Custom tracking for '{$landingPage->title}' updated successfully.");
+        return redirect()->route('admin.tracking.index')->with('success', $this->usesBengaliAdminLanguage($request) ? "'{$landingPage->title}'-এর নিজস্ব tracking আপডেট হয়েছে।" : "Custom tracking for '{$landingPage->title}' updated successfully.");
     }
 }

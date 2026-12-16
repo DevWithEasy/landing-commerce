@@ -1,0 +1,84 @@
+import type { Block, BlockDefinition, BlockType } from '@/types/builder';
+import { safeGalleryImageUrl } from '../blocks/galleryImageUrl';
+
+export interface TemplateSetup {
+    productId: number;
+    productTitle?: string;
+    imageUrl?: string;
+    businessName?: string;
+    phone?: string;
+    email?: string;
+}
+
+export interface LandingPageTemplate {
+    id: string;
+    name: string;
+    badge: string;
+    description: string;
+    bestFor: string;
+    sections: string[];
+    usesSelectedProduct: boolean;
+    buildBlocks: (definitions: Record<BlockType, BlockDefinition>, setup: TemplateSetup | number) => Block[];
+}
+
+type Category = 'general' | 'fashion' | 'cosmetics' | 'electronics' | 'collection';
+const copy = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+function makeBlock(definitions: Record<BlockType, BlockDefinition>, type: BlockType, props: Record<string, unknown> = {}, styles: Record<string, unknown> = {}): Block {
+    const definition = definitions[type];
+    const id = typeof globalThis.crypto?.randomUUID === 'function' ? globalThis.crypto.randomUUID().replaceAll('-', '') : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+    return { id: `blk_${id}`, type, props: { ...copy(definition?.defaultProps || {}), ...copy(props) }, styles: { ...copy(definition?.defaultStyles || {}), ...copy(styles) } };
+}
+
+function buildTemplate(defs: Record<BlockType, BlockDefinition>, initial: TemplateSetup | number, category: Category): Block[] {
+    const setup: TemplateSetup = typeof initial === 'number' ? { productId: initial } : initial;
+    const productId = Number.isSafeInteger(setup.productId) && setup.productId > 0 ? setup.productId : 0;
+    const name = category === 'collection' ? '' : (setup.productTitle || '').trim();
+    const image = category === 'collection' ? '' : safeGalleryImageUrl(setup.imageUrl);
+    const imageAlt = [...name].slice(0, 200).join('');
+    const businessName = (setup.businessName || '').trim();
+    const phone = (setup.phone || '').trim();
+    const email = (setup.email || '').trim();
+    const make = (type: BlockType, props: Record<string, unknown> = {}, styles: Record<string, unknown> = {}) => makeBlock(defs, type, props, styles);
+    const titles = {
+        general: 'আপনার পণ্যের নাম এখানে লিখুন', fashion: 'পোশাকের নাম ও কালেকশন লিখুন', cosmetics: 'কসমেটিক পণ্যের নাম লিখুন', electronics: 'ইলেকট্রনিক পণ্যের নাম লিখুন', collection: 'আপনার পণ্যের কালেকশন',
+    };
+    const descriptions = {
+        general: 'এখানে আপনার পণ্যের বিবরণ লিখুন।', fashion: 'পোশাকের ফিট, কাপড় ও সাইজ সম্পর্কে নিজের তথ্য লিখুন।', cosmetics: 'উপাদান, ব্যবহারবিধি ও প্রয়োজনীয় সতর্কতা লিখুন।', electronics: 'প্রযুক্তিগত বৈশিষ্ট্য ও ব্যবহার সম্পর্কে নিজের তথ্য লিখুন।', collection: 'এখানে আপনার কালেকশনের বিবরণ লিখুন।',
+    };
+    const specLabels = category === 'cosmetics' ? ['উপাদান', 'পরিমাণ', 'ব্যবহারবিধি', 'সতর্কতা'] : category === 'electronics' ? ['মডেল', 'সামঞ্জস্য', 'পাওয়ার', 'বক্সে যা আছে'] : ['উপাদান', 'সাইজ', 'রং', 'অন্যান্য তথ্য'];
+    const hero = make('HeroBlock', {
+        badgeText: '', headline: name || titles[category], subheadline: descriptions[category], ctaText: 'অর্ডার করতে দেখুন', ctaTarget: '#cod-checkout',
+        trustNote: '', secondaryCtaText: '', secondaryCtaTarget: '', imageUrl: image, imagePosition: 'right', showImagePlaceholder: !image,
+    }, { backgroundColor: category === 'cosmetics' ? '#fff7f8' : category === 'fashion' ? '#faf7f2' : category === 'electronics' ? '#f1f5f9' : '#f8fafc' });
+    const details = make('ImageTextBlock', { title: 'পণ্যের বিস্তারিত', description: descriptions[category], imageUrl: image, altText: image ? imageAlt : '', imagePosition: 'left', mobileImagePosition: 'first', showButton: false, buttonText: '', buttonTarget: '' });
+    const gallery = make('ImageGalleryBlock', { title: 'পণ্যের ছবি', description: '', galleryImages: image ? [{ id: 'product-image', imageUrl: image, altText: imageAlt, caption: '', visible: true }] : [] });
+    const specs = make('ProductSpecificationsBlock', { title: category === 'cosmetics' ? 'উপাদান ও ব্যবহার' : 'পণ্যের তথ্য', description: '', specRows: specLabels.map((label, index) => ({ id: `spec-${index + 1}`, label, value: '', visible: true })) });
+    const product = category === 'collection'
+        ? make('ProductsBlock', { title: 'পণ্য দেখুন', subtitle: '', source: 'all', productIds: [], categoryIds: [], showCategoryTabs: true, orderButtonText: 'অর্ডার করুন' })
+        : make('ProductSelectorBlock', { usePageProductFallback: false, productId, productIds: productId ? [productId] : [], selectionMode: 'single', defaultSelection: 'first', badgeText: '', productBadges: {}, orderButtonText: 'অর্ডার করুন' });
+    const checkout = make('CodCheckoutBlock', {
+        usePageProductFallback: false, usePredefinedProducts: category !== 'collection', productId: category === 'collection' ? 0 : productId,
+        productIds: category !== 'collection' && productId ? [productId] : [], selectionMode: category === 'collection' ? 'multiple' : 'single',
+        defaultSelection: category === 'collection' ? 'none' : 'first', defaultSelectedId: 0,
+        buttonText: 'অর্ডার কনফার্ম করুন', headerTitle: 'অর্ডারের তথ্য দিন', showHeaderBadge: false, showHeaderSubtitle: false, showTrustBadges: false,
+        showDiscountBadge: false, badgeText: '', productBadges: {}, trustText1: '', trustText2: '', privacyNoticeText: '',
+    });
+    const delivery = make('DeliveryPaymentBlock', { title: 'ডেলিভারি ও পেমেন্ট', items: [
+        { id: 'area', title: 'ডেলিভারি এলাকা', description: '', visible: true }, { id: 'time', title: 'ডেলিভারি সময়', description: '', visible: true },
+        { id: 'charge', title: 'ডেলিভারি চার্জ', description: '', visible: true }, { id: 'payment', title: 'পেমেন্ট পদ্ধতি', description: '', visible: true },
+    ] });
+    const policy = make('DeliveryReturnPolicyBlock', { title: 'ডেলিভারি ও রিটার্ন নীতি', deliveryText: '', returnText: '', deliveryLink: '', returnLink: '', showDelivery: true, showReturn: true });
+    const contact = make('BusinessContactBlock', { title: 'যোগাযোগ করুন', businessName, phone, email, address: '', businessHours: '', websiteUrl: '', contactLinks: [] });
+    const footer = make('FooterBlock', { brandName: businessName, phone, email, address: '', copyright: '', groups: [] });
+    const size = category === 'fashion' ? [make('SizeGuideBlock', { title: 'সাইজ গাইড', instructions: '', imageUrl: '', altText: '', sizeUnit: '', sizeChart: { columns: [{ id: 'size', label: 'সাইজ' }, { id: 'measure-1', label: 'মাপ ১' }, { id: 'measure-2', label: 'মাপ ২' }], rows: [{ id: 'row-1', cells: ['', '', ''], visible: true }] } })] : [];
+    return [hero, product, gallery, details, specs, ...size, delivery, policy, checkout, contact, footer];
+}
+
+const commonSections = ['Hero', 'পণ্য', 'ছবির গ্যালারি', 'পণ্যের বিস্তারিত', 'তথ্য ও বৈশিষ্ট্য', 'ডেলিভারি ও পেমেন্ট', 'ডেলিভারি ও রিটার্ন', 'Checkout', 'যোগাযোগ', 'Footer'];
+export const LANDING_PAGE_TEMPLATES: LandingPageTemplate[] = [
+    { id: 'single-product-cod-funnel', name: 'Single Product', badge: 'সাধারণ পণ্য', description: 'একটি পণ্যের জন্য সহজ ও সম্পূর্ণ পেজ।', bestFor: 'একক পণ্য ও সাধারণ ক্যাম্পেইন', sections: commonSections, usesSelectedProduct: true, buildBlocks: (defs, setup) => buildTemplate(defs, setup, 'general') },
+    { id: 'fashion-combo-pack', name: 'Fashion & Clothing', badge: 'ফ্যাশন', description: 'পোশাকের বিবরণ ও সাইজ গাইডসহ পেজ।', bestFor: 'পোশাক, ফ্যাশন ও অ্যাপারেল', sections: [...commonSections.slice(0, 5), 'সাইজ গাইড', ...commonSections.slice(5)], usesSelectedProduct: true, buildBlocks: (defs, setup) => buildTemplate(defs, setup, 'fashion') },
+    { id: 'cosmetics-product', name: 'Cosmetics & Beauty', badge: 'কসমেটিকস', description: 'উপাদান, ব্যবহারবিধি ও সতর্কতা লেখার জায়গাসহ পেজ।', bestFor: 'কসমেটিকস ও সৌন্দর্য পণ্য', sections: commonSections, usesSelectedProduct: true, buildBlocks: (defs, setup) => buildTemplate(defs, setup, 'cosmetics') },
+    { id: 'electronics-product', name: 'Electronics & Gadgets', badge: 'ইলেকট্রনিকস', description: 'মডেল ও প্রযুক্তিগত বৈশিষ্ট্য লেখার জায়গাসহ পেজ।', bestFor: 'গ্যাজেট ও ইলেকট্রনিক পণ্য', sections: commonSections, usesSelectedProduct: true, buildBlocks: (defs, setup) => buildTemplate(defs, setup, 'electronics') },
+    { id: 'multi-product-offer-page', name: 'Multi-Product Collection', badge: 'একাধিক পণ্য', description: 'পণ্য তালিকা থেকে একাধিক পণ্য বেছে checkout করার পেজ।', bestFor: 'একাধিক পণ্যের কালেকশন', sections: commonSections, usesSelectedProduct: false, buildBlocks: (defs, setup) => buildTemplate(defs, setup, 'collection') },
+];

@@ -157,7 +157,7 @@ test('builder saves valid revision and increments revision number', function () 
     $response->assertStatus(201)
         ->assertJson([
             'success' => true,
-            'message' => 'Revision #1 saved successfully.',
+            'message' => 'Draft revision #1 saved. Live content is unchanged until published.',
         ]);
 
     $this->assertDatabaseHas('landing_page_revisions', [
@@ -190,4 +190,55 @@ test('builder rejects revision with invalid block type or malicious html', funct
 
     $response->assertStatus(422)
         ->assertJsonValidationErrors(['blocks.0.props.headline']);
+});
+
+test('builder widget default primary colors inherit active storefront cta color even when legacy theme color is black', function () {
+    $settings = app(\App\Modules\Settings\Services\SettingsService::class);
+    $settings->set('theme.primary_color', '#000000', 'theme');
+    $settings->saveStorefrontColors(['cta' => '#e11d48']);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->get("/admin/landing-pages/{$this->landingPage->id}/builder");
+
+    $response->assertStatus(200)
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/Builder/Editor')
+            ->where('initialAst.settings.primaryColor', '#e11d48')
+            ->where('blockDefinitions.HeroBlock.defaultProps.buttonBgColor', '#e11d48')
+            ->where('blockDefinitions.ButtonBlock.defaultProps.backgroundColor', '#e11d48')
+            ->where('blockDefinitions.ProductsBlock.defaultProps.accentColor', '#e11d48')
+            ->where('blockDefinitions.CodCheckoutBlock.defaultProps.buttonBgColor', '#e11d48')
+            ->where('blockDefinitions.OfferBundleBlock.defaultProps.accentColor', '#e11d48')
+            ->where('blockDefinitions.StepsTimelineBlock.defaultProps.accentColor', '#e11d48')
+            ->where('blockDefinitions.StickyBarBlock.defaultStyles.buttonBgColor', '#e11d48')
+        );
+});
+
+test('builder widget default primary colors fall back to storefront default cta color when no storefront override is saved', function () {
+    $settings = app(\App\Modules\Settings\Services\SettingsService::class);
+    $settings->set('theme.primary_color', '#000000', 'theme');
+
+    $response = $this->actingAs($this->superAdmin)
+        ->get("/admin/landing-pages/{$this->landingPage->id}/builder");
+
+    $response->assertStatus(200)
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/Builder/Editor')
+            ->where('initialAst.settings.primaryColor', '#f96d16')
+            ->where('blockDefinitions.ProductsBlock.defaultProps.accentColor', '#f96d16')
+            ->where('blockDefinitions.ButtonBlock.defaultProps.backgroundColor', '#f96d16')
+            ->where('blockDefinitions.HeroBlock.defaultProps.buttonBgColor', '#f96d16')
+        );
+});
+
+test('checkout color defaults derive tints and focus ring from the storefront primary', function () {
+    $props = \App\Modules\PageBuilder\Services\BlockRegistry::getDefaultProps('CodCheckoutBlock', '#e11d48');
+    expect($props['accentColor'])->toBe('#e11d48')
+        ->and($props['buttonBgColor'])->toBe('#e11d48')
+        ->and($props['inputFocusRingColor'])->toBe('rgba(225, 29, 72, 0.18)')
+        ->and($props['productCardSelectedBgColor'])->toBe('#fdedf0')
+        ->and($props['shippingBgColor'])->toBe('#fdedf0');
+
+    $short = \App\Modules\PageBuilder\Services\BlockRegistry::getDefaultProps('CodCheckoutBlock', '#f00');
+    expect($short['inputFocusRingColor'])->toBe('rgba(255, 0, 0, 0.18)');
 });

@@ -1,7 +1,9 @@
 import { Link, router } from '@inertiajs/react';
 import { Heart, ShoppingCart } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { isComboProduct } from '@/Builder/blocks/commerceComboHelpers';
 import type { Product } from '@/types';
+import { ProductQuickSelectModal } from './ProductQuickSelectModal';
 import { SafeImage } from './SafeImage';
 
 interface ProductCardProps {
@@ -42,16 +44,18 @@ export function ProductCard({ product }: ProductCardProps) {
     }, [product.variants]);
 
     const primaryVariant = product.variants?.[0];
+    const isCombo = isComboProduct(product);
+    const requiresSelection = isCombo || Boolean(product.variants && product.variants.length > 1);
     const [isAdding, setIsAdding] = useState(false);
+    const [isSelectModalOpen, setIsSelectModalOpen] = useState(false);
 
     const handleQuickAddToCart = async (e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
         if (!isInStock || isAdding) return;
 
-        if (product.variants && product.variants.length > 1) {
-            // Multi-variant products require choosing a variant on the product page
-            router.visit(`/product/${product.slug}`);
+        if (requiresSelection) {
+            setIsSelectModalOpen(true);
             return;
         }
 
@@ -159,13 +163,29 @@ export function ProductCard({ product }: ProductCardProps) {
                                 ? 'bg-cta hover:bg-cta-hover text-cta-text cursor-pointer'
                                 : 'bg-stone-100 text-stone-400 cursor-not-allowed'
                         }`}
-                        title="Add to Cart"
-                        aria-label={`Add ${product.title} to cart`}
+                        title={requiresSelection ? 'Select Options & Add to Cart' : 'Add to Cart'}
+                        aria-label={
+                            requiresSelection
+                                ? `Select options for ${product.title}`
+                                : `Add ${product.title} to cart`
+                        }
                     >
                         <ShoppingCart className="w-4 h-4" />
                     </button>
                 </div>
             </div>
+
+            {requiresSelection && (
+                <ProductQuickSelectModal
+                    product={product}
+                    isOpen={isSelectModalOpen}
+                    onClose={() => setIsSelectModalOpen(false)}
+                    onAdded={(cartData) => {
+                        window.dispatchEvent(new CustomEvent('open-mini-cart', { detail: cartData }));
+                        router.reload({ only: ['cart'] });
+                    }}
+                />
+            )}
         </div>
     );
 }

@@ -10,6 +10,7 @@ export type ViewportMode = 'desktop' | 'tablet' | 'mobile';
 export type BlockType =
     | 'HeroBlock'
     | 'ProductSelectorBlock'
+    | 'ProductsBlock'
     | 'CodCheckoutBlock'
     | 'BenefitsGridBlock'
     | 'ReviewsBlock'
@@ -24,10 +25,30 @@ export type BlockType =
     | 'HeadingBlock'
     | 'TextBlock'
     | 'ImageBlock'
+    | 'ImageTextBlock'
+    | 'DeliveryPaymentBlock'
+    | 'ProductSpecificationsBlock'
+    | 'SizeGuideBlock'
+    | 'BusinessContactBlock'
+    | 'FooterBlock'
+    | 'ImageGalleryBlock'
+    | 'DeliveryReturnPolicyBlock'
     | 'ButtonBlock'
     | 'IconListBlock'
     | 'ImageCarouselBlock'
-    | 'TestimonialBlock';
+    | 'TestimonialBlock'
+    | 'PriceBoxBlock'
+    | 'FeatureBadgeListBlock'
+    | 'ComparisonTableBlock'
+    | 'AnnouncementBarBlock'
+    | 'DividerBlock'
+    | 'StepsTimelineBlock'
+    | 'GuaranteeBannerBlock'
+    | 'WhatsAppCallCtaBlock'
+    | 'StatsCounterBlock'
+    | 'BeforeAfterBlock'
+    | 'OfferBundleBlock'
+    | 'FloatingChatBlock';
 
 export type DeviceMode = 'desktop' | 'tablet' | 'mobile';
 
@@ -171,6 +192,12 @@ export interface HeroBlockProps {
     ctaTarget: string; // URL, tel:, or #anchor
     imageUrl?: string;
     imagePosition?: 'right' | 'left' | 'background';
+    showImagePlaceholder?: boolean;
+    overlayOpacity?: number;
+    secondaryCtaText?: string;
+    secondaryCtaTarget?: string;
+    secondaryCtaStyle?: 'outline' | 'ghost' | 'soft';
+    trustNote?: string;
     // Element-level design properties
     headlineColor?: string;
     headlineFontSize?: string;
@@ -197,10 +224,11 @@ export interface HtmlBlockProps {
 }
 
 export interface ProductSelectorBlockProps {
+    usePageProductFallback?: boolean;
     productId?: number;
     productIds?: number[];
     selectionMode?: 'single' | 'multiple';
-    defaultSelection?: 'first' | 'all' | 'specific';
+    defaultSelection?: 'first' | 'all' | 'specific' | 'none';
     defaultSelectedId?: number;
     showDescription?: boolean;
     showPrice?: boolean;
@@ -211,11 +239,43 @@ export interface ProductSelectorBlockProps {
     displayMode?: 'grid' | 'carousel';
 }
 
+export interface ProductsBlockProps {
+    title?: string;
+    subtitle?: string;
+    source?: 'all' | 'categories' | 'manual' | 'on_sale' | 'latest';
+    categoryIds?: number[];
+    manualQuery?: string;
+    productIds?: number[];
+    limit?: number;
+    orderBy?: 'name' | 'date' | 'price' | 'id';
+    order?: 'asc' | 'desc';
+    columns?: 2 | 3 | 4;
+    tabletColumns?: 2 | 3;
+    mobileColumns?: 1 | 2;
+    showPrice?: boolean;
+    showDiscountBadge?: boolean;
+    showDescription?: boolean;
+    showCategoryTabs?: boolean;
+    allCategoryTabLabel?: string;
+    orderButtonText?: string;
+    loadMoreText?: string;
+    accentColor?: string;
+}
+
+export interface BuilderCategorySummary {
+    id: number;
+    name: string;
+    slug: string;
+    products_count?: number;
+}
+
 export interface CodCheckoutBlockProps {
+    usePageProductFallback?: boolean;
+    usePredefinedProducts?: boolean;
     productId?: number;
     productIds?: number[];
     selectionMode?: 'single' | 'multiple';
-    defaultSelection?: 'first' | 'all' | 'specific';
+    defaultSelection?: 'first' | 'all' | 'specific' | 'none';
     defaultSelectedId?: number;
     showDiscountBadge?: boolean;
     badgeText?: string;
@@ -250,10 +310,25 @@ export interface CodCheckoutBlockProps {
     showRequiredMark?: boolean;
     trustText1?: string;
     trustText2?: string;
+    productsSectionTitle?: string;
+    productsSectionHintSingle?: string;
+    productsSectionHintMultiple?: string;
+    billingTitle?: string;
+    orderSummaryTitle?: string;
+    summaryProductLabel?: string;
+    summarySubtotalLabel?: string;
+    summaryShipmentLabel?: string;
+    summaryTotalLabel?: string;
+    paymentTitle?: string;
+    paymentDescription?: string;
+    privacyNoticeText?: string;
+    emptyProductMessage?: string;
 
     // ---------------------------------------------------------------------
     // Typography & layout
     // ---------------------------------------------------------------------
+    checkoutLayout?: 'one-column' | 'two-column';
+    shippingLayout?: 'one-column' | 'two-column';
     fontFamily?: string;
     accentColor?: string;
     containerMaxWidth?: string;
@@ -423,6 +498,14 @@ export interface BenefitItem {
 export interface BenefitsGridBlockProps {
     title?: string;
     columns?: 2 | 3 | 4;
+    layout?: 'centered' | 'icon-left' | 'minimal';
+    sectionTitleColor?: string;
+    cardBgColor?: string;
+    cardBorderColor?: string;
+    iconBgColor?: string;
+    iconColor?: string;
+    titleColor?: string;
+    textColor?: string;
     items: BenefitItem[];
 }
 
@@ -496,8 +579,12 @@ export interface TestimonialBlockProps {
 }
 
 export interface VideoBlockProps {
-    videoUrl: string; // YouTube, Vimeo, or direct video URL
-    aspectRatio?: '16:9' | '4:3' | '1:1';
+    videoUrl: string; // YouTube, Shorts, Vimeo, or direct video URL
+    aspectRatio?: '16:9' | '4:3' | '1:1' | '9:16';
+    posterUrl?: string;
+    useFacade?: boolean;
+    playButtonColor?: string;
+    caption?: string;
     autoplay?: boolean;
     controls?: boolean;
 }
@@ -526,10 +613,23 @@ export interface AccordionBlockProps {
 
 export interface CountdownTimerBlockProps {
     targetDate: string; // ISO timestamp
+    timerMode?: 'fixed' | 'evergreen';
+    evergreenMinutes?: number;
+    showDays?: boolean;
     headline?: string;
     urgencyText?: string;
     expiryAction?: 'hide' | 'show_message';
     expiryMessage?: string;
+    daysLabel?: string;
+    hoursLabel?: string;
+    minutesLabel?: string;
+    secondsLabel?: string;
+    accentColor?: string;
+    sectionBgColor?: string;
+    boxBgColor?: string;
+    boxTextColor?: string;
+    labelColor?: string;
+    borderColor?: string;
 }
 
 export interface StickyBarBlockProps {
@@ -537,6 +637,12 @@ export interface StickyBarBlockProps {
     buttonText: string;
     buttonTarget: string; // #anchor or URL
     placement?: 'top' | 'bottom';
+    priceText?: string;
+    oldPriceText?: string;
+    discountBadge?: string;
+    secondaryActionType?: 'none' | 'call' | 'whatsapp';
+    secondaryActionLabel?: string;
+    secondaryActionTarget?: string;
 }
 
 export interface ContainerBlockProps {
@@ -586,7 +692,13 @@ export interface ImageBlockProps {
 
 export interface ButtonBlockProps {
     text: string;
+    subText?: string;
     target?: string;
+    productId?: number;
+    variant?: 'solid' | 'outline' | 'gradient';
+    gradientEndColor?: string;
+    icon?: 'none' | 'arrow' | 'cart' | 'phone' | 'whatsapp' | 'sparkles';
+    iconPosition?: 'left' | 'right';
     size?: 'sm' | 'md' | 'lg' | 'xl';
     width?: 'auto' | 'full';
     align?: 'left' | 'center' | 'right';
@@ -632,6 +744,333 @@ export interface ImageCarouselBlockProps {
     loop?: boolean;
 }
 
+export interface PriceBoxBlockProps {
+    salePrice: string;
+    regularPrice?: string;
+    discountBadge?: string;
+    offerNote?: string;
+    layout?: 'inline' | 'card' | 'stacked';
+    align?: 'left' | 'center' | 'right';
+    salePriceColor?: string;
+    salePriceFontSize?: string;
+    regularPriceColor?: string;
+    badgeBgColor?: string;
+    badgeTextColor?: string;
+    cardBgColor?: string;
+    cardBorderColor?: string;
+    borderRadius?: string;
+}
+
+export interface FeatureBadgeItem {
+    id: string;
+    text: string;
+}
+
+export interface FeatureBadgeListBlockProps {
+    layout?: 'vertical' | 'horizontal' | 'grid-2';
+    iconType?: 'check' | 'shield' | 'truck' | 'star' | 'sparkles';
+    iconColor?: string;
+    textColor?: string;
+    pillStyle?: 'none' | 'soft' | 'bordered';
+    pillBgColor?: string;
+    fontSize?: string;
+    gap?: string;
+    items: FeatureBadgeItem[];
+}
+
+export interface ComparisonTableRow {
+    id: string;
+    feature: string;
+    leftValue: string;
+    rightValue: string;
+}
+
+export interface ComparisonTableBlockProps {
+    title?: string;
+    subtitle?: string;
+    leftHeader?: string;
+    rightHeader?: string;
+    leftAccentColor?: string;
+    rightAccentColor?: string;
+    rows: ComparisonTableRow[];
+}
+
+export interface AnnouncementBarBlockProps {
+    badgeText?: string;
+    message: string;
+    linkText?: string;
+    linkUrl?: string;
+    icon?: 'none' | 'sparkles' | 'truck' | 'flame' | 'tag' | 'gift';
+    backgroundColor?: string;
+    textColor?: string;
+    badgeBgColor?: string;
+    badgeTextColor?: string;
+    fontSize?: string;
+    align?: 'left' | 'center' | 'right';
+}
+
+export interface DividerBlockProps {
+    lineStyle?: 'solid' | 'dashed' | 'dotted' | 'gradient' | 'none';
+    color?: string;
+    thickness?: number;
+    widthPercent?: number;
+    spacingY?: number;
+    mobileSpacingY?: number;
+    align?: 'left' | 'center' | 'right';
+    label?: string;
+    labelColor?: string;
+}
+
+export interface StepTimelineItem {
+    id: string;
+    badge?: string;
+    title: string;
+    description: string;
+}
+
+export interface StepsTimelineBlockProps {
+    title?: string;
+    subtitle?: string;
+    layout?: 'horizontal' | 'vertical' | 'cards';
+    accentColor?: string;
+    cardBgColor?: string;
+    cardBorderColor?: string;
+    titleColor?: string;
+    textColor?: string;
+    steps: StepTimelineItem[];
+}
+
+export interface GuaranteeHighlightItem {
+    id: string;
+    text: string;
+}
+
+export interface GuaranteeBannerBlockProps {
+    layout?: 'card' | 'banner' | 'trust-strip';
+    icon?: 'shield' | 'award' | 'check' | 'refresh' | 'truck';
+    sealText?: string;
+    headline: string;
+    description?: string;
+    highlights?: GuaranteeHighlightItem[];
+    accentColor?: string;
+    bgColor?: string;
+    borderColor?: string;
+    titleColor?: string;
+    textColor?: string;
+}
+
+export interface WhatsAppCallCtaBlockProps {
+    layout?: 'card' | 'compact';
+    headline?: string;
+    subtitle?: string;
+    phoneNumber?: string;
+    callButtonLabel?: string;
+    whatsappNumber?: string;
+    whatsappMessage?: string;
+    whatsappButtonLabel?: string;
+    availabilityNote?: string;
+    bgColor?: string;
+    borderColor?: string;
+    titleColor?: string;
+    callButtonBgColor?: string;
+    whatsappButtonBgColor?: string;
+}
+
+export interface StatCounterItem {
+    id: string;
+    value: string;
+    label: string;
+    sublabel?: string;
+}
+
+export interface StatsCounterBlockProps {
+    title?: string;
+    layout?: 'cards' | 'strip' | 'minimal';
+    columns?: 2 | 3 | 4;
+    accentColor?: string;
+    cardBgColor?: string;
+    cardBorderColor?: string;
+    labelColor?: string;
+    sublabelColor?: string;
+    stats: StatCounterItem[];
+}
+
+export interface BeforeAfterBlockProps {
+    title?: string;
+    subtitle?: string;
+    beforeImageUrl: string;
+    afterImageUrl: string;
+    beforeLabel?: string;
+    afterLabel?: string;
+    initialPosition?: number;
+    aspectRatio?: '16:9' | '4:3' | '1:1';
+    accentColor?: string;
+}
+
+export interface OfferBundleItem {
+    id: string;
+    name: string;
+    badge?: string;
+    salePrice: string;
+    regularPrice?: string;
+    savingsText?: string;
+    featuresText?: string;
+    ctaText?: string;
+    ctaTarget?: string;
+    highlighted?: boolean;
+}
+
+export interface OfferBundleBlockProps {
+    title?: string;
+    subtitle?: string;
+    accentColor?: string;
+    cardBgColor?: string;
+    borderColor?: string;
+    bundles: OfferBundleItem[];
+}
+
+export interface FloatingChatBlockProps {
+    position?: 'bottom-right' | 'bottom-left';
+    offsetBottom?: string;
+    offsetSide?: string;
+    buttonLabel?: string;
+    greetingTitle?: string;
+    greetingSubtitle?: string;
+    primaryColor?: string;
+    pulseAnimation?: boolean;
+    defaultOpen?: boolean;
+    showCall?: boolean;
+    phoneNumber?: string;
+    callLabel?: string;
+    showWhatsApp?: boolean;
+    whatsappNumber?: string;
+    whatsappMessage?: string;
+    whatsappLabel?: string;
+    showMessenger?: boolean;
+    messengerUsername?: string;
+    messengerLabel?: string;
+    showTelegram?: boolean;
+    telegramUsername?: string;
+    telegramLabel?: string;
+    showEmail?: boolean;
+    emailAddress?: string;
+    emailLabel?: string;
+}
+
+export interface DeliveryReturnPolicyBlockProps {
+    title?: string; policyLayout?: 'compact' | 'full'; accentColor?: string;
+    showDelivery?: boolean; deliveryTitle?: string; deliveryText?: string; deliveryLink?: string; deliveryLinkLabel?: string;
+    showReturn?: boolean; returnTitle?: string; returnText?: string; returnLink?: string; returnLinkLabel?: string;
+}
+
+export interface ImageGalleryItem { id: string; imageUrl: string; altText: string; caption: string; visible: boolean }
+export interface ImageGalleryBlockProps {
+    title?: string; description?: string; galleryImages?: ImageGalleryItem[];
+    desktopColumns?: '1' | '2' | '3' | '4' | '5' | '6';
+    tabletColumns?: '1' | '2' | '3' | '4'; mobileColumns?: '1' | '2';
+    imageRatio?: 'square' | 'landscape' | 'portrait' | 'wide'; imageFit?: 'cover' | 'contain'; galleryGap?: string;
+}
+
+export interface FooterLink { id: string; label: string; url: string; visible: boolean }
+export interface FooterLinkGroup { id: string; title: string; visible: boolean; links: FooterLink[] }
+export interface FooterBlockProps {
+    brandName?: string; brandDescription?: string; contactHeading?: string;
+    address?: string; phone?: string; email?: string; copyright?: string;
+    groups?: FooterLinkGroup[]; desktopColumns?: '2' | '3' | '4'; mobileColumns?: '1' | '2';
+    backgroundColor?: string; textColor?: string; linkColor?: string;
+}
+
+export interface BusinessContactLink {
+    id: string;
+    label: string;
+    url: string;
+    visible: boolean;
+}
+
+export interface BusinessContactBlockProps {
+    title?: string;
+    displayLayout?: 'cards' | 'list';
+    accentColor?: string;
+    businessName?: string;
+    showBusinessName?: boolean;
+    address?: string;
+    showAddress?: boolean;
+    phone?: string;
+    showPhone?: boolean;
+    email?: string;
+    showEmail?: boolean;
+    businessHours?: string;
+    showBusinessHours?: boolean;
+    websiteUrl?: string;
+    showWebsite?: boolean;
+    contactLinks?: BusinessContactLink[];
+}
+
+export interface SizeGuideColumn {
+    id: string;
+    label: string;
+}
+
+export interface SizeGuideRow {
+    id: string;
+    cells: string[];
+    visible: boolean;
+}
+
+export interface SizeGuideBlockProps {
+    title?: string;
+    instructions?: string;
+    sizeUnit?: '' | 'cm' | 'in';
+    imageUrl?: string;
+    altText?: string;
+    guideImagePosition?: 'above' | 'below';
+    accentColor?: string;
+    sizeChart?: { columns: SizeGuideColumn[]; rows: SizeGuideRow[] };
+}
+
+export interface ProductSpecificationRow {
+    id: string;
+    label: string;
+    value: string;
+    visible: boolean;
+}
+
+export interface ProductSpecificationsBlockProps {
+    title?: string;
+    description?: string;
+    specLayout?: 'table' | 'cards';
+    accentColor?: string;
+    specRows?: ProductSpecificationRow[];
+}
+
+export interface DeliveryPaymentItem {
+    id: string;
+    title: string;
+    description: string;
+    visible: boolean;
+}
+
+export interface DeliveryPaymentBlockProps {
+    title?: string;
+    displayLayout?: 'cards' | 'list';
+    accentColor?: string;
+    items?: DeliveryPaymentItem[];
+}
+
+export interface ImageTextBlockProps {
+    title?: string;
+    description?: string;
+    imageUrl?: string;
+    altText?: string;
+    imagePosition?: 'left' | 'right';
+    mobileImagePosition?: 'first' | 'last';
+    showButton?: boolean;
+    buttonText?: string;
+    buttonTarget?: string;
+    buttonBgColor?: string;
+    buttonTextColor?: string;
+}
+
 export type BlockProps =
     | HeroBlockProps
     | ProductSelectorBlockProps
@@ -649,10 +1088,31 @@ export type BlockProps =
     | HeadingBlockProps
     | TextBlockProps
     | ImageBlockProps
+    | ImageTextBlockProps
+    | DeliveryPaymentBlockProps
+    | ProductSpecificationsBlockProps
+    | SizeGuideBlockProps
+    | BusinessContactBlockProps
+    | FooterBlockProps
+    | ImageGalleryBlockProps
+    | DeliveryReturnPolicyBlockProps
     | ButtonBlockProps
     | IconListBlockProps
     | ImageCarouselBlockProps
     | TestimonialBlockProps
+    | PriceBoxBlockProps
+    | FeatureBadgeListBlockProps
+    | ComparisonTableBlockProps
+    | AnnouncementBarBlockProps
+    | DividerBlockProps
+    | StepsTimelineBlockProps
+    | GuaranteeBannerBlockProps
+    | WhatsAppCallCtaBlockProps
+    | StatsCounterBlockProps
+    | BeforeAfterBlockProps
+    | OfferBundleBlockProps
+    | ProductsBlockProps
+    | FloatingChatBlockProps
     | Record<string, unknown>;
 
 export interface Block<TProps = BlockProps> {
@@ -734,5 +1194,6 @@ export interface BuilderEditorProps {
         regular_price: string | number;
         sale_price: string | number | null;
     }>;
+    categories?: BuilderCategorySummary[];
     ai: BuilderAiConfig;
 }

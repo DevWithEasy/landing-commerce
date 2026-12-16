@@ -1,3 +1,9 @@
+import { editorFeedbackText, type EditorFeedback } from '@/Builder/editorFeedback';
+import { applyTemplateChoice } from '@/Builder/applyTemplate';
+import { sectionInsertionIndex } from '@/Builder/presets/sectionInsertion';
+import { dragPlacementFromEvent } from '@/Builder/dragPlacement';
+import { findBlockPath } from '@/Builder/treeRules';
+import { buildSectionPreset, SECTION_PRESETS, type SectionPresetId } from '@/Builder/presets/sectionPresets';
 import {
     DndContext,
     DragOverlay,
@@ -14,12 +20,17 @@ import {
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { Head } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AiGenerateModal } from '@/Builder/components/AiGenerateModal';
 import { Canvas } from '@/Builder/components/Canvas';
 import { LeftSidebar } from '@/Builder/components/LeftSidebar';
 import { RevisionsDrawer } from '@/Builder/components/RevisionsDrawer';
+import { TemplatesModal } from '@/Builder/components/TemplatesModal';
 import { TopBar } from '@/Builder/components/TopBar';
+import { PublishChecklist } from '@/Builder/components/PublishChecklist';
+import { buildPublishChecklist } from '@/Builder/publishChecklist';
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
+import { blockLabel } from '@/Builder/blockLabels';
 import {
     findBlockInTree,
     findParentInTree,
@@ -32,30 +43,55 @@ export default function Editor({
     initialAst,
     blockDefinitions,
     products,
+    categories,
     ai = { configured: false, enabled: false, model: null },
 }: BuilderEditorProps) {
+    const bn = useAdminLanguage() === 'bn';
     const {
         ast,
         setAst,
         setAvailableProducts,
+        setAvailableCategories,
         addBlock,
         addBlocks,
+        replaceBlocks,
         moveBlock,
-        reorderBlocks,
         undo,
         redo,
         canUndo,
         canRedo,
         selectedBlockId,
         setSelectedBlockId,
+        viewport,
+        setViewport,
     } = useBuilderStore();
 
+    const [pageState, setPageState] = useState(landingPage);
+    const [savedSignature, setSavedSignature] = useState(() => JSON.stringify(initialAst));
+    const [savedRevision, setSavedRevision] = useState<LandingPageRevisionSummary | null>(landingPage.revisions?.[0] ?? null);
+    const saveGuard = useRef(false);
+    const [checklistOpen, setChecklistOpen] = useState(false);
+    const closeChecklist = useCallback(() => setChecklistOpen(false), []);
+    const [publishing, setPublishing] = useState(false);
+    const [publishError, setPublishError] = useState<EditorFeedback | null>(null);
+    const [reviewedAst, setReviewedAst] = useState<BuilderEditorProps['initialAst'] | null>(null);
+    const dirty = JSON.stringify(ast) !== savedSignature;
+    const issues = useMemo(() => buildPublishChecklist(ast, products, reviewedAst === ast, bn ? 'bn' : 'en'), [ast, products, reviewedAst, bn]);
+    useEffect(() => { if (viewport === 'mobile') setReviewedAst(ast); }, [viewport, ast]);
+
+    const [loadedAst, setLoadedAst] = useState<BuilderEditorProps['initialAst'] | null>(null);
     const [isSaving, setIsSaving] = useState(false);
-    const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
-    const [saveError, setSaveError] = useState<string | null>(null);
+    const [saveSuccess, setSaveSuccess] = useState<EditorFeedback | null>(null);
+    const [saveError, setSaveError] = useState<EditorFeedback | null>(null);
     const [isRevisionsOpen, setIsRevisionsOpen] = useState(false);
+    const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
+    const closeTemplates = useCallback(() => setIsTemplatesOpen(false), []);
     const [isAiOpen, setIsAiOpen] = useState(false);
+    const operationError = useBuilderStore((state) => state.operationError);
     const [targetContainerId, setTargetContainerId] = useState<string | null>(null);
+    const [sectionAnchorId, setSectionAnchorId] = useState<string | null>(null);
+    const [paletteRequest, setPaletteRequest] = useState(0);
+    const [sectionDragId, setSectionDragId] = useState<SectionPresetId | null>(null);
     const [paletteDragType, setPaletteDragType] = useState<BlockType | null>(null);
 
     // Draggable left panel width with localStorage persistence
@@ -69,6 +105,7 @@ export default function Editor({
     });
 
     const [isResizingLeft, setIsResizingLeft] = useState(false);
+    const [smallScreenPane, setSmallScreenPane] = useState<'panel' | 'canvas'>('canvas');
 
     // Mouse drag handler for resizing left panel
     const startResizingLeft = (e: React.MouseEvent) => {
@@ -108,18 +145,27 @@ export default function Editor({
         };
     }, [isResizingLeft]);
 
-    // Initialize AST and products into Zustand store on mount
+    // Initialize the document independently: product/category refreshes must never
+    // reset unsaved canvas changes back to the original revision.
     useEffect(() => {
-        if (initialAst) {
-            setAst(initialAst);
-        }
-        if (products) {
-            setAvailableProducts(products as unknown as import('@/types').Product[]);
-        }
-    }, [initialAst, products, setAst, setAvailableProducts]);
+        setAst(initialAst);
+        setLoadedAst(initialAst);
+    }, [initialAst, setAst]);
+
+    useEffect(() => {
+        setAvailableProducts(products as unknown as import('@/types').Product[]);
+    }, [products, setAvailableProducts]);
+
+    useEffect(() => {
+        setAvailableCategories(categories ?? []);
+    }, [categories, setAvailableCategories]);
 
     // Handle saving current AST to backend revision endpoint
     const handleSave = useCallback(async () => {
+        if (saveGuard.current || publishing) return;
+        saveGuard.current = true;
+        if (document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable) document.activeElement.blur();
+        const savedAst = useBuilderStore.getState().ast;
         setIsSaving(true);
         setSaveSuccess(null);
         setSaveError(null);
@@ -136,7 +182,7 @@ export default function Editor({
                     Accept: 'application/json',
                     'X-CSRF-TOKEN': csrfToken,
                 },
-                body: JSON.stringify({ ast }),
+                body: JSON.stringify({ ast: savedAst, base_revision_id: savedRevision?.id ?? 0 }),
             });
 
             const data = (await response.json()) as {
@@ -149,15 +195,15 @@ export default function Editor({
                     created_by: string | null;
                     created_at: string;
                 };
-                published_revision_id?: number;
+                published_revision_id?: number | null;
             };
 
             if (!response.ok) {
                 if (data.errors) {
                     const firstMsg = Object.values(data.errors).flat()[0];
-                    setSaveError(firstMsg || 'Validation failed. Please verify block inputs.');
+                    setSaveError(firstMsg ? { en: 'Could not save', bn: 'সংরক্ষণ করা যায়নি', detail: firstMsg } : { en: 'Could not save. Check the block information.', bn: 'সংরক্ষণ করা যায়নি। ব্লকের তথ্য যাচাই করুন।' });
                 } else {
-                    setSaveError(data.message || 'Failed to save revision.');
+                    setSaveError(data.message ? { en: 'Could not save', bn: 'সংরক্ষণ করা যায়নি', detail: data.message } : { en: 'Could not save. Please try again.', bn: 'সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।' });
                 }
                 return;
             }
@@ -167,15 +213,16 @@ export default function Editor({
                     id: data.revision.id,
                     landing_page_id: landingPage.id,
                     revision_number: data.revision.revision_number,
-                    ast_content: ast,
+                    ast_content: savedAst,
                     created_by: data.revision.created_by,
                     created_at: data.revision.created_at || new Date().toISOString(),
                 };
-                landingPage.revisions = [newRev, ...(landingPage.revisions || [])];
-                landingPage.published_revision_id = data.published_revision_id || data.revision.id;
+                setSavedRevision(newRev);
+                setSavedSignature(JSON.stringify(savedAst));
+                setPageState(current => ({ ...current, revisions: [newRev, ...(current.revisions || [])] }));
             }
 
-            setSaveSuccess(data.message || 'Revision saved successfully.');
+            setSaveSuccess({ en: 'Draft saved; it has not been published yet.', bn: 'খসড়া সংরক্ষিত হয়েছে; এখনো প্রকাশ করা হয়নি।' });
             setTimeout(() => setSaveSuccess(null), 3500);
 
             // Auto-reload open live preview tabs
@@ -185,16 +232,36 @@ export default function Editor({
                     ch.postMessage({ type: 'RELOAD_PREVIEW', pageId: landingPage.id, timestamp: Date.now() });
                     ch.close();
                 }
-            } catch (_) {}
+            } catch { /* Preview reload is best effort. */ }
             try {
                 localStorage.setItem(`lc_preview_reload_${landingPage.id}`, String(Date.now()));
-            } catch (_) {}
+            } catch { /* Preview reload is best effort. */ }
         } catch {
-            setSaveError('Network error while saving. Please check your connection.');
+            setSaveError({ en: 'Could not save. Check your internet connection and try again.', bn: 'সংরক্ষণ করা যায়নি। ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করুন।' });
         } finally {
+            saveGuard.current = false;
             setIsSaving(false);
         }
-    }, [ast, landingPage]);
+    }, [landingPage.id, savedRevision, publishing]);
+
+    const handlePublish = async () => {
+        if (publishing || saveGuard.current || !savedRevision || JSON.stringify(useBuilderStore.getState().ast) !== savedSignature) return;
+        setPublishing(true);
+        setPublishError(null);
+        try {
+            const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+            const response = await fetch(`/admin/landing-pages/${landingPage.id}/publish`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                body: JSON.stringify({ revision_id: savedRevision.id }),
+            });
+            const data = await response.json() as { message?: string; published_revision_id?: number };
+            if (!response.ok) { setPublishError(data.message || { en: 'Could not publish.', bn: 'প্রকাশ করা যায়নি।' }); return; }
+            setPageState(current => ({ ...current, status: 'published', published_revision_id: data.published_revision_id ?? savedRevision.id }));
+            setChecklistOpen(false);
+            setSaveSuccess({ en: `Published revision #${savedRevision.revision_number}.`, bn: `সংস্করণ #${savedRevision.revision_number} প্রকাশিত হয়েছে।` });
+        } catch { setPublishError({ en: 'Connection lost. Check whether the page was published before trying again.', bn: 'সংযোগ বিচ্ছিন্ন হয়েছে। পেজটি প্রকাশ হয়েছে কি না যাচাই করে আবার চেষ্টা করুন।' }); }
+        finally { setPublishing(false); }
+    };
 
     // Global keyboard shortcuts (Save, Undo, Redo)
     useEffect(() => {
@@ -204,6 +271,8 @@ export default function Editor({
             if (isModifier && e.key.toLowerCase() === 's') {
                 e.preventDefault();
                 handleSave();
+            } else if (isModifier && (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLElement && (e.target.isContentEditable || !!e.target.closest('[contenteditable="true"], [contenteditable="plaintext-only"]'))))) {
+                return; // Let the browser undo/redo within the focused editor.
             } else if (isModifier && e.key.toLowerCase() === 'z') {
                 if (e.shiftKey) {
                     e.preventDefault();
@@ -225,7 +294,7 @@ export default function Editor({
     // Warn about unsaved changes on browser close or navigation away
     useEffect(() => {
         const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-            if (canUndo()) {
+            if (JSON.stringify(useBuilderStore.getState().ast) !== savedSignature) {
                 e.preventDefault();
                 e.returnValue = '';
             }
@@ -233,7 +302,7 @@ export default function Editor({
 
         window.addEventListener('beforeunload', handleBeforeUnload);
         return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-    }, [canUndo]);
+    }, [savedSignature]);
 
     // Configure sensors for drag and drop
     const sensors = useSensors(
@@ -250,28 +319,17 @@ export default function Editor({
     // Handle drag start so palette drags show a floating preview.
     const handleDragStart = (event: DragStartEvent) => {
         const data = event.active.data.current as
-            { source?: string; blockType?: BlockType } | undefined;
+            { source?: string; blockType?: BlockType; presetId?: SectionPresetId } | undefined;
 
+        if (data?.source === 'section-preset' && data.presetId) setSectionDragId(data.presetId);
         if (data?.source === 'palette' && data.blockType) {
             setPaletteDragType(data.blockType);
         }
     };
 
     const handleDragCancel = () => {
+        setSectionDragId(null);
         setPaletteDragType(null);
-    };
-
-    const isDropAfter = (event: DragEndEvent): boolean => {
-        const translated = event.active.rect.current.translated;
-
-        if (!translated || !event.over) {
-            return false;
-        }
-
-        const activeMiddle = translated.top + translated.height / 2;
-        const overMiddle = event.over.rect.top + event.over.rect.height / 2;
-
-        return activeMiddle > overMiddle;
     };
 
     const createBlock = (blockType: BlockType): Block | null => {
@@ -312,151 +370,78 @@ export default function Editor({
         }
 
         addBlock(newBlock, parentId, index);
-        setSelectedBlockId(newBlock.id);
+    };
+
+    // Ready sections are inserted at page level so their nested blocks stay within AST depth limits.
+    const insertSection = (id: SectionPresetId, index?: number) => {
+        const block = buildSectionPreset(id, blockDefinitions);
+        if (addBlock(block, null, index)) {
+            // Select the purpose-built content block so its controls open immediately.
+            setSelectedBlockId(block.children?.[block.children.length - 1]?.id ?? block.id);
+            setSectionAnchorId(null);
+        }
+    };
+    const handleAddSection = (id: SectionPresetId) => {
+        const current = useBuilderStore.getState();
+        insertSection(id, sectionInsertionIndex(current.ast.blocks, sectionAnchorId || current.selectedBlockId, true));
     };
 
     // Handle drag end reordering, cross-container moving and palette drops.
     const handleDragEnd = (event: DragEndEvent) => {
         const { active, over } = event;
         const activeData = active.data.current as
-            { source?: string; blockType?: BlockType } | undefined;
+            { source?: string; blockType?: BlockType; presetId?: SectionPresetId } | undefined;
         const paletteType = activeData?.source === 'palette' ? activeData.blockType : null;
 
         setPaletteDragType(null);
+        setSectionDragId(null);
 
         if (!over) {
             return;
         }
 
-        const overId = String(over.id);
-
-        // Palette block dropped somewhere on the canvas.
-        if (paletteType) {
-            if (overId === 'canvas_end_drop') {
-                insertBlock(paletteType, null, ast.blocks.length);
-                return;
-            }
-
-            if (overId.startsWith('container_drop_')) {
-                const containerId = overId.replace('container_drop_', '');
-                const container = findBlockInTree(ast.blocks, containerId);
-                insertBlock(paletteType, containerId, container?.children?.length ?? 0);
-                return;
-            }
-
-            const targetBlock = findBlockInTree(ast.blocks, overId);
-
-            if (targetBlock && (targetBlock.type === 'ContainerBlock' || targetBlock.type === 'GridBlock')) {
-                insertBlock(paletteType, targetBlock.id, targetBlock.children?.length ?? 0);
-                return;
-            }
-
-            const targetInfo = findParentInTree(ast.blocks, overId);
-
-            if (targetInfo) {
-                const targetParentId = targetInfo.parent ? targetInfo.parent.id : null;
-                const targetIndex = targetInfo.index + (isDropAfter(event) ? 1 : 0);
-                insertBlock(paletteType, targetParentId, targetIndex);
-            } else {
-                insertBlock(paletteType, null, ast.blocks.length);
-            }
-
+        const placement = dragPlacementFromEvent(useBuilderStore.getState().ast.blocks, event);
+        if (!placement) return;
+        if (placement.error) {
+            useBuilderStore.setState({ operationError: placement.error });
             return;
         }
-
-        if (active.id === over.id) {
-            return;
-        }
-
-        const activeId = String(active.id);
-
-        // Case 1: Dropped onto the end-of-page drop zone.
-        if (overId === 'canvas_end_drop') {
-            moveBlock(activeId, null, ast.blocks.length);
-            return;
-        }
-
-        // Case 2: Dropped onto a container drop target.
-        if (overId.startsWith('container_drop_')) {
-            const containerId = overId.replace('container_drop_', '');
-            const container = findBlockInTree(ast.blocks, containerId);
-            moveBlock(activeId, containerId, container?.children?.length ?? 0);
-            return;
-        }
-
-        // Case 2b: Dropped directly onto a container/grid block.
-        const targetBlock = findBlockInTree(ast.blocks, overId);
-        if (
-            targetBlock &&
-            (targetBlock.type === 'ContainerBlock' || targetBlock.type === 'GridBlock') &&
-            targetBlock.id !== activeId
-        ) {
-            moveBlock(activeId, targetBlock.id, targetBlock.children?.length ?? 0);
-            return;
-        }
-
-        // Case 3: Dropped over a sibling or nested block.
-        const targetInfo = findParentInTree(ast.blocks, overId);
-
-        if (targetInfo) {
-            const targetParentId = targetInfo.parent ? targetInfo.parent.id : null;
-            moveBlock(activeId, targetParentId, targetInfo.index);
-            return;
-        }
-
-        // Root-level fallback
-        const oldIndex = ast.blocks.findIndex((b) => b.id === activeId);
-        const newIndex = ast.blocks.findIndex((b) => b.id === overId);
-
-        if (oldIndex !== -1 && newIndex !== -1) {
-            reorderBlocks(oldIndex, newIndex);
+        if (activeData?.source === 'section-preset' && activeData.presetId) {
+            insertSection(activeData.presetId, placement.index);
+        } else if (paletteType) {
+            insertBlock(paletteType, placement.parentId, placement.index);
+        } else {
+            moveBlock(String(active.id), placement.parentId, placement.index);
         }
     };
 
     // Clear targetContainerId automatically if the container block was removed
     useEffect(() => {
-        if (targetContainerId && !findBlockInTree(ast.blocks, targetContainerId)) {
+        if (targetContainerId && (!findBlockInTree(ast.blocks, targetContainerId) || (selectedBlockId && selectedBlockId !== targetContainerId))) {
             setTargetContainerId(null);
         }
-    }, [ast.blocks, targetContainerId]);
+    }, [ast.blocks, targetContainerId, selectedBlockId]);
+    useEffect(() => {
+        if (sectionAnchorId && !findBlockInTree(ast.blocks, sectionAnchorId)) setSectionAnchorId(null);
+    }, [ast.blocks, sectionAnchorId]);
 
-    // Collision detection that prioritizes container drop targets and nested children under the pointer
-    const customCollisionDetection: CollisionDetection = useCallback(
-        (args) => {
-            const pointerCollisions = pointerWithin(args);
-
-            if (pointerCollisions.length > 0) {
-                const containerDropCollision = pointerCollisions.find((c) =>
-                    String(c.id).startsWith('container_drop_')
-                );
-
-                if (containerDropCollision) {
-                    const containerId = String(containerDropCollision.id).replace(
-                        'container_drop_',
-                        ''
-                    );
-                    const containerBlock = findBlockInTree(ast.blocks, containerId);
-                    const childIds = new Set(
-                        (containerBlock?.children ?? []).map((child) => child.id)
-                    );
-                    const childCollision = pointerCollisions.find((c) =>
-                        childIds.has(String(c.id))
-                    );
-
-                    if (childCollision) {
-                        return [childCollision, containerDropCollision];
-                    }
-
-                    return [containerDropCollision];
-                }
-
-                return pointerCollisions;
-            }
-
-            return closestCenter(args);
-        },
-        [ast.blocks]
-    );
+    // Prefer the deepest target under the pointer; an outside pointer is not a drop.
+    const customCollisionDetection: CollisionDetection = useCallback((args) => {
+        const collisions = pointerWithin(args);
+        if (collisions.length) {
+            return [...collisions].sort((a, b) => {
+                const depth = (id: string) => {
+                    if (id === 'canvas_end_drop') return 0;
+                    const blockId = id.startsWith('container_drop_') ? id.slice('container_drop_'.length) : id;
+                    return findBlockPath(ast.blocks, blockId)?.length ?? -1;
+                };
+                const difference = depth(String(b.id)) - depth(String(a.id));
+                if (difference) return difference;
+                return Number(String(b.id).startsWith('container_drop_')) - Number(String(a.id).startsWith('container_drop_'));
+            });
+        }
+        return args.pointerCoordinates ? [] : closestCenter(args);
+    }, [ast.blocks]);
 
     // Add a block from the palette. Clicking inserts relative to the current
     // selection (or into the selected container) instead of always appending.
@@ -500,23 +485,38 @@ export default function Editor({
 
     const handleInsertAiDesign = (generatedBlocks: Block[]) => {
         // Insert the reviewed design at the page root in either generation mode.
-        addBlocks(generatedBlocks, null);
-        setIsAiOpen(false);
+        if (addBlocks(generatedBlocks, null)) { setIsAiOpen(false); return; }
+        return useBuilderStore.getState().operationError || (bn ? 'ডিজাইন যোগ করা যায়নি।' : 'Could not add the design.');
+    };
+
+    const handleApplyTemplate = (templateBlocks: Block[], mode: 'replace' | 'append') => {
+        applyTemplateChoice(templateBlocks, mode, {
+            hasContent: () => useBuilderStore.getState().ast.blocks.length > 0,
+            confirmReplace: () => window.confirm(bn ? 'এই টেমপ্লেট দিলে ক্যানভাসের বর্তমান সব ব্লক প্রতিস্থাপিত হবে, অসংরক্ষিত কাজসহ। পেজের সেটিংস থাকবে এবং Undo দিয়ে আগের ক্যানভাস ফেরানো যাবে। চালিয়ে যাবেন?' : 'Applying this template will replace all current canvas blocks, including unsaved work. Page settings remain, and Undo can restore the previous canvas. Continue?'),
+            replace: replaceBlocks,
+            append: (blocks) => addBlocks(blocks, null),
+            close: () => setIsTemplatesOpen(false),
+        });
     };
 
     return (
         <>
-            <Head title={`Builder - ${landingPage.title}`} />
+            <Head title={`${bn ? 'বিল্ডার' : 'Builder'} - ${landingPage.title}`} />
 
             <div className="h-screen flex flex-col bg-slate-100 overflow-hidden font-sans">
                 {/* Header TopBar */}
                 <TopBar
-                    landingPage={landingPage}
-                    isSaving={isSaving}
-                    saveSuccess={saveSuccess}
-                    saveError={saveError}
+                    landingPage={pageState}
+                    isSaving={isSaving || publishing}
+                    hasUnsavedChanges={dirty}
+                    savedRevisionNumber={savedRevision?.revision_number ?? null}
+                    hasUnpublishedDraft={!!savedRevision && (pageState.status !== 'published' || pageState.published_revision_id !== savedRevision.id)}
+                    saveSuccess={editorFeedbackText(saveSuccess, bn)}
+                    saveError={editorFeedbackText(saveError, bn)}
                     onSave={handleSave}
+                    onOpenPublish={() => { if (document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable) document.activeElement.blur(); setPublishError(null); setChecklistOpen(true); }}
                     onOpenRevisions={() => setIsRevisionsOpen(true)}
+                    onOpenTemplates={() => setIsTemplatesOpen(true)}
                     onOpenAi={() => setIsAiOpen(true)}
                 />
 
@@ -528,41 +528,64 @@ export default function Editor({
                     onDragEnd={handleDragEnd}
                     onDragCancel={handleDragCancel}
                 >
-                    <div className="flex-1 flex overflow-hidden relative">
+                    <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
+                        <div className="flex shrink-0 gap-2 border-b border-slate-200 bg-white px-3 py-2 md:hidden" aria-label={bn ? 'কাজের জায়গার ভিউ' : 'Workspace view'}>
+                            <button type="button" aria-pressed={smallScreenPane === 'panel'} onClick={() => setSmallScreenPane('panel')} className="rounded border border-slate-300 px-3 py-1 text-xs font-bold aria-pressed:bg-primary-700 aria-pressed:text-white">{bn ? 'ব্লক ও সেটিংস' : 'Blocks & Settings'}</button>
+                            <button type="button" aria-pressed={smallScreenPane === 'canvas'} onClick={() => setSmallScreenPane('canvas')} className="rounded border border-slate-300 px-3 py-1 text-xs font-bold aria-pressed:bg-primary-700 aria-pressed:text-white">{bn ? 'ক্যানভাস' : 'Canvas'}</button>
+                        </div>
+                        <div className="flex min-h-0 flex-1 overflow-hidden">
+                        <div className={`${smallScreenPane === 'panel' ? 'flex' : 'hidden'} w-full min-w-0 md:flex md:w-auto`}>
                         <LeftSidebar
                             width={leftWidth}
                             blockDefinitions={blockDefinitions}
                             products={products}
                             onAddBlock={handleAddBlock}
+                            onAddSection={handleAddSection}
                             targetContainerId={targetContainerId}
-                            onClearTargetContainer={() => setTargetContainerId(null)}
+                            onClearTargetContainer={() => { setTargetContainerId(null); setSelectedBlockId(null); }}
+                            onEnterContainer={(id) => { setTargetContainerId(id); setSectionAnchorId(null); }}
+                            paletteRequest={paletteRequest}
+                            sectionAnchorId={sectionAnchorId}
+                            onClearSectionAnchor={() => setSectionAnchorId(null)}
                         />
 
+                        </div>
                         {/* Left Panel Resize Handle (Mouse Drag) */}
                         <div
                             onMouseDown={startResizingLeft}
-                            title="Drag to resize panel (মাউস দিয়ে টেনে প্রস্থ পরিবর্তন করুন)"
-                            className="w-1.5 hover:w-2 bg-transparent hover:bg-primary-500/30 active:bg-primary-600 transition-all cursor-col-resize flex items-center justify-center relative select-none z-20 shrink-0 group"
+                            title={bn ? 'প্যানেলের প্রস্থ পরিবর্তন করতে টানুন' : 'Drag to resize panel'}
+                            className="hidden md:flex w-1.5 hover:w-2 bg-transparent hover:bg-primary-500/30 active:bg-primary-600 transition-all cursor-col-resize items-center justify-center relative select-none z-20 shrink-0 group"
                         >
                             <div className="w-0.5 h-8 bg-gray-300 group-hover:bg-primary-600 rounded-full transition-colors" />
                         </div>
 
-                        <Canvas
+                        <div className={`${smallScreenPane === 'canvas' ? 'flex' : 'hidden'} min-w-0 flex-1 md:flex`}>
+                        {loadedAst === initialAst && <Canvas
                             blockDefinitions={blockDefinitions}
+                            onOpenTemplates={() => setIsTemplatesOpen(true)}
+                            onOpenAi={() => setIsAiOpen(true)}
+                            onAddSectionNear={(id) => { setSmallScreenPane('panel'); setSectionAnchorId(id); setTargetContainerId(null); setPaletteRequest((count) => count + 1); }}
                             onAddBlockToContainer={(containerId) => {
+                                setSmallScreenPane('panel');
                                 setSelectedBlockId(containerId);
                                 setTargetContainerId(containerId);
+                                setSectionAnchorId(null);
+                                setPaletteRequest((count) => count + 1);
                             }}
-                        />
+                        />}
+                        </div>
+                        </div>
                     </div>
 
                     <DragOverlay dropAnimation={null}>
-                        {paletteDragType && blockDefinitions[paletteDragType] ? (
+                        {sectionDragId ? (
+                            <div className="rounded-xl border-2 border-primary-400 bg-white px-3 py-2 text-xs font-bold shadow-xl">{(() => { const preset = SECTION_PRESETS.find(item => item.id === sectionDragId); return bn ? preset?.label : preset?.name; })()}</div>
+                        ) : paletteDragType && blockDefinitions[paletteDragType] ? (
                             <div className="flex items-center gap-2 rounded-xl border-2 border-primary-400 bg-white px-3 py-2 text-xs font-extrabold text-primary-800 shadow-2xl">
                                 <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary-50 text-primary-700">
                                     <Plus className="h-3.5 w-3.5" />
                                 </span>
-                                {blockDefinitions[paletteDragType].name}
+                                {blockLabel(paletteDragType, blockDefinitions[paletteDragType].name, bn)}
                             </div>
                         ) : null}
                     </DragOverlay>
@@ -571,22 +594,25 @@ export default function Editor({
                 {/* Slide-over Revisions & Restore Drawer */}
                 <RevisionsDrawer
                     isOpen={isRevisionsOpen}
-                    landingPage={landingPage}
+                    landingPage={pageState}
                     onClose={() => setIsRevisionsOpen(false)}
                     onRestored={(msg) => {
                         setSaveSuccess(msg);
                         setTimeout(() => setSaveSuccess(null), 4000);
-                        try {
-                            if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
-                                const ch = new BroadcastChannel(`lc_preview_${landingPage.id}`);
-                                ch.postMessage({ type: 'RELOAD_PREVIEW', pageId: landingPage.id, timestamp: Date.now() });
-                                ch.close();
-                            }
-                        } catch (_) {}
-                        try {
-                            localStorage.setItem(`lc_preview_reload_${landingPage.id}`, String(Date.now()));
-                        } catch (_) {}
                     }}
+                />
+
+                {checklistOpen && <PublishChecklist issues={issues} dirty={dirty} revisionNumber={savedRevision?.revision_number ?? null} isPublishing={publishing} error={editorFeedbackText(publishError, bn)} onClose={closeChecklist} onPublish={handlePublish} onReviewMobile={() => { setSmallScreenPane('canvas'); setViewport('mobile'); setChecklistOpen(false); }} onSelectBlock={(id) => { setSelectedBlockId(id); setSmallScreenPane('panel'); setChecklistOpen(false); requestAnimationFrame(() => { const element = [...document.querySelectorAll<HTMLElement>('[data-lc-block-id]')].find(node => node.dataset.lcBlockId === id); element?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); }); }} />}
+
+                <TemplatesModal
+                    isOpen={isTemplatesOpen}
+                    onClose={closeTemplates}
+                    blockDefinitions={blockDefinitions}
+                    hasCanvasContent={ast.blocks.length > 0}
+                    defaultProductId={landingPage.product_id || 0}
+                    products={products}
+                    operationError={operationError}
+                    onApplyTemplate={handleApplyTemplate}
                 />
 
                 <AiGenerateModal

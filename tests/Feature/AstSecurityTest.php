@@ -882,6 +882,15 @@ test('nested checkout block inside container correctly syncs product_id to landi
     $response->assertStatus(201)
         ->assertJsonPath('success', true);
 
+    // Draft save must not mutate the live landing page product_id until published
+    $this->landingPage->refresh();
+    expect($this->landingPage->product_id)->toBe($this->product->id);
+
+    $this->actingAs($this->admin)->postJson(
+        "/admin/landing-pages/{$this->landingPage->id}/publish",
+        ['revision_id' => $response->json('revision.id')]
+    )->assertOk();
+
     $this->landingPage->refresh();
     expect($this->landingPage->product_id)->toBe($secondProduct->id);
 });

@@ -107,7 +107,10 @@ test('admin can create multiple independent landing pages with auto-generated in
     $revA = $pageA->revisions()->first();
     expect($revA->revision_number)->toBe(1)
         ->and($revA->ast_content['settings']['primaryColor'])->toBe('#059669')
-        ->and($revA->ast_content['blocks'])->toHaveCount(3);
+        ->and($revA->ast_content['blocks'])->toBe([]);
+
+    $this->actingAs($this->storeManager)->get("/admin/landing-pages/{$pageA->id}/builder")
+        ->assertOk()->assertInertia(fn ($page) => $page->where('initialAst.blocks', []));
 
     // 2. Create page 2 with different product and slug
     $responseB = $this->actingAs($this->storeManager)
@@ -130,6 +133,7 @@ test('admin can create multiple independent landing pages with auto-generated in
         ->and($pageB->status)->toBe('published')
         ->and($pageB->published_revision_id)->not->toBeNull()
         ->and($pageB->revisions()->count())->toBe(1);
+    expect($pageB->revisions()->first()->ast_content['blocks'])->toHaveCount(3);
 
     // Independent check: Page A has not been altered by creating Page B
     $pageA->refresh();
@@ -259,6 +263,8 @@ test('admin can publish and unpublish landing pages with revision verification',
         'slug' => 'test-promo',
         'status' => 'draft',
     ]);
+
+    LandingPageRevision::create(['landing_page_id' => $page->id, 'revision_number' => 1, 'ast_content' => ['version' => 1, 'blocks' => []]]);
 
     // Publish action
     $publishResponse = $this->actingAs($this->superAdmin)
@@ -394,7 +400,7 @@ test('enforces RBAC permissions: fulfillment_agent and guests cannot manage land
         ->assertOk();
 });
 
-test('saving builder revision immediately updates published_revision_id and syncs live page content', function (): void {
+test('saving a draft keeps live revision and product unchanged until explicit publish', function (): void {
     $page = LandingPage::create([
         'title' => 'Live Sync Campaign',
         'slug' => 'live-sync-test',
@@ -456,10 +462,12 @@ test('saving builder revision immediately updates published_revision_id and sync
         ]);
 
     $page->refresh();
-    expect($page->published_revision_id)->not->toBe($rev1->id)
-        ->and($page->product_id)->toBe($this->productB->id);
-
-    // Live page must immediately reflect the updated revision headline and product
+    expect($page->published_revision_id)->toBe($rev1->id)
+        ->and($page->product_id)->toBe($this->productA->id);
+    $this->get('/p/live-sync-test')->assertSee('Initial Version Headline')->assertDontSee('Updated Live Headline After Edit');
+    $this->actingAs($this->storeManager)->get('/p/live-sync-test?preview=1')->assertSee('Updated Live Headline After Edit');
+    $this->actingAs($this->storeManager)->postJson("/admin/landing-pages/{$page->id}/publish", ['revision_id' => $saveResponse->json('revision.id')])->assertOk();
+    expect($page->fresh()->product_id)->toBe($this->productB->id);
     $this->get('/p/live-sync-test')
         ->assertOk()
         ->assertSee('Updated Live Headline After Edit')
@@ -496,16 +504,17 @@ test('public landing page renders multi-product in single (radio) and multiple (
         ],
     ];
 
-    $this->actingAs($this->superAdmin)
-        ->postJson("/admin/landing-pages/{$page->id}/revisions", ['ast' => $radioAst])
-        ->assertCreated();
+    $savedRadio = $this->actingAs($this->superAdmin)
+        ->postJson("/admin/landing-pages/{$page->id}/revisions", ['ast' => $radioAst]);
+    $savedRadio->assertCreated();
+    $this->actingAs($this->superAdmin)->postJson("/admin/landing-pages/{$page->id}/publish", ['revision_id' => $savedRadio->json('revision.id')])->assertOk();
 
     $radioResponse = $this->get('/p/multi-prod-deal');
     $radioResponse->assertOk()
         ->assertSee('type="radio"', false)
+        ->assertSee('data-selection-mode="single"', false)
         ->assertSee($this->productA->title)
-        ->assertSee($this->productB->title)
-        ->assertSee('Radio Selection');
+        ->assertSee($this->productB->title);
 
     // 2. Checkbox mode (multiple selection)
     $checkboxAst = [
@@ -530,18 +539,18 @@ test('public landing page renders multi-product in single (radio) and multiple (
         ],
     ];
 
-    $this->actingAs($this->superAdmin)
-        ->postJson("/admin/landing-pages/{$page->id}/revisions", ['ast' => $checkboxAst])
-        ->assertCreated();
+    $savedCheckbox = $this->actingAs($this->superAdmin)
+        ->postJson("/admin/landing-pages/{$page->id}/revisions", ['ast' => $checkboxAst]);
+    $savedCheckbox->assertCreated();
+    $this->actingAs($this->superAdmin)->postJson("/admin/landing-pages/{$page->id}/publish", ['revision_id' => $savedCheckbox->json('revision.id')])->assertOk();
 
     $checkboxResponse = $this->get('/p/multi-prod-deal');
     $checkboxResponse->assertOk()
         ->assertSee('type="checkbox"', false)
-        ->assertSee('Checkbox Selection')
-        ->assertSee('Order Items (Check Multiple):');
+        ->assertSee('data-selection-mode="multiple"', false);
 });
 
-test('admin can restore a historical revision and make it active live', function (): void {
+test('restore creates a draft and only explicit publish updates live', function (): void {
     $page = LandingPage::create([
         'title' => 'Restore History Test',
         'slug' => 'restore-test-page',
@@ -598,11 +607,120 @@ test('admin can restore a historical revision and make it active live', function
     $page->refresh();
     // Revision #3 should be created with Revision #1 content
     expect($page->revisions()->count())->toBe(3)
-        ->and($page->published_revision_id)->not->toBe($rev2->id);
-
-    // Live page must now render the restored original content
+        ->and($page->published_revision_id)->toBe($rev2->id);
+    $this->get('/p/restore-test-page')->assertSee('Second Modified Headline');
+    $this->actingAs($this->superAdmin)->postJson("/admin/landing-pages/{$page->id}/publish", ['revision_id' => $restoreResponse->json('revision.id')])->assertOk();
     $this->get('/p/restore-test-page')
         ->assertOk()
         ->assertSee('Original First Headline')
         ->assertDontSee('Second Modified Headline');
+});
+
+test('draft saves and publish reject stale revisions and enforce page permissions', function (): void {
+    $page = LandingPage::create(['title' => 'Concurrent Draft', 'slug' => 'concurrent-draft', 'status' => 'draft']);
+    $first = LandingPageRevision::create(['landing_page_id' => $page->id, 'revision_number' => 1, 'ast_content' => ['version' => 1, 'blocks' => []]]);
+    $next = $this->actingAs($this->storeManager)->postJson("/admin/landing-pages/{$page->id}/revisions", ['ast' => ['version' => 1, 'blocks' => []], 'base_revision_id' => $first->id]);
+    $next->assertCreated();
+    $this->actingAs($this->storeManager)->postJson("/admin/landing-pages/{$page->id}/revisions", ['ast' => ['version' => 1, 'blocks' => []], 'base_revision_id' => $first->id])->assertStatus(409);
+    $this->actingAs($this->storeManager)->postJson("/admin/landing-pages/{$page->id}/publish", ['revision_id' => $first->id])->assertStatus(409);
+    $this->actingAs($this->storeManager)->postJson("/admin/landing-pages/{$page->id}/publish", [])->assertStatus(422);
+    $this->actingAs($this->fulfillmentAgent)->postJson("/admin/landing-pages/{$page->id}/revisions/{$first->id}/restore")->assertForbidden();
+    $this->actingAs($this->fulfillmentAgent)->postJson("/admin/landing-pages/{$page->id}/publish", ['revision_id' => $next->json('revision.id')])->assertForbidden();
+    expect($page->fresh()->status)->toBe('draft')->and($page->fresh()->published_revision_id)->toBeNull();
+    $this->actingAs($this->storeManager)->postJson("/admin/landing-pages/{$page->id}/publish", ['revision_id' => $next->json('revision.id')])->assertOk();
+    expect($page->fresh()->published_revision_id)->toBe($next->json('revision.id'));
+});
+
+test('published page without an explicit live revision cannot expose an unpublished draft', function (): void {
+    $page = LandingPage::create(['title' => 'Missing Live Snapshot', 'slug' => 'missing-live-snapshot', 'status' => 'published']);
+    LandingPageRevision::create(['landing_page_id' => $page->id, 'revision_number' => 1, 'ast_content' => ['version' => 1, 'blocks' => [['id' => 'secret', 'type' => 'HeadingBlock', 'props' => ['text' => 'Draft only']]]]]);
+    $this->get('/p/missing-live-snapshot')->assertNotFound();
+    $this->actingAs($this->storeManager)->get('/p/missing-live-snapshot?preview=1')->assertOk()->assertSee('Draft only');
+});
+
+test('migration pins the previously visible revision only for unpinned published pages', function (): void {
+    $live = LandingPage::create(['title' => 'Old live', 'slug' => 'old-live', 'status' => 'published']);
+    $draft = LandingPage::create(['title' => 'Draft', 'slug' => 'old-draft', 'status' => 'draft']);
+    $first = LandingPageRevision::create(['landing_page_id' => $live->id, 'revision_number' => 1, 'ast_content' => ['version' => 1, 'blocks' => []]]);
+    $latest = LandingPageRevision::create(['landing_page_id' => $live->id, 'revision_number' => 2, 'ast_content' => ['version' => 1, 'blocks' => []]]);
+    LandingPageRevision::create(['landing_page_id' => $draft->id, 'revision_number' => 1, 'ast_content' => ['version' => 1, 'blocks' => []]]);
+    $migration = require database_path('migrations/2026_12_15_000001_pin_existing_published_revisions.php');
+    $migration->up();
+    expect($live->fresh()->published_revision_id)->toBe($latest->id)->and($draft->fresh()->published_revision_id)->toBeNull();
+    $live->update(['published_revision_id' => $first->id]);
+    $migration->up();
+    $migration->down();
+    expect($live->fresh()->published_revision_id)->toBe($first->id);
+});
+
+test('landing page list validation follows admin language without changing slug or permission rules', function (): void {
+    $page = LandingPage::create(['title' => 'Existing merchant title', 'slug' => 'existing-offer', 'status' => 'draft']);
+    $this->actingAs($this->superAdmin)->withUnencryptedCookie('admin_language', 'bn');
+    $this->from('/admin/landing-pages')->post('/admin/landing-pages', ['title' => '', 'slug' => 'bad_slug'])
+        ->assertSessionHasErrors(['title' => 'পেজের শিরোনাম দেওয়া আবশ্যক।', 'slug' => 'URL স্লাগ-এর বিন্যাস বৈধ নয়।']);
+    $this->from('/admin/landing-pages')->post('/admin/landing-pages', ['title' => 'Other', 'slug' => 'checkout'])
+        ->assertSessionHasErrors(['slug' => 'নির্বাচিত URL স্লাগটি সিস্টেমের জন্য সংরক্ষিত।']);
+    $this->from('/admin/landing-pages')->post('/admin/landing-pages', ['title' => 'Other', 'slug' => 'existing-offer'])
+        ->assertSessionHasErrors(['slug' => 'URL স্লাগ ইতিমধ্যে ব্যবহৃত হয়েছে।']);
+    $this->from('/admin/landing-pages')->put('/admin/landing-pages/'.$page->id, ['title' => '', 'slug' => 'existing-offer'])
+        ->assertSessionHasErrors(['title' => 'পেজের শিরোনাম দেওয়া আবশ্যক।']);
+    expect($page->fresh()->title)->toBe('Existing merchant title');
+    foreach (['en', 'unexpected'] as $language) {
+        $this->withUnencryptedCookie('admin_language', $language)->from('/admin/landing-pages')
+            ->post('/admin/landing-pages', ['title' => 'Other', 'slug' => 'checkout'])
+            ->assertSessionHasErrors(['slug' => 'The selected URL slug is reserved by the system.']);
+    }
+    $this->actingAs($this->fulfillmentAgent)->withUnencryptedCookie('admin_language', 'bn')
+        ->post('/admin/landing-pages', ['title' => 'Forbidden', 'slug' => 'forbidden-page'])->assertForbidden();
+});
+
+test('landing page list flash messages follow preference while preserving page and revision data', function (): void {
+    $this->actingAs($this->superAdmin)->withUnencryptedCookie('admin_language', 'bn');
+    $this->from('/admin/landing-pages')->post('/admin/landing-pages', ['title' => 'Merchant Campaign', 'slug' => 'merchant-campaign', 'status' => 'draft', 'product_id' => $this->productA->id])
+        ->assertSessionHas('success', "ল্যান্ডিং পেজ 'Merchant Campaign' সফলভাবে তৈরি হয়েছে।");
+    $page = LandingPage::where('slug', 'merchant-campaign')->firstOrFail();
+    expect($page->title)->toBe('Merchant Campaign')->and($page->revisions()->count())->toBe(1)->and($page->product_id)->toBe($this->productA->id);
+    $this->from('/admin/landing-pages')->put('/admin/landing-pages/'.$page->id, ['title' => 'Updated Campaign', 'slug' => 'merchant-campaign', 'status' => 'draft', 'product_id' => $this->productA->id])
+        ->assertSessionHas('success', "ল্যান্ডিং পেজ 'Updated Campaign' সফলভাবে আপডেট হয়েছে।");
+    $this->from('/admin/landing-pages')->post('/admin/landing-pages/'.$page->id.'/unpublish')
+        ->assertSessionHas('success', "ল্যান্ডিং পেজ 'Updated Campaign'-এর প্রকাশনা বন্ধ করে খসড়া করা হয়েছে।");
+    $this->from('/admin/landing-pages')->delete('/admin/landing-pages/'.$page->id)
+        ->assertSessionHas('success', "ল্যান্ডিং পেজ 'Updated Campaign' ও এর সংস্করণের ইতিহাস মুছে ফেলা হয়েছে।");
+    expect(LandingPage::find($page->id))->toBeNull();
+    $this->withUnencryptedCookie('admin_language', 'en')->post('/admin/landing-pages', ['title' => 'English Campaign', 'slug' => 'english-campaign', 'status' => 'draft'])
+        ->assertSessionHas('success', "Landing page 'English Campaign' created successfully.");
+    $this->withUnencryptedCookie('admin_language', 'unexpected')->post('/admin/landing-pages', ['title' => 'Builder Campaign', 'slug' => 'builder-campaign', 'status' => 'draft', 'open_builder' => true])
+        ->assertSessionHas('success', 'Landing page created! Start designing your blocks.');
+});
+
+test('draft and publication messages follow admin language without changing revision semantics', function (): void {
+    $page = LandingPage::create(['title' => 'Merchant page', 'slug' => 'merchant-page', 'status' => 'draft']);
+    $ast = ['version' => 1, 'blocks' => []];
+    $this->actingAs($this->storeManager)->withCredentials()->withUnencryptedCookie('admin_language', 'bn');
+    $saved = $this->postJson("/admin/landing-pages/{$page->id}/revisions", ['ast' => $ast, 'base_revision_id' => 0])
+        ->assertCreated()->assertJsonPath('message', 'খসড়া সংস্করণ #1 সংরক্ষিত হয়েছে। প্রকাশ না করা পর্যন্ত লাইভ পেজ অপরিবর্তিত থাকবে।');
+    expect($page->fresh()->published_revision_id)->toBeNull();
+    $this->postJson("/admin/landing-pages/{$page->id}/revisions", ['ast' => $ast, 'base_revision_id' => 0])
+        ->assertStatus(409)->assertJsonPath('message', 'আরও নতুন খসড়া আছে। সেটি প্রতিস্থাপন এড়াতে সংরক্ষণের আগে বিল্ডার আবার লোড করুন।');
+    $this->postJson("/admin/landing-pages/{$page->id}/publish", ['revision_id' => $saved->json('revision.id')])
+        ->assertOk()->assertJsonPath('message', 'সংস্করণ #1 প্রকাশিত হয়েছে।');
+    expect($page->fresh()->published_revision_id)->toBe($saved->json('revision.id'));
+    $this->withUnencryptedCookie('admin_language', 'en')->postJson("/admin/landing-pages/{$page->id}/publish", [])
+        ->assertStatus(422)->assertJsonPath('message', 'Choose the saved revision to publish.');
+});
+
+test('admin AST errors are localized without changing paths or accepting unsafe input', function (): void {
+    $page = LandingPage::create(['title' => 'Merchant Page', 'slug' => 'ast-language', 'status' => 'draft']);
+    $url = "/admin/landing-pages/{$page->id}/revisions";
+    $ast = ['version' => 1, 'blocks' => [['id' => 'x', 'type' => 'HtmlBlock', 'props' => ['html' => '<script>alert(1)</script>']]]];
+    $bn = $this->actingAs($this->storeManager)->withCredentials()->withUnencryptedCookie('admin_language', 'bn')
+        ->postJson($url, ['ast' => $ast])->assertUnprocessable()->assertJsonValidationErrors('blocks.0.props.html');
+    expect($bn->json('errors')['blocks.0.props.html'][0])->toBe('HTML block-এ <script> ট্যাগ অনুমোদিত নয়।');
+    $en = $this->withUnencryptedCookie('admin_language', 'en')->postJson($url, ['ast' => $ast])
+        ->assertUnprocessable()->assertJsonValidationErrors('blocks.0.props.html');
+    expect($en->json('errors')['blocks.0.props.html'][0])->toBe('Unsanitized <script> tags are strictly forbidden in HTML block.');
+    expect($page->revisions()->count())->toBe(0);
+    expect(\App\Modules\PageBuilder\Support\AdminAstValidation::translate('unknown merchant value'))->toBe('unknown merchant value');
+    expect(\App\Modules\PageBuilder\Support\AdminAstValidation::translate("CSS property 'width' must have a scalar value."))->toContain('width', 'scalar');
+    expect(\App\Modules\PageBuilder\Support\AdminAstValidation::translate("z-index value '99' exceeds maximum permitted limit of 50 to prevent clickjacking overlays."))->toContain('99', '50');
 });

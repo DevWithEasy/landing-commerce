@@ -15,6 +15,7 @@ use App\Modules\Catalog\Requests\UpdateProductRequest;
 use App\Modules\Catalog\Services\VariantMatrixGenerator;
 use App\Modules\Media\Services\MediaLibraryService;
 use App\Modules\Media\Services\MediaUploadService;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,8 @@ use Inertia\Response;
 
 class ProductController extends Controller
 {
+    use AdminValidationLanguage;
+
     /**
      * Display a listing of products with filters.
      */
@@ -207,7 +210,7 @@ class ProductController extends Controller
 
         return redirect()
             ->route('admin.products.index')
-            ->with('success', "Product '{$product->title}' created successfully.");
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? "পণ্য '{$product->title}' তৈরি হয়েছে।" : "Product '{$product->title}' created successfully.");
     }
 
     /**
@@ -385,7 +388,7 @@ class ProductController extends Controller
 
         return redirect()
             ->route('admin.products.edit', $product)
-            ->with('success', "Product '{$product->title}' updated successfully.");
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? "পণ্য '{$product->title}' আপডেট হয়েছে।" : "Product '{$product->title}' updated successfully.");
     }
 
     /**
@@ -470,7 +473,7 @@ class ProductController extends Controller
 
         return redirect()
             ->route('admin.products.index')
-            ->with('success', "Product '{$product->title}' duplicated as '{$duplicated->title}'.");
+            ->with('success', $this->usesBengaliAdminLanguage(request()) ? "পণ্য '{$product->title}' কপি করে '{$duplicated->title}' তৈরি হয়েছে।" : "Product '{$product->title}' duplicated as '{$duplicated->title}'.");
     }
 
     /**
@@ -515,7 +518,7 @@ class ProductController extends Controller
 
         return redirect()
             ->route('admin.products.index')
-            ->with('success', "Product '{$productTitle}' deleted successfully.");
+            ->with('success', $this->usesBengaliAdminLanguage(request()) ? "পণ্য '{$productTitle}' মুছে ফেলা হয়েছে।" : "Product '{$productTitle}' deleted successfully.");
     }
 
     /**
@@ -530,7 +533,7 @@ class ProductController extends Controller
         $validated = $request->validate([
             'attributes' => ['required', 'array'],
             'attributes.*' => ['array'],
-        ]);
+        ], $this->adminValidationMessages($request), $this->adminValidationAttributes($request));
 
         $matrix = $generator->generate($validated['attributes']);
 

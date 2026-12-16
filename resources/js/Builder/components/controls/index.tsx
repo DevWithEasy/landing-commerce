@@ -1,9 +1,11 @@
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import {
     AlignCenter,
     AlignJustify,
     AlignLeft,
     AlignRight,
     ChevronDown,
+    ChevronRight,
     ChevronUp,
     Info,
     Link2,
@@ -14,7 +16,7 @@ import {
     Tablet,
     type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { formatSpacingValue, spacingInputValue, spacingUnit } from './spacing';
 
 /* -------------------------------------------------------------------------
@@ -83,6 +85,7 @@ export function NumberUnitInput({
     showUnitLabel = true,
     className = '',
 }: NumberUnitInputProps) {
+    const bn = useAdminLanguage() === 'bn';
     const defaultUnit = forcedUnit === null ? '' : forcedUnit || units[0] || 'px';
     const [number, setNumber] = useState(() => parseDimension(value, defaultUnit).number);
     const [unit, setUnit] = useState(() => parseDimension(value, defaultUnit).unit);
@@ -181,7 +184,7 @@ export function NumberUnitInput({
                 <select
                     value={unit}
                     disabled={disabled}
-                    aria-label={ariaLabel ? `${ariaLabel} unit` : 'Unit'}
+                    aria-label={ariaLabel ? (bn ? `${ariaLabel}-এর একক` : `${ariaLabel} unit`) : (bn ? 'একক' : 'Unit')}
                     onChange={(event) => handleUnitChange(event.target.value)}
                     className="h-full shrink-0 cursor-pointer border-0 border-l border-gray-200 bg-gray-50/70 pl-1.5 pr-5 py-0 text-left text-[10px] font-semibold text-gray-500 outline-none"
                 >
@@ -199,8 +202,8 @@ export function NumberUnitInput({
                     tabIndex={-1}
                     disabled={disabled}
                     onClick={() => handleStep(1)}
-                    title="Increase"
-                    aria-label={ariaLabel ? `Increase ${ariaLabel}` : 'Increase value'}
+                    title={bn ? 'বাড়ান' : 'Increase'}
+                    aria-label={ariaLabel ? (bn ? `${ariaLabel} বাড়ান` : `Increase ${ariaLabel}`) : (bn ? 'মান বাড়ান' : 'Increase value')}
                     className="flex flex-1 items-center justify-center text-gray-400 transition hover:bg-gray-200/70 hover:text-gray-800 disabled:cursor-not-allowed"
                 >
                     <ChevronUp className="h-2.5 w-2.5" />
@@ -210,8 +213,8 @@ export function NumberUnitInput({
                     tabIndex={-1}
                     disabled={disabled}
                     onClick={() => handleStep(-1)}
-                    title="Decrease"
-                    aria-label={ariaLabel ? `Decrease ${ariaLabel}` : 'Decrease value'}
+                    title={bn ? 'কমান' : 'Decrease'}
+                    aria-label={ariaLabel ? (bn ? `${ariaLabel} কমান` : `Decrease ${ariaLabel}`) : (bn ? 'মান কমান' : 'Decrease value')}
                     className="flex flex-1 items-center justify-center border-t border-gray-200 text-gray-400 transition hover:bg-gray-200/70 hover:text-gray-800 disabled:cursor-not-allowed"
                 >
                     <ChevronDown className="h-2.5 w-2.5" />
@@ -254,6 +257,7 @@ export function ColorControl({
     hint,
     presets = [],
 }: ColorControlProps) {
+    const bn = useAdminLanguage() === 'bn';
     const pickerValue = /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
 
     return (
@@ -278,11 +282,11 @@ export function ColorControl({
                     value={value}
                     onChange={(event) => onChange(event.target.value)}
                     placeholder={fallback}
-                    aria-label={`${label} value`}
+                    aria-label={bn ? `${label}-এর মান` : `${label} value`}
                     className="h-7 min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-2 font-mono text-[10.5px] text-gray-800 outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
                 />
                 <button type="button" onClick={() => onChange('')} disabled={!value}
-                    aria-label={`Reset ${label}`} title="Reset to default or inherited value"
+                    aria-label={bn ? `${label} রিসেট করুন` : `Reset ${label}`} title={bn ? 'ডিফল্ট বা উত্তরাধিকারসূত্রে পাওয়া মানে ফেরান' : 'Reset to default or inherited value'}
                     className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-gray-200 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:opacity-40">
                     <RotateCcw className="h-3 w-3" />
                 </button>
@@ -449,6 +453,7 @@ const ALIGNMENT_OPTIONS = [
 ];
 
 export function AlignmentControl({ label, value = 'left', onChange }: AlignmentControlProps) {
+    const bn = useAdminLanguage() === 'bn';
     return (
         <div className="flex items-center justify-between gap-2">
             {label && (
@@ -463,8 +468,8 @@ export function AlignmentControl({ label, value = 'left', onChange }: AlignmentC
                         <button
                             key={option.value}
                             type="button"
-                            title={option.label}
-                            aria-label={option.label}
+                            title={bn ? ({ Left: 'বামে', Center: 'মাঝে', Right: 'ডানে', Justify: 'জাস্টিফাই' } as Record<string, string>)[option.label] : option.label}
+                            aria-label={bn ? ({ Left: 'বামে', Center: 'মাঝে', Right: 'ডানে', Justify: 'জাস্টিফাই' } as Record<string, string>)[option.label] : option.label}
                             aria-pressed={active}
                             onClick={() => onChange(option.value)}
                             className={`flex h-7 w-8 items-center justify-center transition ${
@@ -484,6 +489,37 @@ export function AlignmentControl({ label, value = 'left', onChange }: AlignmentC
     );
 }
 
+interface ControlAccordionContextValue {
+    openId: string | null;
+    register: (id: string) => () => void;
+    toggle: (id: string) => void;
+}
+
+const ControlAccordionContext = createContext<ControlAccordionContextValue | null>(null);
+
+/** A separate group is used for each tab and for sections nested inside a section. */
+export function ControlAccordion({ children }: { children: ReactNode }) {
+    const [openId, setOpenId] = useState<string | null>(null);
+    const sections = useRef<string[]>([]);
+    const register = useCallback((id: string) => {
+        sections.current.push(id);
+        setOpenId((current) => current ?? sections.current[0] ?? null);
+        return () => {
+            sections.current = sections.current.filter((section) => section !== id);
+            setOpenId((current) => current === id ? (sections.current[0] ?? null) : current);
+        };
+    }, []);
+    const toggle = useCallback((id: string) => {
+        setOpenId((current) => current === id ? null : id);
+    }, []);
+
+    return (
+        <ControlAccordionContext.Provider value={{ openId, register, toggle }}>
+            {children}
+        </ControlAccordionContext.Provider>
+    );
+}
+
 export interface ControlSectionProps {
     title: string;
     icon?: LucideIcon;
@@ -495,52 +531,42 @@ export interface ControlSectionProps {
 
 export function ControlSection({
     title,
-    icon: Icon,
     description,
     defaultOpen = false,
     children,
     action,
 }: ControlSectionProps) {
-    const [isOpen, setIsOpen] = useState(defaultOpen);
+    const [localOpen, setLocalOpen] = useState(defaultOpen);
     const contentId = useId();
+    const accordion = useContext(ControlAccordionContext);
+    const register = accordion?.register;
+    useEffect(() => register?.(contentId), [register, contentId]);
+    const isOpen = accordion ? accordion.openId === contentId : localOpen;
 
     return (
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-200 bg-white">
             <div className="flex items-center">
                 <button
                     type="button"
-                    onClick={() => setIsOpen((current) => !current)}
+                    onClick={() => accordion ? accordion.toggle(contentId) : setLocalOpen((current) => !current)}
                     aria-expanded={isOpen}
                     aria-controls={contentId}
-                    className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 px-3 py-3 text-left transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-600"
+                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-3 py-3.5 text-left text-[12px] font-semibold text-slate-900 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-600"
                 >
-                    <span className="flex min-w-0 items-center space-x-2">
-                        {Icon && <Icon className="h-3.5 w-3.5 shrink-0 text-gray-500" />}
-                        <span className="min-w-0">
-                            <span className="block truncate text-[11.5px] font-bold text-gray-800">
-                                {title}
-                            </span>
-                            {description && isOpen && (
-                                <span className="mt-0.5 block truncate text-[9.5px] font-normal text-gray-400">
-                                    {description}
-                                </span>
-                            )}
-                        </span>
-                    </span>
-                    {isOpen ? (
-                        <ChevronUp className="h-3.5 w-3.5 shrink-0 text-gray-500" />
-                    ) : (
-                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-gray-500" />
-                    )}
+                    <ChevronRight aria-hidden="true" className={`h-3 w-3 shrink-0 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
+                    <span className="min-w-0 flex-1">{title}</span>
                 </button>
                 {action && <div className="pr-2">{action}</div>}
             </div>
 
-            {isOpen && (
-                <div id={contentId} className="space-y-3 border-t border-slate-100 px-3 pb-4 pt-3">
-                    {children}
-                </div>
-            )}
+            <div id={contentId} hidden={!isOpen}>
+                {isOpen && (
+                    <div className="space-y-3 px-3 pb-4 pt-1">
+                        {description && <p className="text-[10px] leading-relaxed text-slate-500">{description}</p>}
+                        <ControlAccordion>{children}</ControlAccordion>
+                    </div>
+                )}
+            </div>
         </div>
     );
 }
@@ -570,6 +596,7 @@ export function SliderControl({
     placeholder,
     hint,
 }: SliderControlProps) {
+    const bn = useAdminLanguage() === 'bn';
     const defaultUnit = unit === null ? '' : unit || units?.[0] || 'px';
     const parsed = parseDimension(value, defaultUnit);
     const numericValue = Number.parseFloat(parsed.number);
@@ -591,7 +618,7 @@ export function SliderControl({
                         const nextUnit = parsed.unit || defaultUnit;
                         onChange(`${event.target.value}${nextUnit}`);
                     }}
-                    aria-label={`${label} slider`}
+                    aria-label={bn ? `${label} স্লাইডার` : `${label} slider`}
                     className="h-1.5 flex-1 cursor-pointer appearance-none rounded-lg bg-gray-200 accent-primary-600"
                 />
                 <NumberUnitInput
@@ -623,29 +650,23 @@ export function ResponsiveDeviceBar({
     onChange,
     label = 'Editing for',
 }: ResponsiveDeviceBarProps) {
+    const bn = useAdminLanguage() === 'bn';
     const devices: Array<{
         id: 'desktop' | 'tablet' | 'mobile';
         label: string;
         icon: LucideIcon;
     }> = [
-        { id: 'desktop', label: 'Desktop', icon: Monitor },
-        { id: 'tablet', label: 'Tablet', icon: Tablet },
-        { id: 'mobile', label: 'Mobile', icon: Smartphone },
+        { id: 'desktop', label: bn ? 'ডেস্কটপ' : 'Desktop', icon: Monitor },
+        { id: 'tablet', label: bn ? 'ট্যাবলেট' : 'Tablet', icon: Tablet },
+        { id: 'mobile', label: bn ? 'মোবাইল' : 'Mobile', icon: Smartphone },
     ];
 
     return (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-indigo-200/80 bg-indigo-50/70 px-2.5 py-1.5">
-            <div className="min-w-0">
-                <span className="block text-[10.5px] font-bold text-indigo-950 capitalize">
-                    {label}: {viewport}
-                </span>
-                <span className="block text-[9.5px] text-indigo-700/90">
-                    {viewport === 'desktop'
-                        ? 'Base styles (all devices)'
-                        : viewport === 'mobile' ? 'Inherits tablet, then desktop' : 'Inherits desktop styles'}
-                </span>
-            </div>
-            <div className="flex items-center gap-0.5 rounded-md border border-indigo-200 bg-white p-0.5 shrink-0">
+        <div className="flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-1.5">
+            <span className="text-[11px] font-semibold text-slate-700" title={viewport === 'desktop' ? (bn ? 'মূল স্টাইল' : 'Base styles') : viewport === 'tablet' ? (bn ? 'ডেস্কটপের স্টাইল পায়' : 'Inherits desktop styles') : (bn ? 'ট্যাবলেট, তারপর ডেস্কটপের স্টাইল পায়' : 'Inherits tablet, then desktop styles')}>
+                {label}: <span className="capitalize">{devices.find(device => device.id === viewport)?.label}</span>
+            </span>
+            <div className="flex shrink-0 items-center gap-0.5 rounded-md bg-slate-100 p-0.5">
                 {devices.map((device) => {
                     const Icon = device.icon;
                     const active = viewport === device.id;
@@ -654,13 +675,13 @@ export function ResponsiveDeviceBar({
                             key={device.id}
                             type="button"
                             onClick={() => onChange(device.id)}
-                            title={`${device.label} view`}
-                            aria-label={`${device.label} view`}
+                            title={bn ? `${device.label} ভিউ` : `${device.label} view`}
+                            aria-label={bn ? `${device.label} ভিউ` : `${device.label} view`}
                             aria-pressed={active}
                             className={`flex h-6 w-6 items-center justify-center rounded transition ${
                                 active
-                                    ? 'bg-indigo-600 text-white shadow-xs'
-                                    : 'text-gray-400 hover:bg-indigo-50 hover:text-indigo-700'
+                                    ? 'bg-white text-slate-900 shadow-xs'
+                                    : 'text-slate-500 hover:text-slate-900'
                             }`}
                         >
                             <Icon className="h-3.5 w-3.5" />
@@ -697,6 +718,7 @@ export function SpacingControl({
     sides = SPACING_LABELS,
     defaultLinked = false,
 }: SpacingControlProps) {
+    const bn = useAdminLanguage() === 'bn';
     const [linked, setLinked] = useState(defaultLinked);
     const [activeUnit, setActiveUnit] = useState(() => spacingUnit(values, initialUnit));
     const displayedUnit = activeUnit === 'mixed' ? initialUnit : activeUnit;
@@ -726,11 +748,11 @@ export function SpacingControl({
                 {units.length > 1 && (
                     <select
                         value={activeUnit}
-                        aria-label={`${label} unit`}
+                        aria-label={bn ? `${label}-এর একক` : `${label} unit`}
                         onChange={(event) => setActiveUnit(event.target.value)}
                         className="h-5 cursor-pointer border-0 bg-transparent px-1 py-0 text-[10px] font-semibold text-gray-500 outline-none hover:text-gray-800 focus:ring-0"
                     >
-                        {activeUnit === 'mixed' && <option value="mixed" disabled>Mixed</option>}
+                        {activeUnit === 'mixed' && <option value="mixed" disabled>{bn ? 'মিশ্র' : 'Mixed'}</option>}
                         {activeUnit !== 'mixed' && !units.includes(activeUnit) && <option value={activeUnit}>{activeUnit}</option>}
                         {units.map((u) => (
                             <option key={u} value={u}>
@@ -773,9 +795,9 @@ export function SpacingControl({
                     <button
                         type="button"
                         onClick={() => setLinked((current) => !current)}
-                        title={linked ? 'Unlink values' : 'Link values together'}
+                        title={linked ? (bn ? 'মান আলাদা করুন' : 'Unlink values') : (bn ? 'মান একসঙ্গে যুক্ত করুন' : 'Link values together')}
                         aria-pressed={linked}
-                        aria-label={linked ? `Unlink ${label} values` : `Link ${label} values`}
+                        aria-label={linked ? (bn ? `${label}-এর মান আলাদা করুন` : `Unlink ${label} values`) : (bn ? `${label}-এর মান যুক্ত করুন` : `Link ${label} values`)}
                         className={`-ml-px flex h-8 w-8 shrink-0 items-center justify-center rounded-r-md border border-gray-300 transition ${
                             linked
                                 ? 'bg-gray-200 text-gray-900'

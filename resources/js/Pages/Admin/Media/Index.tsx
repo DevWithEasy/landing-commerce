@@ -1,3 +1,5 @@
+import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
+import { formatAdminDate } from '@/Shared/i18n/adminDate';
 import { Head, router, usePage } from '@inertiajs/react';
 import {
     Check,
@@ -13,6 +15,7 @@ import {
 import type { ChangeEvent, DragEvent } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AdminLayout } from '@/Layouts/AdminLayout';
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { Button } from '@/Shared/Button';
 import { Pagination } from '@/Shared/Pagination';
 import { SafeImage } from '@/Shared/SafeImage';
@@ -22,20 +25,23 @@ const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_FILES_PER_UPLOAD = 20;
 
-function formatDate(value: string | null): string {
+function formatDate(value: string | null, bn: boolean): string {
     if (!value) {
         return '';
     }
 
-    return new Date(value).toLocaleDateString(undefined, {
+    return formatAdminDate(value, bn ? 'bn-BD' : undefined, {
         month: 'short',
         day: 'numeric',
         year: 'numeric',
-    });
+    }, true);
 }
 
 export default function MediaIndex({ media, stats }: MediaIndexProps) {
     const { errors } = usePage<MediaIndexProps>().props;
+    const language = useAdminLanguage();
+    const bn = language === 'bn';
+    const number = (value: number) => value.toLocaleString(bn ? 'bn-BD' : 'en-IN');
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const [selected, setSelected] = useState<string[]>([]);
@@ -43,12 +49,20 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
     const [isDeleting, setIsDeleting] = useState(false);
     const [isDragging, setIsDragging] = useState(false);
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+    const deleteDialog = useAdminDialogFocus(isDeleteOpen, () => { if (!isDeleting) setIsDeleteOpen(false); });
     const [copiedKey, setCopiedKey] = useState<string | null>(null);
-    const [uploadError, setUploadError] = useState<string | null>(null);
+    const [uploadError, setUploadError] = useState<
+        { kind: 'limit' | 'type' | 'failed' } | { kind: 'size'; filename: string } | { kind: 'server'; message: string } | null
+    >(null);
 
     const pageKeys = useMemo(() => media.data.map((item) => item.key), [media.data]);
     const allSelected = pageKeys.length > 0 && pageKeys.every((key) => selected.includes(key));
-    const uploadErrorMessage = uploadError ?? errors.images ?? errors['images.0'] ?? null;
+    const uploadErrorMessage = !uploadError ? (errors.images ?? errors['images.0'] ?? null)
+        : uploadError.kind === 'limit' ? (bn ? `একবারে সর্বোচ্চ ${number(MAX_FILES_PER_UPLOAD)}টি ছবি আপলোড করা যাবে।` : `You can upload up to ${MAX_FILES_PER_UPLOAD} images at a time.`)
+        : uploadError.kind === 'type' ? (bn ? 'শুধু JPEG, PNG ও WebP ছবি আপলোড করা যাবে।' : 'Only JPEG, PNG, and WebP images are allowed.')
+        : uploadError.kind === 'size' ? (bn ? `“${uploadError.filename}” ১০ MB-এর বেশি।` : `"${uploadError.filename}" is larger than 10 MB.`)
+        : uploadError.kind === 'server' ? uploadError.message
+        : (bn ? 'আপলোড ব্যর্থ হয়েছে। ছবিগুলো যাচাই করে আবার চেষ্টা করুন।' : 'The upload failed. Please check the selected images and try again.');
 
     useEffect(() => {
         setSelected([]);
@@ -80,21 +94,21 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
         }
 
         if (fileArray.length > MAX_FILES_PER_UPLOAD) {
-            setUploadError(`You can upload up to ${MAX_FILES_PER_UPLOAD} images at a time.`);
+            setUploadError({ kind: 'limit' });
             return;
         }
 
         const invalidType = fileArray.find((file) => !ACCEPTED_TYPES.includes(file.type));
 
         if (invalidType) {
-            setUploadError('Only JPEG, PNG, and WebP images are allowed.');
+            setUploadError({ kind: 'type' });
             return;
         }
 
         const oversized = fileArray.find((file) => file.size > MAX_FILE_SIZE);
 
         if (oversized) {
-            setUploadError(`"${oversized.name}" is larger than 10 MB.`);
+            setUploadError({ kind: 'size', filename: oversized.name });
             return;
         }
 
@@ -113,8 +127,8 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                 const firstError = Object.values(serverErrors)[0];
                 setUploadError(
                     typeof firstError === 'string'
-                        ? firstError
-                        : 'The upload failed. Please check the selected images and try again.'
+                        ? { kind: 'server', message: firstError }
+                        : { kind: 'failed' }
                 );
             },
             onFinish: () => {
@@ -185,11 +199,11 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
 
     return (
         <>
-            <Head title="Media Library" />
+            <Head title={bn ? "মিডিয়া লাইব্রেরি" : "Media Library"} />
 
             <AdminLayout
-                title="Media Library"
-                subtitle="Upload, reuse, and manage images for products, landing pages, and campaigns."
+                title={bn ? "মিডিয়া লাইব্রেরি" : "Media Library"}
+                subtitle={bn ? "পণ্য, ল্যান্ডিং পেজ ও প্রচারণার ছবি আপলোড ও পরিচালনা করুন।" : "Upload, reuse, and manage images for products, landing pages, and campaigns."}
             >
                 <div className="space-y-6">
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -200,9 +214,9 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                                 </div>
                                 <div>
                                     <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                                        All Media
+                                        {bn ? "সব মিডিয়া" : "All Media"}
                                     </p>
-                                    <p className="text-2xl font-semibold text-gray-900">{stats.total}</p>
+                                    <p className="text-2xl font-semibold text-gray-900">{number(stats.total)}</p>
                                 </div>
                             </div>
                         </div>
@@ -213,10 +227,10 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                                 </div>
                                 <div>
                                     <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                                        Product Images
+                                        {bn ? "পণ্যের ছবি" : "Product Images"}
                                     </p>
                                     <p className="text-2xl font-semibold text-gray-900">
-                                        {stats.product_primary ?? stats.product}
+                                        {number(stats.product_primary ?? stats.product)}
                                     </p>
                                 </div>
                             </div>
@@ -228,10 +242,10 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                                 </div>
                                 <div>
                                     <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                                        Gallery Images
+                                        {bn ? "গ্যালারির ছবি" : "Gallery Images"}
                                     </p>
                                     <p className="text-2xl font-semibold text-gray-900">
-                                        {stats.gallery ?? 0}
+                                        {number(stats.gallery ?? 0)}
                                     </p>
                                 </div>
                             </div>
@@ -243,10 +257,10 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                                 </div>
                                 <div>
                                     <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                                        Combo Images
+                                        {bn ? "কম্বো ছবি" : "Combo Images"}
                                     </p>
                                     <p className="text-2xl font-semibold text-gray-900">
-                                        {stats.combo ?? 0}
+                                        {number(stats.combo ?? 0)}
                                     </p>
                                 </div>
                             </div>
@@ -258,10 +272,10 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                                 </div>
                                 <div>
                                     <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                                        Library Uploads
+                                        {bn ? "লাইব্রেরিতে আপলোড" : "Library Uploads"}
                                     </p>
                                     <p className="text-2xl font-semibold text-gray-900">
-                                        {stats.library}
+                                        {number(stats.library)}
                                     </p>
                                 </div>
                             </div>
@@ -302,11 +316,11 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                             </div>
                             <p className="text-sm font-semibold text-gray-900">
                                 {isUploading
-                                    ? 'Uploading your images…'
-                                    : 'Drag and drop images here'}
+                                    ? (bn ? 'ছবি আপলোড হচ্ছে…' : 'Uploading your images…')
+                                    : (bn ? 'এখানে ছবি টেনে আনুন' : 'Drag and drop images here')}
                             </p>
                             <p className="mt-1 text-xs text-gray-500">
-                                JPEG, PNG, or WebP. Up to 10 MB each, 20 images per upload.
+                                {bn ? "JPEG, PNG বা WebP। প্রতিটি সর্বোচ্চ ১০ MB, একবারে ২০টি ছবি।" : "JPEG, PNG, or WebP. Up to 10 MB each, 20 images per upload."}
                             </p>
                             <Button
                                 type="button"
@@ -316,12 +330,12 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                                 onClick={() => fileInputRef.current?.click()}
                             >
                                 <UploadCloud className="h-4 w-4" />
-                                Choose Images
+                                {bn ? "ছবি বাছুন" : "Choose Images"}
                             </Button>
                         </div>
 
                         {uploadErrorMessage && (
-                            <p className="mx-auto mt-4 max-w-xl rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+                            <p role="alert" className="mx-auto mt-4 max-w-xl rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
                                 {uploadErrorMessage}
                             </p>
                         )}
@@ -335,14 +349,14 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                                 onChange={toggleAllOnPage}
                                 className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                             />
-                            Select all on this page
+                            {bn ? "এই পৃষ্ঠার সব ছবি বাছুন" : "Select all on this page"}
                         </label>
 
                         <div className="flex items-center gap-3">
                             <span className="text-sm text-gray-500">
                                 {selected.length > 0
-                                    ? `${selected.length} selected`
-                                    : 'Select images to delete'}
+                                    ? (bn ? `${number(selected.length)}টি নির্বাচিত` : `${selected.length} selected`)
+                                    : (bn ? 'মুছতে ছবি বাছুন' : 'Select images to delete')}
                             </span>
                             {selected.length > 0 && (
                                 <>
@@ -351,7 +365,7 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                                         onClick={() => setSelected([])}
                                         className="text-sm font-medium text-gray-600 hover:text-gray-900"
                                     >
-                                        Clear
+                                        {bn ? "নির্বাচন সরান" : "Clear"}
                                     </button>
                                     <Button
                                         type="button"
@@ -361,7 +375,7 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                                         onClick={() => setIsDeleteOpen(true)}
                                     >
                                         <Trash2 className="h-3.5 w-3.5" />
-                                        Delete Selected
+                                        {bn ? "নির্বাচিত ছবি মুছুন" : "Delete Selected"}
                                     </Button>
                                 </>
                             )}
@@ -372,11 +386,10 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                         <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-16 text-center shadow-sm">
                             <Images className="mx-auto h-10 w-10 text-gray-300" />
                             <h3 className="mt-3 text-base font-semibold text-gray-900">
-                                No media yet
+                                {bn ? "এখনো কোনো মিডিয়া নেই" : "No media yet"}
                             </h3>
                             <p className="mt-1 text-sm text-gray-500">
-                                Upload your first image using the area above. Product images will
-                                appear here automatically.
+                                {bn ? "উপরের জায়গা থেকে প্রথম ছবি আপলোড করুন। পণ্যের ছবি এখানে স্বয়ংক্রিয়ভাবে দেখাবে।" : "Upload your first image using the area above. Product images will appear here automatically."}
                             </p>
                         </div>
                     ) : (
@@ -399,7 +412,7 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                                                 alt={item.alt_text || item.name}
                                                 className="h-full w-full object-cover"
                                                 fallbackIcon={<ImagePlus className="h-8 w-8" />}
-                                                fallbackText="Image unavailable"
+                                                fallbackText={bn ? "ছবি পাওয়া যাচ্ছে না" : "Image unavailable"}
                                             />
                                             <label className="absolute left-2 top-2 z-10 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-white/80 bg-white/90 shadow-sm backdrop-blur">
                                                 <input
@@ -407,12 +420,12 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                                                     checked={isSelected}
                                                     onChange={() => toggleSelected(item.key)}
                                                     className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-                                                    aria-label={`Select ${item.name}`}
+                                                    aria-label={`${bn ? 'বাছুন' : 'Select'} ${item.name}`}
                                                 />
                                             </label>
                                             {item.is_primary && (
                                                 <span className="absolute right-2 top-2 rounded-full bg-primary-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white shadow-sm">
-                                                    Primary
+                                                    {bn ? "প্রধান" : "Primary"}
                                                 </span>
                                             )}
                                         </div>
@@ -431,16 +444,16 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                                                     }`}
                                                 >
                                                     {item.source === 'combo' || item.media_type === 'combo'
-                                                        ? 'Combo Image'
+                                                        ? (bn ? 'কম্বো ছবি' : 'Combo Image')
                                                         : item.media_type === 'gallery'
-                                                        ? 'Gallery Image'
+                                                        ? (bn ? 'গ্যালারির ছবি' : 'Gallery Image')
                                                         : item.source === 'product' || item.media_type === 'product'
-                                                        ? 'Product Image'
-                                                        : 'Library'}
+                                                        ? (bn ? 'পণ্যের ছবি' : 'Product Image')
+                                                        : (bn ? 'লাইব্রেরি' : 'Library')}
                                                 </span>
                                                 {item.created_at && (
                                                     <span className="text-[10px] text-gray-400">
-                                                        {formatDate(item.created_at)}
+                                                        {formatDate(item.created_at, bn)}
                                                     </span>
                                                 )}
                                             </div>
@@ -453,9 +466,9 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                                             </p>
                                             <p
                                                 className="mt-0.5 truncate text-[11px] text-gray-500"
-                                                title={item.source_label}
+                                                title={bn && item.source === 'library' && item.source_label === 'Media Library' ? 'মিডিয়া লাইব্রেরি' : item.source_label}
                                             >
-                                                {item.source_label}
+                                                {bn && item.source === 'library' && item.source_label === 'Media Library' ? 'মিডিয়া লাইব্রেরি' : item.source_label}
                                             </p>
                                             <p
                                                 className="mt-0.5 truncate text-[10px] text-gray-400"
@@ -472,17 +485,17 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                                                         ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                                                         : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
                                                 }`}
-                                                title={`Copy ${item.url}`}
+                                                title={`${bn ? 'কপি করুন' : 'Copy'} ${item.url}`}
                                             >
                                                 {copiedKey === item.key ? (
                                                     <>
                                                         <Check className="h-3.5 w-3.5" />
-                                                        Copied!
+                                                        {bn ? "কপি হয়েছে!" : "Copied!"}
                                                     </>
                                                 ) : (
                                                     <>
                                                         <Copy className="h-3.5 w-3.5" />
-                                                        Copy Link
+                                                        {bn ? "লিংক কপি করুন" : "Copy Link"}
                                                     </>
                                                 )}
                                             </button>
@@ -494,6 +507,8 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                     )}
 
                     <Pagination
+                        language={language}
+                        resultLabel={bn ? 'টি ছবি' : 'images'}
                         links={media.links}
                         from={media.from}
                         to={media.to}
@@ -512,20 +527,17 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                             }
                         }}
                     />
-                    <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+                    <div ref={deleteDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="media-delete-title" className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
                         <div className="flex items-start gap-3">
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
                                 <Trash2 className="h-5 w-5" />
                             </div>
                             <div>
-                                <h3 className="text-base font-semibold text-gray-900">
-                                    Delete {selected.length}{' '}
-                                    {selected.length === 1 ? 'image' : 'images'}?
+                                <h3 id="media-delete-title" className="text-base font-semibold text-gray-900">
+                                    {bn ? `${number(selected.length)}টি ছবি মুছবেন?` : `Delete ${selected.length} ${selected.length === 1 ? 'image' : 'images'}?`}
                                 </h3>
                                 <p className="mt-1 text-sm text-gray-500">
-                                    This permanently removes the selected files. Product images
-                                    will also be removed from their product galleries, and any
-                                    landing page using these links will no longer display them.
+                                    {bn ? "নির্বাচিত ফাইলগুলো স্থায়ীভাবে মুছে যাবে। পণ্যের ছবিও তার গ্যালারি থেকে সরানো হবে এবং এই লিংক ব্যবহার করা ল্যান্ডিং পেজে ছবি আর দেখা যাবে না।" : "This permanently removes the selected files. Product images will also be removed from their product galleries, and any landing page using these links will no longer display them."}
                                 </p>
                             </div>
                         </div>
@@ -536,7 +548,7 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                                 onClick={() => setIsDeleteOpen(false)}
                                 disabled={isDeleting}
                             >
-                                Cancel
+                                {bn ? "বাতিল" : "Cancel"}
                             </Button>
                             <Button
                                 type="button"
@@ -544,7 +556,7 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                                 isLoading={isDeleting}
                                 onClick={deleteSelected}
                             >
-                                Delete Permanently
+                                {bn ? "স্থায়ীভাবে মুছুন" : "Delete Permanently"}
                             </Button>
                         </div>
                     </div>

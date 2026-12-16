@@ -6,6 +6,11 @@ namespace App\Modules\Checkout\Requests;
 
 use App\Modules\Cart\Services\CartManagerService;
 use App\Modules\Checkout\Rules\BdPhoneRule;
+use App\Modules\Checkout\Services\CheckoutFields;
+use App\Modules\Checkout\Support\CheckoutFieldDefinitions;
+use App\Modules\Checkout\Support\CheckoutFormToken;
+use App\Modules\PageBuilder\Models\LandingPage;
+use Illuminate\Validation\ValidationException;
 use App\Modules\Checkout\Services\BlacklistService;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Payments\Models\PaymentMethod;
@@ -16,6 +21,8 @@ use Illuminate\Validation\Validator;
 
 class StoreCodOrderRequest extends FormRequest
 {
+    private array $checkoutFieldSnapshot = [];
+    private ?int $checkoutLandingPageId = null;
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -92,7 +99,10 @@ class StoreCodOrderRequest extends FormRequest
             'district' => ['required', 'string', 'max:100'],
             'upazila' => ['nullable', 'string', 'max:100'],
             'idempotency_key' => ['required', 'string', 'max:255'],
+            'draft_token' => ['nullable', 'string', 'max:64'],
             'notes' => ['nullable', 'string'],
+            'checkout_form' => ['nullable', 'string', 'max:65536'],
+            'custom_fields' => ['nullable', 'array', 'max:20'],
             'discount' => ['nullable', 'numeric', 'min:0'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.variant_id' => ['required', 'integer', 'exists:product_variants,id'],
@@ -150,6 +160,35 @@ class StoreCodOrderRequest extends FormRequest
                 $validator->errors()->add('phone', 'This phone number is blocked from placing orders.');
             }
 
+            // The controller returns an existing order without creating a second
+            // order. An expired form must not prevent an idempotent retry.
+            $key = (string) $this->input('idempotency_key');
+            $isRetry = $key !== '' && Order::where('idempotency_key', $key)->exists();
+            if (! $isRetry) {
+                try {
+                    $token = $this->input('checkout_form');
+                    if (is_string($token) && $token !== '') {
+                        $form = CheckoutFormToken::verify($token);
+                        $definitions = $form['fields'];
+                        if ($form['landing_page_id'] !== null && LandingPage::whereKey($form['landing_page_id'])->exists()) {
+                            $this->checkoutLandingPageId = $form['landing_page_id'];
+                        }
+                    } else {
+                        $definitions = app(CheckoutFields::class)->global();
+                        if (count(array_filter($definitions, fn (array $field): bool => $field['type'] !== 'builtin')) > 0) {
+                            throw ValidationException::withMessages(['checkout_form' => 'Please refresh the checkout form before placing your order.']);
+                        }
+                    }
+                    $this->checkoutFieldSnapshot = CheckoutFieldDefinitions::validateValues($definitions, $this->input('custom_fields') ?? []);
+                } catch (ValidationException $exception) {
+                    foreach ($exception->errors() as $fieldKey => $messages) {
+                        foreach ($messages as $message) {
+                            $validator->errors()->add($fieldKey, $message);
+                        }
+                    }
+                }
+            }
+
             // Shipping method validation
             $shippingMethodId = $this->input('shipping_method_id');
             if ($shippingMethodId) {
@@ -197,6 +236,8 @@ class StoreCodOrderRequest extends FormRequest
 
         return [
             'customer_id' => auth('customer')->id() ?? null,
+            'landing_page_id' => $this->checkoutLandingPageId,
+            'checkout_field_snapshot' => $this->checkoutFieldSnapshot,
             'customer_name' => (string) ($validated['customer_name'] ?? $validated['name'] ?? ''),
             'customer_phone' => (string) ($validated['customer_phone'] ?? $validated['phone'] ?? ''),
             'delivery_address' => (string) ($validated['delivery_address'] ?? $validated['address'] ?? ''),

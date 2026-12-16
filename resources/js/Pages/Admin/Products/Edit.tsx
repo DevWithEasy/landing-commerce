@@ -1,8 +1,10 @@
-﻿import { Head, Link, router, useForm } from '@inertiajs/react';
+import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowLeft, Check, Copy, FolderTree, Package, Tag, Trash2, UploadCloud } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { AdminLayout } from '@/Layouts/AdminLayout';
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { Button } from '@/Shared/Button';
 import { Card } from '@/Shared/Card';
 import { ComboOptionsEditor, type ComboColorRow } from '@/Shared/ComboOptionsEditor';
@@ -42,6 +44,8 @@ export default function Edit({
 }: ProductEditProps & {
     categories?: Array<{ id: number; name: string; parent_id: number | null }>;
 }) {
+    const language = useAdminLanguage();
+    const bn = language === 'bn';
     const initialVariants: VariantRowItem[] = (product.variants || []).map((v) => ({
         id: v.id,
         name: v.name,
@@ -106,6 +110,7 @@ export default function Edit({
 
     const [isDeletingProduct, setIsDeletingProduct] = useState(false);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const deleteDialog = useAdminDialogFocus(showDeleteModal, () => { if (!isDeletingProduct) setShowDeleteModal(false); });
 
     const handleFilesSelected = (incomingFiles: File[]) => {
         setData('images', [...data.images, ...incomingFiles]);
@@ -127,7 +132,7 @@ export default function Edit({
     };
 
     const handleDeleteExistingImage = (img: ProductImage) => {
-        if (confirm('Are you sure you want to delete this image?')) {
+        if (confirm(bn ? 'আপনি কি এই ছবিটি মুছতে চান?' : 'Are you sure you want to delete this image?')) {
             router.delete(`/admin/products/${product.id}/images/${img.id}`, {
                 preserveScroll: true,
             });
@@ -219,14 +224,14 @@ export default function Edit({
 
     return (
         <AdminLayout
-            title={`Edit: ${product.title}`}
-            subtitle="Modify product specifications, variant pricing, inventory stock, and media gallery."
+            title={`${bn ? 'সম্পাদনা' : 'Edit'}: ${product.title}`}
+            subtitle={bn ? "পণ্যের বিবরণ, ভ্যারিয়েন্টের মূল্য, স্টক ও ছবি সম্পাদনা করুন।" : "Modify product specifications, variant pricing, inventory stock, and media gallery."}
             actions={
                 <div className="flex items-center space-x-2.5">
                     <Link href="/admin/products">
                         <Button variant="outline" size="sm">
                             <ArrowLeft className="w-4 h-4 mr-1.5" />
-                            Back to Products
+                            {bn ? "পণ্যের তালিকায় ফিরুন" : "Back to Products"}
                         </Button>
                     </Link>
                     <Button
@@ -237,7 +242,7 @@ export default function Edit({
                         onClick={handleDuplicateProduct}
                     >
                         <Copy className="w-4 h-4 mr-1.5" />
-                        Duplicate
+                        {bn ? "অনুলিপি" : "Duplicate"}
                     </Button>
                     <Button
                         type="button"
@@ -247,25 +252,25 @@ export default function Edit({
                         onClick={handleSubmit}
                     >
                         <Check className="w-4 h-4 mr-1.5" />
-                        Save Changes
+                        {bn ? "পরিবর্তন সংরক্ষণ" : "Save Changes"}
                     </Button>
                 </div>
             }
         >
-            <Head title={`Edit ${product.title} - Admin`} />
+            <Head title={`${bn ? 'সম্পাদনা' : 'Edit'} ${product.title} - ${bn ? 'অ্যাডমিন' : 'Admin'}`} />
 
             <form onSubmit={handleSubmit} className="max-w-5xl mx-auto space-y-6">
                 {/* General Information */}
                 <Card padding="md" className="space-y-4">
                     <div className="flex items-center space-x-2 border-b border-gray-100 pb-3">
                         <Package className="w-5 h-5 text-primary-600" />
-                        <h3 className="text-base font-bold text-gray-900">General Information</h3>
+                        <h3 className="text-base font-bold text-gray-900">{bn ? "সাধারণ তথ্য" : "General Information"}</h3>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="sm:col-span-2">
                             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                                Product Title <span className="text-rose-600">*</span>
+                                {bn ? "পণ্যের নাম" : "Product Title"} <span className="text-rose-600">*</span>
                             </label>
                             <input
                                 type="text"
@@ -283,7 +288,7 @@ export default function Edit({
 
                         <div>
                             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                                URL Slug
+                                {bn ? "URL স্লাগ" : "URL Slug"}
                             </label>
                             <div className="flex rounded-lg shadow-2xs">
                                 <span className="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-gray-300 bg-gray-50 text-gray-400 text-xs font-mono">
@@ -305,7 +310,7 @@ export default function Edit({
 
                         <div>
                             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                                Status
+                                {bn ? "অবস্থা" : "Status"}
                             </label>
                             <select
                                 value={data.status}
@@ -317,9 +322,9 @@ export default function Edit({
                                 }
                                 className="w-full text-sm rounded-lg border-gray-300 focus:border-primary-500 focus:ring-primary-500"
                             >
-                                <option value="active">Active (Visible)</option>
-                                <option value="draft">Draft (Unpublished)</option>
-                                <option value="archived">Archived</option>
+                                <option value="active">{bn ? "সক্রিয় (দৃশ্যমান)" : "Active (Visible)"}</option>
+                                <option value="draft">{bn ? "খসড়া (অপ্রকাশিত)" : "Draft (Unpublished)"}</option>
+                                <option value="archived">{bn ? "আর্কাইভ করা" : "Archived"}</option>
                             </select>
                             {errors.status && (
                                 <p className="text-xs text-rose-600 mt-1 font-medium">
@@ -330,8 +335,9 @@ export default function Edit({
 
                         <div className="sm:col-span-2">
                             <RichTextEditor
-                                label="Description"
-                                placeholder="Write key marketing highlights, materials, specifications, and warranty info..."
+                                language={language}
+                                label={bn ? "বিবরণ" : "Description"}
+                                placeholder={bn ? "পণ্যের বৈশিষ্ট্য, উপাদান, বিবরণ ও ওয়ারেন্টির তথ্য লিখুন..." : "Write key marketing highlights, materials, specifications, and warranty info..."}
                                 value={data.description}
                                 onChange={(content) => setData('description', content)}
                                 error={errors.description}
@@ -347,9 +353,9 @@ export default function Edit({
                         <div className="flex items-center space-x-2 border-b border-gray-100 pb-3">
                             <FolderTree className="w-5 h-5 text-primary-600" />
                             <div>
-                                <h3 className="text-base font-bold text-gray-900">Categories</h3>
+                                <h3 className="text-base font-bold text-gray-900">{bn ? "ক্যাটাগরি" : "Categories"}</h3>
                                 <p className="text-xs text-gray-500">
-                                    Assign this product to one or more storefront categories.
+                                    {bn ? "পণ্যটি এক বা একাধিক স্টোর ক্যাটাগরিতে যুক্ত করুন।" : "Assign this product to one or more storefront categories."}
                                 </p>
                             </div>
                         </div>
@@ -395,13 +401,13 @@ export default function Edit({
                 <Card padding="md" className="space-y-4">
                     <div className="flex items-center space-x-2 border-b border-gray-100 pb-3">
                         <Tag className="w-5 h-5 text-primary-600" />
-                        <h3 className="text-base font-bold text-gray-900">Pricing & Discounts</h3>
+                        <h3 className="text-base font-bold text-gray-900">{bn ? "মূল্য ও ছাড়" : "Pricing & Discounts"}</h3>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                                Regular Base Price (BDT ৳) <span className="text-rose-600">*</span>
+                                {bn ? "নিয়মিত মূল মূল্য (টাকা ৳)" : "Regular Base Price (BDT ৳)"} <span className="text-rose-600">*</span>
                             </label>
                             <div className="relative rounded-lg shadow-2xs">
                                 <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400 font-medium">
@@ -427,11 +433,11 @@ export default function Edit({
                         <div>
                             <div className="flex items-center justify-between mb-1">
                                 <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                    Sale Promotional Price (BDT ৳)
+                                    {bn ? "ছাড়ের মূল্য (টাকা ৳)" : "Sale Promotional Price (BDT ৳)"}
                                 </label>
                                 {discountPercent !== null && (
                                     <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        Save {discountPercent}%
+                                        {bn ? 'সাশ্রয়' : 'Save'} {bn ? discountPercent.toLocaleString('bn-BD') : discountPercent}%
                                     </span>
                                 )}
                             </div>
@@ -443,7 +449,7 @@ export default function Edit({
                                     type="number"
                                     step="0.01"
                                     min="0"
-                                    placeholder="Optional"
+                                    placeholder={bn ? "ঐচ্ছিক" : "Optional"}
                                     value={data.sale_price}
                                     onChange={(e) => setData('sale_price', e.target.value)}
                                     className="w-full pl-8 text-sm rounded-lg border-gray-300 focus:border-primary-500 focus:ring-primary-500"
@@ -465,10 +471,10 @@ export default function Edit({
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div>
                                 <label className="block text-xs font-bold text-gray-900 uppercase tracking-wider">
-                                    Combo Pack Mode (কত পিসের কম্বো প্যাক?)
+                                    {bn ? "কম্বো প্যাকের ধরন (কত পিস?)" : "Combo Pack Mode (কত পিসের কম্বো প্যাক?)"}
                                 </label>
                                 <p className="text-xs text-gray-600 mt-0.5">
-                                    ২ বা তার বেশি পিস সিলেক্ট করলে প্রোডাক্ট ডিটেইলস পেজে ততগুলো <span className="font-bold text-amber-800">[ + ]</span> বক্স দেখাবে (ছবি দেখে কালার ও নিচে কমন সাইজ সিলেক্ট করার জন্য)।
+                                    {bn ? '২ বা তার বেশি পিস বাছলে পণ্যের পেজে রঙ ও সাধারণ সাইজ বাছাইয়ের জন্য [ + ] বক্স দেখাবে।' : 'For two or more pieces, the product page shows [ + ] boxes for choosing colors and a common size.'}
                                 </p>
                             </div>
                         </div>
@@ -499,7 +505,7 @@ export default function Edit({
                                                 : 'bg-white text-gray-700 border-gray-200 hover:border-primary-400'
                                         }`}
                                     >
-                                        {opt.label}
+                                        {bn ? (opt.size === 1 ? '১ পিস (একক)' : `${opt.size.toLocaleString('bn-BD')} পিস কম্বো`) : opt.label}
                                     </button>
                                 );
                             })}
@@ -508,6 +514,7 @@ export default function Edit({
 
                     {data.combo_pack_size > 1 ? (
                         <ComboOptionsEditor
+                            language={language}
                             comboPackSize={data.combo_pack_size}
                             colors={data.combo_colors}
                             onChangeColors={(colors) => setData('combo_colors', colors)}
@@ -521,6 +528,7 @@ export default function Edit({
                     ) : (
                         <>
                             <VariantGenerator
+                                language={language}
                                 variants={data.variants}
                                 onChangeVariants={(newVariants) => {
                                     setData((prev) => ({
@@ -548,16 +556,16 @@ export default function Edit({
                         <UploadCloud className="w-5 h-5 text-primary-600" />
                         <div>
                             <h3 className="text-base font-bold text-gray-900">
-                                Media & Gallery Images
+                                {bn ? "পণ্য ও গ্যালারির ছবি" : "Media & Gallery Images"}
                             </h3>
                             <p className="text-xs text-gray-500">
-                                Manage existing product photos or attach new ones. Star icon marks
-                                the primary thumbnail.
+                                {bn ? "বিদ্যমান ছবি পরিচালনা করুন বা নতুন ছবি যোগ করুন। তারকা চিহ্ন প্রধান ছবিটি নির্দেশ করে।" : "Manage existing product photos or attach new ones. Star icon marks the primary thumbnail."}
                             </p>
                         </div>
                     </div>
 
                     <ImageUploader
+                        language={language}
                         existingImages={product.images}
                         newFiles={data.images}
                         onFilesSelected={handleFilesSelected}
@@ -583,9 +591,9 @@ export default function Edit({
                 <Card padding="md" className="border-rose-200 bg-rose-50/30 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <h4 className="text-sm font-bold text-rose-900">Danger Zone</h4>
+                            <h4 className="text-sm font-bold text-rose-900">{bn ? "সতর্কতামূলক কাজ" : "Danger Zone"}</h4>
                             <p className="text-xs text-rose-600">
-                                Permanently delete this product along with all variants and images.
+                                {bn ? "সব ভ্যারিয়েন্ট ও ছবিসহ এই পণ্য স্থায়ীভাবে মুছে ফেলুন।" : "Permanently delete this product along with all variants and images."}
                             </p>
                         </div>
                         <Button
@@ -595,7 +603,7 @@ export default function Edit({
                             onClick={() => setShowDeleteModal(true)}
                         >
                             <Trash2 className="w-3.5 h-3.5 mr-1" />
-                            Delete Product
+                            {bn ? "পণ্য মুছুন" : "Delete Product"}
                         </Button>
                     </div>
                 </Card>
@@ -604,31 +612,30 @@ export default function Edit({
                 <div className="flex items-center justify-end space-x-3 pt-4 border-t border-gray-200">
                     <Link href="/admin/products">
                         <Button variant="outline" size="md">
-                            Cancel
+                            {bn ? "বাতিল" : "Cancel"}
                         </Button>
                     </Link>
                     <Button type="submit" variant="primary" size="md" isLoading={processing}>
                         <Check className="w-4 h-4 mr-1.5" />
-                        Update Product
+                        {bn ? "পণ্য আপডেট করুন" : "Update Product"}
                     </Button>
                 </div>
             </form>
 
             {/* Delete Confirmation Modal */}
             {showDeleteModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-xs">
+                <div ref={deleteDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="product-edit-delete-title" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-xs">
                     <Card padding="md" className="max-w-md w-full shadow-xl">
                         <div className="flex items-start space-x-3.5">
                             <div className="p-2.5 rounded-full bg-rose-50 text-rose-600">
                                 <Trash2 className="w-5 h-5" />
                             </div>
                             <div className="flex-1">
-                                <h3 className="text-base font-bold text-gray-900">
-                                    Delete &ldquo;{product.title}&rdquo;?
+                                <h3 id="product-edit-delete-title" className="text-base font-bold text-gray-900">
+                                    {bn ? 'মুছবেন' : 'Delete'} &ldquo;{product.title}&rdquo;?
                                 </h3>
                                 <p className="text-xs text-gray-500 mt-1">
-                                    Are you sure you want to delete this product? All attached
-                                    variants, SKUs, and media images will be permanently removed.
+                                    {bn ? "আপনি কি পণ্যটি মুছতে চান? এর সব ভ্যারিয়েন্ট, SKU এবং ছবি স্থায়ীভাবে মুছে যাবে।" : "Are you sure you want to delete this product? All attached variants, SKUs, and media images will be permanently removed."}
                                 </p>
                             </div>
                         </div>
@@ -640,7 +647,7 @@ export default function Edit({
                                 onClick={() => setShowDeleteModal(false)}
                                 disabled={isDeletingProduct}
                             >
-                                Cancel
+                                {bn ? "বাতিল" : "Cancel"}
                             </Button>
                             <Button
                                 variant="danger"
@@ -648,7 +655,7 @@ export default function Edit({
                                 isLoading={isDeletingProduct}
                                 onClick={handleDeleteProduct}
                             >
-                                Delete Product
+                                {bn ? "পণ্য মুছুন" : "Delete Product"}
                             </Button>
                         </div>
                     </Card>

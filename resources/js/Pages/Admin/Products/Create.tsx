@@ -1,8 +1,9 @@
-﻿import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Check, FolderTree, Layers, Package, Tag, UploadCloud } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { AdminLayout } from '@/Layouts/AdminLayout';
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { Button } from '@/Shared/Button';
 import { Card } from '@/Shared/Card';
 import { ComboOptionsEditor, type ComboColorRow } from '@/Shared/ComboOptionsEditor';
@@ -40,6 +41,8 @@ export default function Create({
 }: {
     categories?: Array<{ id: number; name: string; parent_id: number | null }>;
 }) {
+    const language = useAdminLanguage();
+    const bn = language === 'bn';
     const [featuredFile, setFeaturedFile] = useState<File | null>(null);
     const [featuredLibraryItem, setFeaturedLibraryItem] = useState<MediaLibraryItem | null>(null);
     const [galleryLibraryItems, setGalleryLibraryItems] = useState<MediaLibraryItem[]>([]);
@@ -146,14 +149,14 @@ export default function Create({
 
     return (
         <AdminLayout
-            title="Create New Product"
-            subtitle="Add a standalone or multi-variant product to your landing commerce catalog."
+            title={bn ? "নতুন পণ্য তৈরি" : "Create New Product"}
+            subtitle={bn ? "আপনার ক্যাটালগে একক বা একাধিক ভ্যারিয়েন্টের পণ্য যোগ করুন।" : "Add a standalone or multi-variant product to your landing commerce catalog."}
             actions={
                 <div className="flex items-center space-x-2.5">
                     <Link href="/admin/products">
                         <Button variant="outline" size="sm">
                             <ArrowLeft className="w-4 h-4 mr-1.5" />
-                            Back to Products
+                            {bn ? "পণ্যের তালিকায় ফিরুন" : "Back to Products"}
                         </Button>
                     </Link>
                     <Button
@@ -164,29 +167,29 @@ export default function Create({
                         onClick={handleSubmit}
                     >
                         <Check className="w-4 h-4 mr-1.5" />
-                        Save Product
+                        {bn ? "পণ্য সংরক্ষণ" : "Save Product"}
                     </Button>
                 </div>
             }
         >
-            <Head title="Create Product - Admin" />
+            <Head title={bn ? "পণ্য তৈরি - অ্যাডমিন" : "Create Product - Admin"} />
 
             <form onSubmit={handleSubmit} className="max-w-5xl mx-auto space-y-6">
                 {/* General Information */}
                 <Card padding="md" className="space-y-4">
                     <div className="flex items-center space-x-2 border-b border-gray-100 pb-3">
                         <Package className="w-5 h-5 text-primary-600" />
-                        <h3 className="text-base font-bold text-gray-900">General Information</h3>
+                        <h3 className="text-base font-bold text-gray-900">{bn ? "সাধারণ তথ্য" : "General Information"}</h3>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="sm:col-span-2">
                             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                                Product Title <span className="text-rose-600">*</span>
+                                {bn ? "পণ্যের নাম" : "Product Title"} <span className="text-rose-600">*</span>
                             </label>
                             <input
                                 type="text"
-                                placeholder="e.g., Premium Leather Minimalist Wallet"
+                                placeholder={bn ? "যেমন: প্রিমিয়াম লেদার ওয়ালেট" : "e.g., Premium Leather Minimalist Wallet"}
                                 value={data.title}
                                 onChange={(e) => handleTitleChange(e.target.value)}
                                 className="w-full text-sm rounded-lg border-gray-300 focus:border-primary-500 focus:ring-primary-500"
@@ -202,14 +205,14 @@ export default function Create({
                         <div>
                             <div className="flex items-center justify-between mb-1">
                                 <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                    URL Slug
+                                    {bn ? "URL স্লাগ" : "URL Slug"}
                                 </label>
                                 <button
                                     type="button"
                                     onClick={() => setAutoSlug(!autoSlug)}
                                     className="text-[11px] text-primary-600 hover:text-primary-700"
                                 >
-                                    {autoSlug ? 'Manual Edit' : 'Auto Generate'}
+                                    {autoSlug ? (bn ? 'নিজে লিখুন' : 'Manual Edit') : (bn ? 'স্বয়ংক্রিয়ভাবে তৈরি' : 'Auto Generate')}
                                 </button>
                             </div>
                             <div className="flex rounded-lg shadow-2xs">
@@ -236,7 +239,7 @@ export default function Create({
 
                         <div>
                             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                                Status
+                                {bn ? "অবস্থা" : "Status"}
                             </label>
                             <select
                                 value={data.status}
@@ -248,9 +251,9 @@ export default function Create({
                                 }
                                 className="w-full text-sm rounded-lg border-gray-300 focus:border-primary-500 focus:ring-primary-500"
                             >
-                                <option value="active">Active (Visible on Storefront)</option>
-                                <option value="draft">Draft (Unpublished)</option>
-                                <option value="archived">Archived</option>
+                                <option value="active">{bn ? "সক্রিয় (স্টোরে দৃশ্যমান)" : "Active (Visible on Storefront)"}</option>
+                                <option value="draft">{bn ? "খসড়া (অপ্রকাশিত)" : "Draft (Unpublished)"}</option>
+                                <option value="archived">{bn ? "আর্কাইভ করা" : "Archived"}</option>
                             </select>
                             {errors.status && (
                                 <p className="text-xs text-rose-600 mt-1 font-medium">
@@ -261,8 +264,9 @@ export default function Create({
 
                         <div className="sm:col-span-2">
                             <RichTextEditor
-                                label="Description"
-                                placeholder="Write key marketing highlights, materials, specifications, and warranty info..."
+                                language={language}
+                                label={bn ? "বিবরণ" : "Description"}
+                                placeholder={bn ? "পণ্যের বৈশিষ্ট্য, উপাদান, বিবরণ ও ওয়ারেন্টির তথ্য লিখুন..." : "Write key marketing highlights, materials, specifications, and warranty info..."}
                                 value={data.description}
                                 onChange={(content) => setData('description', content)}
                                 error={errors.description}
@@ -278,9 +282,9 @@ export default function Create({
                         <div className="flex items-center space-x-2 border-b border-gray-100 pb-3">
                             <FolderTree className="w-5 h-5 text-primary-600" />
                             <div>
-                                <h3 className="text-base font-bold text-gray-900">Categories</h3>
+                                <h3 className="text-base font-bold text-gray-900">{bn ? "ক্যাটাগরি" : "Categories"}</h3>
                                 <p className="text-xs text-gray-500">
-                                    Assign this product to one or more storefront categories.
+                                    {bn ? "পণ্যটি এক বা একাধিক স্টোর ক্যাটাগরিতে যুক্ত করুন।" : "Assign this product to one or more storefront categories."}
                                 </p>
                             </div>
                         </div>
@@ -326,13 +330,13 @@ export default function Create({
                 <Card padding="md" className="space-y-4">
                     <div className="flex items-center space-x-2 border-b border-gray-100 pb-3">
                         <Tag className="w-5 h-5 text-primary-600" />
-                        <h3 className="text-base font-bold text-gray-900">Pricing & Discounts</h3>
+                        <h3 className="text-base font-bold text-gray-900">{bn ? "মূল্য ও ছাড়" : "Pricing & Discounts"}</h3>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                                Regular Price (BDT ৳) <span className="text-rose-600">*</span>
+                                {bn ? "নিয়মিত মূল্য (টাকা ৳)" : "Regular Price (BDT ৳)"} <span className="text-rose-600">*</span>
                             </label>
                             <div className="relative rounded-lg shadow-2xs">
                                 <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400 font-medium">
@@ -359,11 +363,11 @@ export default function Create({
                         <div>
                             <div className="flex items-center justify-between mb-1">
                                 <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                                    Sale Price (BDT ৳)
+                                    {bn ? "বিক্রয় মূল্য (টাকা ৳)" : "Sale Price (BDT ৳)"}
                                 </label>
                                 {discountPercent !== null && (
                                     <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        Save {discountPercent}%
+                                        {bn ? 'সাশ্রয়' : 'Save'} {bn ? discountPercent.toLocaleString('bn-BD') : discountPercent}%
                                     </span>
                                 )}
                             </div>
@@ -375,7 +379,7 @@ export default function Create({
                                     type="number"
                                     step="0.01"
                                     min="0"
-                                    placeholder="950.00 (optional promotional price)"
+                                    placeholder={bn ? "950.00 (ঐচ্ছিক ছাড়ের মূল্য)" : "950.00 (optional promotional price)"}
                                     value={data.sale_price}
                                     onChange={(e) => setData('sale_price', e.target.value)}
                                     className="w-full pl-8 text-sm rounded-lg border-gray-300 focus:border-primary-500 focus:ring-primary-500"
@@ -397,10 +401,10 @@ export default function Create({
                             <Layers className="w-5 h-5 text-primary-600" />
                             <div>
                                 <h3 className="text-base font-bold text-gray-900">
-                                    Product Variants, Combo Pack & Inventory
+                                    {bn ? "পণ্যের ভ্যারিয়েন্ট, কম্বো প্যাক ও স্টক" : "Product Variants, Combo Pack & Inventory"}
                                 </h3>
                                 <p className="text-xs text-gray-500">
-                                    Choose single piece or multi-piece combo pack (+ slot boxes) and configure Color & Size variants.
+                                    {bn ? "একক পণ্য বা একাধিক পিসের কম্বো প্যাক বাছুন এবং রঙ ও সাইজের ভ্যারিয়েন্ট নির্ধারণ করুন।" : "Choose single piece or multi-piece combo pack (+ slot boxes) and configure Color & Size variants."}
                                 </p>
                             </div>
                         </div>
@@ -415,7 +419,7 @@ export default function Create({
                                 />
                                 <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-600"></div>
                                 <span className="ml-2 text-xs font-semibold text-gray-700">
-                                    Has Multiple Variants
+                                    {bn ? "একাধিক ভ্যারিয়েন্ট আছে" : "Has Multiple Variants"}
                                 </span>
                             </label>
                         )}
@@ -426,10 +430,10 @@ export default function Create({
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div>
                                 <label className="block text-xs font-bold text-gray-900 uppercase tracking-wider">
-                                    Combo Pack Mode (কত পিসের কম্বো প্যাক?)
+                                    {bn ? "কম্বো প্যাকের ধরন (কত পিস?)" : "Combo Pack Mode (কত পিসের কম্বো প্যাক?)"}
                                 </label>
                                 <p className="text-xs text-gray-600 mt-0.5">
-                                    ২ বা তার বেশি পিস সিলেক্ট করলে ভেরিয়েন্ট জেনারেট করতে হবে না—শুধু কালারগুলোর নাম ও ছবি এবং সাইজ দিলেই কাস্টমার <span className="font-bold text-amber-800">[ + ]</span> বক্সে ক্লিক করে মডাল থেকে সিলেক্ট করতে পারবে।
+                                    {bn ? '২ বা তার বেশি পিস বাছলে ভ্যারিয়েন্ট তৈরি করতে হবে না। রঙের নাম, ছবি ও সাইজ দিলে গ্রাহক [ + ] বক্স থেকে বাছাই করতে পারবেন।' : 'For two or more pieces, add color names, images and sizes; customers choose them from the [ + ] boxes without generating variants.'}
                                 </p>
                             </div>
                         </div>
@@ -460,7 +464,7 @@ export default function Create({
                                                 : 'bg-white text-gray-700 border-gray-200 hover:border-primary-400'
                                         }`}
                                     >
-                                        {opt.label}
+                                        {bn ? (opt.size === 1 ? '১ পিস (একক)' : `${opt.size.toLocaleString('bn-BD')} পিস কম্বো`) : opt.label}
                                     </button>
                                 );
                             })}
@@ -469,6 +473,7 @@ export default function Create({
 
                     {data.combo_pack_size > 1 ? (
                         <ComboOptionsEditor
+                            language={language}
                             comboPackSize={data.combo_pack_size}
                             colors={data.combo_colors}
                             onChangeColors={(colors) => setData('combo_colors', colors)}
@@ -484,7 +489,7 @@ export default function Create({
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                             <div>
                                 <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                                    Available Stock Quantity
+                                    {bn ? "উপলব্ধ স্টকের পরিমাণ" : "Available Stock Quantity"}
                                 </label>
                                 <input
                                     type="number"
@@ -512,7 +517,7 @@ export default function Create({
                                         className="rounded border-gray-300 text-primary-600 focus:ring-primary-500 h-4 w-4"
                                     />
                                     <span className="text-xs font-medium text-gray-700">
-                                        Track inventory for this product automatically
+                                        {bn ? "এই পণ্যের স্টক স্বয়ংক্রিয়ভাবে হিসাব করুন" : "Track inventory for this product automatically"}
                                     </span>
                                 </label>
                             </div>
@@ -521,6 +526,7 @@ export default function Create({
                         /* Multi-Variant Matrix Generator */
                         <div className="pt-2">
                             <VariantGenerator
+                                language={language}
                                 variants={data.variants}
                                 onChangeVariants={(newVariants) => setData('variants', newVariants)}
                                 basePrice={data.regular_price}
@@ -542,16 +548,16 @@ export default function Create({
                         <UploadCloud className="w-5 h-5 text-primary-600" />
                         <div>
                             <h3 className="text-base font-bold text-gray-900">
-                                Media & Gallery Images
+                                {bn ? "পণ্য ও গ্যালারির ছবি" : "Media & Gallery Images"}
                             </h3>
                             <p className="text-xs text-gray-500">
-                                Upload product photos. High-resolution images will be automatically
-                                optimized to responsive WebP.
+                                {bn ? "পণ্যের ছবি আপলোড করুন। উচ্চ রেজল্যুশনের ছবি স্বয়ংক্রিয়ভাবে responsive WebP-তে রূপান্তরিত হবে।" : "Upload product photos. High-resolution images will be automatically optimized to responsive WebP."}
                             </p>
                         </div>
                     </div>
 
                     <ImageUploader
+                        language={language}
                         newFiles={data.images}
                         onFilesSelected={handleFilesSelected}
                         onRemoveNewFile={handleRemoveFile}
@@ -574,12 +580,12 @@ export default function Create({
                 <div className="flex items-center justify-end space-x-3 pt-4 border-t border-gray-200">
                     <Link href="/admin/products">
                         <Button variant="outline" size="md">
-                            Cancel
+                            {bn ? "বাতিল" : "Cancel"}
                         </Button>
                     </Link>
                     <Button type="submit" variant="primary" size="md" isLoading={processing}>
                         <Check className="w-4 h-4 mr-1.5" />
-                        Create & Publish Product
+                        {bn ? "পণ্য তৈরি ও প্রকাশ করুন" : "Create & Publish Product"}
                     </Button>
                 </div>
             </form>

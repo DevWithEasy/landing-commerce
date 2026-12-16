@@ -47,6 +47,7 @@ class Order extends Model
         'courier_tracking_url',
         'tracking_token_hash',
         'notes',
+        'checkout_field_snapshot',
         'ip_address',
     ];
 
@@ -55,6 +56,7 @@ class Order extends Model
      */
     protected $hidden = [
         'tracking_token_hash',
+        'checkout_field_snapshot',
     ];
 
     /**
@@ -68,6 +70,7 @@ class Order extends Model
             'discount' => 'decimal:2',
             'total' => 'decimal:2',
             'payment_details' => 'array',
+            'checkout_field_snapshot' => 'array',
         ];
     }
 

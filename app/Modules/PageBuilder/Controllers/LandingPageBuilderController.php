@@ -5,16 +5,20 @@ declare(strict_types=1);
 namespace App\Modules\PageBuilder\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Services\BlockRegistry;
 use App\Modules\Settings\Services\SettingsService;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class LandingPageBuilderController extends Controller
 {
+    use AdminValidationLanguage;
+
     public function __construct(
         protected SettingsService $settingsService
     ) {}
@@ -25,7 +29,7 @@ class LandingPageBuilderController extends Controller
     public function edit(LandingPage $landingPage, Request $request): Response
     {
         if (! $request->user()?->canManageLandingPages()) {
-            abort(403, 'Unauthorized to access visual page builder.');
+            abort(403, $this->usesBengaliAdminLanguage($request) ? 'ভিজ্যুয়াল পেজ বিল্ডার ব্যবহারের অনুমতি নেই।' : 'Unauthorized to access visual page builder.');
         }
 
         $landingPage->load([
@@ -38,8 +42,9 @@ class LandingPageBuilderController extends Controller
             },
         ]);
 
+        $themePrimaryColor = $this->settingsService->resolveBuilderPrimaryColor();
         $latestRevision = $landingPage->revisions->first();
-        $initialAst = $latestRevision?->ast_content ?? BlockRegistry::generateDefaultAst($landingPage->product_id);
+        $initialAst = $latestRevision?->ast_content ?? BlockRegistry::generateDefaultAst($landingPage->product_id, [], $themePrimaryColor);
 
         $products = Product::where('status', 'active')
             ->select([
@@ -53,32 +58,40 @@ class LandingPageBuilderController extends Controller
                 'combo_pack_size',
                 'combo_colors',
                 'combo_sizes',
+                'created_at',
             ])
-            ->with(['variants:id,product_id,name,sku,regular_price,sale_price,stock_quantity', 'variants.images', 'primaryImage', 'images'])
+            ->with([
+                'variants:id,product_id,name,sku,regular_price,sale_price,stock_quantity',
+                'variants.images',
+                'primaryImage',
+                'images',
+                'categories:id,name,slug',
+            ])
             ->get();
 
-        $aiModels = (array) config('ai.gemini.models', []);
-        $aiModel = (string) $this->settingsService->get(
-            'ai.gemini.model',
-            config('ai.gemini.default_model', 'gemini-3.6-flash')
-        );
-
-        if (! array_key_exists($aiModel, $aiModels)) {
-            $aiModel = (string) config('ai.gemini.default_model', 'gemini-3.6-flash');
-        }
+        $categories = Category::query()
+            ->where('is_active', true)
+            ->withCount(['products' => function ($query) {
+                $query->where('status', 'active');
+            }])
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug']);
 
         return Inertia::render('Admin/Builder/Editor', [
+            'checkoutFields' => app(\App\Modules\Checkout\Services\CheckoutFields::class)->forPage($landingPage),
+            'checkoutUsesBlockDefaults' => app(\App\Modules\Checkout\Services\CheckoutFields::class)->usesBlockDefaults($landingPage),
             'landingPage' => $landingPage,
             'initialAst' => $initialAst,
-            'blockDefinitions' => BlockRegistry::getAllBlockDefinitions(),
+            'blockDefinitions' => BlockRegistry::getAllBlockDefinitions($themePrimaryColor),
             'products' => $products,
+            'categories' => $categories,
             'ai' => [
                 'configured' => $this->settingsService->has('ai.gemini.api_key'),
                 'enabled' => filter_var(
                     $this->settingsService->get('ai.gemini.enabled', true),
                     FILTER_VALIDATE_BOOLEAN
                 ),
-                'model' => $aiModel,
+                'model' => null,
             ],
         ]);
     }

@@ -4,16 +4,33 @@ declare(strict_types=1);
 
 namespace App\Modules\Orders\Requests;
 
+use App\Support\AdminValidationLanguage;
 use Illuminate\Foundation\Http\FormRequest;
 
 class DispatchOrderCourierRequest extends FormRequest
 {
+    use AdminValidationLanguage;
+
     /**
      * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool
     {
         return $this->user() !== null && $this->user()->canManageOrders();
+    }
+
+    /** @return array<string, string|array<string, string>> */
+    public function messages(): array
+    {
+        return $this->adminValidationMessages();
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        $attributes = $this->adminValidationAttributes();
+
+        return $this->usesBengaliAdminLanguage() ? [...$attributes, 'driver' => 'কুরিয়ার গেটওয়ে'] : $attributes;
     }
 
     /**

@@ -121,3 +121,58 @@ test('wrapped text blocks receive scoped tablet and mobile styles without affect
             ->toContain('@media (max-width: 767px) { '.$scope.' { font-size: 20px !important; } }');
     }
 });
+
+test('editable background gradients render on the selected device without losing the desktop color', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'gradient-responsive',
+        'type' => 'ContainerBlock',
+        'props' => [],
+        'styles' => [
+            'background' => '#ffffff',
+            'backgroundColor' => '#ffffff',
+            'responsive' => [
+                'mobile' => [
+                    'background' => 'linear-gradient(135deg, #ecfdf5 0%, #065f46 100%)',
+                    'backgroundColor' => 'transparent',
+                ],
+            ],
+        ],
+    ]);
+
+    expect($html)->toContain('background: #ffffff')
+        ->toContain('@media (max-width: 767px)')
+        ->toContain('background: linear-gradient(135deg, #ecfdf5 0%, #065f46 100%)');
+});
+
+test('published responsive spacing uses media order matching editor cascade', function () {
+    $html = $this->renderer->renderBlock([
+        'id' => 'spacing-cascade',
+        'type' => 'HeadingBlock',
+        'props' => ['text' => 'Heading'],
+        'styles' => [
+            'padding' => '1px',
+            'paddingTop' => '12px',
+            'responsive' => [
+                'tablet' => ['padding' => '4px', 'margin' => '3px 5px'],
+                'mobile' => ['paddingTop' => '7px'],
+            ],
+            'elements' => [
+                'title' => [
+                    'paddingTop' => '20px',
+                    'responsive' => [
+                        'tablet' => ['padding' => '2px'],
+                        'mobile' => ['paddingLeft' => '6px'],
+                    ],
+                ],
+            ],
+        ],
+    ]);
+    $root = '[data-lc-block-scope="lc-scope-spacing-cascade"] > div > .lc-block-root';
+    $title = '[data-lc-block-scope="lc-scope-spacing-cascade"] [data-lc-el="title"]';
+    expect($html)
+        ->toContain('@media (max-width: 1024px) { '.$root.' { padding: 4px !important; margin: 3px 5px !important; } }')
+        ->toContain('@media (max-width: 767px) { '.$root.' { padding-top: 7px !important; } }')
+        ->toContain($title.' { padding-top: 20px !important; }')
+        ->toContain('@media (max-width: 1024px) { '.$title.' { padding: 2px !important; } }')
+        ->toContain('@media (max-width: 767px) { '.$title.' { padding-left: 6px !important; } }');
+});

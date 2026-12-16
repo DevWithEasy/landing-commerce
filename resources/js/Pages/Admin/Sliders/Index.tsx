@@ -1,4 +1,6 @@
-﻿import { Head, router } from '@inertiajs/react';
+import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
+import { useAdminPageLabels } from '@/Shared/i18n/adminPageLabels';
+import { Head, router } from '@inertiajs/react';
 import {
     AlertCircle,
     ExternalLink,
@@ -27,6 +29,7 @@ export default function SliderIndex({
     promoBanners,
     filters,
 }: SliderIndexProps) {
+    const { t, bn } = useAdminPageLabels();
     const [search, setSearch] = useState(filters.search || '');
 
     // Default Fallback Hero State
@@ -172,6 +175,9 @@ export default function SliderIndex({
     // Submission & Feedback
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+    const createDialog = useAdminDialogFocus(isCreateOpen, () => setIsCreateOpen(false));
+    const editDialog = useAdminDialogFocus(isEditOpen, () => setIsEditOpen(false));
+    const deleteDialog = useAdminDialogFocus(isDeleteOpen, () => setIsDeleteOpen(false));
 
     const handleSearchSubmit = (e: FormEvent) => {
         e.preventDefault();
@@ -448,19 +454,15 @@ export default function SliderIndex({
 
     return (
         <AdminLayout>
-            <Head title="Homepage Sliders" />
+            <Head title={t("Homepage Sliders")} />
 
             <div className="space-y-6">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
                         <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-                            <Images className="w-7 h-7 text-primary-600" />
-                            Homepage Hero Sliders
-                        </h1>
-                        <p className="mt-1 text-sm text-gray-500">
-                            Configure responsive hero slides, banners, and promotions for your storefront homepage.
-                        </p>
+                            <Images className="w-7 h-7 text-primary-600" />{t("Homepage Hero Sliders")}</h1>
+                        <p className="mt-1 text-sm text-gray-500">{t("Configure responsive hero slides, banners, and promotions for your storefront homepage.")}</p>
                     </div>
                     <Button
                         variant="primary"
@@ -470,9 +472,7 @@ export default function SliderIndex({
                         }}
                         className="inline-flex items-center gap-2"
                     >
-                        <Plus className="w-4 h-4" />
-                        Add New Slide
-                    </Button>
+                        <Plus className="w-4 h-4" />{t("Add New Slide")}</Button>
                 </div>
 
                 {/* Filter and Search Bar */}
@@ -481,14 +481,14 @@ export default function SliderIndex({
                         <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                         <input
                             type="text"
-                            placeholder="Search slides..."
+                            placeholder={t("Search slides...")}
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                         />
                     </form>
                     <div className="text-sm text-gray-500 w-full sm:w-auto text-right">
-                        Total {sliders.total} slide{sliders.total === 1 ? '' : 's'}
+                        {bn ? `মোট ${sliders.total.toLocaleString('bn-BD')}টি slide` : `Total ${sliders.total} slide${sliders.total === 1 ? '' : 's'}`}
                     </div>
                 </div>
 
@@ -498,20 +498,18 @@ export default function SliderIndex({
                         <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
                             <thead className="bg-gray-50 text-gray-500 font-medium">
                                 <tr>
-                                    <th className="px-6 py-3">Slide Preview</th>
-                                    <th className="px-6 py-3">Title & Subtitle</th>
-                                    <th className="px-6 py-3">Call to Action</th>
-                                    <th className="px-6 py-3">Sort Order</th>
-                                    <th className="px-6 py-3">Status</th>
-                                    <th className="px-6 py-3 text-right">Actions</th>
+                                    <th className="px-6 py-3">{t("Slide Preview")}</th>
+                                    <th className="px-6 py-3">{t("Title & Subtitle")}</th>
+                                    <th className="px-6 py-3">{t("Call to Action")}</th>
+                                    <th className="px-6 py-3">{t("Sort Order")}</th>
+                                    <th className="px-6 py-3">{t("Status")}</th>
+                                    <th className="px-6 py-3 text-right">{t("Actions")}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-200">
                                 {sliders.data.length === 0 ? (
                                     <tr>
-                                        <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
-                                            No slides found. Click "Add New Slide" to create your first homepage banner.
-                                        </td>
+                                        <td colSpan={6} className="px-6 py-12 text-center text-gray-500">{t("No slides found. Click \"Add New Slide\" to create your first homepage banner.")}</td>
                                     </tr>
                                 ) : (
                                     sliders.data.map((slider) => (
@@ -527,7 +525,7 @@ export default function SliderIndex({
                                                     </div>
                                                     {slider.mobile_image_url && (
                                                         <span
-                                                            title="Mobile specific image configured"
+                                                            title={t("Mobile specific image configured")}
                                                             className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium border border-blue-200"
                                                         >
                                                             <Smartphone className="w-3 h-3" />
@@ -551,7 +549,7 @@ export default function SliderIndex({
                                                         {slider.link_url && <ExternalLink className="w-3 h-3 ml-0.5 text-primary-400" />}
                                                     </div>
                                                 ) : (
-                                                    <span className="text-gray-400 text-xs italic">No CTA</span>
+                                                    <span className="text-gray-400 text-xs italic">{t("No CTA")}</span>
                                                 )}
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap">
@@ -563,13 +561,16 @@ export default function SliderIndex({
                                                 <button
                                                     type="button"
                                                     onClick={() => handleToggleStatus(slider)}
+                                                    role="switch"
+                                                    aria-checked={slider.is_active}
+                                                    aria-label={`${bn ? 'Slide-এর অবস্থা' : 'Slide status'}: ${slider.title}`}
                                                     className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer transition ${
                                                         slider.is_active
                                                             ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
                                                             : 'bg-gray-100 text-gray-800 hover:bg-gray-200'
                                                     }`}
                                                 >
-                                                    {slider.is_active ? 'Active' : 'Inactive'}
+                                                    {slider.is_active ? (bn ? 'সক্রিয়' : 'Active') : t('Inactive')}
                                                 </button>
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-right text-sm">
@@ -578,7 +579,7 @@ export default function SliderIndex({
                                                         type="button"
                                                         onClick={() => openEditModal(slider)}
                                                         className="p-1.5 text-gray-600 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition"
-                                                        title="Edit Slide"
+                                                        title={t("Edit Slide")}
                                                     >
                                                         <Pencil className="w-4 h-4" />
                                                     </button>
@@ -589,7 +590,7 @@ export default function SliderIndex({
                                                             setIsDeleteOpen(true);
                                                         }}
                                                         className="p-1.5 text-gray-600 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
-                                                        title="Delete Slide"
+                                                        title={t("Delete Slide")}
                                                     >
                                                         <Trash2 className="w-4 h-4" />
                                                     </button>
@@ -606,6 +607,7 @@ export default function SliderIndex({
                     {sliders.total > sliders.per_page && (
                         <div className="p-4 border-t border-gray-200">
                             <Pagination
+                            language={bn ? 'bn' : 'en'}
                                 links={sliders.links}
                                 from={sliders.from}
                                 to={sliders.to}
@@ -626,19 +628,13 @@ export default function SliderIndex({
                                 <Sparkles className="w-4 h-4" />
                             </div>
                             <div>
-                                <h2 className="text-base font-bold text-gray-900">
-                                    Default Fallback Hero Banner
-                                </h2>
-                                <p className="text-xs text-gray-500 mt-0.5">
-                                    Displayed on the homepage when no active hero slides are added above.
-                                </p>
+                                <h2 className="text-base font-bold text-gray-900">{t("Default Fallback Hero Banner")}</h2>
+                                <p className="text-xs text-gray-500 mt-0.5">{t("Displayed on the homepage when no active hero slides are added above.")}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-3">
                             {heroSaved && (
-                                <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
-                                    Saved
-                                </span>
+                                <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">{t("Saved")}</span>
                             )}
                             <Button
                                 type="submit"
@@ -647,7 +643,7 @@ export default function SliderIndex({
                                 className="inline-flex items-center gap-2"
                             >
                                 <Save className="w-4 h-4" />
-                                {isSavingHero ? 'Saving...' : 'Save Default Hero'}
+                                {isSavingHero ? t("Saving...") : t("Save Default Hero")}
                             </Button>
                         </div>
                     </div>
@@ -656,14 +652,12 @@ export default function SliderIndex({
                         <div className="lg:col-span-8 space-y-4">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                                        Eyebrow Badge Text
-                                    </label>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t("Eyebrow Badge Text")}</label>
                                     <input
                                         type="text"
                                         value={heroBadge}
                                         onChange={(e) => setHeroBadge(e.target.value)}
-                                        placeholder="NEW COLLECTION"
+                                        placeholder={t("NEW COLLECTION")}
                                         className="w-full px-3.5 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                     {heroErrors.badge_text && (
@@ -671,15 +665,14 @@ export default function SliderIndex({
                                     )}
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                                        Hero Heading <span className="text-rose-500">*</span>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t("Hero Heading")}<span className="text-rose-500">*</span>
                                     </label>
                                     <input
                                         type="text"
                                         required
                                         value={heroTitle}
                                         onChange={(e) => setHeroTitle(e.target.value)}
-                                        placeholder="Modern Fashion for Everyday Life"
+                                        placeholder={t("Modern Fashion for Everyday Life")}
                                         className="w-full px-3.5 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                     {heroErrors.title && (
@@ -689,14 +682,12 @@ export default function SliderIndex({
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                                    Hero Description
-                                </label>
+                                <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t("Hero Description")}</label>
                                 <textarea
                                     rows={2}
                                     value={heroDescription}
                                     onChange={(e) => setHeroDescription(e.target.value)}
-                                    placeholder="Discover premium clothing, shoes, watches and accessories..."
+                                    placeholder={t("Discover premium clothing, shoes, watches and accessories...")}
                                     className="w-full px-3.5 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                 />
                                 {heroErrors.description && (
@@ -706,21 +697,17 @@ export default function SliderIndex({
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                                        Primary Button Text
-                                    </label>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t("Primary Button Text")}</label>
                                     <input
                                         type="text"
                                         value={heroPrimaryText}
                                         onChange={(e) => setHeroPrimaryText(e.target.value)}
-                                        placeholder="Shop Now"
+                                        placeholder={t("Shop Now")}
                                         className="w-full px-3.5 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                                        Primary Button Link
-                                    </label>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t("Primary Button Link")}</label>
                                     <input
                                         type="text"
                                         value={heroPrimaryUrl}
@@ -733,21 +720,17 @@ export default function SliderIndex({
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                                        Secondary Button Text
-                                    </label>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t("Secondary Button Text")}</label>
                                     <input
                                         type="text"
                                         value={heroSecondaryText}
                                         onChange={(e) => setHeroSecondaryText(e.target.value)}
-                                        placeholder="Explore Collection"
+                                        placeholder={t("Explore Collection")}
                                         className="w-full px-3.5 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                                        Secondary Button Link
-                                    </label>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t("Secondary Button Link")}</label>
                                     <input
                                         type="text"
                                         value={heroSecondaryUrl}
@@ -760,26 +743,22 @@ export default function SliderIndex({
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                                        Right Arch Card Title (when no image)
-                                    </label>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t("Right Arch Card Title (when no image)")}</label>
                                     <input
                                         type="text"
                                         value={heroCardTitle}
                                         onChange={(e) => setHeroCardTitle(e.target.value)}
-                                        placeholder="Curated Essentials"
+                                        placeholder={t("Curated Essentials")}
                                         className="w-full px-3.5 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                                        Right Arch Card Subtitle (when no image)
-                                    </label>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t("Right Arch Card Subtitle (when no image)")}</label>
                                     <input
                                         type="text"
                                         value={heroCardSubtitle}
                                         onChange={(e) => setHeroCardSubtitle(e.target.value)}
-                                        placeholder="100% Authentic · Fast Cash on Delivery"
+                                        placeholder={t("100% Authentic · Fast Cash on Delivery")}
                                         className="w-full px-3.5 py-2 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                 </div>
@@ -787,23 +766,19 @@ export default function SliderIndex({
                         </div>
 
                         <div className="lg:col-span-4 space-y-3">
-                            <label className="block text-xs font-semibold text-gray-700">
-                                Default Hero Image (Optional)
-                            </label>
+                            <label className="block text-xs font-semibold text-gray-700">{t("Default Hero Image (Optional)")}</label>
                             <div className="rounded-xl border border-dashed border-stone-300 bg-[#FAF7F2] p-4 text-center">
                                 {heroImagePreview ? (
                                     <div className="space-y-3">
                                         <div className="mx-auto w-44 h-40 rounded-t-full overflow-hidden border border-stone-200 bg-[#F5EFE6]">
                                             <img
                                                 src={heroImagePreview}
-                                                alt="Default hero preview"
+                                                alt={t("Default hero preview")}
                                                 className="w-full h-full object-cover"
                                             />
                                         </div>
                                         <div className="flex flex-wrap items-center justify-center gap-2">
-                                            <label className="cursor-pointer px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-semibold text-gray-700 hover:bg-stone-50 transition">
-                                                Change Image
-                                                <input
+                                            <label className="cursor-pointer px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-semibold text-gray-700 hover:bg-stone-50 transition">{t("Change Image")}<input
                                                     type="file"
                                                     accept="image/jpeg,image/png,image/webp"
                                                     onChange={handleHeroImageChange}
@@ -815,9 +790,7 @@ export default function SliderIndex({
                                                 onClick={() => setMediaPickerTarget('default_hero')}
                                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0B3B2E]/30 bg-white text-xs font-semibold text-[#0B3B2E] hover:bg-emerald-50 transition"
                                             >
-                                                <FolderOpen className="w-3.5 h-3.5" />
-                                                Media Library
-                                            </button>
+                                                <FolderOpen className="w-3.5 h-3.5" />{t("Media Library")}</button>
                                             <button
                                                 type="button"
                                                 onClick={() => {
@@ -827,9 +800,7 @@ export default function SliderIndex({
                                                     setRemoveHeroImage(true);
                                                 }}
                                                 className="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-600 hover:bg-rose-100 transition"
-                                            >
-                                                Remove
-                                            </button>
+                                            >{t("Remove")}</button>
                                         </div>
                                     </div>
                                 ) : (
@@ -838,12 +809,9 @@ export default function SliderIndex({
                                             <div className="w-11 h-11 rounded-full bg-[#0B3B2E]/10 text-[#0B3B2E] flex items-center justify-center">
                                                 <Images className="w-5 h-5" />
                                             </div>
-                                            <span className="text-xs font-semibold text-gray-800">
-                                                Upload Default Hero Image
-                                            </span>
+                                            <span className="text-xs font-semibold text-gray-800">{t("Upload Default Hero Image")}</span>
                                             <span className="text-[11px] text-gray-500">
-                                                JPG, PNG or WebP (max 5MB)
-                                            </span>
+                                                {t("JPG, PNG or WebP (max 5MB)")}</span>
                                             <input
                                                 type="file"
                                                 accept="image/jpeg,image/png,image/webp"
@@ -856,9 +824,7 @@ export default function SliderIndex({
                                             onClick={() => setMediaPickerTarget('default_hero')}
                                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0B3B2E]/30 bg-white text-xs font-semibold text-[#0B3B2E] hover:bg-emerald-50 transition"
                                         >
-                                            <FolderOpen className="w-3.5 h-3.5" />
-                                            Choose from Media Library
-                                        </button>
+                                            <FolderOpen className="w-3.5 h-3.5" />{t("Choose from Media Library")}</button>
                                     </div>
                                 )}
                             </div>
@@ -866,8 +832,7 @@ export default function SliderIndex({
                                 <p className="text-xs text-rose-600">{heroErrors.image}</p>
                             )}
                             <p className="text-[11px] text-gray-500 leading-relaxed">
-                                If an image is uploaded, it fills the right-side arch frame on the homepage fallback hero. Otherwise, the cream brand card is shown.
-                            </p>
+                                {t("If an image is uploaded, it fills the right-side arch frame on the homepage fallback hero. Otherwise, the cream brand card is shown.")}</p>
                         </div>
                     </div>
                 </form>
@@ -883,12 +848,8 @@ export default function SliderIndex({
                                 <Images className="w-4 h-4" />
                             </div>
                             <div>
-                                <h2 className="text-base font-bold text-gray-900">
-                                    Homepage Promo Banners (Seasonal Sale &amp; Combo Deals)
-                                </h2>
-                                <p className="text-xs text-gray-500 mt-0.5">
-                                    Customize the 2 promotional banners shown on the storefront homepage.
-                                </p>
+                                <h2 className="text-base font-bold text-gray-900">{t("Homepage Promo Banners (Seasonal Sale & Combo Deals)")}</h2>
+                                <p className="text-xs text-gray-500 mt-0.5">{t("Customize the 2 promotional banners shown on the storefront homepage.")}</p>
                             </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
@@ -899,12 +860,10 @@ export default function SliderIndex({
                                     onChange={(e) => setPromoEnabled(e.target.checked)}
                                     className="rounded border-stone-300 text-[#0B3B2E] focus:ring-[#0B3B2E]"
                                 />
-                                <span>Show on Homepage</span>
+                                <span>{t("Show on Homepage")}</span>
                             </label>
                             {promoSaved && (
-                                <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
-                                    Saved
-                                </span>
+                                <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">{t("Saved")}</span>
                             )}
                             <Button
                                 type="submit"
@@ -913,7 +872,7 @@ export default function SliderIndex({
                                 className="inline-flex items-center gap-2"
                             >
                                 <Save className="w-4 h-4" />
-                                {isSavingPromo ? 'Saving...' : 'Save Promo Banners'}
+                                {isSavingPromo ? t("Saving...") : t("Save Promo Banners")}
                             </Button>
                         </div>
                     </div>
@@ -922,37 +881,31 @@ export default function SliderIndex({
                         {/* Left: Seasonal Sale */}
                         <div className="rounded-xl border border-stone-200 p-5 space-y-4 bg-[#FAF7F2]/40">
                             <div className="flex items-center justify-between border-b border-stone-200 pb-2.5">
-                                <h3 className="text-sm font-bold text-[#0B3B2E]">
-                                    1. Left Banner (Seasonal Sale)
-                                </h3>
+                                <h3 className="text-sm font-bold text-[#0B3B2E]">{t("1. Left Banner (Seasonal Sale)")}</h3>
                                 <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#0B3B2E] text-white">
-                                    Green Card
-                                </span>
+                                    {t("Green Card")}</span>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                                        Eyebrow Badge
-                                    </label>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1">{t("Eyebrow Badge")}</label>
                                     <input
                                         type="text"
                                         value={seasonalBadge}
                                         onChange={(e) => setSeasonalBadge(e.target.value)}
-                                        placeholder="SEASONAL SALE"
+                                        placeholder={t("SEASONAL SALE")}
                                         className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                                        Title <span className="text-rose-500">*</span>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1">{t("Title")}<span className="text-rose-500">*</span>
                                     </label>
                                     <input
                                         type="text"
                                         required
                                         value={seasonalTitle}
                                         onChange={(e) => setSeasonalTitle(e.target.value)}
-                                        placeholder="Up to 50% OFF"
+                                        placeholder={t("Up to 50% OFF")}
                                         className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                     {promoErrors.seasonal_title && (
@@ -962,35 +915,29 @@ export default function SliderIndex({
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 mb-1">
-                                    Subtitle
-                                </label>
+                                <label className="block text-xs font-semibold text-gray-700 mb-1">{t("Subtitle")}</label>
                                 <input
                                     type="text"
                                     value={seasonalSubtitle}
                                     onChange={(e) => setSeasonalSubtitle(e.target.value)}
-                                    placeholder="On Selected Items"
+                                    placeholder={t("On Selected Items")}
                                     className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                 />
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                                        Button Text
-                                    </label>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1">{t("Button Text")}</label>
                                     <input
                                         type="text"
                                         value={seasonalBtnText}
                                         onChange={(e) => setSeasonalBtnText(e.target.value)}
-                                        placeholder="Shop the Sale"
+                                        placeholder={t("Shop the Sale")}
                                         className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                                        Button Link
-                                    </label>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1">{t("Button Link")}</label>
                                     <input
                                         type="text"
                                         value={seasonalBtnUrl}
@@ -1002,19 +949,17 @@ export default function SliderIndex({
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                                    Optional Banner Image
-                                </label>
+                                <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t("Optional Banner Image")}</label>
                                 <div className="flex flex-wrap items-center gap-2.5">
                                     {seasonalImagePreview && (
                                         <img
                                             src={seasonalImagePreview}
-                                            alt="Seasonal Sale preview"
+                                            alt={t("Seasonal Sale preview")}
                                             className="w-14 h-14 rounded-lg object-cover border border-stone-200 bg-white"
                                         />
                                     )}
                                     <label className="cursor-pointer px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-semibold text-gray-700 hover:bg-stone-50 transition">
-                                        {seasonalImagePreview ? 'Change File' : 'Upload File'}
+                                        {seasonalImagePreview ? t("Change File") : t("Upload File")}
                                         <input
                                             type="file"
                                             accept="image/jpeg,image/png,image/webp"
@@ -1035,9 +980,7 @@ export default function SliderIndex({
                                         onClick={() => setMediaPickerTarget('promo_seasonal')}
                                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0B3B2E]/30 bg-white text-xs font-semibold text-[#0B3B2E] hover:bg-emerald-50 transition"
                                     >
-                                        <FolderOpen className="w-3.5 h-3.5" />
-                                        Media Library
-                                    </button>
+                                        <FolderOpen className="w-3.5 h-3.5" />{t("Media Library")}</button>
                                     {seasonalImagePreview && (
                                         <button
                                             type="button"
@@ -1048,9 +991,7 @@ export default function SliderIndex({
                                                 setRemoveSeasonalImage(true);
                                             }}
                                             className="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-600 hover:bg-rose-100 transition"
-                                        >
-                                            Remove
-                                        </button>
+                                        >{t("Remove")}</button>
                                     )}
                                 </div>
                             </div>
@@ -1059,25 +1000,21 @@ export default function SliderIndex({
                         {/* Right: Combo Deals */}
                         <div className="rounded-xl border border-stone-200 p-5 space-y-4 bg-[#FAF7F2]/40">
                             <div className="flex items-center justify-between border-b border-stone-200 pb-2.5">
-                                <h3 className="text-sm font-bold text-gray-900">
-                                    2. Right Banner (Combo Deals)
-                                </h3>
+                                <h3 className="text-sm font-bold text-gray-900">{t("2. Right Banner (Combo Deals)")}</h3>
                                 <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F2ECE1] text-gray-800 border border-stone-300">
-                                    Cream Card
-                                </span>
+                                    {t("Cream Card")}</span>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                                        Title <span className="text-rose-500">*</span>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1">{t("Title")}<span className="text-rose-500">*</span>
                                     </label>
                                     <input
                                         type="text"
                                         required
                                         value={comboTitle}
                                         onChange={(e) => setComboTitle(e.target.value)}
-                                        placeholder="Combo Deals"
+                                        placeholder={t("Combo Deals")}
                                         className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                     {promoErrors.combo_title && (
@@ -1085,14 +1022,12 @@ export default function SliderIndex({
                                     )}
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                                        Subtitle
-                                    </label>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1">{t("Subtitle")}</label>
                                     <input
                                         type="text"
                                         value={comboSubtitle}
                                         onChange={(e) => setComboSubtitle(e.target.value)}
-                                        placeholder="Buy More, Save More"
+                                        placeholder={t("Buy More, Save More")}
                                         className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                 </div>
@@ -1100,21 +1035,17 @@ export default function SliderIndex({
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                                        Circle Badge Top Label
-                                    </label>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1">{t("Circle Badge Top Label")}</label>
                                     <input
                                         type="text"
                                         value={comboBadgeLabel}
                                         onChange={(e) => setComboBadgeLabel(e.target.value)}
-                                        placeholder="SAVE"
+                                        placeholder={t("SAVE")}
                                         className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                                        Circle Badge Value
-                                    </label>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1">{t("Circle Badge Value")}</label>
                                     <input
                                         type="text"
                                         value={comboBadgeValue}
@@ -1127,21 +1058,17 @@ export default function SliderIndex({
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                                        Button Text
-                                    </label>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1">{t("Button Text")}</label>
                                     <input
                                         type="text"
                                         value={comboBtnText}
                                         onChange={(e) => setComboBtnText(e.target.value)}
-                                        placeholder="Shop Combo"
+                                        placeholder={t("Shop Combo")}
                                         className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#F96D16]/25 focus:border-[#F96D16]"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                                        Button Link
-                                    </label>
+                                    <label className="block text-xs font-semibold text-gray-700 mb-1">{t("Button Link")}</label>
                                     <input
                                         type="text"
                                         value={comboBtnUrl}
@@ -1153,19 +1080,17 @@ export default function SliderIndex({
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                                    Optional Banner Image
-                                </label>
+                                <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t("Optional Banner Image")}</label>
                                 <div className="flex flex-wrap items-center gap-2.5">
                                     {comboImagePreview && (
                                         <img
                                             src={comboImagePreview}
-                                            alt="Combo Deals preview"
+                                            alt={t("Combo Deals preview")}
                                             className="w-14 h-14 rounded-lg object-cover border border-stone-200 bg-white"
                                         />
                                     )}
                                     <label className="cursor-pointer px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-semibold text-gray-700 hover:bg-stone-50 transition">
-                                        {comboImagePreview ? 'Change File' : 'Upload File'}
+                                        {comboImagePreview ? t("Change File") : t("Upload File")}
                                         <input
                                             type="file"
                                             accept="image/jpeg,image/png,image/webp"
@@ -1186,9 +1111,7 @@ export default function SliderIndex({
                                         onClick={() => setMediaPickerTarget('promo_combo')}
                                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#0B3B2E]/30 bg-white text-xs font-semibold text-[#0B3B2E] hover:bg-emerald-50 transition"
                                     >
-                                        <FolderOpen className="w-3.5 h-3.5" />
-                                        Media Library
-                                    </button>
+                                        <FolderOpen className="w-3.5 h-3.5" />{t("Media Library")}</button>
                                     {comboImagePreview && (
                                         <button
                                             type="button"
@@ -1199,9 +1122,7 @@ export default function SliderIndex({
                                                 setRemoveComboImage(true);
                                             }}
                                             className="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-600 hover:bg-rose-100 transition"
-                                        >
-                                            Remove
-                                        </button>
+                                        >{t("Remove")}</button>
                                     )}
                                 </div>
                             </div>
@@ -1215,12 +1136,13 @@ export default function SliderIndex({
             {/* Create Modal */}
             {isCreateOpen && (
                 <div className="fixed inset-0 z-50 overflow-y-auto bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+                    <div ref={createDialog} role="dialog" aria-modal="true" aria-labelledby="slider-create-heading" tabIndex={-1} className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
                         <div className="flex items-center justify-between pb-4 border-b border-gray-100">
-                            <h2 className="text-lg font-bold text-gray-900">Add New Hero Slide</h2>
+                            <h2 id="slider-create-heading" className="text-lg font-bold text-gray-900">{t("Add New Hero Slide")}</h2>
                             <button
                                 type="button"
                                 onClick={() => setIsCreateOpen(false)}
+                                aria-label={bn ? 'বন্ধ করুন' : 'Close'}
                                 className="text-gray-400 hover:text-gray-600 p-1 rounded-lg"
                             >
                                 <X className="w-5 h-5" />
@@ -1232,7 +1154,7 @@ export default function SliderIndex({
                                 <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-3 text-rose-700 text-sm">
                                     <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
                                     <div>
-                                        <p className="font-semibold">Please fix the following errors:</p>
+                                        <p className="font-semibold">{t("Please fix the following errors:")}</p>
                                         <ul className="list-disc list-inside mt-1 space-y-0.5">
                                             {Object.values(formErrors).map((err, i) => (
                                                 <li key={i}>{err}</li>
@@ -1243,12 +1165,12 @@ export default function SliderIndex({
                             )}
 
                             <div>
-                                <label className="block text-sm font-semibold text-gray-700 mb-1">
-                                    Slide Title <span className="text-rose-500">*</span>
+                                <label htmlFor="slider-create-title" className="block text-sm font-semibold text-gray-700 mb-1">{t("Slide Title")}<span className="text-rose-500">*</span>
                                 </label>
                                 <input
                                     type="text"
                                     required
+                                    id="slider-create-title"
                                     value={createTitle}
                                     onChange={(e) => setCreateTitle(e.target.value)}
                                     placeholder="e.g. বিশেষ অফার - ৩০% পর্যন্ত ছাড়!"
@@ -1257,11 +1179,10 @@ export default function SliderIndex({
                             </div>
 
                             <div>
-                                <label className="block text-sm font-semibold text-gray-700 mb-1">
-                                    Subtitle / Caption
-                                </label>
+                                <label htmlFor="slider-create-subtitle" className="block text-sm font-semibold text-gray-700 mb-1">{t("Subtitle / Caption")}</label>
                                 <input
                                     type="text"
+                                    id="slider-create-subtitle"
                                     value={createSubtitle}
                                     onChange={(e) => setCreateSubtitle(e.target.value)}
                                     placeholder="e.g. সীমিত সময়ের অফার। দ্রুত অর্ডার করুন!"
@@ -1272,14 +1193,14 @@ export default function SliderIndex({
                             {/* Images Grid */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">
-                                        Desktop Image <span className="text-rose-500">*</span>
+                                    <label htmlFor="slider-create-image-0" className="block text-sm font-semibold text-gray-700 mb-1">{t("Desktop Image")}<span className="text-rose-500">*</span>
                                     </label>
                                     <div className="flex flex-wrap items-center gap-2">
                                         <input
                                             type="file"
                                             accept="image/jpeg,image/png,image/webp"
                                             required={!createImagePath}
+                                            id="slider-create-image-0"
                                             onChange={handleCreateDesktopImage}
                                             className="flex-1 min-w-0 text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
                                         />
@@ -1289,15 +1210,14 @@ export default function SliderIndex({
                                             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#0B3B2E]/30 bg-white text-xs font-semibold text-[#0B3B2E] hover:bg-emerald-50 transition shrink-0"
                                         >
                                             <FolderOpen className="w-3.5 h-3.5" />
-                                            Media
-                                        </button>
+                                            {t("Media")}</button>
                                     </div>
-                                    <p className="text-xs text-gray-400 mt-1">Recommended: 1920x600px (WebP/JPEG/PNG)</p>
+                                    <p className="text-xs text-gray-400 mt-1">{t("Recommended: 1920x600px (WebP/JPEG/PNG)")}</p>
                                     {createImagePreview && (
                                         <div className="mt-2 w-full h-24 bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
                                             <img
                                                 src={createImagePreview}
-                                                alt="Desktop Preview"
+                                                alt={t("Desktop Preview")}
                                                 className="w-full h-full object-cover"
                                             />
                                         </div>
@@ -1305,13 +1225,12 @@ export default function SliderIndex({
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">
-                                        Mobile Image (Optional)
-                                    </label>
+                                    <label htmlFor="slider-create-image-1" className="block text-sm font-semibold text-gray-700 mb-1">{t("Mobile Image (Optional)")}</label>
                                     <div className="flex flex-wrap items-center gap-2">
                                         <input
                                             type="file"
                                             accept="image/jpeg,image/png,image/webp"
+                                            id="slider-create-image-1"
                                             onChange={handleCreateMobileImage}
                                             className="flex-1 min-w-0 text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
                                         />
@@ -1321,15 +1240,14 @@ export default function SliderIndex({
                                             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#0B3B2E]/30 bg-white text-xs font-semibold text-[#0B3B2E] hover:bg-emerald-50 transition shrink-0"
                                         >
                                             <FolderOpen className="w-3.5 h-3.5" />
-                                            Media
-                                        </button>
+                                            {t("Media")}</button>
                                     </div>
-                                    <p className="text-xs text-gray-400 mt-1">Recommended: 768x600px (WebP/JPEG/PNG)</p>
+                                    <p className="text-xs text-gray-400 mt-1">{t("Recommended: 768x600px (WebP/JPEG/PNG)")}</p>
                                     {createMobileImagePreview && (
                                         <div className="mt-2 w-full h-24 bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
                                             <img
                                                 src={createMobileImagePreview}
-                                                alt="Mobile Preview"
+                                                alt={t("Mobile Preview")}
                                                 className="w-full h-full object-cover"
                                             />
                                         </div>
@@ -1340,27 +1258,25 @@ export default function SliderIndex({
                             {/* CTA Link & Button Text */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">
-                                        Button Text
-                                    </label>
+                                    <label htmlFor="slider-create-buttontext" className="block text-sm font-semibold text-gray-700 mb-1">{t("Button Text")}</label>
                                     <input
                                         type="text"
-                                        value={createButtonText}
+                                        id="slider-create-buttontext"
+                                    value={createButtonText}
                                         onChange={(e) => setCreateButtonText(e.target.value)}
-                                        placeholder="e.g. অর্ডার করুন / Shop Now"
+                                        placeholder={t("e.g. অর্ডার করুন / Shop Now")}
                                         className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                     />
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">
-                                        Link URL
-                                    </label>
+                                    <label htmlFor="slider-create-linkurl" className="block text-sm font-semibold text-gray-700 mb-1">{t("Link URL")}</label>
                                     <input
                                         type="text"
-                                        value={createLinkUrl}
+                                        id="slider-create-linkurl"
+                                    value={createLinkUrl}
                                         onChange={(e) => setCreateLinkUrl(e.target.value)}
-                                        placeholder="e.g. /shop or /product/slug"
+                                        placeholder={t("e.g. /shop or /product/slug")}
                                         className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                     />
                                 </div>
@@ -1369,13 +1285,12 @@ export default function SliderIndex({
                             {/* Sort Order & Active */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center pt-2">
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">
-                                        Sort Order
-                                    </label>
+                                    <label htmlFor="slider-create-sortorder" className="block text-sm font-semibold text-gray-700 mb-1">{t("Sort Order")}</label>
                                     <input
                                         type="number"
                                         min="0"
-                                        value={createSortOrder}
+                                        id="slider-create-sortorder"
+                                    value={createSortOrder}
                                         onChange={(e) => setCreateSortOrder(e.target.value)}
                                         className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                     />
@@ -1389,9 +1304,7 @@ export default function SliderIndex({
                                         onChange={(e) => setCreateIsActive(e.target.checked)}
                                         className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                                     />
-                                    <label htmlFor="create_is_active" className="text-sm font-semibold text-gray-700 cursor-pointer">
-                                        Active on Homepage
-                                    </label>
+                                    <label htmlFor="create_is_active" className="text-sm font-semibold text-gray-700 cursor-pointer">{t("Active on Homepage")}</label>
                                 </div>
                             </div>
 
@@ -1401,11 +1314,9 @@ export default function SliderIndex({
                                     variant="secondary"
                                     onClick={() => setIsCreateOpen(false)}
                                     disabled={isSubmitting}
-                                >
-                                    Cancel
-                                </Button>
+                                >{t("Cancel")}</Button>
                                 <Button type="submit" variant="primary" disabled={isSubmitting}>
-                                    {isSubmitting ? 'Uploading...' : 'Save Slide'}
+                                    {isSubmitting ? 'Uploading...' : t("Save Slide")}
                                 </Button>
                             </div>
                         </form>
@@ -1416,12 +1327,13 @@ export default function SliderIndex({
             {/* Edit Modal */}
             {isEditOpen && editingSlider && (
                 <div className="fixed inset-0 z-50 overflow-y-auto bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+                    <div ref={editDialog} role="dialog" aria-modal="true" aria-labelledby="slider-edit-heading" tabIndex={-1} className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
                         <div className="flex items-center justify-between pb-4 border-b border-gray-100">
-                            <h2 className="text-lg font-bold text-gray-900">Edit Hero Slide</h2>
+                            <h2 id="slider-edit-heading" className="text-lg font-bold text-gray-900">{t("Edit Hero Slide")}</h2>
                             <button
                                 type="button"
                                 onClick={() => setIsEditOpen(false)}
+                                aria-label={bn ? 'বন্ধ করুন' : 'Close'}
                                 className="text-gray-400 hover:text-gray-600 p-1 rounded-lg"
                             >
                                 <X className="w-5 h-5" />
@@ -1433,7 +1345,7 @@ export default function SliderIndex({
                                 <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-3 text-rose-700 text-sm">
                                     <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
                                     <div>
-                                        <p className="font-semibold">Please fix the following errors:</p>
+                                        <p className="font-semibold">{t("Please fix the following errors:")}</p>
                                         <ul className="list-disc list-inside mt-1 space-y-0.5">
                                             {Object.values(formErrors).map((err, i) => (
                                                 <li key={i}>{err}</li>
@@ -1444,12 +1356,12 @@ export default function SliderIndex({
                             )}
 
                             <div>
-                                <label className="block text-sm font-semibold text-gray-700 mb-1">
-                                    Slide Title <span className="text-rose-500">*</span>
+                                <label htmlFor="slider-edit-title" className="block text-sm font-semibold text-gray-700 mb-1">{t("Slide Title")}<span className="text-rose-500">*</span>
                                 </label>
                                 <input
                                     type="text"
                                     required
+                                    id="slider-edit-title"
                                     value={editTitle}
                                     onChange={(e) => setEditTitle(e.target.value)}
                                     className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -1457,11 +1369,10 @@ export default function SliderIndex({
                             </div>
 
                             <div>
-                                <label className="block text-sm font-semibold text-gray-700 mb-1">
-                                    Subtitle / Caption
-                                </label>
+                                <label htmlFor="slider-edit-subtitle" className="block text-sm font-semibold text-gray-700 mb-1">{t("Subtitle / Caption")}</label>
                                 <input
                                     type="text"
+                                    id="slider-edit-subtitle"
                                     value={editSubtitle}
                                     onChange={(e) => setEditSubtitle(e.target.value)}
                                     className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -1471,13 +1382,12 @@ export default function SliderIndex({
                             {/* Images Grid */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">
-                                        Desktop Image (Optional Replace)
-                                    </label>
+                                    <label htmlFor="slider-edit-image-0" className="block text-sm font-semibold text-gray-700 mb-1">{t("Desktop Image (Optional Replace)")}</label>
                                     <div className="flex flex-wrap items-center gap-2">
                                         <input
                                             type="file"
                                             accept="image/jpeg,image/png,image/webp"
+                                            id="slider-edit-image-0"
                                             onChange={handleEditDesktopImage}
                                             className="flex-1 min-w-0 text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
                                         />
@@ -1487,14 +1397,13 @@ export default function SliderIndex({
                                             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#0B3B2E]/30 bg-white text-xs font-semibold text-[#0B3B2E] hover:bg-emerald-50 transition shrink-0"
                                         >
                                             <FolderOpen className="w-3.5 h-3.5" />
-                                            Media
-                                        </button>
+                                            {t("Media")}</button>
                                     </div>
                                     {editImagePreview && (
                                         <div className="mt-2 w-full h-24 bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
                                             <img
                                                 src={editImagePreview}
-                                                alt="Desktop Preview"
+                                                alt={t("Desktop Preview")}
                                                 className="w-full h-full object-cover"
                                             />
                                         </div>
@@ -1502,13 +1411,12 @@ export default function SliderIndex({
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">
-                                        Mobile Image (Optional Replace)
-                                    </label>
+                                    <label htmlFor="slider-edit-image-1" className="block text-sm font-semibold text-gray-700 mb-1">{t("Mobile Image (Optional Replace)")}</label>
                                     <div className="flex flex-wrap items-center gap-2">
                                         <input
                                             type="file"
                                             accept="image/jpeg,image/png,image/webp"
+                                            id="slider-edit-image-1"
                                             onChange={handleEditMobileImage}
                                             className="flex-1 min-w-0 text-xs text-gray-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
                                         />
@@ -1518,14 +1426,13 @@ export default function SliderIndex({
                                             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#0B3B2E]/30 bg-white text-xs font-semibold text-[#0B3B2E] hover:bg-emerald-50 transition shrink-0"
                                         >
                                             <FolderOpen className="w-3.5 h-3.5" />
-                                            Media
-                                        </button>
+                                            {t("Media")}</button>
                                     </div>
                                     {editMobileImagePreview && (
                                         <div className="mt-2 w-full h-24 bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
                                             <img
                                                 src={editMobileImagePreview}
-                                                alt="Mobile Preview"
+                                                alt={t("Mobile Preview")}
                                                 className="w-full h-full object-cover"
                                             />
                                         </div>
@@ -1536,24 +1443,22 @@ export default function SliderIndex({
                             {/* CTA Link & Button Text */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">
-                                        Button Text
-                                    </label>
+                                    <label htmlFor="slider-edit-buttontext" className="block text-sm font-semibold text-gray-700 mb-1">{t("Button Text")}</label>
                                     <input
                                         type="text"
-                                        value={editButtonText}
+                                        id="slider-edit-buttontext"
+                                    value={editButtonText}
                                         onChange={(e) => setEditButtonText(e.target.value)}
                                         className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                     />
                                 </div>
 
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">
-                                        Link URL
-                                    </label>
+                                    <label htmlFor="slider-edit-linkurl" className="block text-sm font-semibold text-gray-700 mb-1">{t("Link URL")}</label>
                                     <input
                                         type="text"
-                                        value={editLinkUrl}
+                                        id="slider-edit-linkurl"
+                                    value={editLinkUrl}
                                         onChange={(e) => setEditLinkUrl(e.target.value)}
                                         className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                     />
@@ -1563,13 +1468,12 @@ export default function SliderIndex({
                             {/* Sort Order & Active */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center pt-2">
                                 <div>
-                                    <label className="block text-sm font-semibold text-gray-700 mb-1">
-                                        Sort Order
-                                    </label>
+                                    <label htmlFor="slider-edit-sortorder" className="block text-sm font-semibold text-gray-700 mb-1">{t("Sort Order")}</label>
                                     <input
                                         type="number"
                                         min="0"
-                                        value={editSortOrder}
+                                        id="slider-edit-sortorder"
+                                    value={editSortOrder}
                                         onChange={(e) => setEditSortOrder(e.target.value)}
                                         className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                     />
@@ -1583,9 +1487,7 @@ export default function SliderIndex({
                                         onChange={(e) => setEditIsActive(e.target.checked)}
                                         className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                                     />
-                                    <label htmlFor="edit_is_active" className="text-sm font-semibold text-gray-700 cursor-pointer">
-                                        Active on Homepage
-                                    </label>
+                                    <label htmlFor="edit_is_active" className="text-sm font-semibold text-gray-700 cursor-pointer">{t("Active on Homepage")}</label>
                                 </div>
                             </div>
 
@@ -1595,11 +1497,9 @@ export default function SliderIndex({
                                     variant="secondary"
                                     onClick={() => setIsEditOpen(false)}
                                     disabled={isSubmitting}
-                                >
-                                    Cancel
-                                </Button>
+                                >{t("Cancel")}</Button>
                                 <Button type="submit" variant="primary" disabled={isSubmitting}>
-                                    {isSubmitting ? 'Updating...' : 'Save Changes'}
+                                    {isSubmitting ? 'Updating...' : t("Save Changes")}
                                 </Button>
                             </div>
                         </form>
@@ -1610,10 +1510,10 @@ export default function SliderIndex({
             {/* Delete Confirmation Modal */}
             {isDeleteOpen && deletingSlider && (
                 <div className="fixed inset-0 z-50 overflow-y-auto bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
-                        <h2 className="text-lg font-bold text-gray-900">Delete Slide</h2>
+                    <div ref={deleteDialog} role="dialog" aria-modal="true" aria-labelledby="slider-delete-heading" tabIndex={-1} className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+                        <h2 id="slider-delete-heading" className="text-lg font-bold text-gray-900">{t("Delete Slide")}</h2>
                         <p className="mt-2 text-sm text-gray-500">
-                            Are you sure you want to delete the slide "{deletingSlider.title}"? This will permanently delete its associated images.
+                            {bn ? `“${deletingSlider.title}” slide মুছতে চান? এর সঙ্গে যুক্ত ছবিগুলো স্থায়ীভাবে মুছে যাবে।` : `Are you sure you want to delete the slide "${deletingSlider.title}"? This will permanently delete its associated images.`}
                         </p>
 
                         <div className="flex justify-end gap-3 mt-6">
@@ -1622,16 +1522,14 @@ export default function SliderIndex({
                                 variant="secondary"
                                 onClick={() => setIsDeleteOpen(false)}
                                 disabled={isSubmitting}
-                            >
-                                Cancel
-                            </Button>
+                            >{t("Cancel")}</Button>
                             <Button
                                 type="button"
                                 variant="danger"
                                 onClick={handleDeleteSubmit}
                                 disabled={isSubmitting}
                             >
-                                {isSubmitting ? 'Deleting...' : 'Delete Slide'}
+                                {isSubmitting ? t("Deleting...") : t("Delete Slide")}
                             </Button>
                         </div>
                     </div>
@@ -1639,10 +1537,11 @@ export default function SliderIndex({
             )}
 
             <MediaPickerModal
+                language={bn ? 'bn' : 'en'}
                 open={mediaPickerTarget !== null}
                 onClose={() => setMediaPickerTarget(null)}
                 onSelect={handleMediaSelect}
-                title="Select Image from Media Library"
+                title={t("Select Image from Media Library")}
             />
         </AdminLayout>
     );

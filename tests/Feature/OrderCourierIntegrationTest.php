@@ -288,3 +288,53 @@ test('orders index inertia view provides courier config payload', function () {
         ->has('courierConfig.default')
     );
 });
+
+test('courier dispatch validation and guard messages follow admin language without changing permissions', function () {
+    $admin = createAdminUser();
+    $order = createPersistedOrder(OrderStatus::CANCELLED);
+    $this->actingAs($admin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn');
+    $this->postJson("/admin/orders/{$order->id}/courier/dispatch", ['driver' => 'bad', 'weight' => -1])
+        ->assertUnprocessable()->assertJsonValidationErrors(['driver', 'weight'])
+        ->assertJsonFragment(['driver' => ['নির্বাচিত কুরিয়ার গেটওয়ে বৈধ নয়।']])
+        ->assertJsonFragment(['weight' => ['পার্সেলের ওজন কমপক্ষে 0.1 হতে হবে।']]);
+    $this->postJson("/admin/orders/{$order->id}/courier/dispatch", ['driver' => 'mock'])
+        ->assertUnprocessable()->assertJsonPath('message', "অর্ডার #{$order->order_number} 'বাতিল' অবস্থায় কুরিয়ারে পাঠানো যায় না।");
+    $this->withUnencryptedCookie('admin_language', 'en')->postJson("/admin/orders/{$order->id}/courier/dispatch", ['driver' => 'mock'])
+        ->assertUnprocessable()->assertJsonPath('message', "Order #{$order->order_number} cannot be dispatched in 'cancelled' status.");
+    $this->withUnencryptedCookie('admin_language', 'unexpected')->postJson("/admin/orders/{$order->id}/courier/dispatch", ['driver' => 'mock'])
+        ->assertUnprocessable()->assertJsonPath('message', "Order #{$order->order_number} cannot be dispatched in 'cancelled' status.");
+    $customer = User::factory()->create(['role' => 'customer']);
+    $this->actingAs($customer)->withCredentials()->withUnencryptedCookie('admin_language', 'bn')
+        ->postJson("/admin/orders/{$order->id}/courier/dispatch", ['driver' => 'mock'])->assertForbidden();
+    expect($order->fresh()->courier_tracking_id)->toBeNull()->and($order->fresh()->status)->toBe(OrderStatus::CANCELLED);
+});
+
+test('courier messages localize while gateway names, order data and audit entries stay unchanged', function () {
+    $admin = createAdminUser();
+    $order = createPersistedOrder(OrderStatus::PROCESSING);
+    $this->actingAs($admin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn');
+    $this->postJson("/admin/orders/{$order->id}/courier/track")
+        ->assertUnprocessable()->assertJsonPath('message', "অর্ডার #{$order->order_number} এখনো কুরিয়ারে পাঠানো হয়নি।");
+    config()->set('courier.drivers.steadfast.api_key', null);
+    config()->set('courier.drivers.steadfast.secret_key', null);
+    $this->postJson("/admin/orders/{$order->id}/courier/dispatch", ['driver' => 'steadfast'])
+        ->assertUnprocessable()->assertJsonPath('message', 'কুরিয়ার [steadfast]-এর প্রয়োজনীয় API তথ্য সেট করা নেই।');
+    $response = $this->postJson("/admin/orders/{$order->id}/courier/dispatch", ['driver' => 'mock', 'note' => 'Original merchant note', 'weight' => 1.2]);
+    $response->assertOk()->assertJsonPath('order.status', OrderStatus::HANDED_TO_COURIER)
+        ->assertJsonPath('order.courier_name', 'mock');
+    expect($response->json('message'))->toContain("অর্ডার #{$order->order_number} সফলভাবে mock কুরিয়ারে পাঠানো হয়েছে।")
+        ->and($order->fresh()->latestHistory->comment)->toContain('Dispatched via mock courier')
+        ->and($order->fresh()->notes)->toBe('Call before delivery');
+});
+
+test('courier provider error messages remain verbatim when admin language is bengali', function () {
+    $admin = createAdminUser();
+    $order = createPersistedOrder(OrderStatus::PROCESSING);
+    config()->set('courier.drivers.steadfast.api_key', 'test_key');
+    config()->set('courier.drivers.steadfast.secret_key', 'test_secret');
+    Http::fake(['https://portal.steadfast.com.bd/api/v1/create_order' => Http::response(['status' => 400, 'message' => 'Invalid delivery address provided.'], 400)]);
+    $this->actingAs($admin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn')
+        ->postJson("/admin/orders/{$order->id}/courier/dispatch", ['driver' => 'steadfast'])
+        ->assertUnprocessable()->assertJsonPath('message', 'Invalid delivery address provided.');
+    expect($order->fresh()->status)->toBe(OrderStatus::PROCESSING)->and($order->fresh()->courier_tracking_id)->toBeNull();
+});

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Settings\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminValidationLanguage;
 use App\Modules\Couriers\Exceptions\CourierException;
 use App\Modules\Couriers\Services\CourierManager;
 use App\Modules\Settings\Requests\TestCourierConnectionRequest;
@@ -20,6 +21,8 @@ use Throwable;
 
 class SettingController extends Controller
 {
+    use AdminValidationLanguage;
+
     public function __construct(
         protected SettingsService $settingsService,
         protected CourierManager $courierManager,
@@ -34,15 +37,6 @@ class SettingController extends Controller
         Gate::authorize('manage-settings');
 
         $maskedSettings = $this->settingsService->getMaskedSettingsForUi();
-
-        $aiModels = (array) config('ai.gemini.models', []);
-        $defaultAiModel = (string) config('ai.gemini.default_model', 'gemini-3.6-flash');
-
-        // A previously saved model may have been removed or become unavailable.
-        // Show the effective fallback instead of a blank/stale model selection.
-        if (! array_key_exists((string) ($maskedSettings['ai_model'] ?? ''), $aiModels)) {
-            $maskedSettings['ai_model'] = $defaultAiModel;
-        }
 
         $courierDrivers = [
             'mock' => 'Mock Courier (Offline Simulation)',
@@ -78,7 +72,6 @@ class SettingController extends Controller
             'smsDrivers' => $smsDrivers,
             'courierConfigured' => $courierConfigured,
             'smsConfigured' => $smsConfigured,
-            'aiModels' => $aiModels,
         ]);
     }
 
@@ -93,7 +86,7 @@ class SettingController extends Controller
 
         return redirect()
             ->route('admin.settings.index')
-            ->with('success', 'Settings and API credentials updated successfully.');
+            ->with('success', $this->usesBengaliAdminLanguage($request) ? 'সেটিংস ও API credentials আপডেট হয়েছে।' : 'Settings and API credentials updated successfully.');
     }
 
     /**
@@ -117,7 +110,7 @@ class SettingController extends Controller
         } catch (Throwable) {
             return response()->json([
                 'success' => false,
-                'message' => 'Could not verify the courier connection. Please try again.',
+                'message' => $this->usesBengaliAdminLanguage($request) ? 'কুরিয়ার সংযোগ যাচাই করা যায়নি। আবার চেষ্টা করুন।' : 'Could not verify the courier connection. Please try again.',
             ], 500);
         }
 
@@ -199,11 +192,13 @@ class SettingController extends Controller
     {
         $value = is_string($input) ? trim($input) : '';
 
-        if ($value === '' || $value === SettingsService::SECRET_MASK || str_starts_with($value, '••••')) {
+        if ($value === '' || $value === SettingsService::SECRET_MASK || preg_match('/^[•]+$/u', $value) === 1) {
             return trim((string) $this->settingsService->get($settingKey, ''));
         }
 
-        return $value;
+        $cleaned = trim((string) preg_replace('/^[•]+|[•]+$/u', '', $value));
+
+        return $cleaned !== '' ? $cleaned : trim((string) $this->settingsService->get($settingKey, ''));
     }
 
     /**

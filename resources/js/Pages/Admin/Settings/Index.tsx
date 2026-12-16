@@ -1,3 +1,4 @@
+import { useAdminPageLabels } from '@/Shared/i18n/adminPageLabels';
 import { Head, router, useForm } from '@inertiajs/react';
 import {
     AlertCircle,
@@ -66,7 +67,6 @@ interface SettingsData {
 
     ai_gemini_api_key: string;
     ai_gemini_api_key_configured: boolean;
-    ai_model: string;
     ai_enabled: string;
 }
 
@@ -76,7 +76,6 @@ interface SettingsIndexProps extends SharedProps {
     smsDrivers: Record<string, string>;
     courierConfigured: Record<string, boolean>;
     smsConfigured: Record<string, boolean>;
-    aiModels: Record<string, string>;
 }
 
 interface ConnectionTestResponse {
@@ -90,6 +89,7 @@ type CourierDriverKey = 'mock' | 'steadfast' | 'pathao' | 'redx';
 interface CourierTestResult {
     type: 'success' | 'error';
     message: string;
+    local?: boolean;
 }
 
 export default function SettingsIndex({
@@ -98,45 +98,47 @@ export default function SettingsIndex({
     smsDrivers,
     courierConfigured,
     smsConfigured,
-    aiModels,
 }: SettingsIndexProps) {
+    const { t, bn } = useAdminPageLabels();
     const [activeTab, setActiveTab] = useState<'couriers' | 'sms' | 'store' | 'ai'>('couriers');
     const [revealedFields, setRevealedFields] = useState<Record<string, boolean>>({});
     const [testingConnection, setTestingConnection] = useState(false);
     const [testResult, setTestResult] = useState<{
         type: 'success' | 'error';
         message: string;
+        local?: boolean;
+        saveReminder?: boolean;
     } | null>(null);
     const [testingCourier, setTestingCourier] = useState<CourierDriverKey | null>(null);
     const [courierTestResults, setCourierTestResults] = useState<
         Partial<Record<CourierDriverKey, CourierTestResult>>
     >({});
 
-    const { data, setData, post, processing } = useForm({
+    const { data, setData, post, processing, errors } = useForm({
         courier_default: settings.courier_default || 'mock',
-        steadfast_api_key: settings.steadfast_api_key || '',
-        steadfast_secret_key: settings.steadfast_secret_key || '',
+        steadfast_api_key: '',
+        steadfast_secret_key: '',
         steadfast_base_url: settings.steadfast_base_url || '',
 
-        pathao_client_id: settings.pathao_client_id || '',
-        pathao_client_secret: settings.pathao_client_secret || '',
-        pathao_username: settings.pathao_username || '',
-        pathao_password: settings.pathao_password || '',
+        pathao_client_id: '',
+        pathao_client_secret: '',
+        pathao_username: '',
+        pathao_password: '',
         pathao_store_id: settings.pathao_store_id || '',
         pathao_base_url: settings.pathao_base_url || '',
 
-        redx_api_token: settings.redx_api_token || '',
+        redx_api_token: '',
         redx_base_url: settings.redx_base_url || '',
 
         sms_default: settings.sms_default || 'mock',
-        greenweb_token: settings.greenweb_token || '',
+        greenweb_token: '',
         greenweb_base_url: settings.greenweb_base_url || '',
 
-        ssl_wireless_api_token: settings.ssl_wireless_api_token || '',
-        ssl_wireless_sid: settings.ssl_wireless_sid || '',
+        ssl_wireless_api_token: '',
+        ssl_wireless_sid: '',
         ssl_wireless_base_url: settings.ssl_wireless_base_url || '',
 
-        smspoh_token: settings.smspoh_token || '',
+        smspoh_token: '',
         smspoh_sender_id: settings.smspoh_sender_id || '',
         smspoh_base_url: settings.smspoh_base_url || '',
 
@@ -144,8 +146,7 @@ export default function SettingsIndex({
         store_phone: settings.store_phone || '',
         store_whatsapp: settings.store_whatsapp || '',
 
-        ai_gemini_api_key: settings.ai_gemini_api_key || '',
-        ai_model: settings.ai_model || Object.keys(aiModels)[0] || 'gemini-3.6-flash',
+        ai_gemini_api_key: '',
         ai_enabled: settings.ai_enabled || '0',
     });
 
@@ -160,6 +161,24 @@ export default function SettingsIndex({
         e.preventDefault();
         post('/admin/settings', {
             preserveScroll: true,
+            onSuccess: () => {
+                setData((previous) => ({
+                    ...previous,
+                    steadfast_api_key: '',
+                    steadfast_secret_key: '',
+                    pathao_client_id: '',
+                    pathao_client_secret: '',
+                    pathao_username: '',
+                    pathao_password: '',
+                    redx_api_token: '',
+                    greenweb_token: '',
+                    ssl_wireless_api_token: '',
+                    ssl_wireless_sid: '',
+                    smspoh_token: '',
+                    ai_gemini_api_key: '',
+                }));
+                setRevealedFields({});
+            },
         });
     };
 
@@ -181,7 +200,6 @@ export default function SettingsIndex({
                 },
                 body: JSON.stringify({
                     api_key: data.ai_gemini_api_key,
-                    model: data.ai_model,
                 }),
             });
 
@@ -202,20 +220,25 @@ export default function SettingsIndex({
                         firstValidationError ||
                         result.message ||
                         'Could not connect to Gemini. Please try again.',
+                    local: !firstValidationError && !result.message,
                 });
                 return;
             }
 
+            const baseMessage =
+                result.message ||
+                'Connection successful. A compatible Gemini model was selected automatically.';
             setTestResult({
                 type: 'success',
-                message:
-                    result.message ||
-                    'Connection successful. The selected Gemini model is available.',
+                message: baseMessage,
+                local: !result.message,
+                saveReminder: data.ai_gemini_api_key.trim() !== '',
             });
         } catch {
             setTestResult({
                 type: 'error',
                 message: 'Network error while testing the Gemini connection.',
+                local: true,
             });
         } finally {
             setTestingConnection(false);
@@ -291,6 +314,7 @@ export default function SettingsIndex({
                             firstValidationError ||
                             result.message ||
                             'Could not verify this courier connection. Please try again.',
+                        local: !firstValidationError && !result.message,
                     },
                 }));
                 return;
@@ -301,6 +325,7 @@ export default function SettingsIndex({
                 [driver]: {
                     type: 'success',
                     message: result.message || 'Courier connection verified successfully.',
+                    local: !result.message,
                 },
             }));
         } catch {
@@ -309,6 +334,7 @@ export default function SettingsIndex({
                 [driver]: {
                     type: 'error',
                     message: 'Network error while testing the courier connection.',
+                    local: true,
                 },
             }));
         } finally {
@@ -329,7 +355,7 @@ export default function SettingsIndex({
             ) : (
                 <Wifi className="w-4 h-4 mr-1.5" />
             )}
-            {testingCourier === driver ? 'Checking...' : 'Check Connection'}
+            {testingCourier === driver ? t('Checking...') : t("Check Connection")}
         </Button>
     );
 
@@ -353,7 +379,7 @@ export default function SettingsIndex({
                 ) : (
                     <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                 )}
-                <span className="leading-relaxed">{result.message}</span>
+                <span className="leading-relaxed">{result.local ? t(result.message) : result.message}</span>
             </div>
         );
     };
@@ -361,7 +387,7 @@ export default function SettingsIndex({
     const handleRemoveKey = () => {
         if (
             !window.confirm(
-                'Remove the saved Gemini API key? Existing pages, revisions, and generated blocks will not be changed.'
+                bn ? 'সংরক্ষিত Gemini API key সরাবেন? বিদ্যমান পেজ, revision ও তৈরি block অপরিবর্তিত থাকবে।' : 'Remove the saved Gemini API key? Existing pages, revisions, and generated blocks will not be changed.'
             )
         ) {
             return;
@@ -381,8 +407,8 @@ export default function SettingsIndex({
 
     return (
         <AdminLayout
-            title="Settings & Integrations"
-            subtitle="Manage encrypted integration credentials, delivery partners, and store details"
+            title={t("Settings & Integrations")}
+            subtitle={t("Manage encrypted integration credentials, delivery partners, and store details")}
             actions={
                 <Button
                     type="submit"
@@ -393,11 +419,11 @@ export default function SettingsIndex({
                     className="bg-primary-600 hover:bg-primary-700 text-white shadow-xs"
                 >
                     <Save className="w-4 h-4 mr-1.5" />
-                    {processing ? 'Saving Changes...' : 'Save Settings'}
+                    {processing ? t("Saving Changes...") : t("Save Settings")}
                 </Button>
             }
         >
-            <Head title="Settings & Integrations - Admin" />
+            <Head title={t("Settings & Integrations - Admin")} />
 
             <div className="max-w-5xl mx-auto py-6 px-4 sm:px-6 lg:px-8 space-y-6">
                 {/* Security Announcement Banner */}
@@ -407,13 +433,10 @@ export default function SettingsIndex({
                     </span>
                     <div>
                         <h2 className="text-sm font-bold text-white">
-                            Zero-Knowledge Encrypted Credential Vault
+                            {t("Zero-Knowledge Encrypted Credential Vault")}
                         </h2>
                         <p className="text-xs text-slate-300 mt-0.5 leading-relaxed">
-                            API tokens and private secret keys are secured with AES-256 database
-                            encryption before storage. Masked credentials (••••••••) indicate active
-                            encrypted settings and will not be overwritten unless a new value is
-                            entered.
+                            {t("API tokens and private secret keys are secured with AES-256 database encryption before storage. Masked credentials (••••••••) indicate active encrypted settings and will not be overwritten unless a new value is entered.")}
                         </p>
                     </div>
                 </div>
@@ -430,7 +453,7 @@ export default function SettingsIndex({
                         }`}
                     >
                         <Truck className="w-4 h-4" />
-                        <span>Courier Partners</span>
+                        <span>{t("Courier Partners")}</span>
                     </button>
 
                     <button
@@ -443,7 +466,7 @@ export default function SettingsIndex({
                         }`}
                     >
                         <MessageSquare className="w-4 h-4" />
-                        <span>SMS Gateways</span>
+                        <span>{t("SMS Gateways")}</span>
                     </button>
 
                     <button
@@ -456,7 +479,7 @@ export default function SettingsIndex({
                         }`}
                     >
                         <Store className="w-4 h-4" />
-                        <span>Store Details</span>
+                        <span>{t("Store Details")}</span>
                     </button>
 
                     <button
@@ -469,30 +492,47 @@ export default function SettingsIndex({
                         }`}
                     >
                         <Sparkles className="w-4 h-4" />
-                        <span>AI Settings</span>
+                        <span>{t("AI Settings")}</span>
                     </button>
                 </div>
 
                 <form id="settings-form" onSubmit={handleSubmit} className="space-y-6">
+                    {Object.keys(errors).length > 0 && (
+                        <div
+                            role="alert"
+                            className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800"
+                        >
+                            <div className="flex items-start space-x-2">
+                                <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-rose-600" />
+                                <div>
+                                    <p className="font-bold text-rose-900">{t("Could not save settings. Please fix the following validation errors:")}</p>
+                                    <ul className="mt-1.5 list-disc list-inside space-y-0.5">
+                                        {Object.entries(errors).map(([field, message]) => (
+                                            <li key={field}>
+                                                <span className="font-mono font-semibold">
+                                                    {field}
+                                                </span>
+                                                : {message}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     {/* COURIER TAB */}
                     {activeTab === 'couriers' && (
                         <div className="space-y-6">
                             {/* Default Courier Card */}
                             <div className="bg-white rounded-xl shadow-xs border border-gray-200 p-6">
-                                <h3 className="text-sm font-bold text-gray-900 mb-1">
-                                    Default Delivery Partner
-                                </h3>
-                                <p className="text-xs text-gray-500 mb-4">
-                                    Primary courier service used automatically for 1-click order
-                                    dispatch.
-                                </p>
+                                <h3 className="text-sm font-bold text-gray-900 mb-1">{t("Default Delivery Partner")}</h3>
+                                <p className="text-xs text-gray-500 mb-4">{t("Primary courier service used automatically for 1-click order dispatch.")}</p>
                                 <div className="max-w-md">
                                     <label
                                         htmlFor="courier_default"
                                         className="block text-xs font-semibold text-gray-700 mb-1"
-                                    >
-                                        Active Courier Driver
-                                    </label>
+                                    >{t("Active Courier Driver")}</label>
                                     <select
                                         id="courier_default"
                                         value={data.courier_default}
@@ -503,17 +543,13 @@ export default function SettingsIndex({
                                             <option key={key} value={key}>
                                                 {label}{' '}
                                                 {courierConfigured[key]
-                                                    ? '✓ (Ready)'
-                                                    : '(Credentials Required)'}
+                                                    ? t("\u2713 (Ready)")
+                                                    : t("(Credentials Required)")}
                                             </option>
                                         ))}
                                     </select>
                                     <p className="text-[11px] text-gray-500 mt-2 leading-relaxed">
-                                        Use the Check Connection button on each provider card to
-                                        verify the entered credentials and API endpoint before
-                                        saving. Masked secrets are tested using the saved encrypted
-                                        values.
-                                    </p>
+                                        {t("Use the Check Connection button on each provider card to verify the entered credentials and API endpoint before saving. Masked secrets are tested using the saved encrypted values.")}</p>
                                 </div>
                             </div>
 
@@ -528,9 +564,7 @@ export default function SettingsIndex({
                                             Steadfast Courier
                                         </h3>
                                         <p className="text-xs text-gray-500">
-                                            Nationwide parcel delivery across all 64 districts in
-                                            Bangladesh
-                                        </p>
+                                            {t("Nationwide parcel delivery across all 64 districts in Bangladesh")}</p>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-2">
                                         <span
@@ -545,8 +579,8 @@ export default function SettingsIndex({
                                             <span>
                                                 {settings.steadfast_api_key_configured &&
                                                 settings.steadfast_secret_key_configured
-                                                    ? 'Encrypted & Ready'
-                                                    : 'Credentials Missing'}
+                                                    ? t("Encrypted & Ready")
+                                                    : t("Credentials Missing")}
                                             </span>
                                         </span>
                                         {renderCourierCheckButton('steadfast')}
@@ -600,9 +634,7 @@ export default function SettingsIndex({
                                         <label
                                             htmlFor="steadfast_secret_key"
                                             className="block text-xs font-semibold text-gray-700 mb-1"
-                                        >
-                                            Secret Key
-                                        </label>
+                                        >{t("Secret Key")}</label>
                                         <div className="relative">
                                             <input
                                                 id="steadfast_secret_key"
@@ -667,9 +699,7 @@ export default function SettingsIndex({
                                             Pathao Courier
                                         </h3>
                                         <p className="text-xs text-gray-500">
-                                            On-demand and next-day courier fulfillment via Pathao
-                                            Aladdin API
-                                        </p>
+                                            {t("On-demand and next-day courier fulfillment via Pathao Aladdin API")}</p>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-2">
                                         <span
@@ -682,8 +712,8 @@ export default function SettingsIndex({
                                             <Shield className="w-3.5 h-3.5" />
                                             <span>
                                                 {courierConfigured.pathao
-                                                    ? 'Encrypted & Ready'
-                                                    : 'Credentials Missing'}
+                                                    ? t("Encrypted & Ready")
+                                                    : t("Credentials Missing")}
                                             </span>
                                         </span>
                                         {renderCourierCheckButton('pathao')}
@@ -697,9 +727,7 @@ export default function SettingsIndex({
                                         <label
                                             htmlFor="pathao_client_id"
                                             className="block text-xs font-semibold text-gray-700 mb-1"
-                                        >
-                                            Client ID
-                                        </label>
+                                        >{t("Client ID")}</label>
                                         <input
                                             id="pathao_client_id"
                                             type={
@@ -724,9 +752,7 @@ export default function SettingsIndex({
                                         <label
                                             htmlFor="pathao_client_secret"
                                             className="block text-xs font-semibold text-gray-700 mb-1"
-                                        >
-                                            Client Secret
-                                        </label>
+                                        >{t("Client Secret")}</label>
                                         <input
                                             id="pathao_client_secret"
                                             type={
@@ -751,9 +777,7 @@ export default function SettingsIndex({
                                         <label
                                             htmlFor="pathao_username"
                                             className="block text-xs font-semibold text-gray-700 mb-1"
-                                        >
-                                            Username / Email
-                                        </label>
+                                        >{t("Username / Email")}</label>
                                         <input
                                             id="pathao_username"
                                             type={
@@ -776,9 +800,7 @@ export default function SettingsIndex({
                                         <label
                                             htmlFor="pathao_password"
                                             className="block text-xs font-semibold text-gray-700 mb-1"
-                                        >
-                                            Password
-                                        </label>
+                                        >{t("Password")}</label>
                                         <input
                                             id="pathao_password"
                                             type={
@@ -801,9 +823,7 @@ export default function SettingsIndex({
                                         <label
                                             htmlFor="pathao_store_id"
                                             className="block text-xs font-semibold text-gray-700 mb-1"
-                                        >
-                                            Store ID
-                                        </label>
+                                        >{t("Store ID")}</label>
                                         <input
                                             id="pathao_store_id"
                                             type="text"
@@ -814,10 +834,7 @@ export default function SettingsIndex({
                                             placeholder="e.g. 123456"
                                             className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg font-mono focus:ring-primary-500 focus:border-primary-500"
                                         />
-                                        <p className="text-[11px] text-gray-400 mt-1">
-                                            Required for Pathao parcel booking. Copy it from your
-                                            Pathao Merchant Dashboard.
-                                        </p>
+                                        <p className="text-[11px] text-gray-400 mt-1">{t("Required for Pathao parcel booking. Copy it from your Pathao Merchant Dashboard.")}</p>
                                     </div>
 
                                     <div className="sm:col-span-2">
@@ -851,8 +868,7 @@ export default function SettingsIndex({
                                             RedX Courier
                                         </h3>
                                         <p className="text-xs text-gray-500">
-                                            RedX doorstep parcel pickup and cash-on-delivery service
-                                        </p>
+                                            {t("RedX doorstep parcel pickup and cash-on-delivery service")}</p>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-2">
                                         <span
@@ -865,8 +881,8 @@ export default function SettingsIndex({
                                             <Shield className="w-3.5 h-3.5" />
                                             <span>
                                                 {settings.redx_api_token_configured
-                                                    ? 'Encrypted & Ready'
-                                                    : 'Credentials Missing'}
+                                                    ? t("Encrypted & Ready")
+                                                    : t("Credentials Missing")}
                                             </span>
                                         </span>
                                         {renderCourierCheckButton('redx')}
@@ -928,20 +944,13 @@ export default function SettingsIndex({
                         <div className="space-y-6">
                             {/* Default SMS Gateway */}
                             <div className="bg-white rounded-xl shadow-xs border border-gray-200 p-6">
-                                <h3 className="text-sm font-bold text-gray-900 mb-1">
-                                    Default SMS Gateway
-                                </h3>
-                                <p className="text-xs text-gray-500 mb-4">
-                                    Primary provider for automated customer order confirmations and
-                                    alerts.
-                                </p>
+                                <h3 className="text-sm font-bold text-gray-900 mb-1">{t("Default SMS Gateway")}</h3>
+                                <p className="text-xs text-gray-500 mb-4">{t("Primary provider for automated customer order confirmations and alerts.")}</p>
                                 <div className="max-w-md">
                                     <label
                                         htmlFor="sms_default"
                                         className="block text-xs font-semibold text-gray-700 mb-1"
-                                    >
-                                        Active SMS Provider
-                                    </label>
+                                    >{t("Active SMS Provider")}</label>
                                     <select
                                         id="sms_default"
                                         value={data.sms_default}
@@ -952,8 +961,8 @@ export default function SettingsIndex({
                                             <option key={key} value={key}>
                                                 {label}{' '}
                                                 {smsConfigured[key]
-                                                    ? '✓ (Ready)'
-                                                    : '(Credentials Required)'}
+                                                    ? t("\u2713 (Ready)")
+                                                    : t("(Credentials Required)")}
                                             </option>
                                         ))}
                                     </select>
@@ -968,9 +977,7 @@ export default function SettingsIndex({
                                             Greenweb SMS
                                         </h3>
                                         <p className="text-xs text-gray-500">
-                                            Low-latency Bangladeshi SMS gateway with masking and
-                                            non-masking routes
-                                        </p>
+                                            {t("Low-latency Bangladeshi SMS gateway with masking and non-masking routes")}</p>
                                     </div>
                                     <span
                                         className={`px-2.5 py-1 rounded-full text-xs font-semibold flex items-center space-x-1 ${
@@ -982,8 +989,8 @@ export default function SettingsIndex({
                                         <Shield className="w-3.5 h-3.5" />
                                         <span>
                                             {settings.greenweb_token_configured
-                                                ? 'Encrypted & Ready'
-                                                : 'Credentials Missing'}
+                                                ? t("Encrypted & Ready")
+                                                : t("Credentials Missing")}
                                         </span>
                                     </span>
                                 </div>
@@ -1042,8 +1049,7 @@ export default function SettingsIndex({
                                             SSL Wireless SMS
                                         </h3>
                                         <p className="text-xs text-gray-500">
-                                            Enterprise telecom-grade Push SMS API v3
-                                        </p>
+                                            {t("Enterprise telecom-grade Push SMS API v3")}</p>
                                     </div>
                                     <span
                                         className={`px-2.5 py-1 rounded-full text-xs font-semibold flex items-center space-x-1 ${
@@ -1057,8 +1063,8 @@ export default function SettingsIndex({
                                         <span>
                                             {settings.ssl_wireless_api_token_configured &&
                                             settings.ssl_wireless_sid_configured
-                                                ? 'Encrypted & Ready'
-                                                : 'Credentials Missing'}
+                                                ? t("Encrypted & Ready")
+                                                : t("Credentials Missing")}
                                         </span>
                                     </span>
                                 </div>
@@ -1144,8 +1150,7 @@ export default function SettingsIndex({
                                     <div>
                                         <h3 className="text-sm font-bold text-gray-900">SMSPoh</h3>
                                         <p className="text-xs text-gray-500">
-                                            Regional SMS delivery gateway
-                                        </p>
+                                            {t("Regional SMS delivery gateway")}</p>
                                     </div>
                                     <span
                                         className={`px-2.5 py-1 rounded-full text-xs font-semibold flex items-center space-x-1 ${
@@ -1157,8 +1162,8 @@ export default function SettingsIndex({
                                         <Shield className="w-3.5 h-3.5" />
                                         <span>
                                             {settings.smspoh_token_configured
-                                                ? 'Encrypted & Ready'
-                                                : 'Credentials Missing'}
+                                                ? t("Encrypted & Ready")
+                                                : t("Credentials Missing")}
                                         </span>
                                     </span>
                                 </div>
@@ -1235,13 +1240,9 @@ export default function SettingsIndex({
                                     <div>
                                         <h3 className="text-sm font-bold text-gray-900 flex items-center space-x-2">
                                             <Sparkles className="w-4 h-4 text-violet-600" />
-                                            <span>AI Design Generator</span>
+                                            <span>{t("AI Design Generator")}</span>
                                         </h3>
-                                        <p className="text-xs text-gray-500 mt-0.5">
-                                            Each installation uses its own Google AI Studio key.
-                                            The key is encrypted at rest and never returned to the
-                                            browser.
-                                        </p>
+                                        <p className="text-xs text-gray-500 mt-0.5">{t("Each installation uses its own Google AI Studio key. The key is encrypted at rest and never returned to the browser.")}</p>
                                     </div>
                                     <span
                                         className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${
@@ -1252,10 +1253,10 @@ export default function SettingsIndex({
                                     >
                                         <Shield className="w-3.5 h-3.5 mr-1" />
                                         {aiConfigured && aiEnabled
-                                            ? 'AI Ready'
+                                            ? (bn ? 'AI প্রস্তুত' : 'AI Ready')
                                             : aiConfigured
-                                              ? 'Configured · Disabled'
-                                              : 'Key Required'}
+                                              ? (bn ? 'সেট করা আছে · বন্ধ' : 'Configured · Disabled')
+                                              : t("Key Required")}
                                     </span>
                                 </div>
 
@@ -1282,8 +1283,8 @@ export default function SettingsIndex({
                                                 }}
                                                 placeholder={
                                                     aiConfigured
-                                                        ? '••••••••'
-                                                        : 'AIza... (your own Gemini API key)'
+                                                        ? (bn ? '•••••••• (সংরক্ষিত — বদলাতে নতুন key দিন)' : '•••••••• (Saved — paste a new key to replace)')
+                                                        : (bn ? 'AIza... (আপনার Gemini API key)' : 'AIza... (your own Gemini API key)')
                                                 }
                                                 autoComplete="new-password"
                                                 className="w-full px-3 py-2 pr-9 text-xs border border-gray-300 rounded-lg font-mono focus:ring-primary-500 focus:border-primary-500"
@@ -1294,8 +1295,8 @@ export default function SettingsIndex({
                                                 className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
                                                 title={
                                                     revealedFields.ai_gemini_api_key
-                                                        ? 'Hide API key'
-                                                        : 'Reveal API key'
+                                                        ? t("Hide API key")
+                                                        : t("Reveal API key")
                                                 }
                                             >
                                                 {revealedFields.ai_gemini_api_key ? (
@@ -1306,7 +1307,7 @@ export default function SettingsIndex({
                                             </button>
                                         </div>
                                         <p className="text-[11px] text-gray-400 mt-1">
-                                            Create or manage a key at{' '}
+                                            {t("Create or manage a key at")}{' '}
                                             <a
                                                 href="https://aistudio.google.com/apikey"
                                                 target="_blank"
@@ -1315,42 +1316,19 @@ export default function SettingsIndex({
                                             >
                                                 Google AI Studio
                                             </a>
-                                            . Saving an empty or masked value keeps the existing
-                                            encrypted key.
-                                        </p>
+                                            {t(". Saving an empty or masked value keeps the existing encrypted key.")}</p>
                                     </div>
 
-                                    <div>
-                                        <label
-                                            htmlFor="ai_model"
-                                            className="block text-xs font-semibold text-gray-700 mb-1"
-                                        >
-                                            Gemini Model
-                                        </label>
-                                        <select
-                                            id="ai_model"
-                                            value={data.ai_model}
-                                            onChange={(e) => {
-                                                setData('ai_model', e.target.value);
-                                                setTestResult(null);
-                                            }}
-                                            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
-                                        >
-                                            {Object.entries(aiModels).map(([value, label]) => (
-                                                <option key={value} value={value}>
-                                                    {label}
-                                                </option>
-                                            ))}
-                                        </select>
+                                    <div className="rounded-lg border border-violet-100 bg-violet-50 px-3 py-2 text-xs text-violet-800">
+                                        <span className="font-semibold">{t("Automatic model selection")}</span>
+                                        <p className="mt-1">{t("The app selects from Gemini models available to your API key. If a model is unavailable or its quota is exhausted, another compatible model may be tried.")}</p>
                                     </div>
 
                                     <div>
                                         <label
                                             htmlFor="ai_enabled"
                                             className="block text-xs font-semibold text-gray-700 mb-1"
-                                        >
-                                            AI Generation Status
-                                        </label>
+                                        >{t("AI Generation Status")}</label>
                                         <select
                                             id="ai_enabled"
                                             value={data.ai_enabled}
@@ -1360,8 +1338,8 @@ export default function SettingsIndex({
                                             }}
                                             className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
                                         >
-                                            <option value="1">Enabled</option>
-                                            <option value="0">Disabled</option>
+                                            <option value="1">{t("Enabled")}</option>
+                                            <option value="0">{t("Disabled")}</option>
                                         </select>
                                     </div>
                                 </div>
@@ -1379,7 +1357,7 @@ export default function SettingsIndex({
                                         ) : (
                                             <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                                         )}
-                                        <span className="leading-relaxed">{testResult.message}</span>
+                                        <span className="leading-relaxed">{testResult.local ? t(testResult.message) : testResult.message}{testResult.saveReminder && (bn ? ' Key সংরক্ষণ করতে নিচের Save Settings & Credentials চাপুন।' : ' Click "Save Settings & Credentials" below to save this key to the database.')}</span>
                                     </div>
                                 )}
 
@@ -1397,8 +1375,8 @@ export default function SettingsIndex({
                                             <Wifi className="w-4 h-4 mr-1.5" />
                                         )}
                                         {testingConnection
-                                            ? 'Testing Connection...'
-                                            : 'Test Connection'}
+                                            ? t("Testing Connection...")
+                                            : t("Test Connection")}
                                     </Button>
 
                                     {aiConfigured && (
@@ -1408,15 +1386,10 @@ export default function SettingsIndex({
                                             size="sm"
                                             onClick={handleRemoveKey}
                                         >
-                                            <Trash2 className="w-4 h-4 mr-1.5" />
-                                            Remove Saved Key
-                                        </Button>
+                                            <Trash2 className="w-4 h-4 mr-1.5" />{t("Remove Saved Key")}</Button>
                                     )}
 
-                                    <span className="text-[11px] text-gray-400">
-                                        Test uses the entered key when provided; otherwise it uses
-                                        the saved encrypted key.
-                                    </span>
+                                    <span className="text-[11px] text-gray-400">{t("Test uses the entered key when provided; otherwise it uses the saved encrypted key.")}</span>
                                 </div>
                             </div>
 
@@ -1424,13 +1397,8 @@ export default function SettingsIndex({
                                 <div className="flex items-start space-x-2">
                                     <Lock className="w-4 h-4 mt-0.5 text-slate-500 shrink-0" />
                                     <p>
-                                        AI generation creates design-only Container, Heading,
-                                        Text, Image, and Button blocks. Generated content is
-                                        validated against strict allowlists before it reaches the
-                                        Builder and is inserted only after you click{' '}
-                                        <strong>Add to Canvas</strong>. Disabling AI or removing
-                                        the key never deletes pages, revisions, or existing blocks.
-                                    </p>
+                                        {t("AI can generate either a custom HTML design or editable builder blocks. Generated content is validated before it reaches the Builder and is inserted only after you click")}{' '}
+                                        <strong>Add to Canvas</strong>{t(". Disabling AI or removing the key never deletes pages, revisions, or existing blocks.")}</p>
                                 </div>
                             </div>
                         </div>
@@ -1439,28 +1407,21 @@ export default function SettingsIndex({
                     {/* STORE TAB */}
                     {activeTab === 'store' && (
                         <div className="bg-white rounded-xl shadow-xs border border-gray-200 p-6 space-y-4">
-                            <h3 className="text-sm font-bold text-gray-900 mb-1">
-                                Store Information & Support
-                            </h3>
-                            <p className="text-xs text-gray-500 mb-4">
-                                Public store metadata displayed on checkout headers, thermal
-                                receipts, and WhatsApp inquiry buttons.
-                            </p>
+                            <h3 className="text-sm font-bold text-gray-900 mb-1">{t("Store Information & Support")}</h3>
+                            <p className="text-xs text-gray-500 mb-4">{t("Public store metadata displayed on checkout headers, thermal receipts, and WhatsApp inquiry buttons.")}</p>
 
                             <div className="space-y-4 max-w-lg">
                                 <div>
                                     <label
                                         htmlFor="store_name"
                                         className="block text-xs font-semibold text-gray-700 mb-1"
-                                    >
-                                        Store Brand Name
-                                    </label>
+                                    >{t("Store Brand Name")}</label>
                                     <input
                                         id="store_name"
                                         type="text"
                                         value={data.store_name}
                                         onChange={(e) => setData('store_name', e.target.value)}
-                                        placeholder="e.g. Dhaka Heritage"
+                                        placeholder={t("e.g. Dhaka Heritage")}
                                         className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
                                     />
                                 </div>
@@ -1469,9 +1430,7 @@ export default function SettingsIndex({
                                     <label
                                         htmlFor="store_phone"
                                         className="block text-xs font-semibold text-gray-700 mb-1"
-                                    >
-                                        Customer Care Helpline
-                                    </label>
+                                    >{t("Customer Care Helpline")}</label>
                                     <input
                                         id="store_phone"
                                         type="text"
@@ -1486,9 +1445,7 @@ export default function SettingsIndex({
                                     <label
                                         htmlFor="store_whatsapp"
                                         className="block text-xs font-semibold text-gray-700 mb-1"
-                                    >
-                                        Merchant WhatsApp Number (for Order Confirmation)
-                                    </label>
+                                    >{t("Merchant WhatsApp Number (for Order Confirmation)")}</label>
                                     <input
                                         id="store_whatsapp"
                                         type="text"
@@ -1497,10 +1454,7 @@ export default function SettingsIndex({
                                         placeholder="e.g. +8801700000000"
                                         className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg font-mono focus:ring-primary-500 focus:border-primary-500"
                                     />
-                                    <p className="text-[11px] text-gray-400 mt-1">
-                                        Used for the direct WhatsApp help button on the order
-                                        confirmation thank-you page.
-                                    </p>
+                                    <p className="text-[11px] text-gray-400 mt-1">{t("Used for the direct WhatsApp help button on the order confirmation thank-you page.")}</p>
                                 </div>
                             </div>
                         </div>
@@ -1515,7 +1469,7 @@ export default function SettingsIndex({
                             className="bg-primary-600 hover:bg-primary-700 text-white shadow-xs"
                         >
                             <Save className="w-4 h-4 mr-2" />
-                            {processing ? 'Saving Changes...' : 'Save Settings & Credentials'}
+                            {processing ? t("Saving Changes...") : t("Save Settings & Credentials")}
                         </Button>
                     </div>
                 </form>

@@ -237,7 +237,6 @@ class SettingsService
             // Customer-owned AI Design Generator
             'ai_gemini_api_key' => $this->has('ai.gemini.api_key') ? static::SECRET_MASK : '',
             'ai_gemini_api_key_configured' => $this->has('ai.gemini.api_key'),
-            'ai_model' => (string) $this->get('ai.gemini.model', config('ai.gemini.default_model', 'gemini-3.6-flash')),
             'ai_enabled' => filter_var($this->get('ai.gemini.enabled', true), FILTER_VALIDATE_BOOLEAN) ? '1' : '0',
         ];
 
@@ -285,7 +284,6 @@ class SettingsService
             'store_whatsapp' => ['key' => 'store.whatsapp', 'group' => 'general', 'secret' => false],
 
             'ai_gemini_api_key' => ['key' => 'ai.gemini.api_key', 'group' => 'ai', 'secret' => true],
-            'ai_model' => ['key' => 'ai.gemini.model', 'group' => 'ai', 'secret' => false],
             'ai_enabled' => ['key' => 'ai.gemini.enabled', 'group' => 'ai', 'secret' => false],
         ];
 
@@ -302,9 +300,15 @@ class SettingsService
                 $value = filter_var($rawValue, FILTER_VALIDATE_BOOLEAN) ? '1' : '0';
             }
 
-            // If it is a secret and the input is empty or contains the mask, skip updating it
+            // If it is a secret and the input is empty or purely mask bullets, preserve the saved secret.
+            // If the user pasted a new key next to mask bullets, strip the leading/trailing bullets instead of silently skipping.
             if ($isSecret) {
-                if ($value === '' || $value === static::SECRET_MASK || str_starts_with($value, '••••')) {
+                if ($value === '' || $value === static::SECRET_MASK || preg_match('/^[•]+$/u', $value) === 1) {
+                    continue;
+                }
+
+                $value = trim((string) preg_replace('/^[•]+|[•]+$/u', '', $value));
+                if ($value === '') {
                     continue;
                 }
             }
@@ -446,6 +450,23 @@ class SettingsService
         }
 
         return $declarations === [] ? '' : ':root{'.implode(';', $declarations).'}';
+    }
+
+    /**
+     * Resolve the default primary color for newly added Page Builder widgets and new landing pages.
+     *
+     * Uses the active Storefront Colors CTA token (`storefront.colors.cta`, defaulting to `#f96d16`)
+     * so builder widgets always match the live storefront theme instead of stale legacy palette values.
+     */
+    public function resolveBuilderPrimaryColor(): string
+    {
+        $storefrontColors = $this->getStorefrontColors();
+        $cta = strtolower($storefrontColors['cta'] ?? self::STOREFRONT_COLOR_DEFAULTS['cta']);
+        if (preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $cta) === 1) {
+            return $cta;
+        }
+
+        return self::STOREFRONT_COLOR_DEFAULTS['cta'];
     }
 
     /**

@@ -47,7 +47,7 @@ class StorefrontProductController extends Controller
             ->where('id', '!=', $product->id)
             ->with([
                 'primaryImage',
-                'variants' => fn ($q) => $q->orderBy('id'),
+                'variants' => fn ($q) => $q->with('images')->orderBy('id'),
             ]);
 
         if (! empty($categoryIds)) {

@@ -10,6 +10,7 @@ use App\Modules\Media\Actions\UploadMediaAction;
 use App\Modules\Media\Requests\DeleteMediaRequest;
 use App\Modules\Media\Requests\UploadMediaRequest;
 use App\Modules\Media\Services\MediaLibraryService;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,6 +20,8 @@ use Inertia\Response;
 
 class MediaController extends Controller
 {
+    use AdminValidationLanguage;
+
     /**
      * Display the unified media library.
      */
@@ -60,9 +63,11 @@ class MediaController extends Controller
             $request->user()?->id
         );
 
-        $message = $uploadedCount === 1
-            ? 'Image uploaded to the media library.'
-            : "{$uploadedCount} images uploaded to the media library.";
+        $message = $this->usesBengaliAdminLanguage($request)
+            ? "মিডিয়া লাইব্রেরিতে {$uploadedCount}টি ছবি আপলোড হয়েছে।"
+            : ($uploadedCount === 1
+                ? 'Image uploaded to the media library.'
+                : "{$uploadedCount} images uploaded to the media library.");
 
         return redirect()
             ->route('admin.media.index')
@@ -81,9 +86,11 @@ class MediaController extends Controller
 
         $deletedCount = $deleteMediaItemsAction->execute($items);
 
-        $message = $deletedCount === 1
-            ? 'Image deleted successfully.'
-            : "{$deletedCount} images deleted successfully.";
+        $message = $this->usesBengaliAdminLanguage($request)
+            ? "{$deletedCount}টি ছবি মুছে ফেলা হয়েছে।"
+            : ($deletedCount === 1
+                ? 'Image deleted successfully.'
+                : "{$deletedCount} images deleted successfully.");
 
         return back()->with('success', $message);
     }

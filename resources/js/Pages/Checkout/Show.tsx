@@ -7,18 +7,15 @@ import {
     CreditCard,
     Lock,
     MapPin,
-    MessageSquare,
     Minus,
-    Phone,
     Plus,
     RefreshCw,
     ShieldCheck,
     ShoppingCart,
     Truck,
-    User,
     Wallet,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { StorefrontLayout } from '@/Layouts/StorefrontLayout';
 import { SafeImage } from '@/Shared/SafeImage';
 import { trackAddPaymentInfo, trackInitiateCheckout } from '@/Shared/Tracking';
@@ -53,6 +50,8 @@ export default function CheckoutShow({
     paymentMethods = [],
     theme,
     categories = [],
+    checkoutFields = [],
+    checkoutFormToken,
 }: CheckoutShowProps) {
     const isCartMode = mode === 'cart' && !!cart && cart.items.length > 0;
 
@@ -101,6 +100,7 @@ export default function CheckoutShow({
     const [customerPhone, setCustomerPhone] = useState<string>('');
     const [deliveryAddress, setDeliveryAddress] = useState<string>('');
     const [notes, setNotes] = useState<string>('');
+    const [customFields, setCustomFields] = useState<Record<string, string | boolean>>({});
     const [honeypot, setHoneypot] = useState<string>('');
 
     // 4. Delivery methods are managed in the database (admin panel) and are
@@ -140,6 +140,20 @@ export default function CheckoutShow({
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [rateLimitMessage, setRateLimitMessage] = useState<string | null>(null);
+    const [draftToken] = useState<string>(() => {
+        const key = 'lc_storefront_checkout_draft_token';
+        try {
+            const existing = window.sessionStorage.getItem(key);
+            if (existing) return existing;
+            const created = `sf_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+            window.sessionStorage.setItem(key, created);
+            return created;
+        } catch {
+            return `sf_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+        }
+    });
+    const orderSubmittedRef = useRef<boolean>(false);
+    const lastCapturedRef = useRef<string>('');
 
     // Unit price and totals calculation
     const unitPrice = useMemo(() => {
@@ -183,6 +197,87 @@ export default function CheckoutShow({
         return product.images.find((img) => img.is_primary) || product.images[0];
     }, [product, selectedVariant]);
 
+    // Silent Incomplete Order auto-capture (debounced + pagehide)
+    useEffect(() => {
+        const phoneDigits = customerPhone.replace(/\D+/g, '');
+        const hasMeaningfulLead =
+            phoneDigits.length >= 10 || (customerName.trim().length >= 2 && deliveryAddress.trim().length >= 5);
+        if (!hasMeaningfulLead || orderSubmittedRef.current) {
+            return;
+        }
+
+        const buildPayload = () => ({
+            draft_token: draftToken,
+            source: 'storefront_checkout' as const,
+            checkout_source: isCartMode ? 'cart' : 'direct',
+            checkout_form: checkoutFormToken,
+            customer_name: customerName.trim() || null,
+            customer_phone: customerPhone.trim() || null,
+            delivery_address: deliveryAddress.trim() || null,
+            shipping_method_id: selectedShippingMethodId || null,
+            payment_method: selectedPaymentMethod || null,
+            custom_fields: Object.keys(customFields).length > 0 ? customFields : null,
+            items:
+                isCartMode && cart
+                    ? cart.items.map((i) => ({
+                          variant_id: i.variant_id,
+                          quantity: i.quantity,
+                          ...(i.combo_summary ? { combo_summary: i.combo_summary } : {}),
+                      }))
+                    : selectedVariant
+                      ? [
+                            {
+                                variant_id: selectedVariant.id,
+                                quantity,
+                                ...(comboSummary ? { combo_summary: comboSummary } : {}),
+                            },
+                        ]
+                      : [],
+        });
+
+        const sendCapture = () => {
+            if (orderSubmittedRef.current) return;
+            const serialized = JSON.stringify(buildPayload());
+            if (serialized === lastCapturedRef.current) return;
+            lastCapturedRef.current = serialized;
+
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            fetch('/checkout/incomplete', {
+                method: 'POST',
+                keepalive: true,
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
+                },
+                body: serialized,
+            }).catch(() => {});
+        };
+
+        const timer = window.setTimeout(sendCapture, 1500);
+        const onPageHide = () => sendCapture();
+        window.addEventListener('pagehide', onPageHide);
+
+        return () => {
+            window.clearTimeout(timer);
+            window.removeEventListener('pagehide', onPageHide);
+        };
+    }, [
+        draftToken,
+        isCartMode,
+        checkoutFormToken,
+        customerName,
+        customerPhone,
+        deliveryAddress,
+        selectedShippingMethodId,
+        selectedPaymentMethod,
+        customFields,
+        cart,
+        selectedVariant,
+        quantity,
+        comboSummary,
+    ]);
+
     // Handle checkout submission
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -207,6 +302,8 @@ export default function CheckoutShow({
 
         const payload = {
             checkout_source: isCartMode ? 'cart' : 'direct',
+            checkout_form: checkoutFormToken,
+            custom_fields: customFields,
             customer_name: customerName,
             customer_phone: customerPhone,
             delivery_address: deliveryAddress,
@@ -215,6 +312,7 @@ export default function CheckoutShow({
             payment_method: selectedPaymentMethod,
             payment_transaction_id: transactionId || undefined,
             idempotency_key: idempotencyKey,
+            draft_token: draftToken,
             items: isCartMode && cart
                 ? cart.items.map((i) => ({
                       variant_id: i.variant_id,
@@ -245,6 +343,12 @@ export default function CheckoutShow({
             const data = await response.json();
 
             if (response.status === 201 || response.status === 200) {
+                orderSubmittedRef.current = true;
+                try {
+                    window.sessionStorage.removeItem('lc_storefront_checkout_draft_token');
+                } catch {
+                    // ignore storage errors
+                }
                 // Successful order placement or idempotent replay
                 const orderNumber = data.order?.order_number;
                 if (orderNumber) {
@@ -383,135 +487,31 @@ export default function CheckoutShow({
                                 }}
                             />
 
-                            {/* Step 1: Contact Information */}
                             <div>
-                                <div className="flex items-center gap-2.5 mb-4">
-                                    <span className="w-6 h-6 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center shrink-0">
-                                        1
-                                    </span>
-                                    <h2 className="font-serif text-lg font-bold text-gray-900">
-                                        Contact Information
-                                    </h2>
-                                </div>
-
+                                <div className="flex items-center gap-2.5 mb-4"><span className="w-6 h-6 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center">1</span><h2 className="font-serif text-lg font-bold text-gray-900">Contact & Delivery Information</h2></div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div>
-                                        <label htmlFor="checkout_customer_name" className="block text-xs font-semibold text-gray-700 mb-1.5">
-                                            Full Name <span className="text-highlight">*</span>
-                                        </label>
-                                        <div className="relative">
-                                            <User className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                            <input
-                                                id="checkout_customer_name"
-                                                type="text"
-                                                required
-                                                aria-required="true"
-                                                aria-invalid={!!(errors.customer_name || errors.name)}
-                                                value={customerName}
-                                                onChange={(e) => setCustomerName(e.target.value)}
-                                                placeholder="আপনার সম্পূর্ণ নাম লিখুন"
-                                                className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border bg-page/50 ${
-                                                    errors.customer_name || errors.name
-                                                        ? 'border-rose-400 bg-rose-50/30'
-                                                        : 'border-line'
-                                                } focus:ring-2 focus:ring-highlight/20 focus:border-highlight focus:bg-surface text-sm transition`}
-                                            />
-                                        </div>
-                                        {(errors.customer_name || errors.name) && (
-                                            <p className="text-xs text-rose-600 mt-1">
-                                                {errors.customer_name || errors.name}
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    <div>
-                                        <label htmlFor="checkout_customer_phone" className="block text-xs font-semibold text-gray-700 mb-1.5">
-                                            Phone Number <span className="text-highlight">*</span>
-                                        </label>
-                                        <div className="relative">
-                                            <Phone className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                            <input
-                                                id="checkout_customer_phone"
-                                                type="tel"
-                                                required
-                                                aria-required="true"
-                                                aria-invalid={!!(errors.customer_phone || errors.phone)}
-                                                value={customerPhone}
-                                                onChange={(e) => setCustomerPhone(e.target.value)}
-                                                placeholder="+880 17XXXXXXXX"
-                                                className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border bg-page/50 ${
-                                                    errors.customer_phone || errors.phone
-                                                        ? 'border-rose-400 bg-rose-50/30'
-                                                        : 'border-line'
-                                                } focus:ring-2 focus:ring-highlight/20 focus:border-highlight focus:bg-surface text-sm transition`}
-                                            />
-                                        </div>
-                                        {(errors.customer_phone || errors.phone) && (
-                                            <p className="text-xs text-rose-600 mt-1">
-                                                {errors.customer_phone || errors.phone}
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Step 2: Delivery Address */}
-                            <div className="pt-2 border-t border-stone-100">
-                                <div className="flex items-center gap-2.5 mb-4 pt-3">
-                                    <span className="w-6 h-6 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center shrink-0">
-                                        2
-                                    </span>
-                                    <h2 className="font-serif text-lg font-bold text-gray-900">
-                                        Delivery Address
-                                    </h2>
-                                </div>
-
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div>
-                                        <label htmlFor="checkout_delivery_address" className="block text-xs font-semibold text-gray-700 mb-1.5">
-                                            Address <span className="text-highlight">*</span>
-                                        </label>
-                                        <div className="relative">
-                                            <MapPin className="w-4 h-4 text-gray-400 absolute left-3.5 top-3 pointer-events-none" />
-                                            <input
-                                                id="checkout_delivery_address"
-                                                type="text"
-                                                required
-                                                aria-required="true"
-                                                aria-invalid={!!(errors.delivery_address || errors.address)}
-                                                value={deliveryAddress}
-                                                onChange={(e) => setDeliveryAddress(e.target.value)}
-                                                placeholder="বাসা নং, রোড নং, এলাকা/থানা, জেলা"
-                                                className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border bg-page/50 ${
-                                                    errors.delivery_address || errors.address
-                                                        ? 'border-rose-400 bg-rose-50/30'
-                                                        : 'border-line'
-                                                } focus:ring-2 focus:ring-highlight/20 focus:border-highlight focus:bg-surface text-sm transition`}
-                                            />
-                                        </div>
-                                        {(errors.delivery_address || errors.address) && (
-                                            <p className="text-xs text-rose-600 mt-1">
-                                                {errors.delivery_address || errors.address}
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    <div>
-                                        <label htmlFor="checkout_notes" className="block text-xs font-semibold text-gray-700 mb-1.5">
-                                            Delivery Note <span className="text-gray-400 font-normal">(Optional)</span>
-                                        </label>
-                                        <div className="relative">
-                                            <MessageSquare className="w-4 h-4 text-gray-400 absolute left-3.5 top-3 pointer-events-none" />
-                                            <input
-                                                id="checkout_notes"
-                                                type="text"
-                                                value={notes}
-                                                onChange={(e) => setNotes(e.target.value)}
-                                                placeholder="E.g. Call before delivery"
-                                                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-line bg-page/50 focus:ring-2 focus:ring-highlight/20 focus:border-highlight focus:bg-surface text-sm transition"
-                                            />
-                                        </div>
-                                    </div>
+                                    {checkoutFields.map((field) => {
+                                        const id = `checkout_${field.id}`;
+                                        const errorKey = field.type === 'builtin' ? ({ name: 'customer_name', phone: 'customer_phone', address: 'delivery_address' } as Record<string, string>)[field.id] : `values.${field.id}`;
+                                        const value = field.id === 'name' ? customerName : field.id === 'phone' ? customerPhone : field.id === 'address' ? deliveryAddress : (customFields[field.id] ?? '');
+                                        const update = (next: string | boolean) => {
+                                            if (field.id === 'name') setCustomerName(String(next));
+                                            else if (field.id === 'phone') setCustomerPhone(String(next));
+                                            else if (field.id === 'address') setDeliveryAddress(String(next));
+                                            else setCustomFields((all) => ({ ...all, [field.id]: next }));
+                                        };
+                                        const css = 'w-full px-3.5 py-2.5 rounded-xl border border-line bg-page/50 focus:ring-2 focus:ring-highlight/20 focus:border-highlight text-sm';
+                                        return <div key={field.id}>
+                                            {field.type === 'checkbox' ? <label htmlFor={id} className="flex items-center gap-2 text-sm"><input id={id} type="checkbox" checked={value === true} onChange={(e) => update(e.target.checked)} required={field.required} /> {field.label} {field.required && '*'}</label> : <>
+                                                <label htmlFor={id} className="block text-xs font-semibold text-gray-700 mb-1.5">{field.label} {field.required && <span className="text-highlight">*</span>}</label>
+                                                {field.type === 'select' ? <select id={id} className={css} value={String(value)} onChange={(e) => update(e.target.value)} required={field.required}><option value="">{field.placeholder || 'Select an option'}</option>{field.options?.map((option) => <option key={option} value={option}>{option}</option>)}</select>
+                                                    : field.type === 'textarea' || field.id === 'address' ? <textarea id={id} className={css} value={String(value)} onChange={(e) => update(e.target.value)} placeholder={field.placeholder || ''} maxLength={2000} required={field.required} />
+                                                    : <input id={id} className={css} type={field.id === 'phone' ? 'tel' : 'text'} value={String(value)} onChange={(e) => update(e.target.value)} placeholder={field.placeholder || ''} maxLength={255} required={field.required} />}
+                                            </>}
+                                            {errors[errorKey] && <p className="text-xs text-rose-600 mt-1">{errors[errorKey]}</p>}
+                                        </div>;
+                                    })}
+                                    <label className="text-xs font-semibold text-gray-700">Delivery Note (Optional)<input type="text" className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="E.g. Call before delivery" /></label>
                                 </div>
                             </div>
 

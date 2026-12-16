@@ -1,3 +1,4 @@
+import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import {
     Check,
     ChevronLeft,
@@ -10,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SafeImage } from '@/Shared/SafeImage';
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import type { MediaLibraryItem } from '@/types';
 
 interface MediaPickerResponse {
@@ -25,6 +27,7 @@ export interface MediaPickerModalProps {
     onSelect: (item: MediaLibraryItem) => void;
     onSelectMany?: (items: MediaLibraryItem[]) => void;
     multiple?: boolean;
+    language?: 'en' | 'bn';
     title?: string;
 }
 
@@ -34,8 +37,11 @@ export function MediaPickerModal({
     onSelect,
     onSelectMany,
     multiple = false,
+    language = 'en',
     title = 'Select from Media Library',
 }: MediaPickerModalProps) {
+    const bn = language === 'bn';
+    const dialog = useAdminDialogFocus(open, onClose);
     const [items, setItems] = useState<MediaLibraryItem[]>([]);
     const [selected, setSelected] = useState<Map<string, MediaLibraryItem>>(new Map());
     const [search, setSearch] = useState('');
@@ -55,22 +61,6 @@ export function MediaPickerModal({
         setPage(1);
         setSearch('');
     }, [open]);
-
-    useEffect(() => {
-        if (!open) {
-            return;
-        }
-
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                onClose();
-            }
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [open, onClose]);
 
     useEffect(() => {
         if (!open) {
@@ -186,13 +176,13 @@ export function MediaPickerModal({
     const canConfirm = selectedCount > 0;
     const selectionLabel = useMemo(() => {
         if (selectedCount === 0) {
-            return multiple ? 'Select one or more images' : 'Select an image';
+            return multiple ? (bn ? 'এক বা একাধিক ছবি বাছুন' : 'Select one or more images') : (bn ? 'একটি ছবি বাছুন' : 'Select an image');
         }
 
-        return multiple
+        return bn ? `${selectedCount.toLocaleString('bn-BD')}টি ছবি বাছাই করা হয়েছে` : multiple
             ? `${selectedCount} image${selectedCount === 1 ? '' : 's'} selected`
             : '1 image selected';
-    }, [multiple, selectedCount]);
+    }, [bn, multiple, selectedCount]);
 
     if (!open) {
         return null;
@@ -201,6 +191,8 @@ export function MediaPickerModal({
     return (
         <div
             className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/60 p-3 sm:p-6"
+            ref={dialog}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={title}
@@ -219,7 +211,7 @@ export function MediaPickerModal({
                         <div>
                             <h2 className="text-sm font-extrabold text-slate-900">{title}</h2>
                             <p className="text-[11px] text-slate-500">
-                                {total} image{total === 1 ? '' : 's'} in your library
+                                {bn ? `লাইব্রেরিতে ${total.toLocaleString('bn-BD')}টি ছবি` : `${total} image${total === 1 ? '' : 's'} in your library`}
                             </p>
                         </div>
                     </div>
@@ -227,7 +219,8 @@ export function MediaPickerModal({
                         type="button"
                         onClick={onClose}
                         className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                        title="Close"
+                        title={bn ? 'বন্ধ করুন' : 'Close'}
+                        aria-label={bn ? 'বন্ধ করুন' : 'Close'}
                     >
                         <X className="h-4 w-4" />
                     </button>
@@ -243,7 +236,7 @@ export function MediaPickerModal({
                                 setSearch(event.target.value);
                                 setPage(1);
                             }}
-                            placeholder="Search by file name, alt text or product..."
+                            placeholder={bn ? 'ফাইলের নাম, অল্ট টেক্সট বা পণ্য দিয়ে খুঁজুন...' : 'Search by file name, alt text or product...'}
                             className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs text-slate-800 outline-none transition focus:border-primary-500 focus:bg-white focus:ring-2 focus:ring-primary-100"
                         />
                     </div>
@@ -253,26 +246,26 @@ export function MediaPickerModal({
                     {loading && items.length === 0 ? (
                         <div className="flex min-h-[260px] flex-col items-center justify-center gap-2 text-slate-400">
                             <Loader2 className="h-6 w-6 animate-spin" />
-                            <span className="text-xs font-semibold">Loading media library...</span>
+                            <span className="text-xs font-semibold">{bn ? "মিডিয়া লাইব্রেরি লোড হচ্ছে..." : "Loading media library..."}</span>
                         </div>
                     ) : error ? (
                         <div className="flex min-h-[260px] flex-col items-center justify-center gap-2 px-6 text-center">
                             <ImageIcon className="h-8 w-8 text-slate-300" />
-                            <p className="text-xs font-semibold text-rose-600">{error}</p>
+                            <p className="text-xs font-semibold text-rose-600">{bn ? (error === 'You do not have permission to manage media.' ? 'মিডিয়া পরিচালনার অনুমতি আপনার নেই।' : 'মিডিয়া লাইব্রেরি লোড করা যায়নি।') : error}</p>
                             <button
                                 type="button"
                                 onClick={() => setRefreshKey((current) => current + 1)}
                                 className="mt-1 rounded-lg bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-200"
                             >
-                                Try again
+                                {bn ? "আবার চেষ্টা করুন" : "Try again"}
                             </button>
                         </div>
                     ) : items.length === 0 ? (
                         <div className="flex min-h-[260px] flex-col items-center justify-center gap-2 px-6 text-center">
                             <Images className="h-8 w-8 text-slate-300" />
-                            <p className="text-xs font-bold text-slate-600">No images found</p>
+                            <p className="text-xs font-bold text-slate-600">{bn ? "কোনো ছবি পাওয়া যায়নি" : "No images found"}</p>
                             <p className="text-[11px] text-slate-400">
-                                Upload images from the Media Library page, then try again.
+                                {bn ? "মিডিয়া লাইব্রেরি পেজে ছবি আপলোড করে আবার চেষ্টা করুন।" : "Upload images from the Media Library page, then try again."}
                             </p>
                         </div>
                     ) : (
@@ -323,12 +316,12 @@ export function MediaPickerModal({
                                                 }`}
                                             >
                                                 {item.is_primary || item.media_type === 'product'
-                                                    ? 'Primary'
+                                                    ? (bn ? 'প্রধান' : 'Primary')
                                                     : item.source === 'combo' || item.media_type === 'combo'
-                                                    ? 'Combo'
+                                                    ? (bn ? 'কম্বো' : 'Combo')
                                                     : item.media_type === 'gallery'
-                                                    ? 'Gallery'
-                                                    : 'Library'}
+                                                    ? (bn ? 'গ্যালারি' : 'Gallery')
+                                                    : (bn ? 'লাইব্রেরি' : 'Library')}
                                             </span>
                                         </div>
                                         <div className="space-y-0.5 p-2">
@@ -357,7 +350,8 @@ export function MediaPickerModal({
                                 onClick={() => setPage((current) => Math.max(1, current - 1))}
                                 disabled={page <= 1 || loading}
                                 className="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                                title="Previous page"
+                                title={bn ? 'আগের পৃষ্ঠা' : 'Previous page'}
+                                aria-label={bn ? 'আগের পৃষ্ঠা' : 'Previous page'}
                             >
                                 <ChevronLeft className="h-3.5 w-3.5" />
                             </button>
@@ -371,7 +365,8 @@ export function MediaPickerModal({
                                 }
                                 disabled={page >= lastPage || loading}
                                 className="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                                title="Next page"
+                                title={bn ? 'পরের পৃষ্ঠা' : 'Next page'}
+                                aria-label={bn ? 'পরের পৃষ্ঠা' : 'Next page'}
                             >
                                 <ChevronRight className="h-3.5 w-3.5" />
                             </button>
@@ -383,7 +378,7 @@ export function MediaPickerModal({
                             onClick={onClose}
                             className="rounded-lg border border-slate-200 px-3 py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-slate-50"
                         >
-                            Cancel
+                            {bn ? "বাতিল" : "Cancel"}
                         </button>
                         <button
                             type="button"
@@ -392,7 +387,7 @@ export function MediaPickerModal({
                             className="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3.5 py-1.5 text-[11px] font-extrabold text-white transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             <Check className="h-3.5 w-3.5" />
-                            {multiple ? 'Add Selected' : 'Use Image'}
+                            {multiple ? (bn ? 'নির্বাচিত ছবি যোগ করুন' : 'Add Selected') : (bn ? 'ছবি ব্যবহার করুন' : 'Use Image')}
                         </button>
                     </div>
                 </div>
@@ -418,6 +413,8 @@ export function MediaField({
     compact = false,
     hint,
 }: MediaFieldProps) {
+    const language = useAdminLanguage();
+    const bn = language === 'bn';
     const [isPickerOpen, setIsPickerOpen] = useState(false);
 
     return (
@@ -430,7 +427,7 @@ export function MediaField({
                     className="inline-flex items-center gap-1 rounded-md bg-primary-50 px-1.5 py-0.5 text-[10px] font-bold text-primary-700 transition hover:bg-primary-100"
                 >
                     <Images className="h-3 w-3" />
-                    Media Library
+                    {bn ? 'মিডিয়া লাইব্রেরি' : 'Media Library'}
                 </button>
             </div>
 
@@ -467,7 +464,7 @@ export function MediaField({
                     />
                     <div className="flex items-center justify-between gap-2">
                         <span className="truncate text-[9px] text-slate-400">
-                            {hint || 'Paste a URL or choose an uploaded image.'}
+                            {hint || (bn ? 'URL দিন অথবা আপলোড করা ছবি বেছে নিন।' : 'Paste a URL or choose an uploaded image.')}
                         </span>
                         {value && (
                             <button
@@ -475,7 +472,7 @@ export function MediaField({
                                 onClick={() => onChange('')}
                                 className="shrink-0 text-[9px] font-semibold text-rose-500 hover:text-rose-700"
                             >
-                                Clear
+                                {bn ? 'মুছুন' : 'Clear'}
                             </button>
                         )}
                     </div>
@@ -486,7 +483,8 @@ export function MediaField({
                 open={isPickerOpen}
                 onClose={() => setIsPickerOpen(false)}
                 onSelect={(item) => onChange(item.url)}
-                title={`${label} - Media Library`}
+                language={language}
+                title={`${label} - ${bn ? 'মিডিয়া লাইব্রেরি' : 'Media Library'}`}
             />
         </div>
     );
@@ -498,9 +496,11 @@ export interface MediaLibraryAddButtonProps {
 }
 
 export function MediaLibraryAddButton({
-    label = 'Add from Library',
+    label,
     onSelect,
 }: MediaLibraryAddButtonProps) {
+    const language = useAdminLanguage();
+    const bn = language === 'bn';
     const [isPickerOpen, setIsPickerOpen] = useState(false);
 
     return (
@@ -511,7 +511,7 @@ export function MediaLibraryAddButton({
                 className="inline-flex items-center gap-1 text-xs font-semibold text-primary-600 transition hover:text-primary-700"
             >
                 <Images className="h-3.5 w-3.5" />
-                <span>{label}</span>
+                <span>{label || (bn ? 'লাইব্রেরি থেকে যোগ করুন' : 'Add from Library')}</span>
             </button>
             <MediaPickerModal
                 open={isPickerOpen}
@@ -519,7 +519,8 @@ export function MediaLibraryAddButton({
                 onSelect={() => undefined}
                 onSelectMany={onSelect}
                 multiple
-                title="Add Images from Media Library"
+                language={language}
+                title={bn ? 'মিডিয়া লাইব্রেরি থেকে ছবি যোগ করুন' : 'Add Images from Media Library'}
             />
         </>
     );

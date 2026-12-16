@@ -1,19 +1,26 @@
-import { Check, CheckCircle2, Eye, Layers, Plus, ShoppingBag, Tag, X } from 'lucide-react';
+import { Check, CheckCircle2, Eye, Layers, Plus, ShoppingBag, X } from 'lucide-react';
 import { useState, type CSSProperties } from 'react';
 import { SafeImage } from '@/Shared/SafeImage';
 import { useBuilderStore } from '../stores/useBuilderStore';
 import type { Product } from '@/types';
 import type { BlockStyles, ProductSelectorBlockProps } from '@/types/builder';
+import {
+    type ComboColorOption,
+    formatComboSummary,
+    getComboColors,
+    getComboPackSize,
+    getComboSizeForProduct,
+    getComboSizes,
+    getComboSlotsForProduct,
+    getProductFallbackImage,
+    isComboProduct,
+    resolveBlockProductIds,
+} from './commerceComboHelpers';
 
 export interface ProductSelectorBlockComponentProps {
     props: ProductSelectorBlockProps;
     styles?: BlockStyles;
     isEditor?: boolean;
-}
-
-interface ComboColorOption {
-    name: string;
-    imageUrl: string;
 }
 
 export function ProductSelectorBlock({
@@ -62,78 +69,29 @@ export function ProductSelectorBlock({
     };
     const buttonPulseClass = styles.buttonPulseAnimation ? 'animate-pulse' : '';
 
-    const productIds =
-        props.productIds && props.productIds.length > 0
-            ? props.productIds
-            : props.productId
-              ? [props.productId]
-              : [];
+    const productIds = resolveBlockProductIds(props.productIds, props.productId);
 
     const isMultiple = Boolean(productIds.length > 1);
     const orderButtonText = props.orderButtonText || 'অর্ডার করুন';
     const productBadges = props.productBadges || {};
 
-    // Combo Helpers
-    const getComboPackSize = (prod?: Product | null): number =>
-        Math.max(1, Number(prod?.combo_pack_size || 1));
+    // Combo Helpers (backed by shared commerceComboHelpers)
+    const getSlotsForProduct = (prod: Product): Array<ComboColorOption | null> =>
+        getComboSlotsForProduct(prod, comboSlotsMap);
 
-    const isComboProduct = (prod?: Product | null): boolean => getComboPackSize(prod) > 1;
-
-    const getProductFallbackImage = (prod?: Product | null): string =>
-        prod?.primaryImage?.url ||
-        prod?.primary_image?.url ||
-        prod?.images?.[0]?.url ||
-        (Array.isArray(prod?.combo_colors) ? prod?.combo_colors.find((c) => c?.image_url)?.image_url || '' : '') ||
-        '';
-
-    const getComboColors = (prod?: Product | null): ComboColorOption[] => {
-        if (!prod || !Array.isArray(prod.combo_colors)) return [];
-        const fallbackImg = getProductFallbackImage(prod);
-        return prod.combo_colors
-            .filter((c) => c && c.name && c.name.trim().length > 0)
-            .map((c) => ({
-                name: c.name.trim(),
-                imageUrl: c.image_url || fallbackImg,
-            }));
-    };
-
-    const getComboSizes = (prod?: Product | null): string[] => {
-        if (!prod || !Array.isArray(prod.combo_sizes)) return [];
-        return prod.combo_sizes.map((s) => String(s || '').trim()).filter(Boolean);
-    };
-
-    const getSlotsForProduct = (prod: Product): Array<ComboColorOption | null> => {
-        const size = getComboPackSize(prod);
-        const existing = comboSlotsMap[prod.id];
-        if (!existing) {
-            return Array.from({ length: size }, () => null);
-        }
-        return Array.from({ length: size }, (_, idx) => existing[idx] ?? null);
-    };
-
-    const getSizeForProduct = (prod: Product): string => {
-        if (comboSizeMap[prod.id] !== undefined) {
-            return comboSizeMap[prod.id];
-        }
-        return getComboSizes(prod)[0] || '';
-    };
+    const getSizeForProduct = (prod: Product): string =>
+        getComboSizeForProduct(prod, comboSizeMap);
 
     const buildComboSummary = (
         prod: Product,
         slotsOverride?: Array<ComboColorOption | null>,
         sizeOverride?: string
-    ): string | null => {
-        if (!isComboProduct(prod)) return null;
-        const packSize = getComboPackSize(prod);
-        const slots = slotsOverride ?? getSlotsForProduct(prod);
-        const filled = slots
-            .map((s, idx) => (s ? `[${idx + 1}] ${s.name}` : null))
-            .filter(Boolean);
-        if (filled.length === 0) return null;
-        const sizeVal = sizeOverride !== undefined ? sizeOverride : getSizeForProduct(prod);
-        const sizePart = sizeVal ? ` | Size: ${sizeVal}` : '';
-        return `${packSize} Pcs Combo — Colors: ${filled.join(', ')}${sizePart}`;
-    };
+    ): string | null =>
+        formatComboSummary(
+            prod,
+            slotsOverride ?? getSlotsForProduct(prod),
+            sizeOverride !== undefined ? sizeOverride : getSizeForProduct(prod)
+        );
 
     const handlePickSlotColor = (prod: Product, slotIndex: number, color: ComboColorOption, keepModalOpen = false) => {
         setComboValidationError(null);
@@ -341,7 +299,7 @@ export function ProductSelectorBlock({
                                 }}
                                 className={`relative w-16 h-20 rounded-xl border-2 transition cursor-pointer flex flex-col items-center justify-center overflow-hidden select-none ${
                                     slot
-                                        ? 'border-emerald-500 bg-white shadow-2xs'
+                                        ? 'border-primary-500 bg-white shadow-2xs'
                                         : 'border-dashed border-amber-400 bg-amber-100/60 hover:bg-amber-100'
                                 }`}
                             >
@@ -391,7 +349,7 @@ export function ProductSelectorBlock({
                     <div className="space-y-1.5">
                         <div className="text-xs font-bold text-gray-700">
                             কমন সাইজ সিলেক্ট করুন (Size):{' '}
-                            <span className="text-emerald-700">{selectedSize || 'সিলেক্ট করুন'}</span>
+                            <span className="text-primary-700">{selectedSize || 'সিলেক্ট করুন'}</span>
                         </div>
                         <div className="flex flex-wrap gap-1.5">
                             {sizes.map((sz) => {
@@ -407,8 +365,8 @@ export function ProductSelectorBlock({
                                         }}
                                         className={`min-w-[40px] px-3 py-1.5 rounded-lg text-xs font-bold border transition flex items-center gap-1 cursor-pointer ${
                                             isActive
-                                                ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
-                                                : 'bg-white border-gray-200 text-gray-700 hover:border-emerald-500'
+                                                ? 'bg-primary-600 border-primary-600 text-white shadow-xs'
+                                                : 'bg-white border-gray-200 text-gray-700 hover:border-primary-500'
                                         }`}
                                     >
                                         {isActive && <Check className="w-3 h-3" />}
@@ -448,7 +406,7 @@ export function ProductSelectorBlock({
                         {/* Modal Header */}
                         <div className="sticky top-0 z-40 p-4 border-b border-gray-100 flex items-center justify-between bg-white shrink-0 shadow-2xs">
                             <div>
-                                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-primary-700 block">
                                     {isComboProduct(variantModalProduct)
                                         ? `${getComboPackSize(variantModalProduct)} Pcs Combo Pack Selection`
                                         : 'Select Variation'}
@@ -499,7 +457,7 @@ export function ProductSelectorBlock({
                                                           {slots.filter(Boolean).length}/{packSize})
                                                       </span>
                                                       <div className="flex items-baseline space-x-2 mt-0.5">
-                                                          <span className="text-base font-extrabold text-emerald-600">
+                                                          <span className="text-base font-extrabold text-primary-600">
                                                               ৳{effP.toLocaleString()}
                                                           </span>
                                                           {hasDisc && (
@@ -531,7 +489,7 @@ export function ProductSelectorBlock({
                                                               }}
                                                               className={`relative w-20 h-24 rounded-xl border-2 transition cursor-pointer flex flex-col items-center justify-center overflow-hidden select-none shrink-0 ${
                                                                   isActive
-                                                                      ? 'border-emerald-600 ring-2 ring-emerald-500/30 bg-emerald-50/40'
+                                                                      ? 'border-primary-600 ring-2 ring-primary-500/30 bg-primary-50/40'
                                                                       : slot
                                                                         ? 'border-gray-300 bg-white'
                                                                         : 'border-dashed border-amber-400 bg-amber-100/60'
@@ -602,7 +560,7 @@ export function ProductSelectorBlock({
                                                                       }
                                                                       className={`flex flex-col items-center rounded-xl border-2 p-1.5 transition text-left cursor-pointer ${
                                                                           isPickedHere
-                                                                              ? 'border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-500/30'
+                                                                              ? 'border-primary-600 bg-primary-50/70 ring-1 ring-primary-500/30'
                                                                               : 'border-gray-200 hover:border-amber-400 bg-white'
                                                                       }`}
                                                                   >
@@ -630,7 +588,7 @@ export function ProductSelectorBlock({
                                                   <div className="pt-2 border-t border-gray-100">
                                                       <div className="text-xs font-bold text-gray-700 mb-2">
                                                           কমন সাইজ (Size):{' '}
-                                                          <span className="text-emerald-700">{selectedSize}</span>
+                                                          <span className="text-primary-700">{selectedSize}</span>
                                                       </div>
                                                       <div className="flex flex-wrap gap-1.5">
                                                           {comboSizes.map((sz) => {
@@ -648,8 +606,8 @@ export function ProductSelectorBlock({
                                                                       }}
                                                                       className={`min-w-[40px] px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
                                                                           isSelected
-                                                                              ? 'bg-emerald-600 border-emerald-600 text-white'
-                                                                              : 'bg-white border-gray-200 text-gray-700 hover:border-emerald-500'
+                                                                              ? 'bg-primary-600 border-primary-600 text-white'
+                                                                              : 'bg-white border-gray-200 text-gray-700 hover:border-primary-500'
                                                                       }`}
                                                                   >
                                                                       {sz}
@@ -671,7 +629,7 @@ export function ProductSelectorBlock({
                                                       type="button"
                                                       onClick={() => confirmModalOrder(variantModalProduct)}
                                                       style={buttonCustomStyle}
-                                                      className={`w-full py-3 px-4 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 rounded-xl shadow-md transition flex items-center justify-center space-x-2 cursor-pointer ${buttonPulseClass}`}
+                                                      className={`w-full py-3 px-4 text-sm font-bold text-white bg-primary-600 hover:bg-primary-700 active:bg-primary-800 rounded-xl shadow-md transition flex items-center justify-center space-x-2 cursor-pointer ${buttonPulseClass}`}
                                                   >
                                                       <ShoppingBag className="w-4 h-4" />
                                                       <span>{orderButtonText}</span>
@@ -723,7 +681,7 @@ export function ProductSelectorBlock({
                                                       <div className="flex items-baseline space-x-2 mt-0.5">
                                                           <span
                                                               data-lc-el="price"
-                                                              className="text-base font-extrabold text-emerald-600"
+                                                              className="text-base font-extrabold text-primary-600"
                                                           >
                                                               ৳{effP.toLocaleString()}
                                                           </span>
@@ -763,12 +721,12 @@ export function ProductSelectorBlock({
                                                                   }
                                                                   className={`p-2.5 rounded-xl border text-left transition flex items-center justify-between ${
                                                                       isSelected
-                                                                          ? 'border-emerald-600 bg-emerald-50/70 ring-2 ring-emerald-500/20 text-emerald-950 font-bold'
+                                                                          ? 'border-primary-600 bg-primary-50/70 ring-2 ring-primary-500/20 text-primary-950 font-bold'
                                                                           : 'border-gray-200 hover:border-gray-300 bg-white text-gray-700'
                                                                   }`}
                                                               >
                                                                   <span className="text-xs truncate">{v.name}</span>
-                                                                  <span className="text-[11px] font-semibold text-emerald-700">
+                                                                  <span className="text-[11px] font-semibold text-primary-700">
                                                                       ৳{vPrice.toLocaleString()}
                                                                   </span>
                                                               </button>
@@ -782,7 +740,7 @@ export function ProductSelectorBlock({
                                                       type="button"
                                                       onClick={() => confirmModalOrder(variantModalProduct)}
                                                       style={buttonCustomStyle}
-                                                      className={`w-full py-3 px-4 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 rounded-xl shadow-md transition flex items-center justify-center space-x-2 cursor-pointer ${buttonPulseClass}`}
+                                                      className={`w-full py-3 px-4 text-sm font-bold text-white bg-primary-600 hover:bg-primary-700 active:bg-primary-800 rounded-xl shadow-md transition flex items-center justify-center space-x-2 cursor-pointer ${buttonPulseClass}`}
                                                   >
                                                       <ShoppingBag className="w-4 h-4" />
                                                       <span>{orderButtonText}</span>
@@ -860,7 +818,7 @@ export function ProductSelectorBlock({
                                                         onClick={() => setQuickViewSelectedImage(img)}
                                                         className={`w-14 h-14 rounded-lg overflow-hidden border shrink-0 transition cursor-pointer ${
                                                             currentMainImg === img
-                                                                ? 'border-emerald-600 ring-2 ring-emerald-500/30'
+                                                                ? 'border-primary-600 ring-2 ring-primary-500/30'
                                                                 : 'border-gray-200 hover:border-gray-400 opacity-80'
                                                         }`}
                                                     >
@@ -880,9 +838,6 @@ export function ProductSelectorBlock({
                                     {/* Product Details Meta */}
                                     <div className="space-y-4">
                                         <div>
-                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold mb-1">
-                                                <Check className="w-3.5 h-3.5 mr-1" /> In Stock & Fast Shipping
-                                            </span>
                                             <h3 className="text-xl font-bold text-gray-900 leading-snug">
                                                 {quickViewProduct.title}
                                             </h3>
@@ -890,7 +845,7 @@ export function ProductSelectorBlock({
 
                                         {/* Pricing */}
                                         <div className="flex items-baseline space-x-3 pt-1">
-                                            <span className="text-2xl font-black text-emerald-600">
+                                            <span className="text-2xl font-black text-primary-600">
                                                 ৳{effP.toLocaleString()}
                                             </span>
                                             {hasDisc && (
@@ -936,7 +891,7 @@ export function ProductSelectorBlock({
                                                                 }}
                                                                 className={`px-3 py-1.5 text-xs rounded-lg border font-medium transition ${
                                                                     activeVarId === v.id
-                                                                        ? 'bg-emerald-600 border-emerald-600 text-white font-bold'
+                                                                        ? 'bg-primary-600 border-primary-600 text-white font-bold'
                                                                         : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
                                                                 }`}
                                                             >
@@ -966,7 +921,7 @@ export function ProductSelectorBlock({
                                                 type="button"
                                                 onClick={() => confirmModalOrder(quickViewProduct)}
                                                 style={buttonCustomStyle}
-                                                className={`w-full py-3 px-4 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-md transition flex items-center justify-center space-x-2 cursor-pointer ${buttonPulseClass}`}
+                                                className={`w-full py-3 px-4 text-sm font-bold text-white bg-primary-600 hover:bg-primary-700 rounded-xl shadow-md transition flex items-center justify-center space-x-2 cursor-pointer ${buttonPulseClass}`}
                                             >
                                                 <ShoppingBag className="w-4 h-4" />
                                                 <span>{orderButtonText}</span>
@@ -1038,7 +993,7 @@ export function ProductSelectorBlock({
                                                     }
                                                     className={`group flex flex-col items-center rounded-xl border-2 p-2 transition text-left cursor-pointer ${
                                                         isPickedInActiveSlot
-                                                            ? 'border-emerald-600 bg-emerald-50/50 ring-2 ring-emerald-500/20'
+                                                            ? 'border-primary-600 bg-primary-50/50 ring-2 ring-primary-500/20'
                                                             : 'border-gray-200 bg-white hover:border-amber-400 hover:shadow-md'
                                                     }`}
                                                 >
@@ -1054,7 +1009,7 @@ export function ProductSelectorBlock({
                                                     <span className="text-xs font-bold text-gray-900 truncate w-full text-center">
                                                         {c.name}
                                                     </span>
-                                                    <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700">
+                                                    <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-primary-700">
                                                         <Plus className="w-3 h-3" /> সিলেক্ট করুন
                                                     </span>
                                                 </button>
@@ -1076,7 +1031,7 @@ export function ProductSelectorBlock({
                 <div className="w-full max-w-7xl mx-auto px-4 @min-[640px]:px-6 @min-[1024px]:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0">
                     {/* Header */}
                     <div className="text-center mb-8">
-                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 mb-2">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-primary-50 text-primary-700 mb-2">
                             Featured Products
                         </span>
                         <h2
@@ -1091,6 +1046,7 @@ export function ProductSelectorBlock({
                     <div className="grid grid-cols-1 @min-[640px]:grid-cols-2 @min-[800px]:grid-cols-3 gap-6 items-stretch">
                         {productIds.map((pid, idx) => {
                             const realProd = availableProducts.find((p) => p.id === pid);
+                            if (!realProd) return isEditor ? <p key={pid} className="rounded border border-dashed border-amber-300 p-4 text-sm text-amber-800">পণ্য #{pid} পাওয়া যায়নি। Content থেকে পণ্য যাচাই করুন।</p> : null;
                             const isCombo = isComboProduct(realProd);
                             const packSize = getComboPackSize(realProd);
                             const hasVariants = Boolean(!isCombo && realProd?.variants && realProd.variants.length > 1);
@@ -1103,12 +1059,8 @@ export function ProductSelectorBlock({
                                 ? Number(activeVariant.regular_price)
                                 : realProd
                                   ? Number(realProd.regular_price)
-                                  : 1500;
-                            const salePrice = activeVariant?.sale_price
-                                ? Number(activeVariant.sale_price)
-                                : realProd?.sale_price
-                                  ? Number(realProd.sale_price)
-                                  : 1250;
+                                  : 0;
+                            const salePrice = activeVariant ? Number(activeVariant.sale_price || 0) : Number(realProd.sale_price || 0);
                             const effPrice = salePrice || regPrice;
                             const hasDiscount = Boolean(salePrice && salePrice < regPrice);
                             const discountPct =
@@ -1123,7 +1075,7 @@ export function ProductSelectorBlock({
                                 <div
                                     key={pid}
                                     data-lc-el="card"
-                                    className="group/card relative rounded-2xl border border-gray-200 hover:border-emerald-500 hover:shadow-lg transition-all duration-300 bg-white p-4 flex flex-col justify-between h-full"
+                                    className="group/card relative rounded-2xl border border-gray-200 hover:border-primary-500 hover:shadow-lg transition-all duration-300 bg-white p-4 flex flex-col justify-between h-full"
                                 >
                                     <div className="flex-1 flex flex-col">
                                         {/* Badges */}
@@ -1169,7 +1121,7 @@ export function ProductSelectorBlock({
                                                     }}
                                                     className="px-3.5 py-1.5 bg-white/95 hover:bg-white text-gray-800 rounded-full shadow-md text-xs font-bold flex items-center space-x-1.5 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
                                                 >
-                                                    <Eye className="w-4 h-4 text-emerald-600" />
+                                                    <Eye className="w-4 h-4 text-primary-600" />
                                                     <span>Quick View</span>
                                                 </button>
                                             </div>
@@ -1183,7 +1135,7 @@ export function ProductSelectorBlock({
                                             ) : (
                                                 hasVariants && (
                                                     <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-slate-900/75 text-white text-[9px] font-bold backdrop-blur-xs flex items-center space-x-1">
-                                                        <Layers className="w-3 h-3 text-emerald-400" />
+                                                        <Layers className="w-3 h-3 text-primary-400" />
                                                         <span>{realProd?.variants?.length} Options</span>
                                                     </div>
                                                 )
@@ -1204,7 +1156,7 @@ export function ProductSelectorBlock({
                                             <div className="flex items-baseline space-x-2 mb-2">
                                                 <span
                                                     data-lc-el="price"
-                                                    className="text-base font-extrabold text-emerald-600"
+                                                    className="text-base font-extrabold text-primary-600"
                                                 >
                                                     ৳{effPrice.toLocaleString()}
                                                 </span>
@@ -1244,7 +1196,7 @@ export function ProductSelectorBlock({
                                             }}
                                             style={buttonCustomStyle}
                                             data-lc-el="button"
-                                            className={`w-full py-2.5 px-4 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 rounded-xl shadow-xs transition flex items-center justify-center space-x-1.5 cursor-pointer ${buttonPulseClass}`}
+                                            className={`w-full py-2.5 px-4 text-xs font-bold text-white bg-primary-600 hover:bg-primary-700 active:bg-primary-800 rounded-xl shadow-xs transition flex items-center justify-center space-x-1.5 cursor-pointer ${buttonPulseClass}`}
                                         >
                                             <ShoppingBag className="w-4 h-4" />
                                             <span>{orderButtonText}</span>
@@ -1262,22 +1214,11 @@ export function ProductSelectorBlock({
     }
 
     // Single Product Showcase
-    const singleProd = availableProducts.find((p) => p.id === props.productId) || availableProducts[0];
+    const singleProd = availableProducts.find((p) => p.id === productIds[0]) || (productIds.length === 0 && props.usePageProductFallback !== false ? availableProducts[0] : undefined);
+    if (!singleProd) return <section className="lc-block-root w-full py-8"><div className="mx-auto max-w-7xl px-4"><p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-600">পণ্যের তথ্য যোগ করা হয়নি।</p></div></section>;
     const singleFirstVar = singleProd?.variants?.[0];
-    const singleEff = singleFirstVar?.sale_price
-        ? Number(singleFirstVar.sale_price)
-        : singleProd?.sale_price
-          ? Number(singleProd.sale_price)
-          : singleFirstVar?.regular_price
-            ? Number(singleFirstVar.regular_price)
-            : singleProd?.regular_price
-              ? Number(singleProd.regular_price)
-              : 1450;
-    const singleReg = singleFirstVar?.regular_price
-        ? Number(singleFirstVar.regular_price)
-        : singleProd?.regular_price
-          ? Number(singleProd.regular_price)
-          : 1850;
+    const singleEff = Number(singleFirstVar?.sale_price ?? singleFirstVar?.regular_price ?? singleProd.sale_price ?? singleProd.regular_price ?? 0);
+    const singleReg = Number(singleFirstVar?.regular_price ?? singleProd.regular_price ?? 0);
     const singleImg = singleFirstVar?.images?.[0]?.url || getProductFallbackImage(singleProd);
     const singleIsCombo = isComboProduct(singleProd);
 
@@ -1286,7 +1227,7 @@ export function ProductSelectorBlock({
             <div className="w-full max-w-7xl mx-auto px-4 @min-[640px]:px-6 @min-[1024px]:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0">
                 <div
                     data-lc-el="card"
-                    className="bg-white rounded-2xl border-2 border-emerald-500 shadow-xl overflow-hidden p-6 @min-[640px]:p-8"
+                    className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden p-6 @min-[640px]:p-8"
                 >
                     <div className="flex flex-col @min-[768px]:flex-row gap-8 items-center">
                         {/* Product Visual Container with Hover Quick View */}
@@ -1313,7 +1254,7 @@ export function ProductSelectorBlock({
                                         }}
                                         className="px-3.5 py-1.5 bg-white/95 hover:bg-white text-gray-800 rounded-full shadow-md text-xs font-bold flex items-center space-x-1.5 transition-transform hover:scale-105 active:scale-95"
                                     >
-                                        <Eye className="w-4 h-4 text-emerald-600" />
+                                        <Eye className="w-4 h-4 text-primary-600" />
                                         <span>Quick View</span>
                                     </button>
                                 </div>
@@ -1323,10 +1264,6 @@ export function ProductSelectorBlock({
                         {/* Product Meta */}
                         <div className="w-full @min-[768px]:w-1/2 space-y-4">
                             <div className="flex flex-wrap items-center gap-2">
-                                <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-medium">
-                                    <Tag className="w-3.5 h-3.5" />
-                                    <span>Verified Authentic - In Stock</span>
-                                </div>
                                 {singleIsCombo && (
                                     <div className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">
                                         <Layers className="w-3.5 h-3.5" />
@@ -1342,21 +1279,16 @@ export function ProductSelectorBlock({
                                 {singleProd?.title || 'Premium Product Selection'}
                             </h2>
 
-                            {props.showDescription !== false && (
-                                <p data-lc-el="description" className="text-sm text-gray-600 leading-relaxed">
-                                    {singleProd?.description ||
-                                        'Select your preferred variants and proceed to our fast, 1-step Cash on Delivery checkout.'}
-                                </p>
+                            {props.showDescription !== false && singleProd.description && (
+                                <p data-lc-el="description" className="text-sm text-gray-600 leading-relaxed">{singleProd.description}</p>
                             )}
 
                             {props.showPrice !== false && (
                                 <div className="flex items-baseline space-x-3 pt-2">
-                                    <span data-lc-el="price" className="text-3xl font-extrabold text-emerald-600">
+                                    <span data-lc-el="price" className="text-3xl font-extrabold text-primary-600">
                                         ৳{singleEff.toLocaleString()}
                                     </span>
-                                    <span className="text-lg text-gray-400 line-through">
-                                        ৳{singleReg.toLocaleString()}
-                                    </span>
+                                    {singleReg > singleEff && <span className="text-lg text-gray-400 line-through">৳{singleReg.toLocaleString()}</span>}
                                     {singleReg > singleEff && (
                                         <span className="text-xs font-bold px-2 py-0.5 bg-rose-100 text-rose-700 rounded-md">
                                             SAVE ৳{(singleReg - singleEff).toLocaleString()}
@@ -1391,8 +1323,8 @@ export function ProductSelectorBlock({
                                                           }
                                                           className={`px-2.5 py-1 text-xs rounded-lg border font-medium cursor-pointer transition ${
                                                               isActive
-                                                                  ? 'bg-emerald-50 border-emerald-600 text-emerald-900 font-bold'
-                                                                  : 'bg-white border-gray-200 text-gray-700 hover:border-emerald-400'
+                                                                  ? 'bg-primary-50 border-primary-600 text-primary-900 font-bold'
+                                                                  : 'bg-white border-gray-200 text-gray-700 hover:border-primary-400'
                                                           }`}
                                                       >
                                                           {v.name}
@@ -1409,23 +1341,13 @@ export function ProductSelectorBlock({
                                     onClick={() => handleOrderClick(singleProd)}
                                     style={buttonCustomStyle}
                                     data-lc-el="button"
-                                    className={`w-full inline-flex items-center justify-center px-6 py-3.5 text-base font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-md transition-all text-center cursor-pointer ${buttonPulseClass}`}
+                                    className={`w-full inline-flex items-center justify-center px-6 py-3.5 text-base font-bold text-white bg-primary-600 hover:bg-primary-700 rounded-xl shadow-md transition-all text-center cursor-pointer ${buttonPulseClass}`}
                                 >
                                     <ShoppingBag className="w-4 h-4 mr-2" />
                                     <span>{orderButtonText}</span>
                                 </button>
                             </div>
 
-                            <div className="flex items-center space-x-4 pt-2 text-xs text-gray-500">
-                                <span className="flex items-center">
-                                    <Check className="w-3.5 h-3.5 text-emerald-600 mr-1" />
-                                    Cash on Delivery
-                                </span>
-                                <span className="flex items-center">
-                                    <Check className="w-3.5 h-3.5 text-emerald-600 mr-1" />
-                                    Inspect Before Paying
-                                </span>
-                            </div>
                         </div>
                     </div>
                 </div>

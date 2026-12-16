@@ -1,3 +1,4 @@
+import { useInspectorLabels } from './inspector/inspectorLabels';
 import {
     Box,
     LayoutTemplate,
@@ -147,6 +148,107 @@ const SECTIONS: CheckoutSection[] = [
                 key: 'trustText2',
                 label: 'Trust Text 2',
                 placeholder: 'প্রোডাক্ট দেখে মূল্য পরিশোধ',
+            },
+            {
+                key: 'productsSectionTitle',
+                label: 'Products Section Heading',
+                placeholder: 'Your Products',
+            },
+            {
+                key: 'productsSectionHintSingle',
+                label: 'Single Select Hint',
+                placeholder: 'Select Product',
+                width: 'half',
+            },
+            {
+                key: 'productsSectionHintMultiple',
+                label: 'Multi Select Hint',
+                placeholder: 'Multiple Selection',
+                width: 'half',
+            },
+            {
+                key: 'billingTitle',
+                label: 'Billing Column Heading',
+                placeholder: 'Billing details',
+                width: 'half',
+            },
+            {
+                key: 'orderSummaryTitle',
+                label: 'Order Summary Heading',
+                placeholder: 'Your order',
+                width: 'half',
+            },
+            {
+                key: 'summaryProductLabel',
+                label: 'Summary Product Label',
+                placeholder: 'Product',
+                width: 'half',
+            },
+            {
+                key: 'summarySubtotalLabel',
+                label: 'Summary Subtotal Label',
+                placeholder: 'Subtotal',
+                width: 'half',
+            },
+            {
+                key: 'summaryShipmentLabel',
+                label: 'Summary Shipment Label',
+                placeholder: 'Shipment',
+                width: 'half',
+            },
+            {
+                key: 'summaryTotalLabel',
+                label: 'Summary Total Label',
+                placeholder: 'Total',
+                width: 'half',
+            },
+            {
+                key: 'paymentTitle',
+                label: 'Payment Method Title',
+                placeholder: 'Cash on delivery',
+            },
+            {
+                key: 'paymentDescription',
+                label: 'Payment Method Description',
+                placeholder: 'Pay with cash upon delivery.',
+            },
+            {
+                key: 'privacyNoticeText',
+                label: 'Privacy Notice Text',
+                kind: 'textarea',
+                placeholder:
+                    'Your personal data will be used to process your order, support your experience throughout this website, and for other purposes described in our privacy policy.',
+            },
+            {
+                key: 'emptyProductMessage',
+                label: 'Empty Product Prompt',
+                kind: 'textarea',
+                placeholder: 'অর্ডার করতে উপরে থেকে একটি প্রোডাক্ট সিলেক্ট করুন অথবা অর্ডার বাটনে ক্লিক করুন।',
+            },
+        ],
+    },
+    {
+        id: 'checkout-layout',
+        group: 'content',
+        title: 'Checkout Layout',
+        description: 'Choose the checkout and delivery option arrangements.',
+        icon: LayoutTemplate,
+        fields: [
+            {
+                key: 'checkoutLayout', label: 'Checkout Columns', kind: 'select', fallback: 'two-column',
+                options: [
+                    { label: 'Two columns', value: 'two-column' },
+                    { label: 'One column', value: 'one-column' },
+                ],
+                hint: 'Two columns stack on smaller screens.',
+            },
+            {
+                key: 'shippingLayout', label: 'Delivery Options Layout', kind: 'select', fallback: 'one-column',
+                options: [
+                    { label: 'One per row', value: 'one-column' },
+                    { label: 'Two per row', value: 'two-column' },
+                ],
+                hint: 'Changes the arrangement only; delivery rates remain unchanged.',
             },
         ],
     },
@@ -1402,6 +1504,7 @@ export function CodCheckoutDesignSettings({
     onChange,
     mode = 'styles',
 }: CodCheckoutDesignSettingsProps) {
+    const { bn, t } = useInspectorLabels();
     const visibleSections = SECTIONS.filter((section) => section.group === mode);
     const isStylesMode = mode === 'styles';
 
@@ -1413,50 +1516,50 @@ export function CodCheckoutDesignSettings({
             case 'toggle':
                 return (
                     <ToggleControl
-                        label={field.label}
+                        label={t(field.label)}
                         checked={rawValue === undefined ? true : Boolean(rawValue)}
                         onChange={(checked) => onChange(field.key, checked)}
-                        hint={field.hint}
+                        hint={field.hint ? t(field.hint) : undefined}
                     />
                 );
 
             case 'color':
                 return (
                     <ColorControl
-                        label={field.label}
+                        label={t(field.label)}
                         value={value}
                         fallback={field.fallback}
                         onChange={(next) => onChange(field.key, next)}
-                        hint={field.hint}
+                        hint={field.hint ? t(field.hint) : undefined}
                     />
                 );
 
             case 'select':
                 return (
                     <SelectControl
-                        label={field.label}
-                        value={value}
-                        options={field.options || []}
+                        label={t(field.label)}
+                        value={value || field.fallback || ''}
+                        options={(field.options || []).map(option => ({ ...option, label: t(option.label) }))}
                         onChange={(next) => onChange(field.key, next)}
-                        hint={field.hint}
+                        hint={field.hint ? t(field.hint) : undefined}
                     />
                 );
 
             case 'textarea':
                 return (
                     <TextareaControl
-                        label={field.label}
+                        label={t(field.label)}
                         value={value}
                         placeholder={field.placeholder}
                         onChange={(next) => onChange(field.key, next)}
-                        hint={field.hint}
+                        hint={field.hint ? t(field.hint) : undefined}
                     />
                 );
 
             case 'number':
                 return (
                     <NumberUnitControl
-                        label={field.label}
+                        label={t(field.label)}
                         value={value}
                         onChange={(next) => onChange(field.key, next)}
                         unit={field.unit === undefined ? 'px' : field.unit}
@@ -1465,7 +1568,7 @@ export function CodCheckoutDesignSettings({
                         max={field.max}
                         step={field.step}
                         placeholder={field.placeholder}
-                        hint={field.hint}
+                        hint={field.hint ? t(field.hint) : undefined}
                     />
                 );
 
@@ -1481,7 +1584,7 @@ export function CodCheckoutDesignSettings({
 
                 return (
                     <SpacingControl
-                        label={field.label}
+                        label={t(field.label)}
                         values={values}
                         onChange={(nextValues) => {
                             keys.forEach((key, index) => {
@@ -1490,7 +1593,7 @@ export function CodCheckoutDesignSettings({
                         }}
                         unit={field.unit === null ? '' : field.unit || 'px'}
                         step={field.step}
-                        hint={field.hint}
+                        hint={field.hint ? t(field.hint) : undefined}
                     />
                 );
             }
@@ -1498,11 +1601,11 @@ export function CodCheckoutDesignSettings({
             default:
                 return (
                     <TextControl
-                        label={field.label}
+                        label={t(field.label)}
                         value={value}
                         placeholder={field.placeholder}
                         onChange={(next) => onChange(field.key, next)}
-                        hint={field.hint}
+                        hint={field.hint ? t(field.hint) : undefined}
                     />
                 );
         }
@@ -1513,22 +1616,22 @@ export function CodCheckoutDesignSettings({
             <div className="rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-2">
                 <div className="flex items-center space-x-1.5 text-[10.5px] font-bold text-indigo-900">
                     <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
-                    <span>{isStylesMode ? 'Checkout Designer' : 'Checkout Content'}</span>
+                    <span>{isStylesMode ? 'Checkout Designer' : (bn ? 'Checkout কনটেন্ট' : 'Checkout Content')}</span>
                 </div>
                 <p className="mt-0.5 text-[9.5px] leading-relaxed text-indigo-700">
                     {isStylesMode
-                        ? 'Fine-tune every card, input, product, shipping, summary and button token. Outer background, spacing and width live in the Background and Spacing sections below.'
-                        : 'Edit checkout copy, visible sections and form labels or placeholders. Colors, spacing, borders and typography are available in the Styles tab.'}
+                        ? (bn ? 'Card, Input, পণ্য, শিপিং, সারাংশ ও Button-এর Style নির্ধারণ করুন। বাইরের Background, Spacing ও Width নিচের সেকশনে পাবেন।' : 'Fine-tune every card, input, product, shipping, summary and button token. Outer background, spacing and width live in the Background and Spacing sections below.')
+                        : (bn ? 'Checkout-এর লেখা, দৃশ্যমান সেকশন ও ফর্মের লেবেল বা Placeholder সম্পাদনা করুন। Color, Spacing, Border ও Typography Styles ট্যাবে পাবেন।' : 'Edit checkout copy, visible sections and form labels or placeholders. Colors, spacing, borders and typography are available in the Styles tab.')}
                 </p>
             </div>
 
             {visibleSections.map((section) => (
                 <ControlSection
                     key={section.id}
-                    title={section.title}
-                    description={section.description}
+                    title={t(section.title)}
+                    description={t(section.description)}
                     icon={section.icon}
-                    defaultOpen={section.id === 'content' || section.id === 'layout' || section.id === 'card'}
+                    defaultOpen={section.id === 'content' || section.id === 'checkout-layout' || section.id === 'layout' || section.id === 'card'}
                 >
                     <ControlGrid>
                         {section.fields.map((field) => (
@@ -1545,11 +1648,11 @@ export function CodCheckoutDesignSettings({
 
             {isStylesMode && (
                 <SettingsNotice tone="warning">
-                    For security, values containing{' '}
+                    {bn ? 'নিরাপত্তার জন্য যেসব মানে নিচের কোড থাকে সেগুলো গ্রহণ করা হয় না:' : 'For security, values containing'}{' '}
                     <code className="font-mono">url()</code>,{' '}
                     <code className="font-mono">@import</code>,{' '}
-                    <code className="font-mono">expression()</code> or{' '}
-                    <code className="font-mono">;</code> are rejected.
+                    <code className="font-mono">expression()</code> {bn ? 'অথবা' : 'or'}{' '}
+                    <code className="font-mono">;</code> {bn ? '' : 'are rejected.'}
                 </SettingsNotice>
             )}
         </div>

@@ -153,7 +153,7 @@ test('step 2 sql validator rejects executable files inside ZIP archives', functi
 
     $zip = new ZipArchive;
     $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
-    $zip->addFromString('shell.php', '<?php system($_GET["c"]); ?>');
+    $zip->addFromString('shell.php', '<?php echo "blocked executable extension"; ?>');
     $zip->close();
 
     $result = $validator->validateAndExtract($zipPath, 'archive.zip');

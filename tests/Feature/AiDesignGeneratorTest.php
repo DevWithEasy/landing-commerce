@@ -10,6 +10,7 @@ use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as ClientRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -25,6 +26,7 @@ function aiTestConfigure(
     $settings->set('ai.gemini.api_key', $apiKey, 'ai', true);
     $settings->set('ai.gemini.model', $model, 'ai', false);
     $settings->set('ai.gemini.enabled', $enabled ? '1' : '0', 'ai', false);
+    \Illuminate\Support\Facades\Cache::put(\App\Modules\Ai\Services\GeminiClient::modelCacheKey($apiKey), ['gemini-3.6-flash'], 300);
 }
 
 /**
@@ -163,9 +165,9 @@ test('AI key is encrypted at rest, masked in Inertia props, and preserved when m
             ->component('Admin/Settings/Index')
             ->where('settings.ai_gemini_api_key', SettingsService::SECRET_MASK)
             ->where('settings.ai_gemini_api_key_configured', true)
-            ->where('settings.ai_model', 'gemini-3.6-flash')
+            ->missing('settings.ai_model')
             ->where('settings.ai_enabled', '1')
-            ->has('aiModels')
+            ->missing('aiModels')
             ->etc()
         );
 
@@ -178,7 +180,7 @@ test('AI key is encrypted at rest, masked in Inertia props, and preserved when m
         ->assertRedirect(route('admin.settings.index'));
 
     expect($settings->get('ai.gemini.api_key'))->toBe($secret)
-        ->and($settings->get('ai.gemini.model'))->toBe('gemini-3.5-flash-lite')
+        ->and($settings->get('ai.gemini.model'))->toBeNull()
         ->and($settings->get('ai.gemini.enabled'))->toBe('0');
 
     $this->actingAs($this->superAdmin)
@@ -192,18 +194,11 @@ test('AI key is encrypted at rest, masked in Inertia props, and preserved when m
     expect($settings->get('ai.gemini.api_key'))->toBe($secret);
 });
 
-test('invalid AI model settings are rejected without changing the saved model', function () {
+test('legacy model selection submitted by old clients is ignored', function () {
     aiTestConfigure();
-
     $this->actingAs($this->superAdmin)
-        ->from(route('admin.settings.index'))
-        ->post(route('admin.settings.update'), [
-            'ai_model' => 'gemini-untrusted-model',
-            'ai_enabled' => '1',
-        ])
-        ->assertRedirect(route('admin.settings.index'))
-        ->assertSessionHasErrors('ai_model');
-
+        ->post(route('admin.settings.update'), ['ai_model' => 'gemini-untrusted-model', 'ai_enabled' => '1'])
+        ->assertRedirect(route('admin.settings.index'));
     expect(app(SettingsService::class)->get('ai.gemini.model'))->toBe('gemini-3.6-flash');
 });
 
@@ -306,7 +301,7 @@ test('valid mocked Gemini output becomes one sanitized Custom HTML block', funct
             && isset($data['generationConfig']['responseSchema']['properties']['css'])
             && ! isset($data['generationConfig']['responseSchema']['properties']['blocks'])
             && ($data['generationConfig']['temperature'] ?? null) === 0.6
-            && ($data['generationConfig']['maxOutputTokens'] ?? null) === 16384
+            && ($data['generationConfig']['maxOutputTokens'] ?? null) === 8192
             && ($data['generationConfig']['thinkingConfig']['thinkingLevel'] ?? null) === 'low'
             && str_contains((string) ($data['systemInstruction']['parts'][0]['text'] ?? ''), 'Custom HTML / CSS')
             && str_contains((string) ($data['systemInstruction']['parts'][0]['text'] ?? ''), 'Tailwind');
@@ -588,6 +583,7 @@ test('connection testing uses a real generation probe and never saves the entere
             ],
         ], 200),
     ]);
+    \Illuminate\Support\Facades\Cache::put(\App\Modules\Ai\Services\GeminiClient::modelCacheKey('AIzaSy_ENTERED_BUT_NOT_SAVED'), ['gemini-3.5-flash-lite'], 300);
 
     $this->actingAs($this->superAdmin)
         ->postJson(route('admin.ai.test-connection'), [
@@ -621,20 +617,20 @@ test('builder receives AI status without the saved API key', function () {
             ->component('Admin/Builder/Editor')
             ->where('ai.configured', true)
             ->where('ai.enabled', true)
-            ->where('ai.model', 'gemini-3.6-flash')
+            ->where('ai.model', null)
             ->missing('ai.api_key')
             ->etc()
         );
 });
 
-test('removed saved models fall back to the working default everywhere', function () {
+test('legacy saved model does not affect automatic selection', function () {
     aiTestConfigure(model: 'gemini-3.8-flash');
 
     $this->actingAs($this->superAdmin)
         ->get(route('admin.settings.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('settings.ai_model', 'gemini-3.6-flash')
+            ->missing('settings.ai_model')
             ->etc()
         );
 
@@ -642,7 +638,7 @@ test('removed saved models fall back to the working default everywhere', functio
         ->get(route('admin.landing-pages.builder', $this->landingPage))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('ai.model', 'gemini-3.6-flash')
+            ->where('ai.model', null)
             ->etc()
         );
 
@@ -742,8 +738,20 @@ it('supports every registered block type and nested editable layouts', function 
         ['type' => 'IconListBlock', 'props' => ['title' => 'Features', 'items' => [['text' => 'Feature']]]],
         ['type' => 'ImageCarouselBlock', 'props' => []],
         ['type' => 'TestimonialBlock', 'props' => []],
+        ['type' => 'PriceBoxBlock', 'props' => ['salePrice' => '৳৩,৫০০', 'regularPrice' => '৳৪,৫০০', 'discountBadge' => '২২% ছাড়']],
+        ['type' => 'FeatureBadgeListBlock', 'props' => ['items' => [['text' => '২ বছরের সার্ভিস ওয়ারেন্টি']]]],
+        ['type' => 'ComparisonTableBlock', 'props' => ['title' => 'Compare', 'rows' => [['feature' => 'Quality', 'leftValue' => 'Premium', 'rightValue' => 'Basic']]]],
+        ['type' => 'AnnouncementBarBlock', 'props' => ['badgeText' => 'Offer', 'message' => 'Free delivery nationwide']],
+        ['type' => 'DividerBlock', 'props' => ['lineStyle' => 'gradient', 'spacingY' => 24]],
+        ['type' => 'StepsTimelineBlock', 'props' => ['title' => 'How to Order', 'steps' => [['title' => 'Order', 'description' => 'Fill form']]]],
+        ['type' => 'GuaranteeBannerBlock', 'props' => ['headline' => '100% Authentic Warranty', 'highlights' => [['text' => 'Cash on delivery']]]],
+        ['type' => 'WhatsAppCallCtaBlock', 'props' => ['headline' => 'Call or WhatsApp to Order', 'phoneNumber' => '+8801700000000', 'whatsappNumber' => '8801700000000']],
+        ['type' => 'StatsCounterBlock', 'props' => ['stats' => [['value' => '15,000+', 'label' => 'Happy Buyers']]]],
+        ['type' => 'BeforeAfterBlock', 'props' => ['title' => 'Before & After', 'beforeLabel' => 'Before', 'afterLabel' => 'After']],
+        ['type' => 'OfferBundleBlock', 'props' => ['title' => 'Choose Pack', 'bundles' => [['name' => '2pc Combo', 'salePrice' => '৳6,500', 'regularPrice' => '৳9,000', 'savingsText' => 'Save ৳2,500', 'featuresText' => 'Free delivery']]]],
     ];
-    $schemaTypes = \App\Modules\Ai\Support\AiEditableBlocks::schema()['properties']['blocks']['items']['properties']['type']['enum'];
+    $schemaBranches = \App\Modules\Ai\Support\AiEditableBlocks::schema()['properties']['blocks']['items']['anyOf'];
+    $schemaTypes = array_map(static fn (array $branch): string => $branch['properties']['type']['enum'][0], $schemaBranches);
     expect($schemaTypes)->toEqualCanonicalizing(\App\Modules\PageBuilder\Services\BlockRegistry::getApprovedBlocks());
     aiTestConfigure();
     Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => $cases]), 200)]);
@@ -768,6 +776,8 @@ it('rejects invalid nested plans and invented media', function (array $blocks) {
     [[['type' => 'HeadingBlock', 'props' => ['text' => 'X'], 'parentIndex' => 0]]],
     [[['type' => 'TextBlock', 'props' => ['content' => 'X']], ['type' => 'ButtonBlock', 'props' => ['text' => 'X'], 'parentIndex' => 0]]],
     [[['type' => 'ImageBlock', 'props' => ['imageUrl' => 'https://example.com/invented.jpg']]]],
+    [[['type' => 'ImageTextBlock', 'props' => ['title' => 'Product', 'imageUrl' => 'https://example.com/invented.jpg']]]],
+    [[['type' => 'SizeGuideBlock', 'props' => ['title' => 'Size', 'imageUrl' => 'https://example.com/invented.jpg']]]],
     [[['type' => 'CountdownTimerBlock', 'props' => ['targetDate' => '2030-01-01']]]],
 ]);
 
@@ -779,4 +789,261 @@ it('accepts media URLs explicitly supplied in the brief', function () {
     $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
         'landing_page_id' => $this->landingPage->id, 'prompt' => 'Use https://example.com/product.jpg for the product', 'mode' => 'blocks',
     ])->assertOk()->assertJsonPath('blocks.0.props.imageUrl', 'https://example.com/product.jpg');
+});
+
+test('automatically discovers paginated models and falls back when a model has no quota', function () {
+    $secret = 'AIzaSy_AUTO_MODEL_TEST';
+    aiTestConfigure($secret, 'obsolete-model');
+    \Illuminate\Support\Facades\Cache::forget(\App\Modules\Ai\Services\GeminiClient::modelCacheKey($secret));
+    $design = aiTestValidDesign();
+    Http::fake(function (ClientRequest $request) use ($secret, $design) {
+        expect($request->hasHeader('x-goog-api-key', $secret))->toBeTrue()
+            ->and($request->url())->not->toContain($secret);
+        if ($request->method() === 'GET') {
+            if (($request->data()['pageToken'] ?? null) === 'second-page') {
+                return Http::response(['models' => [
+                    ['name' => 'models/gemini-2.5-flash', 'supportedGenerationMethods' => ['generateContent']],
+                    ['name' => 'models/gemini-2.5-flash-image', 'supportedGenerationMethods' => ['generateContent']],
+                ]], 200);
+            }
+            return Http::response(['models' => [
+                ['name' => 'models/gemini-3.6-flash', 'supportedGenerationMethods' => ['generateContent']],
+                ['name' => 'models/text-embedding-004', 'supportedGenerationMethods' => ['embedContent']],
+                ['name' => 'models/../../malicious', 'supportedGenerationMethods' => ['generateContent']],
+            ], 'nextPageToken' => 'second-page'], 200);
+        }
+        if (str_contains($request->url(), '/models/gemini-2.5-flash:generateContent')) {
+            return Http::response(['error' => ['message' => 'private quota detail']], 429);
+        }
+        return Http::response(aiTestGeminiBody($design['html'], $design['css']), 200);
+    });
+    $response = $this->actingAs($this->storeManager)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'Create a modern product landing page',
+    ])->assertOk()->assertJsonPath('blocks.0.type', 'HtmlBlock');
+    expect($response->getContent())->not->toContain($secret)->not->toContain('private quota detail');
+    Http::assertSentCount(4);
+    Http::assertSent(fn (ClientRequest $request): bool => str_contains($request->url(), '/models/gemini-3.6-flash:generateContent'));
+    Http::assertNotSent(fn (ClientRequest $request): bool => str_contains($request->url(), '-image:generateContent'));
+});
+
+test('automatic model discovery reports missing models and key errors safely', function () {
+    $secret = 'AIzaSy_NO_MODELS_TEST';
+    aiTestConfigure($secret);
+    $cacheKey = \App\Modules\Ai\Services\GeminiClient::modelCacheKey($secret);
+    \Illuminate\Support\Facades\Cache::forget($cacheKey);
+    Http::fake(['*' => Http::response(['models' => [
+        ['name' => 'models/gemini-embedding-001', 'supportedGenerationMethods' => ['embedContent']],
+    ]], 200)]);
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.test-connection'), [])
+        ->assertStatus(422)->assertJsonPath('success', false);
+    Http::assertSentCount(1);
+
+    Http::fake(['*' => Http::response(['error' => ['message' => 'private']], 403)]);
+    $response = $this->actingAs($this->superAdmin)->postJson(route('admin.ai.test-connection'), []);
+    $response->assertStatus(422)->assertJsonPath('success', false);
+    expect($response->getContent())->not->toContain('private')->not->toContain($secret);
+});
+
+it('forwards an uploaded raster reference image to Gemini as inlineData in html and blocks modes', function (string $mode) {
+    aiTestConfigure();
+
+    $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', true);
+    expect($pngBytes)->toBeString();
+    $file = UploadedFile::fake()->createWithContent('reference.png', $pngBytes);
+
+    $design = aiTestValidDesign();
+    $fakeBody = $mode === 'blocks'
+        ? aiTestGeminiPayload(['blocks' => [
+            ['type' => 'HeadingBlock', 'props' => ['text' => 'Matched Hero']],
+        ]])
+        : aiTestGeminiBody($design['html'], $design['css']);
+
+    Http::fake(['*' => Http::response($fakeBody, 200)]);
+
+    $response = $this->actingAs($this->superAdmin)
+        ->withHeader('Accept', 'application/json')
+        ->post(route('admin.ai.generate-design'), [
+            'landing_page_id' => $this->landingPage->id,
+            'prompt' => 'Design a product hero section matching this reference layout',
+            'mode' => $mode,
+            'reference_image' => $file,
+        ]);
+
+    $response->assertOk()->assertJsonPath('success', true);
+
+    Http::assertSent(function (ClientRequest $request) use ($pngBytes): bool {
+        $data = $request->data();
+        $inline = $data['contents'][0]['parts'][1]['inlineData'] ?? null;
+        $systemText = $data['systemInstruction']['parts'][0]['text'] ?? '';
+
+        return is_array($inline)
+            && ($inline['mimeType'] ?? null) === 'image/png'
+            && ($inline['data'] ?? null) === base64_encode($pngBytes)
+            && str_contains($systemText, 'Reference image rule:');
+    });
+})->with(['html', 'blocks']);
+
+it('rejects SVG and disguised non-raster reference images without calling Gemini', function (string $filename, string $content) {
+    aiTestConfigure();
+    Http::fake();
+
+    $file = UploadedFile::fake()->createWithContent($filename, $content);
+
+    $this->actingAs($this->superAdmin)
+        ->withHeader('Accept', 'application/json')
+        ->post(route('admin.ai.generate-design'), [
+            'landing_page_id' => $this->landingPage->id,
+            'prompt' => 'Design a hero section matching this reference',
+            'mode' => 'blocks',
+            'reference_image' => $file,
+        ])
+        ->assertStatus(422);
+
+    Http::assertNothingSent();
+})->with([
+    'svg file' => ['evil.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'],
+    'svg disguised as png' => ['fake.png', '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>'],
+]);
+
+it('rejects oversized reference images over 4MB without calling Gemini', function () {
+    aiTestConfigure();
+    Http::fake();
+
+    $file = UploadedFile::fake()->create('huge.png', 5000, 'image/png');
+
+    $this->actingAs($this->superAdmin)
+        ->withHeader('Accept', 'application/json')
+        ->post(route('admin.ai.generate-design'), [
+            'landing_page_id' => $this->landingPage->id,
+            'prompt' => 'Design a hero section matching this reference',
+            'mode' => 'html',
+            'reference_image' => $file,
+        ])
+        ->assertStatus(422);
+
+    Http::assertNothingSent();
+});
+
+it('generates an editable image text block', function () {
+    aiTestConfigure();
+    Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => [[
+        'type' => 'ImageTextBlock', 'props' => ['title' => 'Product highlights', 'description' => 'Comfortable design', 'imagePosition' => 'right', 'mobileImagePosition' => 'last', 'buttonText' => 'Order', 'buttonBgColor' => '#e11d48'],
+    ]]]), 200)]);
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'Create a product page', 'mode' => 'blocks',
+    ])->assertOk()->assertJsonPath('blocks.0.type', 'ImageTextBlock')
+        ->assertJsonPath('blocks.0.props.imagePosition', 'right')
+        ->assertJsonPath('blocks.0.props.buttonBgColor', '#e11d48');
+});
+
+it('generates a delivery payment block without inventing policy details', function () {
+    aiTestConfigure();
+    Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => [[
+        'type' => 'DeliveryPaymentBlock', 'props' => ['title' => 'Delivery and payment', 'displayLayout' => 'list', 'accentColor' => '#e11d48'],
+    ]]]), 200)]);
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'Create a product page', 'mode' => 'blocks',
+    ])->assertOk()->assertJsonPath('blocks.0.type', 'DeliveryPaymentBlock')
+        ->assertJsonPath('blocks.0.props.displayLayout', 'list')
+        ->assertJsonPath('blocks.0.props.items.0.description', '');
+});
+
+it('generates an editable product specifications block without invented values', function () {
+    aiTestConfigure();
+    Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => [[
+        'type' => 'ProductSpecificationsBlock', 'props' => ['title' => 'Product details', 'specLayout' => 'cards', 'accentColor' => '#e11d48'],
+    ]]]), 200)]);
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'Create a product page', 'mode' => 'blocks',
+    ])->assertOk()->assertJsonPath('blocks.0.type', 'ProductSpecificationsBlock')
+        ->assertJsonPath('blocks.0.props.specLayout', 'cards')
+        ->assertJsonPath('blocks.0.props.specRows.0.value', '');
+});
+
+it('generates an editable size guide without inventing measurements', function () {
+    aiTestConfigure();
+    Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => [[
+        'type' => 'SizeGuideBlock', 'props' => ['title' => 'Size guide', 'guideImagePosition' => 'below', 'accentColor' => '#e11d48'],
+    ]]]), 200)]);
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'Create a product page', 'mode' => 'blocks',
+    ])->assertOk()->assertJsonPath('blocks.0.type', 'SizeGuideBlock')
+        ->assertJsonPath('blocks.0.props.sizeChart.rows.0.cells.0', '')
+        ->assertJsonPath('blocks.0.props.sizeUnit', '');
+});
+
+it('generates an editable footer without inventing business or policy details', function () {
+    aiTestConfigure();
+    Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => [[
+        'type' => 'FooterBlock', 'props' => ['backgroundColor' => '#123456', 'textColor' => '#ffffff', 'linkColor' => '#dddddd'],
+    ]]]), 200)]);
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'Create a product page', 'mode' => 'blocks',
+    ])->assertOk()->assertJsonPath('blocks.0.type', 'FooterBlock')
+        ->assertJsonPath('blocks.0.props.backgroundColor', '#123456')
+        ->assertJsonPath('blocks.0.props.brandName', '')
+        ->assertJsonPath('blocks.0.props.email', '')
+        ->assertJsonPath('blocks.0.props.groups', []);
+});
+
+it('generates an editable image gallery without inventing image URLs', function () {
+    aiTestConfigure();
+    Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => [[
+        'type' => 'ImageGalleryBlock', 'props' => ['title' => 'Gallery'],
+    ]]]), 200)]);
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'Create a product page', 'mode' => 'blocks',
+    ])->assertOk()->assertJsonPath('blocks.0.type', 'ImageGalleryBlock')
+        ->assertJsonPath('blocks.0.props.title', 'Gallery')
+        ->assertJsonPath('blocks.0.props.galleryImages', []);
+});
+
+it('generates an editable delivery return policy block without inventing terms', function () {
+    aiTestConfigure();
+    Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => [[
+        'type' => 'DeliveryReturnPolicyBlock', 'props' => ['policyLayout' => 'compact', 'accentColor' => '#e11d48'],
+    ]]]), 200)]);
+    $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id, 'prompt' => 'Create a product page', 'mode' => 'blocks',
+    ])->assertOk()->assertJsonPath('blocks.0.type', 'DeliveryReturnPolicyBlock')
+        ->assertJsonPath('blocks.0.props.policyLayout', 'compact')
+        ->assertJsonPath('blocks.0.props.deliveryText', '')
+        ->assertJsonPath('blocks.0.props.returnText', '')
+        ->assertJsonPath('blocks.0.props.deliveryLink', '')
+        ->assertJsonPath('blocks.0.props.returnLink', '');
+});
+
+test('AI generation validation and safe errors follow the admin language', function (): void {
+    Http::fake();
+    aiTestConfigure(enabled: false);
+    $this->actingAs($this->storeManager)->withCredentials()->withUnencryptedCookie('admin_language', 'bn');
+    $this->postJson(route('admin.ai.generate-design'), ['landing_page_id' => $this->landingPage->id, 'prompt' => 'abc'])
+        ->assertUnprocessable()->assertJsonValidationErrors('prompt')
+        ->assertJsonPath('errors.prompt.0', 'ডিজাইনের নির্দেশনা আরেকটু বিস্তারিত লিখুন।');
+    $payload = ['landing_page_id' => $this->landingPage->id, 'prompt' => 'Create a product design', 'mode' => 'blocks'];
+    $this->postJson(route('admin.ai.generate-design'), $payload)
+        ->assertUnprocessable()->assertJsonPath('message', 'AI generation বন্ধ আছে। ডিজাইন তৈরির আগে Admin Settings থেকে চালু করুন।');
+    $this->withUnencryptedCookie('admin_language', 'en')->postJson(route('admin.ai.generate-design'), $payload)
+        ->assertUnprocessable()->assertJsonPath('message', 'AI generation is currently disabled. Enable it in Admin Settings before generating a design.');
+    $this->withUnencryptedCookie('admin_language', 'unexpected')->postJson(route('admin.ai.generate-design'), $payload)
+        ->assertUnprocessable()->assertJsonPath('message', 'AI generation is currently disabled. Enable it in Admin Settings before generating a design.');
+    expect($this->landingPage->fresh()->revisions()->count())->toBe(0);
+    Http::assertNothingSent();
+});
+
+test('AI key feedback follows admin language without exposing or changing page content', function () {
+    app(SettingsService::class)->forget('ai.gemini.api_key');
+    $this->actingAs($this->superAdmin)->withCredentials()->withUnencryptedCookie('admin_language', 'bn')
+        ->postJson(route('admin.ai.test-connection'), [])
+        ->assertStatus(422)
+        ->assertJsonPath('message', 'সংযোগ পরীক্ষা করার আগে Gemini API key লিখুন অথবা সংরক্ষণ করুন।');
+    $this->withUnencryptedCookie('admin_language', 'en')
+        ->postJson(route('admin.ai.test-connection'), [])
+        ->assertStatus(422)
+        ->assertJsonPath('message', 'Enter a Gemini API key or save one before testing the connection.');
+    aiTestConfigure();
+    $this->withUnencryptedCookie('admin_language', 'bn')
+        ->from(route('admin.settings.index'))->delete(route('admin.ai.key.destroy'))
+        ->assertSessionHas('success', 'Gemini API key সরানো হয়েছে। বিদ্যমান পেজ ও block অপরিবর্তিত আছে।');
+    expect($this->landingPage->fresh())->not->toBeNull();
 });
