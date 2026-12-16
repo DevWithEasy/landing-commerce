@@ -16,7 +16,9 @@ export function ScreenshotReviewInspector({ props, onChange }: { props: Screensh
     const limit = (value: string, max: number) => Array.from(value).slice(0, max).join('');
     return <div className="space-y-2">
         <ControlSection title={bn ? 'শিরোনাম' : 'Heading'} icon={Images} defaultOpen>
+            <ToggleControl label={bn ? 'শিরোনাম দেখান' : 'Show title'} checked={props.showTitle !== false} onChange={v => onChange('showTitle', v)} />
             <TextControl label={bn ? 'শিরোনাম' : 'Title'} value={props.title || ''} onChange={v => onChange('title', limit(v, 120))} />
+            <ToggleControl label={bn ? 'উপশিরোনাম দেখান' : 'Show subtitle'} checked={props.showSubtitle !== false} onChange={v => onChange('showSubtitle', v)} />
             <TextControl label={bn ? 'বিবরণ' : 'Subtitle'} value={props.subtitle || ''} onChange={v => onChange('subtitle', limit(v, 300))} />
         </ControlSection>
         <ControlSection title={`${bn ? 'রিভিউ' : 'Reviews'} (${items.length}/20)`} icon={Images} action={<button type="button" disabled={items.length >= 20} onClick={() => onChange('items', [...items, { id: `review_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, imageUrl: '', authorName: '', source: '', label: '' }])} className="flex items-center gap-1 text-xs text-primary-700 disabled:opacity-40"><Plus size={14} /> {bn ? 'যোগ করুন' : 'Add'}</button>}>

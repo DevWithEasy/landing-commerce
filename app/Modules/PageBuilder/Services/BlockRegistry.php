@@ -460,6 +460,7 @@ class BlockRegistry
             ],
             'ScreenshotReviewCarouselBlock' => [
                 'title' => 'Customer Reviews', 'subtitle' => 'See what our customers are saying.',
+                'showTitle' => true, 'showSubtitle' => true,
                 'items' => [
                     ['id' => 'review_1', 'imageUrl' => '', 'authorName' => '', 'source' => '', 'label' => ''],
                     ['id' => 'review_2', 'imageUrl' => '', 'authorName' => '', 'source' => '', 'label' => ''],

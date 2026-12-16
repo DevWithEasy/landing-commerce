@@ -171,6 +171,7 @@
 .lc-sr-heading { padding: 0 20px; }
 .lc-sr-heading h2 { margin: 0; line-height: 1.15; font-weight: 700; }
 .lc-sr-heading p { margin: 14px auto 0; line-height: 1.5; }
+.lc-sr-heading p:first-child { margin-top: 0; }
 .lc-sr-stage { position: relative; height: 430px; width: min(100%, 1100px); margin: 34px auto 30px; }
 .lc-sr-card { position: absolute; top: 0; left: 50%; width: min(245px, 55%); height: 405px; display: flex; flex-direction: column; padding: 10px; text-align: left; background: var(--sr-card); color: var(--sr-text); border: 1px solid #d8d0c9; border-radius: var(--sr-radius); box-shadow: 0 15px 28px #39291c25; transform: translateX(calc(-50% + var(--sr-x, 0px))) translateY(var(--sr-y, 0px)) rotate(var(--sr-rotate, 0deg)); transition: transform .35s ease; cursor: pointer; }
 .lc-sr-card[hidden] { display: none; }

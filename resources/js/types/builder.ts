@@ -536,7 +536,7 @@ export interface ReviewsBlockProps {
 
 export interface ScreenshotReviewItem { id: string; imageUrl?: string | null; authorName?: string | null; source?: string | null; label?: string | null; }
 export interface ScreenshotReviewCarouselBlockProps {
-    title?: string; subtitle?: string; items?: ScreenshotReviewItem[];
+    title?: string; subtitle?: string; showTitle?: boolean; showSubtitle?: boolean; items?: ScreenshotReviewItem[];
     titleColor?: string; subtitleColor?: string; cardColor?: string; textColor?: string;
     accentColor?: string; labelColor?: string; cardRadius?: string; titleSize?: string;
     autoplay?: boolean; autoplayInterval?: number;

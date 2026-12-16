@@ -57,3 +57,30 @@ test('null review fields are allowed but invalid data and unsafe image urls rema
     $ast['blocks'][0]['props']['items'][0]['imageUrl'] = 'javascript:alert(1)';
     try { app(PageAstValidator::class)->validate($ast); $this->fail('Unsafe URL was accepted'); } catch (ValidationException $e) { expect($e->errors())->toHaveKey('blocks.0.props.items.0.imageUrl'); }
 });
+
+test('screenshot heading visibility renders independently and keeps saved text intact', function () {
+    $props = BlockRegistry::getDefaultProps('ScreenshotReviewCarouselBlock');
+    $props['title'] = 'Original heading';
+    $props['subtitle'] = 'Original subtitle';
+    foreach ([[true, true], [false, true], [true, false], [false, false]] as [$showTitle, $showSubtitle]) {
+        $props['showTitle'] = $showTitle;
+        $props['showSubtitle'] = $showSubtitle;
+        $block = ['id' => 'review', 'type' => 'ScreenshotReviewCarouselBlock', 'props' => $props];
+        $ast = ['version' => 1, 'blocks' => [$block]];
+        expect(app(PageAstValidator::class)->validate($ast))->toBe($ast);
+        $html = app(BlockRendererService::class)->renderBlock($block);
+        expect(str_contains($html, 'Original heading'))->toBe($showTitle)
+            ->and(str_contains($html, 'Original subtitle'))->toBe($showSubtitle)
+            ->and(str_contains($html, 'lc-sr-heading'))->toBe($showTitle || $showSubtitle);
+    }
+    unset($props['showTitle'], $props['showSubtitle']);
+    $html = app(BlockRendererService::class)->renderBlock(['id' => 'review', 'type' => 'ScreenshotReviewCarouselBlock', 'props' => $props]);
+    expect($html)->toContain('Original heading')->toContain('Original subtitle');
+    $props['showTitle'] = 'false';
+    try {
+        app(PageAstValidator::class)->validate(['version' => 1, 'blocks' => [['id' => 'review', 'type' => 'ScreenshotReviewCarouselBlock', 'props' => $props]]]);
+        $this->fail('Invalid visibility value accepted');
+    } catch (ValidationException $e) {
+        expect($e->errors())->toHaveKey('blocks.0.props.showTitle');
+    }
+});
