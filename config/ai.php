@@ -19,7 +19,7 @@ return [
 
         // Model discovery uses the customer's key; no model ID needs configuring.
 
-        'timeout_seconds' => (int) env('GEMINI_TIMEOUT_SECONDS', 30),
+        'timeout_seconds' => (int) env('GEMINI_TIMEOUT_SECONDS', 20),
         'connect_timeout_seconds' => 8,
         'test_timeout_seconds' => (int) env('GEMINI_TEST_TIMEOUT_SECONDS', 12),
         'force_ipv4' => filter_var(env('GEMINI_FORCE_IPV4', true), FILTER_VALIDATE_BOOLEAN),
@@ -38,14 +38,14 @@ return [
         | @var array<string, string>
         */
         'thinking_levels' => [
-            'gemini-3.8-flash' => 'minimal',
-            'gemini-3.6-flash' => 'minimal',
+            'gemini-3.8-flash' => 'low',
+            'gemini-3.6-flash' => 'low',
             'gemini-3.5-flash-lite' => 'minimal',
         ],
 
         'model_cooldown_seconds' => 300,
         'model_not_found_cooldown_seconds' => 300,
-        'preferred_model_ttl_seconds' => 3600,
+        'preferred_model_ttl_seconds' => 86400,
     ],
 
 ];

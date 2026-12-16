@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useBuilderStore } from '../stores/useBuilderStore';
 import type { LandingPageData, ViewportMode } from '@/types';
-import { setAdminLanguage, useAdminLanguage } from '@/Shared/i18n/adminLanguage';
+import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 
 export interface TopBarProps {
     landingPage: LandingPageData;
@@ -123,11 +123,6 @@ export function TopBar({
                         </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-                        <label className="sr-only" htmlFor="builder-language">{bn ? 'অ্যাডমিন ভাষা' : 'Admin language'}</label>
-                        <select id="builder-language" value={language} onChange={(event) => setAdminLanguage(event.target.value === 'bn' ? 'bn' : 'en')}
-                            className="h-8 max-w-24 rounded-md border border-slate-300 bg-white px-1 text-xs font-semibold text-slate-700 focus-visible:outline-2 focus-visible:outline-primary-600">
-                            <option value="en">English</option><option value="bn">বাংলা</option>
-                        </select>
                         {onOpenRevisions && <button type="button" onClick={onOpenRevisions} title={bn ? 'সংস্করণের ইতিহাস' : 'Revision history'} aria-label={`${bn ? 'সংস্করণ' : 'Revisions'} (${landingPage.revisions?.length ?? 0})`}
                             className="inline-flex h-8 items-center justify-center gap-1 rounded-md px-2 text-xs font-semibold text-gray-700 hover:bg-gray-100">
                             <History aria-hidden="true" className="h-4 w-4" /><span className="hidden xl:inline">{bn ? 'সংস্করণ' : 'Revisions'} ({landingPage.revisions?.length ?? 0})</span>

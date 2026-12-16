@@ -302,7 +302,7 @@ test('valid mocked Gemini output becomes one sanitized Custom HTML block', funct
             && ! isset($data['generationConfig']['responseSchema']['properties']['blocks'])
             && ($data['generationConfig']['temperature'] ?? null) === 0.6
             && ($data['generationConfig']['maxOutputTokens'] ?? null) === 8192
-            && ($data['generationConfig']['thinkingConfig']['thinkingLevel'] ?? null) === 'minimal'
+            && ($data['generationConfig']['thinkingConfig']['thinkingLevel'] ?? null) === 'low'
             && str_contains((string) ($data['systemInstruction']['parts'][0]['text'] ?? ''), 'Custom HTML / CSS')
             && str_contains((string) ($data['systemInstruction']['parts'][0]['text'] ?? ''), 'Tailwind');
     });
@@ -569,7 +569,7 @@ test('connection testing uses a real generation probe and never saves the entere
         return $request->method() === 'POST'
             && $request->hasHeader('x-goog-api-key', 'AIzaSy_SAVED_KEY_123456')
             && str_contains($request->url(), '/models/gemini-3.6-flash:generateContent')
-            && ($data['generationConfig']['thinkingConfig']['thinkingLevel'] ?? null) === 'minimal'
+            && ($data['generationConfig']['thinkingConfig']['thinkingLevel'] ?? null) === 'low'
             && ($data['generationConfig']['maxOutputTokens'] ?? null) === 1024;
     });
 
@@ -812,7 +812,7 @@ test('automatically discovers paginated models and falls back when a model has n
                 ['name' => 'models/../../malicious', 'supportedGenerationMethods' => ['generateContent']],
             ], 'nextPageToken' => 'second-page'], 200);
         }
-        if (str_contains($request->url(), '/models/gemini-3.6-flash:generateContent')) {
+        if (str_contains($request->url(), '/models/gemini-2.5-flash:generateContent')) {
             return Http::response(['error' => ['message' => 'private quota detail']], 429);
         }
         return Http::response(aiTestGeminiBody($design['html'], $design['css']), 200);
@@ -822,7 +822,7 @@ test('automatically discovers paginated models and falls back when a model has n
     ])->assertOk()->assertJsonPath('blocks.0.type', 'HtmlBlock');
     expect($response->getContent())->not->toContain($secret)->not->toContain('private quota detail');
     Http::assertSentCount(4);
-    Http::assertSent(fn (ClientRequest $request): bool => str_contains($request->url(), '/models/gemini-2.5-flash:generateContent'));
+    Http::assertSent(fn (ClientRequest $request): bool => str_contains($request->url(), '/models/gemini-3.6-flash:generateContent'));
     Http::assertNotSent(fn (ClientRequest $request): bool => str_contains($request->url(), '-image:generateContent'));
 });
 

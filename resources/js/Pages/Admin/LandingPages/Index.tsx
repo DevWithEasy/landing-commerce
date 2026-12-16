@@ -1,6 +1,6 @@
 import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { formatAdminDate } from '@/Shared/i18n/adminDate';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import {
     CheckCircle2,
     Copy,
@@ -391,12 +391,14 @@ export default function LandingPagesIndex({
                                                 </div>
                                                 <div>
                                                     <div className="flex items-center space-x-2">
-                                                        <Link
+                                                        <a
                                                             href={`/admin/landing-pages/${page.id}/builder`}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
                                                             className="font-bold text-gray-900 hover:text-primary-600 transition"
                                                         >
                                                             {page.title}
-                                                        </Link>
+                                                        </a>
                                                         {page.is_default && (
                                                             <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 uppercase tracking-wide">
                                                                 {bn ? "ডিফল্ট" : "Default"}
@@ -486,14 +488,16 @@ export default function LandingPagesIndex({
                                         <td className="px-6 py-4 text-right">
                                             <div className="flex items-center justify-end space-x-1.5">
                                                 {/* Open Visual Builder */}
-                                                <Link
+                                                <a
                                                     href={`/admin/landing-pages/${page.id}/builder`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
                                                     className="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-bold text-white bg-primary-600 hover:bg-primary-700 shadow-xs transition"
                                                     title={bn ? 'ভিজ্যুয়াল বিল্ডারে ডিজাইন করুন' : 'Design in Visual Builder'}
                                                 >
                                                     <Palette className="w-3.5 h-3.5 mr-1" />
                                                     <span>{bn ? "বিল্ডার" : "Builder"}</span>
-                                                </Link>
+                                                </a>
 
                                                 {/* Preview / Live link */}
                                                 <a

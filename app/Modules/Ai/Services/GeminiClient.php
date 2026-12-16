@@ -64,13 +64,16 @@ class GeminiClient
                 $pageToken = $next;
             }
             $models = array_values(array_unique($models));
-            // Prefer stable, standard numbered Flash models (e.g. gemini-3.8-flash, gemini-2.5-flash)
-            // ahead of specialty variants (e.g. gemini-omni-*) and previews; newest first.
+            // Prefer fast, stable zero-thinking Flash models (gemini-2.5-flash, gemini-2.5-flash-lite,
+            // gemini-2.0-flash) first so interactive builder generations complete in 2-5 seconds
+            // instead of stalling on overloaded/deep-thinking 3.x models.
             usort($models, static function (string $a, string $b): int {
                 $rank = static function (string $model): int {
                     $lower = strtolower($model);
+                    $isFastZeroThink = in_array($lower, ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'], true);
 
-                    return (preg_match('/(?:preview|experimental|exp|latest)/i', $model) ? 0 : 4)
+                    return ($isFastZeroThink ? 8 : 0)
+                        + (preg_match('/(?:preview|experimental|exp|latest)/i', $model) ? 0 : 4)
                         + (preg_match('/^gemini-\d/', $lower) ? 2 : 0)
                         + (str_contains($lower, 'flash') ? 1 : 0);
                 };
@@ -187,7 +190,9 @@ class GeminiClient
         try {
             $result = $this->generateContent($apiKey, $model, $requestPayload, $timeout);
         } catch (GeminiHttpException $exception) {
-            if ($exception->upstreamStatus() === 400 && isset($requestPayload['generationConfig']['thinkingConfig'])) {
+            if ($exception->upstreamStatus() === 400
+                && isset($requestPayload['generationConfig']['thinkingConfig'])
+                && ! preg_match('/^gemini-[3-9]/i', $model)) {
                 $fallbackPayload = $requestPayload;
                 unset($fallbackPayload['generationConfig']['thinkingConfig']);
                 $result = $this->generateContent($apiKey, $model, $fallbackPayload, $timeout);
@@ -343,7 +348,7 @@ class GeminiClient
         }
 
         if (preg_match('/^gemini-[3-9](?:\.\d+)?-flash/', $lower)) {
-            return ['thinkingLevel' => 'minimal'];
+            return ['thinkingLevel' => 'low'];
         }
 
         if (preg_match('/^gemini-2\.5-flash/', $lower)) {

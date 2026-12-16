@@ -55,7 +55,7 @@ test('toolbar keeps responsive controls accessible and invokes each action', asy
     } finally { await act(async () => root.unmount()); dom.window.close(); }
 });
 
-test('builder language selector updates toolbar while preserving viewport and actions', async () => {
+test('admin language preference updates builder toolbar without rendering a duplicate header switcher', async () => {
     const dom = setup(); window.history.replaceState({}, '', '/admin/landing-pages/1/builder'); const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root'));
     const calls = []; const props = { landingPage: { ...page, title: 'Merchant page', slug: 'merchant-slug' }, isSaving: false, saveSuccess: 'Original server feedback', saveError: null,
         onSave: () => calls.push('save'), onOpenPublish: () => calls.push('publish'), onOpenAi: () => calls.push('ai'),
@@ -63,8 +63,8 @@ test('builder language selector updates toolbar while preserving viewport and ac
     try {
         await act(async () => root.render(h(TopBar, props)));
         await act(async () => document.querySelector('[aria-label="Tablet preview"]').click());
-        const select = document.getElementById('builder-language');
-        await act(async () => { select.value = 'bn'; select.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+        assert.equal(document.getElementById('builder-language'), null);
+        await act(async () => setAdminLanguage('bn'));
         assert.equal(window.localStorage.getItem('admin-language'), 'bn'); assert.match(document.cookie, /admin_language=bn/);
         assert.match(document.querySelector('header').textContent, /Merchant page/); assert.match(document.querySelector('header').textContent, /খসড়া #4 প্রকাশিত নয়/);
         assert.equal(document.querySelector('[aria-label="ট্যাবলেট প্রিভিউ"]').getAttribute('aria-pressed'), 'true');
@@ -74,7 +74,7 @@ test('builder language selector updates toolbar while preserving viewport and ac
             await act(async () => document.querySelector(`[aria-label="${label}"]`).click());
         }
         assert.deepEqual(calls, ['save', 'publish', 'ai', 'templates', 'revisions']);
-        await act(async () => { select.value = 'en'; select.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+        await act(async () => setAdminLanguage('en'));
         assert.equal(document.querySelector('[aria-label="Tablet preview"]').getAttribute('aria-pressed'), 'true');
         assert.match(document.querySelector('header').textContent, /Draft #4 not live/);
     } finally { await act(async () => root.unmount()); dom.window.close(); }
