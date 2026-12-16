@@ -31,7 +31,7 @@ class StorefrontCustomizerController extends Controller
             'homepageConfig' => $this->settings->getHomepageConfig(),
             'productCheckoutConfig' => $this->settings->getProductCheckoutConfig(),
             'defaultProductCardConfig' => StorefrontCustomizerConfig::defaultProductCardConfig($this->settings),
-            'defaultHomepageConfig' => StorefrontCustomizerConfig::defaultHomepageConfig(),
+            'defaultHomepageConfig' => $this->settings->getDefaultHomepageConfig(),
             'defaultProductCheckoutConfig' => StorefrontCustomizerConfig::defaultProductCheckoutConfig($this->settings),
         ]);
     }

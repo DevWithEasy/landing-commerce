@@ -66,6 +66,9 @@ export default function Home({
     const [pendingCategoryIds, setPendingCategoryIds] = useState<number[]>(remainingCategoryIds);
     const [isLoadingNextCategory, setIsLoadingNextCategory] = useState<boolean>(false);
     const sentinelRef = useRef<HTMLDivElement | null>(null);
+    const categoryPosition = homeConfig?.sections.findIndex(item => item.key === 'category_sections') ?? -1;
+    const otherPosition = homeConfig?.sections.findIndex(item => item.key === 'other_products') ?? -1;
+    const waitForCategories = Boolean(homeConfig && categoryEnabled && categoryPosition >= 0 && categoryPosition < otherPosition && pendingCategoryIds.length > 0);
 
     useEffect(() => {
         setLoadedCategorySections(categorySections);
@@ -211,13 +214,13 @@ export default function Home({
                         <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
                             {section('new_arrivals')?.title ?? 'New Arrivals'}
                         </h2>
-                        <Link
+                        {(section('new_arrivals')?.view_all_label ?? 'View All') && (<Link
                             href="/shop?sort=latest"
                             className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-stone-700 hover:text-price transition"
                         >
                             <span>{section('new_arrivals')?.view_all_label ?? 'View All'}</span>
                             <ArrowRight className="w-4 h-4" />
-                        </Link>
+                        </Link>)}
                     </div>
 
                     <div className={productGrid}>
@@ -253,13 +256,13 @@ export default function Home({
                                             </p>
                                         )}
                                     </div>
-                                    <Link
+                                    {(section('category_sections')?.view_all_label ?? 'View All') && (<Link
                                         href={`/category/${catSection.slug}`}
                                         className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-stone-700 hover:text-price transition shrink-0"
                                     >
                                         <span>{section('category_sections')?.view_all_label ?? 'View All'}</span>
                                         <ArrowRight className="w-4 h-4" />
-                                    </Link>
+                                    </Link>)}
                                 </div>
 
                                 <div className={productGrid}>
@@ -286,13 +289,13 @@ export default function Home({
                                 <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
                                     {section('other_products')?.title ?? 'Others Product'}
                                 </h2>
-                                <Link
+                                {(section('other_products')?.view_all_label ?? 'View All') && (<Link
                                     href="/shop"
                                     className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-stone-700 hover:text-price transition"
                                 >
                                     <span>{section('other_products')?.view_all_label ?? 'View All'}</span>
                                     <ArrowRight className="w-4 h-4" />
-                                </Link>
+                                </Link>)}
                             </div>
 
                             <div className={productGrid}>
@@ -308,21 +311,21 @@ export default function Home({
 
         </>,
         other_products: <>
-{homeConfig && section('other_products')?.enabled && section('other_products')?.subtitle && <p className="mx-auto max-w-7xl px-4 pt-5 text-sm text-muted sm:px-6 lg:px-8">{section('other_products')?.subtitle}</p>}
+{homeConfig && !waitForCategories && otherProducts.length > 0 && section('other_products')?.enabled && section('other_products')?.subtitle && <p className="mx-auto max-w-7xl px-4 pt-5 text-sm text-muted sm:px-6 lg:px-8">{section('other_products')?.subtitle}</p>}
             {/* If category sections disabled but uncategorized products exist */}
-            {enabled('other_products', !sectionsConfig.category_sections_enabled) && (homeConfig || !categoryEnabled) && otherProducts.length > 0 && (
+            {enabled('other_products', !sectionsConfig.category_sections_enabled) && (homeConfig || !categoryEnabled) && !waitForCategories && otherProducts.length > 0 && (
                 <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                     <div className="flex items-center justify-between mb-6">
                         <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
                             {section('other_products')?.title ?? 'Others Product'}
                         </h2>
-                        <Link
+                        {(section('other_products')?.view_all_label ?? 'View All') && (<Link
                             href="/shop"
                             className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-stone-700 hover:text-price transition"
                         >
                             <span>{section('other_products')?.view_all_label ?? 'View All'}</span>
                             <ArrowRight className="w-4 h-4" />
-                        </Link>
+                        </Link>)}
                     </div>
 
                     <div className={productGrid}>

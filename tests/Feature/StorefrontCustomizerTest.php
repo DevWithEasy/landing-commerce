@@ -84,3 +84,43 @@ test('invalid data is rejected in both languages without saving partial updates'
     $this->withUnencryptedCookie('admin_language', 'bn')->post('/admin/appearance/storefront/reset', ['section' => 'unknown'])
         ->assertSessionHasErrors(['section' => 'নির্বাচিত বিভাগ বৈধ নয়।']);
 });
+
+test('configured props reach product and checkout while the campaign blade stays independent', function () {
+    $this->seed(\Database\Seeders\BangladeshGeographicSeeder::class);
+    $settings = app(SettingsService::class);
+    $settings->set('storefront.product_card_config', json_encode(['add_to_cart_label' => 'Unique card marker']), 'appearance');
+    $settings->set('storefront.homepage_config', json_encode(['sections' => [['key' => 'hero_slider', 'title' => 'Unique homepage marker']]]), 'appearance');
+    $settings->set('storefront.product_checkout_config', json_encode(['checkout' => ['page_title' => 'Unique checkout marker']]), 'appearance');
+    $product = \App\Modules\Catalog\Models\Product::create(['title' => 'Sample product', 'slug' => 'sample-product', 'regular_price' => 1000, 'status' => 'active']);
+    \App\Modules\Catalog\Models\ProductVariant::create(['product_id' => $product->id, 'sku' => 'SAMPLE-1', 'name' => 'Default', 'regular_price' => 1000, 'stock_quantity' => 5, 'manage_stock' => true]);
+    foreach (['/', '/shop', '/product/sample-product', '/checkout/sample-product', '/checkout'] as $url) {
+        $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('storefrontProductCardConfigured', true)->where('storefrontHomepageConfigured', true)
+            ->where('storefrontProductCheckoutConfigured', true)->where('storefrontProductCard.add_to_cart_label', 'Unique card marker')
+            ->where('storefrontHomepage.sections.0.title', 'Unique homepage marker')
+            ->where('storefrontProductCheckout.checkout.page_title', 'Unique checkout marker'));
+    }
+    $landing = \App\Modules\PageBuilder\Models\LandingPage::create(['title' => 'Campaign', 'slug' => 'independent-campaign', 'status' => 'published']);
+    $revision = \App\Modules\PageBuilder\Models\LandingPageRevision::create(['landing_page_id' => $landing->id, 'revision_number' => 1, 'ast_content' => ['version' => 1, 'settings' => [], 'blocks' => []]]);
+    $landing->update(['published_revision_id' => $revision->id]);
+    $this->get('/p/independent-campaign')->assertOk()->assertDontSee('Unique card marker')->assertDontSee('Unique homepage marker')->assertDontSee('Unique checkout marker');
+});
+
+test('all individual tabs can be saved and reset independently with localized success', function () {
+    $this->actingAs(storefrontCustomizerUser('store_manager'));
+    $payload = storefrontCustomizerPayload();
+    $tabs = ['product_card' => 'productCardConfig', 'homepage' => 'homepageConfig', 'product_checkout' => 'productCheckoutConfig'];
+    foreach ($tabs as $section => $key) {
+        $this->withUnencryptedCookie('admin_language', 'en')->post('/admin/appearance/storefront', ['section' => $section, $key => $payload[$key]])
+            ->assertSessionHasNoErrors()->assertSessionHas('success', 'Storefront settings saved.');
+    }
+    $settings = app(SettingsService::class);
+    foreach (array_keys($tabs) as $index => $section) {
+        expect($settings->has('storefront.'.$section.'_config'))->toBeTrue();
+        $this->withUnencryptedCookie('admin_language', 'bn')->post('/admin/appearance/storefront/reset', ['section' => $section])
+            ->assertSessionHasNoErrors()->assertSessionHas('success', 'নির্বাচিত স্টোরফ্রন্ট সেটিংস ডিফল্টে ফিরিয়ে আনা হয়েছে।');
+        foreach (array_keys($tabs) as $otherIndex => $other) {
+            expect($settings->has('storefront.'.$other.'_config'))->toBe($otherIndex > $index);
+        }
+    }
+});

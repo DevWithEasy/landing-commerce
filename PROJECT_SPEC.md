@@ -10,6 +10,14 @@ The starter kit combines the conversion power of a **visual drag-and-drop landin
 
 ---
 
+### Storefront Customizer
+
+The main Inertia storefront supports a bilingual, role-gated customizer at `/admin/appearance/storefront`. Three independent settings cover product cards and responsive grids, ordered homepage sections and trust badges, and product detail and storefront checkout labels, colors and visibility. The editor saves and resets one tab at a time; its preview is illustrative. Unconfigured or reset areas use the existing storefront layout, and the editor initially reflects existing homepage visibility switches. Existing cart, quick-selection and checkout flows remain in place. Campaign landing pages are independent. Merchant-entered text is rendered as React text; structured values and colors are validated and sanitized server-side.
+
+**Verification boundary:** The Arena JS suite, frontend build and standalone PHP-WASM checks passed; Laravel feature/unit tests and Pint have not been run here. Real browser, mobile, keyboard and screen-reader verification is still required. See `STOREFRONT_CUSTOMIZER_PLAN.md` for the current handoff and verification commands.
+
+---
+
 ### Storefront Header & Footer Customizer
 
 The main Inertia storefront supports a structured, bilingual admin customizer at `/admin/appearance/header-footer`, restricted to users authorized for `manage-appearance`. Header layout, announcement, branding, navigation, element visibility and colors, and footer columns, social links, policy links and colors are stored as allowlisted JSON settings. URL and raster-media validation is enforced server-side; merchant text is rendered as text. Unconfigured or individually reset header/footer retain their original storefront rendering. Campaign landing pages remain independent. The admin preview is illustrative, not a pixel-perfect live rendering.

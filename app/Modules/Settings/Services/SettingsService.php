@@ -129,7 +129,29 @@ class SettingsService
         $raw = $this->get('storefront.homepage_config');
         $decoded = is_string($raw) ? json_decode($raw, true) : null;
 
-        return StorefrontCustomizerConfig::sanitizeHomepageConfig(is_array($decoded) ? $decoded : []);
+        return is_array($decoded) ? StorefrontCustomizerConfig::sanitizeHomepageConfig($decoded) : $this->getDefaultHomepageConfig();
+    }
+
+    /** Editor defaults respect the existing homepage switches until a custom config is saved. @return array<string, mixed> */
+    public function getDefaultHomepageConfig(): array
+    {
+        $defaults = StorefrontCustomizerConfig::defaultHomepageConfig();
+        $legacy = [
+            'hero_slider' => 'homepage.hero_slider_enabled',
+            'categories' => 'homepage.categories_enabled',
+            'new_arrivals' => 'homepage.new_arrivals_enabled',
+            'category_sections' => 'homepage.category_sections_enabled',
+        ];
+        foreach ($defaults['sections'] as &$section) {
+            if (isset($legacy[$section['key']])) {
+                $section['enabled'] = filter_var((string) $this->get($legacy[$section['key']], '1'), FILTER_VALIDATE_BOOLEAN);
+            } elseif ($section['key'] === 'promo_banners') {
+                $section['enabled'] = filter_var((string) $this->get('homepage.promo_banners.enabled', '1'), FILTER_VALIDATE_BOOLEAN);
+            }
+        }
+        unset($section);
+
+        return $defaults;
     }
 
     /** @return array<string, mixed> */

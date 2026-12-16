@@ -39,7 +39,8 @@ final class StorefrontCustomizerConfig
 
         return [
             'sections' => array_map(static fn (array $entry): array => [
-                'key' => $entry[0], 'enabled' => true, 'title' => $entry[1], 'subtitle' => '', 'view_all_label' => 'View All',
+                'key' => $entry[0], 'enabled' => true, 'title' => $entry[1], 'subtitle' => '',
+                'view_all_label' => in_array($entry[0], ['new_arrivals', 'category_sections', 'other_products'], true) ? 'View All' : '',
             ], $sections),
             'trust_badges' => [
                 ['id' => 'delivery', 'icon' => 'truck', 'title' => 'Fast Delivery', 'subtitle' => 'All over Bangladesh', 'visible' => true],

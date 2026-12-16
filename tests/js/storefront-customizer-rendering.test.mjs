@@ -10,7 +10,7 @@ const outfile = fileURLToPath(new URL('../../node_modules/.cache/storefront-cust
 const dom = new JSDOM('<!doctype html><meta name="csrf-token" content="token"><div id="root"></div>', {url:'https://example.test/'});
 Object.assign(globalThis,{window:dom.window,document:dom.window.document,HTMLElement:dom.window.HTMLElement,Element:dom.window.Element,Node:dom.window.Node,CustomEvent:dom.window.CustomEvent,IS_REACT_ACT_ENVIRONMENT:true});
 let observer; globalThis.IntersectionObserver = class { constructor(cb) {this.cb=cb;observer=this;} observe() {} disconnect() {} };
-await build({stdin:{contents:`export { ProductCard } from './resources/js/Shared/ProductCard'; export {default as Home} from './resources/js/Pages/Storefront/Home'; export {default as ProductDetail} from './resources/js/Pages/Storefront/ProductDetail'; export {default as Checkout} from './resources/js/Pages/Checkout/Show';`,resolveDir:rootDir,loader:'tsx'},bundle:true,platform:'node',format:'esm',packages:'external',jsx:'automatic',alias:{'@':resolve(rootDir,'resources/js')},outfile,plugins:[{name:'stubs',setup(b){
+await build({stdin:{contents:`export { ProductCard } from './resources/js/Shared/ProductCard'; export {default as Home} from './resources/js/Pages/Storefront/Home'; export {default as ProductDetail} from './resources/js/Pages/Storefront/ProductDetail'; export {default as Shop} from './resources/js/Pages/Storefront/Shop'; export {default as Checkout} from './resources/js/Pages/Checkout/Show';`,resolveDir:rootDir,loader:'tsx'},bundle:true,platform:'node',format:'esm',packages:'external',jsx:'automatic',alias:{'@':resolve(rootDir,'resources/js')},outfile,plugins:[{name:'stubs',setup(b){
  b.onResolve({filter:/^@inertiajs\/react$/},()=>({path:'inertia',namespace:'stub'}));
  b.onResolve({filter:/^@\/Layouts\/StorefrontLayout$/},()=>({path:'layout',namespace:'stub'}));
  b.onResolve({filter:/^@\/Shared\/(HeroSlider|SeoHead)$/},args=>({path:args.path.split('/').pop(),namespace:'stub'}));
@@ -23,7 +23,7 @@ await build({stdin:{contents:`export { ProductCard } from './resources/js/Shared
  modal:`import React from 'react';export const ProductQuickSelectModal=({isOpen,onAdded,onSelectForCheckout})=>isOpen?<div role="dialog"><button onClick={()=>onSelectForCheckout ? onSelectForCheckout({variantId:12,quantity:2,comboSummary:'Size M, Blue'}) : onAdded({id:1})}>Confirm selection</button></div>:null;`
  };return {loader:'jsx',resolveDir:rootDir,contents:stub[args.path]};});
 }}]});
-const {ProductCard,Home,ProductDetail,Checkout}=await import(new URL('../../node_modules/.cache/storefront-customizer-rendering.mjs',import.meta.url).href);
+const {ProductCard,Home,Shop,ProductDetail,Checkout}=await import(new URL('../../node_modules/.cache/storefront-customizer-rendering.mjs',import.meta.url).href);
 const {createRoot}=await import('react-dom/client');
 const variant={id:11,product_id:1,name:'Default',sku:'ONE',attributes:{},regular_price:1000,sale_price:800,stock_quantity:9,manage_stock:true,images:[]};
 const product={id:1,title:'Example Product',slug:'example',regular_price:1000,sale_price:800,variants:[variant],images:[],categories:[{id:1,name:'Fashion',slug:'fashion'}],combo_pack_size:1};
@@ -47,6 +47,9 @@ test('configured card preserves cart and checkout paths for simple and selected 
   await render(root,ProductCard,{product:{...product,variants:[variant,{...variant,id:12}]}});
   await click([...document.querySelectorAll('button')].find(b=>b.textContent.includes('Buy custom')));assert.ok(document.querySelector('[role=dialog]'));await click(document.querySelector('[role=dialog] button'));
   assert.match(visits[1],/variant=12/);assert.equal(new URL(visits[1], 'https://example.test').searchParams.get('combo'),'Size M, Blue');assert.match(visits[1],/quantity=2/);
+  globalThis.pageProps={...pageProps,storefrontProductCard:{...card,button_mode:'none',colors:{...card.colors,card_bg:'red'},out_of_stock_label:'<script>unsafe</script>'}};
+  await render(root,ProductCard,{product:{...product,variants:[{...variant,stock_quantity:0}]}});
+  assert.equal(document.querySelectorAll('button').length,0);assert.equal(document.querySelector('script'),null);assert.match(document.body.textContent,/<script>unsafe<\/script>/);assert.equal(document.querySelector('#root > div').style.backgroundColor,'rgb(255, 255, 255)');
   globalThis.pageProps={...pageProps,storefrontProductCardConfigured:false};await render(root,ProductCard,{product});assert.ok(document.querySelector('[aria-label="Add to Wishlist"]'));assert.equal(document.body.textContent.includes('Buy custom'),false);
  } finally {globalThis.fetch=oldFetch;await act(async()=>root.unmount());}
 });
@@ -55,9 +58,21 @@ test('homepage settings control section order, visibility, labels and retain laz
  setup();const root=createRoot(document.getElementById('root'));const keys=['hero_slider','categories','new_arrivals','category_sections','other_products','promo_banners','trust_badges'];
  const home={sections:keys.map(key=>({key,enabled:true,title:'',subtitle:'',view_all_label:'View'})),trust_badges:[{id:'one',icon:'truck',title:'Custom delivery',subtitle:'Across BD',visible:true}]};
  home.sections=[home.sections[6],home.sections[2],home.sections[3],home.sections[0],home.sections[1],home.sections[4],home.sections[5]];home.sections[1].title='Latest Items';home.sections[3].enabled=false;
- const props={theme,sliders:[],categories:[],newArrivals:[product],categorySections:[{id:1,name:'Fashion',slug:'fashion',products:[product]}],remainingCategoryIds:[2],otherProducts:[],sectionsConfig:{hero_slider_enabled:true,categories_enabled:true,new_arrivals_enabled:true,category_sections_enabled:true},storefrontHomepageConfigured:true,storefrontHomepage:home,storefrontProductCardConfigured:true,storefrontProductCard:card};
+ const props={theme,sliders:[],categories:[],newArrivals:[product],categorySections:[{id:1,name:'Fashion',slug:'fashion',products:[product]}],remainingCategoryIds:[2],otherProducts:[{...product,id:3,title:'Uncategorized Example'}],sectionsConfig:{hero_slider_enabled:true,categories_enabled:true,new_arrivals_enabled:true,category_sections_enabled:true},storefrontHomepageConfigured:true,storefrontHomepage:home,storefrontProductCardConfigured:true,storefrontProductCard:card};
+ const previousFetch=globalThis.fetch;globalThis.fetch=async()=>({json:async()=>({status:'ok',category:{id:2,name:'Lazy category',slug:'lazy',products:[product]}})});
  try {await render(root,Home,props);const text=document.querySelector('main').textContent;assert.ok(text.indexOf('Custom delivery')<text.indexOf('Latest Items'));assert.equal(text.includes('HERO CONTENT'),false);assert.ok(document.querySelector('.lg\\:grid-cols-5'));assert.ok(observer);
+ assert.equal(text.includes('Uncategorized Example'),false);
+ await act(async()=>{observer.cb([{isIntersecting:true}]); await new Promise(resolve=>setTimeout(resolve,0));});
+ assert.match(document.body.textContent,/Lazy category/);assert.match(document.body.textContent,/Uncategorized Example/);
  await render(root,Home,{...props,storefrontHomepageConfigured:false});assert.match(document.body.textContent,/HERO CONTENT/);assert.match(document.body.textContent,/New Arrivals/);assert.equal(document.body.textContent.includes('Custom delivery'),false);
+ } finally {globalThis.fetch=previousFetch;await act(async()=>root.unmount());}
+});
+
+test('shop product grid uses configured breakpoints and restores legacy layout when reset', async()=>{
+ setup();const root=createRoot(document.getElementById('root'));
+ const props={products:{data:[product],total:1,links:[],from:1,to:1},categories:[],selectedCategory:null,filters:{search:'',category:'',sort:'latest',in_stock:false},theme,storefrontProductCardConfigured:true,storefrontProductCard:card};
+ try {await render(root,Shop,props);assert.ok(document.querySelector('.grid-cols-1.lg\\:grid-cols-5'));assert.match(document.body.textContent,/Add custom/);
+ globalThis.pageProps={...pageProps,storefrontProductCardConfigured:false};await render(root,Shop,{...props,storefrontProductCardConfigured:false});assert.ok(document.querySelector('.grid-cols-2.lg\\:grid-cols-4'));assert.ok(document.querySelector('[aria-label="Add to Wishlist"]'));
  } finally {await act(async()=>root.unmount());}
 });
 
