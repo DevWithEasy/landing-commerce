@@ -1,5 +1,9 @@
 # Project Status & Session Handover: Landing Commerce Starter Kit
 
+## Store favicon rendering fix
+
+The Appearance & Theme upload previously saved `store.favicon_url` but neither the Inertia root HTML nor campaign Blade HTML emitted a favicon link. Both now include a shared, escaped and URL-validated favicon partial; each upload already uses a unique filename, so replacements receive a fresh browser cache key. Without a setting, no custom icon is emitted. Existing public-storage links must be configured and reachable on the deployment. `tests/Feature/StoreFaviconTest.php` covers storefront/admin/campaign HTML, replacement and unsafe URLs but could not be run here because PHP CLI, Composer and vendor are absent. PHP-WASM syntax and standalone URL checks passed; verify in a real browser after deployment, including the storage symlink and any CDN/browser cache.
+
 ## Current handoff: Storefront Customizer (Phases 1–5)
 
 `STOREFRONT_CUSTOMIZER_PLAN.md` implementation and verification/documentation pass are complete, subject to the remaining verification and user approval. The bilingual three-tab editor saves/resets each config independently; configured product cards, homepage, shop, product detail and storefront checkout use those settings, while unconfigured/reset areas use the original presentation. Editor defaults reflect legacy homepage switches. Homepage lazy category loading and ordering were regression-tested, including waiting for pending category sections before a later Other Products section. Campaign landing pages were not changed.
