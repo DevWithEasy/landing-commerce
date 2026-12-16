@@ -30,7 +30,7 @@ test('landing page list language keeps data, search, publish and deletion workfl
         const search = document.querySelector('[aria-label="Search landing pages"]');
         await act(async () => reactProps(search).onChange({ target: { value: 'my-campaign' } }));
         await switchTo('bn'); assert.equal(search.value, 'my-campaign');
-        for (const text of ['Merchant Campaign', 'Merchant Product', '/p/my-campaign', '৳১২০০.০০', '২টি সংস্করণ']) assert.ok(document.body.textContent.includes(text));
+        for (const text of ['Merchant Campaign', '/p/my-campaign', '২টি সংস্করণ']) assert.ok(document.body.textContent.includes(text));
         assert.ok(document.querySelector('nav[aria-label="পৃষ্ঠা নির্বাচন"]'));
         await act(async () => reactProps(search.closest('form')).onSubmit({ preventDefault() {} }));
         assert.equal(requests.at(-1)[1], '/admin/landing-pages'); assert.equal(requests.at(-1)[2].search, 'my-campaign');

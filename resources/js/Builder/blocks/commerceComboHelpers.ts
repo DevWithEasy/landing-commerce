@@ -1,4 +1,5 @@
 import type { Product } from '@/types';
+import type { Block } from '@/types/builder';
 
 export interface ComboColorOption {
     name: string;
@@ -11,6 +12,67 @@ export function resolveBlockProductIds(productIds?: number[], productId?: number
     }
 
     return productId ? [productId] : [];
+}
+
+/** Resolve block product IDs, falling back to the landing page linked product unless opted out. */
+export function resolveBlockProductIdsWithPageFallback(
+    productIds?: number[],
+    productId?: number,
+    pageProductId?: number | null,
+    usePageProductFallback = true
+): number[] {
+    const explicit = resolveBlockProductIds(productIds, productId);
+    if (explicit.length > 0) {
+        return explicit;
+    }
+
+    return usePageProductFallback && pageProductId ? [pageProductId] : [];
+}
+
+/** Fill landing page linked product on newly inserted commerce blocks that lack an explicit selection. */
+export function syncDefaultProductInBlockTree(blocks: Block[], defaultProductId?: number | null): Block[] {
+    if (!defaultProductId || defaultProductId <= 0) {
+        return blocks;
+    }
+
+    return blocks.map((block) => {
+        let nextBlock = block;
+        const isCommerceTarget =
+            block.type === 'ProductSelectorBlock' || block.type === 'CodCheckoutBlock';
+
+        if (isCommerceTarget) {
+            const props = block.props as {
+                productId?: number;
+                productIds?: number[];
+                usePageProductFallback?: boolean;
+                usePredefinedProducts?: boolean;
+            };
+            const usePredefined =
+                block.type !== 'CodCheckoutBlock' || props.usePredefinedProducts !== false;
+            const fallbackAllowed = props.usePageProductFallback !== false;
+            const existing = resolveBlockProductIds(props.productIds, props.productId);
+
+            if (usePredefined && fallbackAllowed && existing.length === 0) {
+                nextBlock = {
+                    ...nextBlock,
+                    props: {
+                        ...nextBlock.props,
+                        productId: defaultProductId,
+                        productIds: [defaultProductId],
+                    },
+                };
+            }
+        }
+
+        if (nextBlock.children && nextBlock.children.length > 0) {
+            nextBlock = {
+                ...nextBlock,
+                children: syncDefaultProductInBlockTree(nextBlock.children, defaultProductId),
+            };
+        }
+
+        return nextBlock;
+    });
 }
 
 export function getComboPackSize(prod?: Product | null): number {

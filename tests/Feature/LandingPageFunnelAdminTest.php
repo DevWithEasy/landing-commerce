@@ -92,3 +92,37 @@ test('funnel settings return English validation and JSON confirmation', function
     $disabledBump['order_bump']['offer_price'] = 'not-a-price';
     $this->patchJson($url, $disabledBump)->assertOk();
 });
+
+test('funnel settings modal can also update and sync the landing page linked product', function () {
+    $revision = \App\Modules\PageBuilder\Models\LandingPageRevision::create([
+        'landing_page_id' => $this->page->id,
+        'revision_number' => 1,
+        'ast_content' => [
+            'version' => 1,
+            'blocks' => [
+                ['id' => 'checkout', 'type' => 'CodCheckoutBlock', 'props' => ['productId' => 0, 'productIds' => []]],
+            ],
+        ],
+    ]);
+
+    $this->actingAs(User::factory()->create(['role' => 'super_admin']))->withUnencryptedCookie('admin_language', 'en');
+    $url = '/admin/landing-pages/'.$this->page->id.'/funnel';
+
+    $payload = $this->config;
+    $payload['product_id'] = $this->product->id;
+    $this->patchJson($url, $payload)
+        ->assertOk()
+        ->assertJsonPath('product_id', $this->product->id);
+
+    expect($this->page->fresh()->product_id)->toBe($this->product->id)
+        ->and($revision->fresh()->ast_content['blocks'][0]['props']['productIds'])->toBe([$this->product->id]);
+
+    $clearPayload = $this->config;
+    $clearPayload['product_id'] = null;
+    $this->patchJson($url, $clearPayload)
+        ->assertOk()
+        ->assertJsonPath('product_id', null);
+
+    expect($this->page->fresh()->product_id)->toBeNull()
+        ->and($revision->fresh()->ast_content['blocks'][0]['props']['productIds'])->toBe([]);
+});

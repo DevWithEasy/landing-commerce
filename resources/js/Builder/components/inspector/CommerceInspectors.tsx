@@ -114,6 +114,78 @@ interface ProductPickerSectionProps {
     products: Array<{ id: number; title: string }>;
     onChange: (key: string, value: unknown) => void;
     allowNoDefaultSelection?: boolean;
+    usePageProductFallback?: boolean;
+}
+
+function PageProductSyncNotice({
+    selectedIds,
+    products,
+    onChange,
+    usePageProductFallback = true,
+    onSyncProduct,
+}: {
+    selectedIds: number[];
+    products: Array<{ id: number; title: string }>;
+    onChange: (key: string, value: unknown) => void;
+    usePageProductFallback?: boolean;
+    onSyncProduct?: (productId: number) => void;
+}) {
+    const bn = useAdminLanguage() === 'bn';
+    const pageProductId = useBuilderStore((state) => state.pageProductId);
+    const linkedProduct = pageProductId ? products.find((p) => p.id === pageProductId) : undefined;
+
+    if (!linkedProduct) {
+        return null;
+    }
+
+    const isAutoFallback = selectedIds.length === 0 && usePageProductFallback !== false;
+    const isExactSynced = selectedIds.length === 1 && selectedIds[0] === linkedProduct.id;
+
+    if (isExactSynced) {
+        return (
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-2 text-[11px] text-emerald-900">
+                <span className="font-semibold">
+                    {bn ? 'পেজের মূল পণ্যের সাথে সিঙ্ক করা:' : 'Synced with page product:'}{' '}
+                </span>
+                <span>{linkedProduct.title}</span>
+            </div>
+        );
+    }
+
+    if (isAutoFallback) {
+        return (
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-2 text-[11px] text-emerald-900">
+                <span className="font-semibold">
+                    {bn ? 'স্বয়ংক্রিয়ভাবে পেজের পণ্য ব্যবহৃত হচ্ছে:' : 'Using landing page product automatically:'}{' '}
+                </span>
+                <span>{linkedProduct.title}</span>
+            </div>
+        );
+    }
+
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-2 text-[11px] text-indigo-900">
+            <div className="min-w-0 flex-1 truncate" title={linkedProduct.title}>
+                <span className="font-semibold">{bn ? 'পেজের পণ্য:' : 'Page product:'} </span>
+                <span>{linkedProduct.title}</span>
+            </div>
+            <button
+                type="button"
+                onClick={() => {
+                    if (onSyncProduct) {
+                        onSyncProduct(linkedProduct.id);
+                    } else {
+                        onChange('productIds', [linkedProduct.id]);
+                        onChange('productId', linkedProduct.id);
+                    }
+                    onChange('usePageProductFallback', true);
+                }}
+                className="shrink-0 rounded-md bg-indigo-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-indigo-700 transition"
+            >
+                {bn ? 'সিঙ্ক করুন' : 'Sync'}
+            </button>
+        </div>
+    );
 }
 
 function ProductPickerSection({
@@ -128,6 +200,7 @@ function ProductPickerSection({
     products,
     onChange,
     allowNoDefaultSelection = false,
+    usePageProductFallback = true,
 }: ProductPickerSectionProps) {
     const { bn, t } = useCommerceLabels();
     const [search, setSearch] = useState('');
@@ -163,6 +236,12 @@ function ProductPickerSection({
     return (
         <div className="space-y-3">
             <ControlSection title={t("Product Selection")} defaultOpen>
+                <PageProductSyncNotice
+                    selectedIds={selectedIds}
+                    products={products}
+                    onChange={onChange}
+                    usePageProductFallback={usePageProductFallback}
+                />
                 {/* Customer Selection Mode Control (Radio vs Checkbox) */}
                 <div>
                     <label className="mb-1.5 block text-[11px] font-semibold text-gray-700">
@@ -443,6 +522,14 @@ export function ProductSelectorBlockInspector({
                 <p className="text-[11px] leading-relaxed text-gray-500">
                     {bn ? 'Product Showcase একটি পণ্য ছবি, ভ্যারিয়েন্ট ও সরাসরি checkout বাটনসহ দেখায়। একাধিক পণ্যের জন্য Products ব্লক ব্যবহার করুন।' : 'Product Showcase displays one featured product with gallery, variants, and direct checkout order button. Use the Products block for multi-product grids.'}
                 </p>
+
+                <PageProductSyncNotice
+                    selectedIds={activeProductId ? [activeProductId] : []}
+                    products={products}
+                    onChange={onChange}
+                    usePageProductFallback={props.usePageProductFallback !== false}
+                    onSyncProduct={handleSelectSingleProduct}
+                />
 
                 {products.length > 5 && (
                     <input
@@ -894,6 +981,7 @@ export function CodCheckoutBlockInspector({
                     products={products}
                     onChange={onChange}
                     allowNoDefaultSelection
+                    usePageProductFallback={props.usePageProductFallback !== false}
                 />
             )}
 

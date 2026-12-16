@@ -242,6 +242,7 @@ export interface BuilderState {
     ast: PageAst;
     selectedBlockId: string | null;
     viewport: ViewportMode;
+    pageProductId: number | null;
     availableProducts: Product[];
     history: PageAst[];
     historyIndex: number;
@@ -252,6 +253,7 @@ export interface BuilderState {
     setAst: (ast: PageAst) => void;
     setSelectedBlockId: (id: string | null) => void;
     setViewport: (viewport: ViewportMode) => void;
+    setPageProductId: (id: number | null) => void;
     setAvailableProducts: (products: Product[]) => void;
     availableCategories: BuilderCategorySummary[];
     setAvailableCategories: (categories: BuilderCategorySummary[]) => void;
@@ -296,6 +298,7 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
     ast: DEFAULT_AST,
     selectedBlockId: null,
     viewport: 'desktop',
+    pageProductId: null,
     availableProducts: [],
     availableCategories: [],
     history: [DEFAULT_AST],
@@ -304,6 +307,7 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
     lastDeleted: null,
     clearOperationError: () => set({ operationError: null }),
 
+    setPageProductId: (productId: number | null) => set({ pageProductId: productId }),
     setAvailableProducts: (products: Product[]) => set({ availableProducts: products }),
     setAvailableCategories: (categories: BuilderCategorySummary[]) =>
         set({ availableCategories: categories }),

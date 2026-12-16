@@ -11,6 +11,7 @@ import {
     Pencil,
     Plus,
     Search,
+    Settings,
     Sparkles,
     Trash2,
     X,
@@ -281,10 +282,10 @@ export default function LandingPagesIndex({
             <Head title={bn ? 'ল্যান্ডিং পেজ ব্যবস্থাপনা - অ্যাডমিন' : 'Landing Pages Management - Admin'} />
 
             {/* Filter and Search Bar */}
-            <div className="bg-white rounded-xl shadow-xs border border-gray-200 p-4 mb-6">
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="bg-white rounded-xl shadow-xs border border-gray-200 p-3.5 sm:p-4 mb-5">
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
                     {/* Status Tabs */}
-                    <div className="flex items-center space-x-1 bg-gray-100 p-1 rounded-lg self-start">
+                    <div className="flex items-center space-x-1 bg-gray-100 p-1 rounded-lg self-start max-w-full overflow-x-auto">
                         {[
                             { key: '', label: bn ? 'সব পেজ' : 'All Pages' },
                             { key: 'published', label: bn ? 'প্রকাশিত' : 'Published' },
@@ -295,7 +296,7 @@ export default function LandingPagesIndex({
                                 type="button"
                                 onClick={() => handleStatusFilterChange(tab.key)}
                                 aria-pressed={statusFilter === tab.key}
-                                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition ${
+                                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition whitespace-nowrap ${
                                     statusFilter === tab.key
                                         ? 'bg-white text-gray-900 shadow-xs'
                                         : 'text-gray-600 hover:text-gray-900'
@@ -307,8 +308,8 @@ export default function LandingPagesIndex({
                     </div>
 
                     {/* Search Form */}
-                    <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 max-w-md w-full">
-                        <div className="relative flex-1">
+                    <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 lg:max-w-sm xl:max-w-md w-full">
+                        <div className="relative flex-1 min-w-0">
                             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                             <input
                                 type="text"
@@ -319,7 +320,7 @@ export default function LandingPagesIndex({
                                 className="w-full pl-9 pr-4 py-1.5 text-sm rounded-lg border border-gray-300 focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                             />
                         </div>
-                        <Button type="submit" variant="secondary" className="px-3 py-1.5 text-xs">
+                        <Button type="submit" variant="secondary" className="px-3 py-1.5 text-xs shrink-0">
                             {bn ? "খুঁজুন" : "Search"}
                         </Button>
                         {search && (
@@ -333,7 +334,7 @@ export default function LandingPagesIndex({
                                         { preserveState: true }
                                     );
                                 }}
-                                className="text-gray-400 hover:text-gray-600 p-1 text-xs"
+                                className="text-gray-400 hover:text-gray-600 p-1 text-xs shrink-0"
                                 title={bn ? 'অনুসন্ধান মুছুন' : 'Clear search'}
                             >
                                 {bn ? "মুছুন" : "Clear"}
@@ -343,127 +344,124 @@ export default function LandingPagesIndex({
                 </div>
             </div>
 
-            {/* Landing Pages Table */}
+            {/* Landing Pages Responsive List / Table */}
             <div className="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm text-gray-700">
-                        <thead className="bg-gray-50 border-b border-gray-200 text-xs uppercase font-semibold text-gray-500">
-                            <tr>
-                                <th scope="col" className="px-6 py-3.5">
-                                    {bn ? "ল্যান্ডিং পেজ" : "Landing Page"}
-                                </th>
-                                <th scope="col" className="px-6 py-3.5">
-                                    {bn ? "সংযুক্ত পণ্য" : "Linked Product"}
-                                </th>
-                                <th scope="col" className="px-6 py-3.5">
-                                    {bn ? "অবস্থা" : "Status"}
-                                </th>
-                                <th scope="col" className="px-6 py-3.5">
-                                    {bn ? "সংস্করণ" : "Revisions"}
-                                </th>
-                                <th scope="col" className="px-6 py-3.5">
-                                    {bn ? "সর্বশেষ আপডেট" : "Last Updated"}
-                                </th>
-                                <th scope="col" className="px-6 py-3.5 text-right">
-                                    {bn ? "কার্যক্রম" : "Actions"}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-200">
-                            {landingPages.data.length === 0 ? (
-                                <tr>
-                                    <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
-                                        <div className="max-w-sm mx-auto flex flex-col items-center">
-                                            <div className="w-12 h-12 rounded-full bg-primary-50 text-primary-600 flex items-center justify-center mb-3">
-                                                <Layers className="w-6 h-6" />
-                                            </div>
-                                            <h3 className="text-base font-bold text-gray-900 mb-1">
-                                                {bn ? "কোনো ল্যান্ডিং পেজ পাওয়া যায়নি" : "No landing pages found"}
-                                            </h3>
-                                            <p className="text-xs text-gray-500 mb-4">
-                                                {search || statusFilter
-                                                    ? (bn ? 'আপনার অনুসন্ধানে কোনো ল্যান্ডিং পেজ পাওয়া যায়নি।' : 'No landing pages match your search criteria.')
-                                                    : (bn ? 'শুরু করতে আপনার প্রথম ল্যান্ডিং পেজ তৈরি করুন।' : 'Create your first high-converting landing page to boost sales.')}
-                                            </p>
-                                            <Button onClick={openCreate} className="text-xs">
-                                                <Plus className="w-3.5 h-3.5 mr-1" />
-                                                {bn ? "ল্যান্ডিং পেজ তৈরি করুন" : "Create Landing Page"}
-                                            </Button>
+                {/* Desktop Column Headers (pixel-locked tracks: only col 1 is 1fr so headers align 100% with rows) */}
+                <div className="hidden xl:grid xl:grid-cols-[minmax(0,1fr)_120px_155px_245px] xl:items-center xl:gap-4 px-5 py-3 bg-gray-50 border-b border-gray-200 text-[11px] uppercase tracking-wider font-semibold text-gray-500">
+                    <div>{bn ? 'ল্যান্ডিং পেজ' : 'Landing Page'}</div>
+                    <div>{bn ? 'অবস্থা' : 'Status'}</div>
+                    <div>{bn ? 'আপডেট ও সংস্করণ' : 'Updated'}</div>
+                    <div className="text-right">{bn ? 'কার্যক্রম' : 'Actions'}</div>
+                </div>
+
+                {landingPages.data.length === 0 ? (
+                    <div className="px-6 py-12 text-center text-gray-500">
+                        <div className="max-w-sm mx-auto flex flex-col items-center">
+                            <div className="w-12 h-12 rounded-full bg-primary-50 text-primary-600 flex items-center justify-center mb-3">
+                                <Layers className="w-6 h-6" />
+                            </div>
+                            <h3 className="text-base font-bold text-gray-900 mb-1">
+                                {bn ? 'কোনো ল্যান্ডিং পেজ পাওয়া যায়নি' : 'No landing pages found'}
+                            </h3>
+                            <p className="text-xs text-gray-500 mb-4">
+                                {search || statusFilter
+                                    ? (bn ? 'আপনার অনুসন্ধানে কোনো ল্যান্ডিং পেজ পাওয়া যায়নি।' : 'No landing pages match your search criteria.')
+                                    : (bn ? 'শুরু করতে আপনার প্রথম ল্যান্ডিং পেজ তৈরি করুন।' : 'Create your first high-converting landing page to boost sales.')}
+                            </p>
+                            <Button onClick={openCreate} className="text-xs">
+                                <Plus className="w-3.5 h-3.5 mr-1" />
+                                {bn ? 'ল্যান্ডিং পেজ তৈরি করুন' : 'Create Landing Page'}
+                            </Button>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="divide-y divide-gray-200">
+                        {landingPages.data.map((page) => {
+                            const hasCustomFunnel = Boolean(
+                                page.funnel_settings?.shipping_mode !== 'global' ||
+                                    page.funnel_settings?.payment_mode !== 'global' ||
+                                    page.funnel_settings?.order_bump?.enabled ||
+                                    page.funnel_settings?.thank_you?.custom_title ||
+                                    page.funnel_settings?.thank_you?.custom_message
+                            );
+                            const revisionsCount = page.revisions_count ?? page.revisions?.length ?? 1;
+
+                            return (
+                                <div
+                                    key={page.id}
+                                    className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_120px_155px_245px] gap-3.5 xl:gap-4 xl:items-center px-4 py-4 sm:px-5 hover:bg-gray-50/70 transition"
+                                >
+                                    {/* Column 1: Landing Page Title, Slug & Metrics */}
+                                    <div className="flex items-start gap-3 min-w-0">
+                                        <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 shrink-0 mt-0.5 border border-emerald-100">
+                                            <FileText className="w-4 h-4" />
                                         </div>
-                                    </td>
-                                </tr>
-                            ) : (
-                                landingPages.data.map((page) => (
-                                    <tr key={page.id} className="hover:bg-gray-50/70 transition">
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-start space-x-3">
-                                                <div className="p-2 rounded-lg bg-emerald-50 text-emerald-700 mt-0.5">
-                                                    <FileText className="w-4 h-4" />
-                                                </div>
-                                                <div>
-                                                    <div className="flex items-center space-x-2">
-                                                        <a
-                                                            href={`/admin/landing-pages/${page.id}/builder`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="font-bold text-gray-900 hover:text-primary-600 transition"
-                                                        >
-                                                            {page.title}
-                                                        </a>
-                                                        {page.is_default && (
-                                                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 uppercase tracking-wide">
-                                                                {bn ? "ডিফল্ট" : "Default"}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <div className="flex items-center space-x-2 mt-0.5 text-xs text-gray-500">
-                                                        <span className="font-mono text-gray-600">/p/{page.slug}</span>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleCopyUrl(page.slug)}
-                                                            className="text-gray-400 hover:text-gray-600 transition"
-                                                            title={bn ? 'পাবলিক URL কপি করুন' : 'Copy public URL'}
-                                                            aria-label={`${bn ? 'পাবলিক URL কপি করুন' : 'Copy public URL'}: ${page.title}`}
-                                                        >
-                                                            {copiedSlug === page.slug ? (
-                                                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                                                            ) : (
-                                                                <Copy className="w-3.5 h-3.5" />
-                                                            )}
-                                                        </button>
-                                                    </div>
-                                                    <div className="mt-2 flex flex-wrap gap-1 text-[11px] font-medium">
-                                                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{bn ? 'অর্ডার' : 'Orders'}: {localizedDigits(page.orders_count ?? 0)}</span>
-                                                        <a href="/admin/incomplete-orders" title={bn ? 'সব অসম্পূর্ণ অর্ডার দেখুন' : 'View all incomplete orders'} className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800 underline">{bn ? 'অসম্পূর্ণ' : 'Incomplete'}: {localizedDigits(page.incomplete_orders_count ?? 0)}</a>
-                                                        <span title={bn ? 'Cancelled, returned ও spam অর্ডার বাদে' : 'Excludes cancelled, returned and spam orders'} className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800">{bn ? 'আয়' : 'Revenue'}: ৳{localizedDigits(Number(page.orders_revenue ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}</span>
-                                                        {(page.funnel_settings?.shipping_mode !== 'global' || page.funnel_settings?.payment_mode !== 'global' || page.funnel_settings?.order_bump?.enabled || page.funnel_settings?.thank_you?.custom_title || page.funnel_settings?.thank_you?.custom_message) && (
-                                                            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-700">{bn ? 'কাস্টম ফানেল' : 'Custom Funnel'}</span>
-                                                        )}
-                                                    </div>
-                                                </div>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <a
+                                                    href={`/admin/landing-pages/${page.id}/builder`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="font-bold text-[15px] text-gray-900 hover:text-primary-600 transition truncate"
+                                                >
+                                                    {page.title}
+                                                </a>
+                                                {page.is_default && (
+                                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 uppercase tracking-wide shrink-0">
+                                                        {bn ? 'ডিফল্ট' : 'Default'}
+                                                    </span>
+                                                )}
                                             </div>
-                                        </td>
 
-                                        <td className="px-6 py-4">
-                                            {page.product ? (
-                                                <div>
-                                                    <span className="font-medium text-gray-900 block truncate max-w-xs">
-                                                        {page.product.title}
-                                                    </span>
-                                                    <span className="text-xs text-gray-500">
-                                                        ৳{localizedDigits(page.product.sale_price ?? page.product.regular_price)}
-                                                    </span>
-                                                </div>
-                                            ) : (
-                                                <span className="text-xs text-gray-400 italic">{bn ? "কোনো পণ্য সংযুক্ত নেই" : "No product linked"}</span>
-                                            )}
-                                        </td>
+                                            <div className="flex items-center gap-1.5 mt-0.5 text-xs text-gray-500 min-w-0">
+                                                <span className="font-mono text-gray-600 truncate">/p/{page.slug}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleCopyUrl(page.slug)}
+                                                    className="text-gray-400 hover:text-gray-600 transition shrink-0 p-0.5 rounded"
+                                                    title={bn ? 'পাবলিক URL কপি করুন' : 'Copy public URL'}
+                                                    aria-label={`${bn ? 'পাবলিক URL কপি করুন' : 'Copy public URL'}: ${page.title}`}
+                                                >
+                                                    {copiedSlug === page.slug ? (
+                                                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                                    ) : (
+                                                        <Copy className="w-3.5 h-3.5" />
+                                                    )}
+                                                </button>
+                                            </div>
 
-                                        <td className="px-6 py-4">
+                                            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-medium tabular-nums">
+                                                <span className="rounded-full bg-slate-100/90 border border-slate-200/70 px-2.5 py-0.5 text-slate-700 whitespace-nowrap">
+                                                    {bn ? 'অর্ডার' : 'Orders'}: {localizedDigits(page.orders_count ?? 0)}
+                                                </span>
+                                                <a
+                                                    href="/admin/incomplete-orders"
+                                                    title={bn ? 'সব অসম্পূর্ণ অর্ডার দেখুন' : 'View all incomplete orders'}
+                                                    className="rounded-full bg-amber-50 border border-amber-200/70 px-2.5 py-0.5 text-amber-800 hover:bg-amber-100 underline whitespace-nowrap transition"
+                                                >
+                                                    {bn ? 'অসম্পূর্ণ' : 'Incomplete'}: {localizedDigits(page.incomplete_orders_count ?? 0)}
+                                                </a>
+                                                <span
+                                                    title={bn ? 'Cancelled, returned ও spam অর্ডার বাদে' : 'Excludes cancelled, returned and spam orders'}
+                                                    className="rounded-full bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 text-emerald-800 whitespace-nowrap"
+                                                >
+                                                    {bn ? 'আয়' : 'Revenue'}: ৳{localizedDigits(Number(page.orders_revenue ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Columns 2 & 3: Status & Updated (paired cleanly on mobile/tablet, exact 120px & 155px columns on xl+) */}
+                                    <div className="flex items-center justify-between gap-4 rounded-lg bg-gray-50/70 px-3 py-2 xl:contents xl:rounded-none xl:bg-transparent xl:p-0">
+                                        {/* Column 2: Status */}
+                                        <div className="flex flex-col items-start">
+                                            <span className="xl:hidden block text-[10px] font-semibold uppercase tracking-wider text-gray-400 mb-1">
+                                                {bn ? 'অবস্থা' : 'Status'}
+                                            </span>
                                             <button
                                                 type="button"
                                                 onClick={() => handleTogglePublish(page)}
-                                                className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
+                                                className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
                                                     page.status === 'published'
                                                         ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
                                                         : 'bg-amber-100 text-amber-800 hover:bg-amber-200'
@@ -474,106 +472,122 @@ export default function LandingPagesIndex({
                                                 {page.status === 'published' ? (
                                                     <>
                                                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5" />
-                                                        {bn ? "প্রকাশিত" : "Published"}
+                                                        {bn ? 'প্রকাশিত' : 'Published'}
                                                     </>
                                                 ) : (
                                                     <>
                                                         <span className="w-1.5 h-1.5 rounded-full bg-amber-600 mr-1.5" />
-                                                        {bn ? "খসড়া" : "Draft"}
+                                                        {bn ? 'খসড়া' : 'Draft'}
                                                     </>
                                                 )}
                                             </button>
-                                        </td>
+                                        </div>
 
-                                        <td className="px-6 py-4 text-xs text-gray-600">
-                                            <div className="flex items-center space-x-1">
-                                                <Layers className="w-3.5 h-3.5 text-gray-400" />
+                                        {/* Column 3: Updated & Revisions */}
+                                        <div className="text-right xl:text-left text-xs">
+                                            <span className="xl:hidden block text-[10px] font-semibold uppercase tracking-wider text-gray-400 mb-0.5">
+                                                {bn ? 'আপডেট ও সংস্করণ' : 'Updated'}
+                                            </span>
+                                            <div className="font-medium text-gray-700 whitespace-nowrap">
+                                                {formatAdminDate(page.updated_at, bn ? 'bn-BD' : 'en-US', {
+                                                    month: 'short',
+                                                    day: 'numeric',
+                                                    year: 'numeric',
+                                                }, true)}
+                                            </div>
+                                            <div className="inline-flex items-center gap-1 text-gray-500 mt-0.5 whitespace-nowrap">
+                                                <Layers className="w-3 h-3 text-gray-400 shrink-0" />
                                                 <span>
                                                     {bn
-                                                        ? `${localizedDigits(page.revisions_count ?? page.revisions?.length ?? 1)}টি সংস্করণ`
-                                                        : `${page.revisions_count ?? page.revisions?.length ?? 1} revision${(page.revisions_count ?? page.revisions?.length ?? 1) > 1 ? 's' : ''}`}
+                                                        ? `${localizedDigits(revisionsCount)}টি সংস্করণ`
+                                                        : `${revisionsCount} revision${revisionsCount > 1 ? 's' : ''}`}
                                                 </span>
                                             </div>
-                                        </td>
+                                        </div>
+                                    </div>
 
-                                        <td className="px-6 py-4 text-xs text-gray-500">
-                                            {formatAdminDate(page.updated_at, bn ? 'bn-BD' : 'en-US', {
-                                                month: 'short',
-                                                day: 'numeric',
-                                                year: 'numeric',
-                                            }, true)}
-                                        </td>
+                                    {/* Column 4: Actions */}
+                                    <div className="pt-2.5 border-t border-gray-100 xl:pt-0 xl:border-0 flex items-center justify-between xl:justify-end gap-2">
+                                        {/* Open Visual Builder */}
+                                        <a
+                                            href={`/admin/landing-pages/${page.id}/builder`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="flex-1 sm:flex-initial inline-flex items-center justify-center px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-primary-600 hover:bg-primary-700 shadow-xs transition whitespace-nowrap"
+                                            title={bn ? 'ভিজ্যুয়াল বিল্ডারে ডিজাইন করুন' : 'Design in Visual Builder'}
+                                        >
+                                            <Palette className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+                                            <span>{bn ? 'বিল্ডার' : 'Builder'}</span>
+                                        </a>
 
-                                        <td className="px-6 py-4 text-right">
-                                            <div className="flex items-center justify-end space-x-1.5">
-                                                {/* Open Visual Builder */}
-                                                <a
-                                                    href={`/admin/landing-pages/${page.id}/builder`}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-bold text-white bg-primary-600 hover:bg-primary-700 shadow-xs transition"
-                                                    title={bn ? 'ভিজ্যুয়াল বিল্ডারে ডিজাইন করুন' : 'Design in Visual Builder'}
-                                                >
-                                                    <Palette className="w-3.5 h-3.5 mr-1" />
-                                                    <span>{bn ? "বিল্ডার" : "Builder"}</span>
-                                                </a>
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                            {/* Preview / Live link */}
+                                            <a
+                                                href={`/p/${page.slug}`}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className={`p-1.5 rounded-lg border transition ${
+                                                    page.status === 'published'
+                                                        ? 'border-gray-200 text-gray-700 hover:bg-gray-100 hover:text-primary-600'
+                                                        : 'border-dashed border-gray-200 text-gray-400 hover:bg-gray-50 hover:text-gray-600'
+                                                }`}
+                                                aria-label={`${bn ? 'ল্যান্ডিং পেজ দেখুন' : 'View landing page'}: ${page.title}`}
+                                                title={
+                                                    page.status === 'published'
+                                                        ? (bn ? 'প্রকাশিত ল্যান্ডিং পেজ দেখুন' : 'View live landing page')
+                                                        : (bn ? 'প্রিভিউ (পেজটি খসড়া; দর্শক 404 দেখবেন)' : 'Preview (Page is currently draft - 404 for visitors)')
+                                                }
+                                            >
+                                                <ExternalLink className="w-4 h-4" />
+                                            </a>
 
-                                                {/* Preview / Live link */}
-                                                <a
-                                                    href={`/p/${page.slug}`}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    className={`p-1.5 rounded-lg border transition ${
-                                                        page.status === 'published'
-                                                            ? 'border-gray-200 text-gray-700 hover:bg-gray-100 hover:text-primary-600'
-                                                            : 'border-dashed border-gray-200 text-gray-400 hover:bg-gray-50'
-                                                    }`}
-                                                    aria-label={`${bn ? 'ল্যান্ডিং পেজ দেখুন' : 'View landing page'}: ${page.title}`}
-                                                    title={
-                                                        page.status === 'published'
-                                                            ? (bn ? 'প্রকাশিত ল্যান্ডিং পেজ দেখুন' : 'View live landing page')
-                                                            : (bn ? 'প্রিভিউ (পেজটি খসড়া; দর্শক 404 দেখবেন)' : 'Preview (Page is currently draft - 404 for visitors)')
-                                                    }
-                                                >
-                                                    <ExternalLink className="w-3.5 h-3.5" />
-                                                </a>
+                                            {/* Funnel / Checkout Settings (Gear Icon) */}
+                                            <button
+                                                type="button"
+                                                onClick={() => setFunnelPage(page)}
+                                                className={`p-1.5 rounded-lg border transition ${
+                                                    hasCustomFunnel
+                                                        ? 'border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                                                        : 'border-gray-200 text-gray-600 hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-700'
+                                                }`}
+                                                title={bn ? 'ফানেল / চেকআউট সেটিংস' : 'Funnel / Checkout Settings'}
+                                                aria-label={`${bn ? 'ফানেল সেটিংস' : 'Funnel / Checkout'}: ${page.title}`}
+                                            >
+                                                <Settings className="w-4 h-4" />
+                                                <span className="sr-only">{bn ? 'ফানেল সেটিংস' : 'Funnel / Checkout'}</span>
+                                            </button>
 
-                                                <button type="button" onClick={() => setFunnelPage(page)} className="rounded-lg border border-indigo-200 px-2 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50" aria-label={`${bn ? 'ফানেল সেটিংস' : 'Funnel / Checkout'}: ${page.title}`}>
-                                                    {bn ? 'ফানেল সেটিংস' : 'Funnel / Checkout'}
-                                                </button>
+                                            {/* Settings / Edit Info */}
+                                            <button
+                                                type="button"
+                                                onClick={() => openEdit(page)}
+                                                className="p-1.5 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-100 transition"
+                                                title={bn ? 'পেজ সেটিংস সম্পাদনা' : 'Edit page settings'}
+                                                aria-label={`${bn ? 'পেজ সেটিংস সম্পাদনা' : 'Edit page settings'}: ${page.title}`}
+                                            >
+                                                <Pencil className="w-4 h-4" />
+                                            </button>
 
-                                                {/* Settings / Edit Info */}
-                                                <button
-                                                    type="button"
-                                                    onClick={() => openEdit(page)}
-                                                    className="p-1.5 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-100 transition"
-                                                    title={bn ? 'পেজ সেটিংস সম্পাদনা' : 'Edit page settings'}
-                                                    aria-label={`${bn ? 'পেজ সেটিংস সম্পাদনা' : 'Edit page settings'}: ${page.title}`}
-                                                >
-                                                    <Pencil className="w-3.5 h-3.5" />
-                                                </button>
-
-                                                {/* Delete */}
-                                                <button
-                                                    type="button"
-                                                    onClick={() => openDelete(page)}
-                                                    className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition"
-                                                    title={bn ? 'ল্যান্ডিং পেজ মুছুন' : 'Delete landing page'}
-                                                    aria-label={`${bn ? 'ল্যান্ডিং পেজ মুছুন' : 'Delete landing page'}: ${page.title}`}
-                                                >
-                                                    <Trash2 className="w-3.5 h-3.5" />
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                                            {/* Delete */}
+                                            <button
+                                                type="button"
+                                                onClick={() => openDelete(page)}
+                                                className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition"
+                                                title={bn ? 'ল্যান্ডিং পেজ মুছুন' : 'Delete landing page'}
+                                                aria-label={`${bn ? 'ল্যান্ডিং পেজ মুছুন' : 'Delete landing page'}: ${page.title}`}
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
 
                 {/* Pagination */}
-                <div className="px-6 py-4 bg-gray-50/50 border-t border-gray-200">
+                <div className="px-4 sm:px-5 py-3.5 bg-gray-50/50 border-t border-gray-200">
                     <Pagination
                         links={landingPages.links}
                         from={landingPages.from}

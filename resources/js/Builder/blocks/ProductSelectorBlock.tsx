@@ -14,7 +14,7 @@ import {
     getComboSlotsForProduct,
     getProductFallbackImage,
     isComboProduct,
-    resolveBlockProductIds,
+    resolveBlockProductIdsWithPageFallback,
 } from './commerceComboHelpers';
 
 export interface ProductSelectorBlockComponentProps {
@@ -29,6 +29,7 @@ export function ProductSelectorBlock({
     isEditor = false,
 }: ProductSelectorBlockComponentProps) {
     const availableProducts = useBuilderStore((state) => state.availableProducts);
+    const pageProductId = useBuilderStore((state) => state.pageProductId);
     const [selectedVariantMap, setSelectedVariantMap] = useState<Record<number, number>>({});
     const [variantModalProduct, setVariantModalProduct] = useState<Product | null>(null);
     const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
@@ -69,7 +70,12 @@ export function ProductSelectorBlock({
     };
     const buttonPulseClass = styles.buttonPulseAnimation ? 'animate-pulse' : '';
 
-    const productIds = resolveBlockProductIds(props.productIds, props.productId);
+    const productIds = resolveBlockProductIdsWithPageFallback(
+        props.productIds,
+        props.productId,
+        pageProductId,
+        props.usePageProductFallback !== false
+    );
 
     const isMultiple = Boolean(productIds.length > 1);
     const orderButtonText = props.orderButtonText || 'অর্ডার করুন';
@@ -1214,7 +1220,7 @@ export function ProductSelectorBlock({
     }
 
     // Single Product Showcase
-    const singleProd = availableProducts.find((p) => p.id === productIds[0]) || (productIds.length === 0 && props.usePageProductFallback !== false ? availableProducts[0] : undefined);
+    const singleProd = availableProducts.find((p) => p.id === productIds[0]);
     if (!singleProd) return <section className="lc-block-root w-full py-8"><div className="mx-auto max-w-7xl px-4"><p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-600">পণ্যের তথ্য যোগ করা হয়নি।</p></div></section>;
     const singleFirstVar = singleProd?.variants?.[0];
     const singleEff = Number(singleFirstVar?.sale_price ?? singleFirstVar?.regular_price ?? singleProd.sale_price ?? singleProd.regular_price ?? 0);
