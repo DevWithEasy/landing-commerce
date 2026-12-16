@@ -103,7 +103,7 @@ class StoreCodOrderRequest extends FormRequest
             'notes' => ['nullable', 'string'],
             'checkout_form' => ['nullable', 'string', 'max:65536'],
             'custom_fields' => ['nullable', 'array', 'max:20'],
-            'discount' => ['nullable', 'numeric', 'min:0'],
+            'accept_order_bump' => ['sometimes', 'boolean'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.variant_id' => ['required', 'integer', 'exists:product_variants,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
@@ -170,7 +170,10 @@ class StoreCodOrderRequest extends FormRequest
                     if (is_string($token) && $token !== '') {
                         $form = CheckoutFormToken::verify($token);
                         $definitions = $form['fields'];
-                        if ($form['landing_page_id'] !== null && LandingPage::whereKey($form['landing_page_id'])->exists()) {
+                        if ($form['landing_page_id'] !== null) {
+                            if (! LandingPage::whereKey($form['landing_page_id'])->exists()) {
+                                throw ValidationException::withMessages(['checkout_form' => 'This checkout page is no longer available. Please refresh the page.']);
+                            }
                             $this->checkoutLandingPageId = $form['landing_page_id'];
                         }
                     } else {
@@ -223,7 +226,7 @@ class StoreCodOrderRequest extends FormRequest
      *     upazila: string|null,
      *     idempotency_key: string,
      *     notes: string|null,
-     *     discount: float|null,
+     *     accept_order_bump: bool,
      *     shipping_method_id: int|null,
      *     payment_method: string,
      *     payment_transaction_id: string|null,
@@ -245,7 +248,7 @@ class StoreCodOrderRequest extends FormRequest
             'upazila' => isset($validated['upazila']) ? (string) $validated['upazila'] : null,
             'idempotency_key' => (string) $validated['idempotency_key'],
             'notes' => isset($validated['notes']) ? (string) $validated['notes'] : null,
-            'discount' => isset($validated['discount']) ? (float) $validated['discount'] : null,
+            'accept_order_bump' => $this->boolean('accept_order_bump'),
             'shipping_method_id' => isset($validated['shipping_method_id']) ? (int) $validated['shipping_method_id'] : null,
             'payment_method' => (string) ($validated['payment_method'] ?? 'cod'),
             'payment_transaction_id' => isset($validated['payment_transaction_id']) && trim((string) $validated['payment_transaction_id']) !== ''

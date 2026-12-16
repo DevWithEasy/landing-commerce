@@ -370,6 +370,7 @@ export interface CheckoutShowProps extends SharedProps {
 export interface ThankYouProps extends SharedProps {
     order: Order;
     merchantWhatsapp: string | null;
+    thankYouOverride?: { custom_title: string; custom_message: string; whatsapp_button_text: string; whatsapp_message_prefix: string } | null;
 }
 
 export interface CourierConfig {

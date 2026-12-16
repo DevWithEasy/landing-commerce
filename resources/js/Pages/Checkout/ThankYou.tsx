@@ -24,7 +24,7 @@ function formatBdt(amount: number | string): string {
     })}`;
 }
 
-export default function ThankYou({ order, merchantWhatsapp }: ThankYouProps) {
+export default function ThankYou({ order, merchantWhatsapp, thankYouOverride }: ThankYouProps) {
     // Track Purchase event exactly once per order (with client-side deduplication)
     useEffect(() => {
         if (order) {
@@ -53,11 +53,13 @@ export default function ThankYou({ order, merchantWhatsapp }: ThankYouProps) {
         }
 
         const message = encodeURIComponent(
-            `আসসালামু আলাইকুম, আমি আমার অর্ডার #${order.order_number} সম্পর্কে জানতে চাই। মোট টাকা: ৳${order.total}`
+            thankYouOverride?.whatsapp_message_prefix
+                ? `${thankYouOverride.whatsapp_message_prefix} #${order.order_number} — ৳${order.total}`
+                : `আসসালামু আলাইকুম, আমি আমার অর্ডার #${order.order_number} সম্পর্কে জানতে চাই। মোট টাকা: ৳${order.total}`
         );
 
         return `https://wa.me/${cleanNumber}?text=${message}`;
-    }, [merchantWhatsapp, order.order_number, order.total]);
+    }, [merchantWhatsapp, order.order_number, order.total, thankYouOverride?.whatsapp_message_prefix]);
 
     return (
         <StorefrontLayout>
@@ -79,12 +81,11 @@ export default function ThankYou({ order, merchantWhatsapp }: ThankYouProps) {
                     </span>
 
                     <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-                        ধন্যবাদ, {order.customer_name}!
+                        {thankYouOverride?.custom_title || `ধন্যবাদ, ${order.customer_name}!`}
                     </h1>
 
                     <p className="text-sm text-body mt-2 max-w-md mx-auto">
-                        আপনার অর্ডারটি প্রক্রিয়াধীন রয়েছে। আমাদের প্রতিনিধি শীঘ্রই আপনার সাথে ফোনে
-                        যোগাযোগ করে অর্ডারটি কনফার্ম করবেন।
+                        {thankYouOverride?.custom_message || 'আপনার অর্ডারটি প্রক্রিয়াধীন রয়েছে। আমাদের প্রতিনিধি শীঘ্রই আপনার সাথে ফোনে যোগাযোগ করে অর্ডারটি কনফার্ম করবেন।'}
                     </p>
 
                     <div className="mt-5 p-3.5 bg-page rounded-xl border border-line/80 inline-flex items-center gap-3">
@@ -113,7 +114,7 @@ export default function ThankYou({ order, merchantWhatsapp }: ThankYouProps) {
                                 className="inline-flex items-center justify-center gap-2.5 w-full sm:w-auto h-11 px-6 rounded-lg bg-brand hover:bg-brand-hover text-white font-semibold text-sm transition-all cursor-pointer"
                             >
                                 <MessageCircle className="w-5 h-5 fill-current" />
-                                <span>হোয়াটসঅ্যাপে অর্ডার সম্পর্কে জানুন</span>
+                                <span>{thankYouOverride?.whatsapp_button_text || 'হোয়াটসঅ্যাপে অর্ডার সম্পর্কে জানুন'}</span>
                             </a>
                         </div>
                     )}
@@ -185,7 +186,9 @@ export default function ThankYou({ order, merchantWhatsapp }: ThankYouProps) {
                                     সর্বমোট প্রদেয়
                                 </span>
                                 <span className="text-[11px] text-heading font-medium">
-                                    ক্যাশ অন ডেলিভারি (পণ্য হাতে পেয়ে টাকা দিন)
+                                    {!order.payment_method || order.payment_method === 'cod'
+                                        ? 'ক্যাশ অন ডেলিভারি (পণ্য হাতে পেয়ে টাকা দিন)'
+                                        : `${order.payment_method.toUpperCase()} — পেমেন্ট যাচাই সাপেক্ষে`}
                                 </span>
                             </div>
                             <span className="text-xl font-bold text-price">
