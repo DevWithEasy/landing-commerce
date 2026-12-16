@@ -6,14 +6,15 @@ import {
     ShieldCheck,
     Truck,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StorefrontLayout } from '@/Layouts/StorefrontLayout';
 import { HeroSlider } from '@/Shared/HeroSlider';
 import { ProductCard } from '@/Shared/ProductCard';
 import { SafeImage } from '@/Shared/SafeImage';
 import { SeoHead } from '@/Shared/SeoHead';
+import { productGridClasses } from '@/Shared/Storefront/productGrid';
 import type { Category } from '@/types';
-import type { StorefrontHomeProps } from '@/types/storefront';
+import type { HomepageSectionKey, StorefrontHomeProps } from '@/types/storefront';
 
 function CategorySectionSkeleton() {
     return (
@@ -49,7 +50,18 @@ export default function Home({
     otherProducts = [],
     theme,
     sectionsConfig,
+    storefrontHomepageConfigured, storefrontHomepage, storefrontProductCardConfigured, storefrontProductCard,
 }: StorefrontHomeProps) {
+    const homeConfig = storefrontHomepageConfigured ? storefrontHomepage : null;
+    const cardConfig = storefrontProductCardConfigured ? storefrontProductCard : null;
+    const productGrid = productGridClasses(cardConfig, 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5');
+    const section = (key: HomepageSectionKey) => homeConfig?.sections.find(item => item.key === key);
+    const enabled = (key: HomepageSectionKey, legacy: boolean) => homeConfig ? (section(key)?.enabled ?? false) : legacy;
+    const categoryEnabled = enabled('category_sections', sectionsConfig.category_sections_enabled);
+    const customHeading = (key: HomepageSectionKey) => {
+        const item = section(key);
+        return item && (item.title || item.subtitle || item.view_all_label) ? <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 pt-5 sm:px-6 lg:px-8"><div>{item.title && <h2 className="text-2xl font-bold text-ink">{item.title}</h2>}{item.subtitle && <p className="mt-1 text-sm text-muted">{item.subtitle}</p>}</div>{item.view_all_label && <Link href="/shop" className="text-xs font-semibold text-stone-700 hover:text-price">{item.view_all_label} →</Link>}</div> : null;
+    };
     const [loadedCategorySections, setLoadedCategorySections] = useState<Category[]>(categorySections);
     const [pendingCategoryIds, setPendingCategoryIds] = useState<number[]>(remainingCategoryIds);
     const [isLoadingNextCategory, setIsLoadingNextCategory] = useState<boolean>(false);
@@ -64,7 +76,7 @@ export default function Home({
     }, [remainingCategoryIds]);
 
     useEffect(() => {
-        if (!sectionsConfig.category_sections_enabled || pendingCategoryIds.length === 0) {
+        if (!categoryEnabled || pendingCategoryIds.length === 0) {
             return;
         }
 
@@ -109,7 +121,7 @@ export default function Home({
         return () => {
             observer.disconnect();
         };
-    }, [pendingCategoryIds, isLoadingNextCategory, sectionsConfig.category_sections_enabled]);
+    }, [pendingCategoryIds, isLoadingNextCategory, categoryEnabled]);
     const homeJsonLd = useMemo(() => {
         const origin = typeof window !== 'undefined' ? window.location.origin : '';
         return [
@@ -142,25 +154,22 @@ export default function Home({
         ];
     }, [theme]);
 
-    return (
-        <StorefrontLayout theme={theme} categories={categories}>
-            <SeoHead
-                title={`${theme.store_name} - Modern Online Shopping`}
-                description={`${theme.store_name} - Authentic products, attractive discounts & fast Cash on Delivery across Bangladesh.`}
-                canonicalUrl="/"
-                theme={theme}
-                jsonLd={homeJsonLd}
-            />
-
+    const sectionViews: Record<HomepageSectionKey, ReactNode> = {
+        hero_slider: <>
+{homeConfig && section('hero_slider')?.enabled && customHeading('hero_slider')}
             {/* 1. Hero Slider Section */}
-            {sectionsConfig.hero_slider_enabled && (
+            {enabled('hero_slider', sectionsConfig.hero_slider_enabled) && (
                 <section>
                     <HeroSlider sliders={sliders} theme={theme} defaultHero={defaultHero} />
                 </section>
             )}
 
+
+        </>,
+        categories: <>
+{homeConfig && section('categories')?.enabled && customHeading('categories')}
             {/* 2. Compact Category Strip (matching mockup) */}
-            {sectionsConfig.categories_enabled && categories.length > 0 && (
+            {enabled('categories', sectionsConfig.categories_enabled) && categories.length > 0 && (
                 <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
                     <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-10 gap-3">
                         {categories.slice(0, 10).map((cat) => (
@@ -191,23 +200,27 @@ export default function Home({
                 </section>
             )}
 
+
+        </>,
+        new_arrivals: <>
+{homeConfig && section('new_arrivals')?.enabled && section('new_arrivals')?.subtitle && <p className="mx-auto max-w-7xl px-4 pt-5 text-sm text-muted sm:px-6 lg:px-8">{section('new_arrivals')?.subtitle}</p>}
             {/* 3. New Arrivals Section */}
-            {sectionsConfig.new_arrivals_enabled && newArrivals.length > 0 && (
+            {enabled('new_arrivals', sectionsConfig.new_arrivals_enabled) && newArrivals.length > 0 && (
                 <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                     <div className="flex items-center justify-between mb-6">
                         <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
-                            New Arrivals
+                            {section('new_arrivals')?.title ?? 'New Arrivals'}
                         </h2>
                         <Link
                             href="/shop?sort=latest"
                             className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-stone-700 hover:text-price transition"
                         >
-                            <span>View All</span>
+                            <span>{section('new_arrivals')?.view_all_label ?? 'View All'}</span>
                             <ArrowRight className="w-4 h-4" />
                         </Link>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+                    <div className={productGrid}>
                         {newArrivals.slice(0, 8).map((product) => (
                             <ProductCard key={product.id} product={product} />
                         ))}
@@ -215,8 +228,11 @@ export default function Home({
                 </section>
             )}
 
+
+        </>,
+        category_sections: <>
             {/* 4. Category Collection Product Showcases (with Lazy Infinite Scroll) */}
-            {sectionsConfig.category_sections_enabled && loadedCategorySections.length > 0 && (
+            {categoryEnabled && (loadedCategorySections.length > 0 || pendingCategoryIds.length > 0) && (
                 <div className="space-y-4">
                     {loadedCategorySections.map((catSection) => {
                         if (!catSection.products || catSection.products.length === 0) return null;
@@ -229,11 +245,11 @@ export default function Home({
                                 <div className="flex items-center justify-between mb-6">
                                     <div>
                                         <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
-                                            {catSection.name}
+                                            {section('category_sections')?.title || catSection.name}
                                         </h2>
-                                        {catSection.description && (
+                                        {(section('category_sections')?.subtitle || catSection.description) && (
                                             <p className="text-xs text-muted mt-1 max-w-xl line-clamp-1">
-                                                {catSection.description}
+                                                {section('category_sections')?.subtitle || catSection.description}
                                             </p>
                                         )}
                                     </div>
@@ -241,12 +257,12 @@ export default function Home({
                                         href={`/category/${catSection.slug}`}
                                         className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-stone-700 hover:text-price transition shrink-0"
                                     >
-                                        <span>View All</span>
+                                        <span>{section('category_sections')?.view_all_label ?? 'View All'}</span>
                                         <ArrowRight className="w-4 h-4" />
                                     </Link>
                                 </div>
 
-                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+                                <div className={productGrid}>
                                     {catSection.products.slice(0, 8).map((product) => (
                                         <ProductCard key={product.id} product={product} />
                                     ))}
@@ -264,22 +280,22 @@ export default function Home({
                     )}
 
                     {/* 4.b Others Product Section (renders at the very end of category streams) */}
-                    {pendingCategoryIds.length === 0 && otherProducts.length > 0 && (
+                    {!homeConfig && pendingCategoryIds.length === 0 && otherProducts.length > 0 && (
                         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                             <div className="flex items-center justify-between mb-6">
                                 <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
-                                    Others Product
+                                    {section('other_products')?.title ?? 'Others Product'}
                                 </h2>
                                 <Link
                                     href="/shop"
                                     className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-stone-700 hover:text-price transition"
                                 >
-                                    <span>View All</span>
+                                    <span>{section('other_products')?.view_all_label ?? 'View All'}</span>
                                     <ArrowRight className="w-4 h-4" />
                                 </Link>
                             </div>
 
-                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+                            <div className={productGrid}>
                                 {otherProducts.slice(0, 8).map((product) => (
                                     <ProductCard key={product.id} product={product} />
                                 ))}
@@ -289,23 +305,27 @@ export default function Home({
                 </div>
             )}
 
+
+        </>,
+        other_products: <>
+{homeConfig && section('other_products')?.enabled && section('other_products')?.subtitle && <p className="mx-auto max-w-7xl px-4 pt-5 text-sm text-muted sm:px-6 lg:px-8">{section('other_products')?.subtitle}</p>}
             {/* If category sections disabled but uncategorized products exist */}
-            {!sectionsConfig.category_sections_enabled && otherProducts.length > 0 && (
+            {enabled('other_products', !sectionsConfig.category_sections_enabled) && (homeConfig || !categoryEnabled) && otherProducts.length > 0 && (
                 <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                     <div className="flex items-center justify-between mb-6">
                         <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
-                            Others Product
+                            {section('other_products')?.title ?? 'Others Product'}
                         </h2>
                         <Link
                             href="/shop"
                             className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-stone-700 hover:text-price transition"
                         >
-                            <span>View All</span>
+                            <span>{section('other_products')?.view_all_label ?? 'View All'}</span>
                             <ArrowRight className="w-4 h-4" />
                         </Link>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+                    <div className={productGrid}>
                         {otherProducts.slice(0, 8).map((product) => (
                             <ProductCard key={product.id} product={product} />
                         ))}
@@ -313,8 +333,12 @@ export default function Home({
                 </section>
             )}
 
+
+        </>,
+        promo_banners: <>
+{homeConfig && section('promo_banners')?.enabled && customHeading('promo_banners')}
             {/* 5. Dual Promo Banners (Seasonal Sale + Combo Deals) */}
-            {(promoBanners?.enabled ?? true) && (
+            {enabled('promo_banners', promoBanners?.enabled ?? true) && (
                 <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                         {/* Left: Deep Forest Green Seasonal Sale (no gradient) */}
@@ -403,8 +427,12 @@ export default function Home({
                 </section>
             )}
 
+
+        </>,
+        trust_badges: <>
+{homeConfig && section('trust_badges')?.enabled && customHeading('trust_badges')}
             {/* 6. 4-Column Trust & Value Proposition Badges */}
-            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 pt-2">
+            {enabled('trust_badges', true) && (homeConfig ? <section className="mx-auto max-w-7xl px-4 pb-12 pt-2 sm:px-6 lg:px-8"><div className="grid grid-cols-2 gap-5 rounded-xl border border-line/80 bg-surface px-6 py-5 lg:grid-cols-4">{homeConfig.trust_badges.filter(item => item.visible).map(item => { const Icon = {truck: Truck, refresh: RefreshCw, shield: ShieldCheck, headphones: Headphones}[item.icon]; return <div key={item.id} className="flex items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cta/10 text-price"><Icon className="h-5 w-5" aria-hidden="true" /></div><div><h4 className="text-xs font-bold text-ink sm:text-sm">{item.title}</h4><p className="text-[11px] text-muted">{item.subtitle}</p></div></div>; })}</div></section> : (            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 pt-2">
                 <div className="bg-surface rounded-xl border border-line/80 px-6 py-5 grid grid-cols-2 lg:grid-cols-4 gap-5">
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-cta/10 flex items-center justify-center shrink-0 text-price">
@@ -446,7 +474,23 @@ export default function Home({
                         </div>
                     </div>
                 </div>
-            </section>
+            </section>))}
+
+        </>,
+    };
+    const sectionOrder: HomepageSectionKey[] = homeConfig ? homeConfig.sections.map(item => item.key) : ['hero_slider', 'categories', 'new_arrivals', 'category_sections', 'other_products', 'promo_banners', 'trust_badges'];
+
+    return (
+        <StorefrontLayout theme={theme} categories={categories}>
+            <SeoHead
+                title={`${theme.store_name} - Modern Online Shopping`}
+                description={`${theme.store_name} - Authentic products, attractive discounts & fast Cash on Delivery across Bangladesh.`}
+                canonicalUrl="/"
+                theme={theme}
+                jsonLd={homeJsonLd}
+            />
+
+            {sectionOrder.map(key => <Fragment key={key}>{sectionViews[key]}</Fragment>)}
         </StorefrontLayout>
     );
 }

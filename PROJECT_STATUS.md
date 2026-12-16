@@ -1,10 +1,10 @@
 # Project Status & Session Handover: Landing Commerce Starter Kit
 
-## Current handoff: Storefront Customizer (Phases 1–3)
+## Current handoff: Storefront Customizer (Phases 1–4)
 
-`STOREFRONT_CUSTOMIZER_PLAN.md` Phases 1–3 add settings defaults, sanitizers, non-admin Inertia props and configured flags; gated save/reset routes with bilingual validation; and a compact bilingual three-tab editor with illustrative previews. Save/reset operate on the current tab only, with unsaved changes retained in other tabs. Storefront rendering is not connected yet. Phase 4 must consult configured flags to preserve current behavior, including existing homepage settings. Phases 4–5 remain pending.
+`STOREFRONT_CUSTOMIZER_PLAN.md` Phases 1–4 add settings defaults, sanitizers, non-admin Inertia props and configured flags; gated save/reset routes; the compact bilingual editor; and rendering integration for product cards, homepage, shop, product detail and storefront checkout. Each configured flag is independent; unconfigured or reset areas retain legacy rendering. Homepage category sections retain lazy loading. Campaign landing pages were not changed. Phase 5 verification and documentation remain pending.
 
-Verification in this environment: PHP-WASM syntax and standalone request-rule/sanitizer checks, `npm run type-check`, targeted ESLint, the full JS suite (159/159, bounded concurrency), and `npm run build` passed. Laravel/Pest and Pint were not run because PHP CLI, Composer and vendor are unavailable. The production build reports a large-chunk warning. No real browser/device testing was performed.
+Verification in this environment: PHP-WASM syntax checks, standalone config checks from earlier phases, `npm run type-check`, targeted ESLint (one existing checkout effect dependency warning), the full JS suite (162/162, bounded concurrency), and `npm run build` passed. The new jsdom integration tests use stubs for Inertia, the storefront layout and quick-selection modal; they do not prove real browser, backend cart/checkout or device behavior. Laravel/Pest and Pint were not run because PHP CLI, Composer and vendor are unavailable. The production build reports a large-chunk warning.
 
 ## Current handoff: Header & Footer Customizer
 

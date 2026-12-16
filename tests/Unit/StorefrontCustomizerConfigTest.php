@@ -42,7 +42,7 @@ it('sanitizes product and checkout labels, switches and colors without accepting
         'checkout' => ['page_title' => "<b>Checkout</b>\x01", 'submit_button_bg' => '#f00', 'show_trust_note' => false, 'unknown' => 'x'],
     ], new SettingsService);
     expect($config['product_detail']['show_whatsapp_order'])->toBeFalse()->and($config['product_detail']['order_now_label'])->toBe('badOrder')
-        ->and($config['product_detail']['colors']['primary_btn_bg'])->toBe('#f96d16')
+        ->and($config['product_detail']['colors']['primary_btn_bg'])->toBe('#0b3b2e')
         ->and($config['checkout']['page_title'])->toBe('Checkout')->and($config['checkout']['submit_button_bg'])->toBe('#f00')
         ->and($config['checkout']['show_trust_note'])->toBeFalse()->and($config['checkout'])->not->toHaveKey('unknown');
 });

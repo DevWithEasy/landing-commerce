@@ -23,6 +23,8 @@ import { StorefrontLayout } from '@/Layouts/StorefrontLayout';
 import { ProductCard, formatBdt } from '@/Shared/ProductCard';
 import { SafeImage } from '@/Shared/SafeImage';
 import { SeoHead } from '@/Shared/SeoHead';
+import { safeStorefrontColor } from '@/Shared/Storefront/safeLinks';
+import { productGridClasses } from '@/Shared/Storefront/productGrid';
 import type { ProductImage, ProductVariant } from '@/types';
 import type { StorefrontProductProps } from '@/types/storefront';
 
@@ -37,7 +39,12 @@ export default function ProductDetail({
     relatedProducts,
     deliveryInfo,
     theme,
+    storefrontProductCheckoutConfigured, storefrontProductCheckout, storefrontProductCardConfigured, storefrontProductCard,
 }: StorefrontProductProps) {
+    const custom = storefrontProductCheckoutConfigured ? storefrontProductCheckout?.product_detail : null;
+    const customColors = custom?.colors;
+    const primaryStyle = customColors ? {backgroundColor:safeStorefrontColor(customColors.primary_btn_bg, '#0b3b2e'),color:safeStorefrontColor(customColors.primary_btn_text, '#ffffff')} : undefined;
+    const secondaryStyle = customColors ? {backgroundColor:safeStorefrontColor(customColors.secondary_btn_bg, '#f96d16'),color:safeStorefrontColor(customColors.secondary_btn_text, '#ffffff')} : undefined;
     // 1. Available Variants & Combo Pack Setup
     const comboPackSize = Math.max(1, Number(product.combo_pack_size || 1));
     const isComboProduct = comboPackSize > 1;
@@ -956,13 +963,15 @@ export default function ProductDetail({
                                 <button
                                     type="button"
                                     onClick={handleAddToCart}
+                                    style={secondaryStyle}
                                     disabled={!isCurrentInStock || isAddingToCart}
                                     className="flex items-center justify-center gap-2 h-11 px-4 bg-cta hover:bg-cta-hover text-cta-text rounded-lg font-semibold text-xs sm:text-sm transition disabled:opacity-60"
                                 >
                                     <ShoppingCart className="w-4 h-4" />
-                                    <span>{isAddingToCart ? 'Adding...' : 'Add to Cart'}</span>
+                                    <span>{isAddingToCart ? 'Adding...' : (custom?.add_to_cart_label ?? 'Add to Cart')}</span>
                                 </button>
 
+                                {(custom?.show_wishlist_button ?? true) && (
                                 <button
                                     type="button"
                                     onClick={handleWishlistToggle}
@@ -975,12 +984,14 @@ export default function ProductDetail({
                                     <Heart className={`w-4 h-4 ${wishlistAdded ? 'fill-highlight text-highlight' : ''}`} />
                                     <span>Add to Wishlist</span>
                                 </button>
+                                )}
                             </div>
 
                             {/* Direct COD Order Button */}
                             <Link
                                 href={buyNowUrl}
                                 onClick={handleOrderNow}
+                                style={isCurrentInStock ? primaryStyle : undefined}
                                 className={`flex items-center justify-center gap-2 w-full h-11 px-4 rounded-lg font-semibold text-xs sm:text-sm transition ${
                                     isCurrentInStock
                                         ? 'bg-brand hover:bg-brand-hover text-white'
@@ -988,19 +999,20 @@ export default function ProductDetail({
                                 }`}
                             >
                                 <ShoppingBag className="w-4 h-4" />
-                                <span>Order Now — Cash on Delivery ({formatBdt(currentPrice * quantity)})</span>
+                                <span>{custom ? custom.order_now_label : 'Order Now — Cash on Delivery'} ({formatBdt(currentPrice * quantity)})</span>
                             </Link>
 
-                            {theme.store_whatsapp && (
+                            {cleanWhatsapp && (custom?.show_whatsapp_order ?? true) && (
                                 <a
                                     href={`https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(
-                                        `Hello, I would like to order "${product.title}".`
+                                        custom ? `Hello, I would like to order "${product.title}". Price: ${formatBdt(currentPrice)}.` : `Hello, I would like to order "${product.title}".`
                                     )}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
+                                    style={customColors ? {backgroundColor:safeStorefrontColor(customColors.whatsapp_btn_bg, '#25d366'),color:safeStorefrontColor(customColors.whatsapp_btn_text, '#ffffff')} : undefined}
                                     className="inline-flex w-full items-center justify-center gap-2 h-10 px-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold transition"
                                 >
-                                    <span>Order via WhatsApp</span>
+                                    <span>{custom?.whatsapp_order_label ?? 'Order via WhatsApp'}</span>
                                 </a>
                             )}
                         </div>
@@ -1034,6 +1046,7 @@ export default function ProductDetail({
                                     <p className="text-[10px] text-gray-500 truncate">All over BD</p>
                                 </div>
                             </div>
+                            {(custom?.show_return_policy ?? true) && (
                             <div className="flex items-center gap-1.5">
                                 <RefreshCw className="w-4 h-4 text-highlight shrink-0" />
                                 <div className="min-w-0">
@@ -1043,6 +1056,7 @@ export default function ProductDetail({
                                     </p>
                                 </div>
                             </div>
+                            )}
                             <div className="flex items-center gap-1.5">
                                 <ShieldCheck className="w-4 h-4 text-highlight shrink-0" />
                                 <div className="min-w-0">
@@ -1072,6 +1086,7 @@ export default function ProductDetail({
                                     </div>
                                 </div>
 
+                                {(custom?.show_delivery_box ?? true) && (
                                 <div className="flex items-start gap-3">
                                     <div className="w-8 h-8 rounded-full bg-emerald-50 text-heading flex items-center justify-center shrink-0">
                                         <Truck className="w-4 h-4" />
@@ -1084,7 +1099,9 @@ export default function ProductDetail({
                                         </p>
                                     </div>
                                 </div>
+                                )}
 
+                                {(custom?.show_return_policy ?? true) && (
                                 <div className="flex items-start gap-3">
                                     <div className="w-8 h-8 rounded-full bg-emerald-50 text-heading flex items-center justify-center shrink-0">
                                         <RefreshCw className="w-4 h-4" />
@@ -1096,6 +1113,7 @@ export default function ProductDetail({
                                         </p>
                                     </div>
                                 </div>
+                                )}
 
                                 <div className="flex items-start gap-3">
                                     <div className="w-8 h-8 rounded-full bg-emerald-50 text-heading flex items-center justify-center shrink-0">
@@ -1273,11 +1291,11 @@ export default function ProductDetail({
                 </div>
 
                 {/* You Might Also Like */}
-                {relatedProducts && relatedProducts.length > 0 && (
+                {(custom?.show_related_products ?? true) && relatedProducts && relatedProducts.length > 0 && (
                     <div className="mt-12">
                         <div className="flex items-center justify-between mb-6">
                             <h2 className="font-serif text-2xl font-bold text-ink tracking-tight">
-                                You Might Also Like
+                                {custom?.related_title ?? 'You Might Also Like'}
                             </h2>
                             <Link
                                 href="/shop"
@@ -1287,7 +1305,7 @@ export default function ProductDetail({
                             </Link>
                         </div>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+                        <div className={productGridClasses(storefrontProductCardConfigured ? storefrontProductCard : null, 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5')}>
                             {relatedProducts.slice(0, 4).map((rel) => (
                                 <ProductCard key={rel.id} product={rel} />
                             ))}
@@ -1308,22 +1326,24 @@ export default function ProductDetail({
                     <button
                         type="button"
                         onClick={handleAddToCart}
+                        style={secondaryStyle}
                         disabled={!isCurrentInStock || isAddingToCart}
                         className="h-10 px-3.5 rounded-lg bg-cta hover:bg-cta-hover text-cta-text text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50"
                     >
                         <ShoppingCart className="w-3.5 h-3.5" />
-                        <span>{isAddingToCart ? 'Adding...' : 'Add to Cart'}</span>
+                        <span>{isAddingToCart ? 'Adding...' : (custom?.add_to_cart_label ?? 'Add to Cart')}</span>
                     </button>
                     <Link
                         href={buyNowUrl}
                         onClick={handleOrderNow}
+                        style={isCurrentInStock ? primaryStyle : undefined}
                         className={`h-10 px-4 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
                             isCurrentInStock
                                 ? 'bg-brand hover:bg-brand-hover text-white'
                                 : 'bg-stone-200 text-stone-400 pointer-events-none'
                         }`}
                     >
-                        <span>Order Now</span>
+                        <span>{custom?.order_now_label ?? 'Order Now'}</span>
                     </Link>
                 </div>
             </div>

@@ -19,6 +19,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { StorefrontLayout } from '@/Layouts/StorefrontLayout';
 import { SafeImage } from '@/Shared/SafeImage';
 import { trackAddPaymentInfo, trackInitiateCheckout } from '@/Shared/Tracking';
+import { safeStorefrontColor } from '@/Shared/Storefront/safeLinks';
 import type { CheckoutShowProps, PaymentMethod, ProductVariant, ShippingMethod } from '@/types';
 
 function generateUuid(): string {
@@ -52,7 +53,9 @@ export default function CheckoutShow({
     categories = [],
     checkoutFields = [],
     checkoutFormToken,
+    storefrontProductCheckoutConfigured, storefrontProductCheckout,
 }: CheckoutShowProps) {
+    const custom = storefrontProductCheckoutConfigured ? storefrontProductCheckout?.checkout : null;
     const isCartMode = mode === 'cart' && !!cart && cart.items.length > 0;
 
     // 1. Variant & Quantity selection (for direct mode)
@@ -409,10 +412,10 @@ export default function CheckoutShow({
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-7">
                     <div>
                         <h1 className="font-serif text-3xl sm:text-4xl font-bold text-gray-900 tracking-tight">
-                            Checkout
+                            {custom?.page_title ?? 'Checkout'}
                         </h1>
                         <p className="text-xs sm:text-sm text-gray-500 mt-1">
-                            Complete your order in a few simple steps.
+                            {custom?.page_subtitle ?? 'Complete your order in a few simple steps.'}
                         </p>
                     </div>
 
@@ -705,6 +708,7 @@ export default function CheckoutShow({
 
                                 <button
                                     type="submit"
+                                    style={custom ? {backgroundColor:safeStorefrontColor(custom.submit_button_bg, '#f96d16'),color:safeStorefrontColor(custom.submit_button_text, '#ffffff')} : undefined}
                                     disabled={isSubmitting || activePaymentMethods.length === 0 || !agreedTerms}
                                     className="inline-flex items-center justify-center gap-2 h-11 px-7 bg-cta hover:bg-cta-hover text-cta-text font-semibold text-sm rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
                                 >
@@ -715,7 +719,7 @@ export default function CheckoutShow({
                                         </>
                                     ) : (
                                         <>
-                                            <span>Place Order ({formatBdt(grandTotal)})</span>
+                                            <span>{custom?.submit_button_label ?? 'Place Order'} ({formatBdt(grandTotal)})</span>
                                             <ArrowRight className="w-4 h-4" />
                                         </>
                                     )}
@@ -898,7 +902,9 @@ export default function CheckoutShow({
                         </div>
 
                         {/* Soft Green Trust Card matching Velure Reference */}
+                        {(custom?.show_trust_note ?? true) && (
                         <div className="bg-emerald-50/70 border border-emerald-200/70 rounded-2xl p-5 space-y-3.5">
+                            {custom?.trust_note_text && <p className="text-xs text-gray-700">{custom.trust_note_text}</p>}
                             <div className="flex items-start gap-3">
                                 <Truck className="w-5 h-5 text-heading shrink-0 mt-0.5" />
                                 <div>
@@ -928,6 +934,7 @@ export default function CheckoutShow({
                                 </div>
                             </div>
                         </div>
+                        )}
                     </div>
                 </div>
                 </div>

@@ -60,10 +60,10 @@ final class StorefrontCustomizerConfig
                 'show_delivery_box' => true, 'show_return_policy' => true, 'show_wishlist_button' => true,
                 'show_whatsapp_order' => true, 'show_related_products' => true,
                 'add_to_cart_label' => 'Add to Cart', 'order_now_label' => 'Order Now',
-                'whatsapp_order_label' => 'Order via WhatsApp', 'related_title' => 'Related Products',
+                'whatsapp_order_label' => 'Order via WhatsApp', 'related_title' => 'You Might Also Like',
                 'colors' => [
-                    'primary_btn_bg' => $colors['cta'], 'primary_btn_text' => $colors['cta-text'],
-                    'secondary_btn_bg' => $colors['brand'], 'secondary_btn_text' => '#ffffff',
+                    'primary_btn_bg' => $colors['brand'], 'primary_btn_text' => '#ffffff',
+                    'secondary_btn_bg' => $colors['cta'], 'secondary_btn_text' => $colors['cta-text'],
                     'whatsapp_btn_bg' => '#25d366', 'whatsapp_btn_text' => '#ffffff',
                 ],
             ],

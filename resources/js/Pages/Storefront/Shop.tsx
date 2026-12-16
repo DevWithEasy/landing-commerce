@@ -19,6 +19,7 @@ import { Pagination } from '@/Shared/Pagination';
 import { formatBdt, ProductCard } from '@/Shared/ProductCard';
 import { SafeImage } from '@/Shared/SafeImage';
 import { SeoHead } from '@/Shared/SeoHead';
+import { productGridClasses } from '@/Shared/Storefront/productGrid';
 import type { StorefrontShopProps } from '@/types/storefront';
 
 export default function Shop({
@@ -27,6 +28,7 @@ export default function Shop({
     selectedCategory,
     filters,
     theme,
+    storefrontProductCardConfigured, storefrontProductCard,
 }: StorefrontShopProps) {
     const [search, setSearch] = useState(filters.search || '');
     const [sort, setSort] = useState(filters.sort || 'latest');
@@ -642,7 +644,7 @@ export default function Shop({
                         ) : (
                             <>
                                 {viewMode === 'grid' ? (
-                                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+                                    <div className={productGridClasses(storefrontProductCardConfigured ? storefrontProductCard : null, 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5')}>
                                         {products.data.map((product) => (
                                             <ProductCard key={product.id} product={product} />
                                         ))}
