@@ -50,9 +50,11 @@ test('invalid custom method lists, cross-product variants and excessive prices a
     $bad = $this->config; $bad['shipping_method_ids'] = []; $bad['payment_method_codes'] = [];
     $this->patchJson($url, $bad)->assertUnprocessable()->assertJsonValidationErrors(['shipping_method_ids', 'payment_method_codes']);
     $bad = $this->config; $bad['order_bump']['product_id'] = 999999;
-    $this->patchJson($url, $bad)->assertUnprocessable()->assertJsonPath('errors.order_bump.variant_id.0', 'সক্রিয় পণ্যের সঠিক ভ্যারিয়েন্ট নির্বাচন করুন।');
+    $response = $this->patchJson($url, $bad)->assertUnprocessable()->assertJsonValidationErrors('order_bump.variant_id');
+    expect($response->json('errors')['order_bump.variant_id'][0])->toBe('সক্রিয় পণ্যের সঠিক ভ্যারিয়েন্ট নির্বাচন করুন।');
     $bad = $this->config; $bad['order_bump']['offer_price'] = '80.01';
-    $this->patchJson($url, $bad)->assertUnprocessable()->assertJsonPath('errors.order_bump.offer_price.0', 'Offer Price বর্তমান বিক্রয়মূল্যের বেশি হতে পারবে না।');
+    $response = $this->patchJson($url, $bad)->assertUnprocessable()->assertJsonValidationErrors('order_bump.offer_price');
+    expect($response->json('errors')['order_bump.offer_price'][0])->toBe('Offer Price বর্তমান বিক্রয়মূল্যের বেশি হতে পারবে না।');
     $this->shipping->update(['is_active' => false]);
     $this->patchJson($url, $this->config)->assertUnprocessable()->assertJsonValidationErrors(['shipping_method_ids.0']);
     expect($this->page->fresh()->funnel_settings)->toBeNull();
@@ -68,4 +70,15 @@ test('admin landing page index reports funnel counts and revenue excluding cance
         ->assertInertia(fn (Assert $page) => $page->component('Admin/LandingPages/Index')->where('landingPages.data.0.orders_count', 5)
             ->where('landingPages.data.0.incomplete_orders_count', 2)->where('landingPages.data.0.orders_revenue', fn ($value) => (string) $value === '30.5' || (string) $value === '30.50')
             ->has('products.0.variants', 1)->has('shippingMethods', 1)->has('paymentMethods', 1)->has('funnelDefaults'));
+});
+
+test('funnel settings return English validation and JSON confirmation', function () {
+    $this->actingAs(User::factory()->create(['role' => 'super_admin']))->withUnencryptedCookie('admin_language', 'en');
+    $url = '/admin/landing-pages/'.$this->page->id.'/funnel';
+    $bad = $this->config;
+    $bad['order_bump']['offer_price'] = '80.01';
+    $response = $this->patchJson($url, $bad)->assertUnprocessable()->assertJsonValidationErrors('order_bump.offer_price');
+    expect($response->json('errors')['order_bump.offer_price'][0])->toBe('Offer price cannot exceed the current variant price.');
+    $this->patchJson($url, $this->config)->assertOk()->assertJsonPath('message', 'Funnel settings saved.')
+        ->assertJsonPath('funnel_settings.order_bump.headline', 'Extra');
 });

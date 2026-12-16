@@ -270,3 +270,10 @@ PHP-WASM lint, `npm run type-check`, build and the full bounded JS suite (173/17
 The bilingual landing-page admin list now exposes per-page order/incomplete counts and revenue, plus an accessible Funnel / Checkout editor for shipping, payment, bump and Thank You settings. The incomplete-order link opens the overall list, not a page-filtered view. The gated PATCH validates and sanitizes settings and checks current method/product/variant availability and price. A new composite order index migration is included but was not applied.
 
 TypeScript, targeted ESLint, build, PHP-WASM syntax and bounded JS suite (174/174) passed; the modal interaction test passed again after final label changes. Laravel/Pest and Pint cannot run without native PHP/vendor, and migrations, query plans, real browser and assistive-technology behavior remain unverified. Proceed to Phase 5 after approval.
+
+
+## Independent Landing Page Funnel — Phase 5 verification handoff
+
+Added explicit public published-page bump on/off, signed global-page spoofing and English admin JSON response cases; corrected assertions for Laravel's dotted validation-error keys. The plan's feature coverage is split across four focused `LandingPageFunnel*Test.php` files. TypeScript, full ESLint (0 errors, 4 hook warnings), production build, dedicated modal JS test and bounded JS suite (174/174) passed. PHP-WASM checked syntax for the edited tests only. Laravel/Pest could not start (`php: command not found`) and Pint was absent (`./vendor/bin/pint: No such file or directory`); no migrations or database operations were run.
+
+This is not a fully verified release: compare public query counts in the bump-only and first variant-image cases (absolute zero extra queries remains unmet/unverified), run Laravel/Blade tests and database migrations on an isolated compatible environment, and verify genuine concurrent MySQL stock/idempotency plus real browser/mobile/accessibility. The plan is retained pending user approval and review of these gaps.

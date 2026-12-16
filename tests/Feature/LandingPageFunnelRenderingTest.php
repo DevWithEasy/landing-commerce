@@ -8,6 +8,7 @@ use App\Modules\Checkout\Support\CheckoutFieldDefinitions;
 use App\Modules\Checkout\Support\CheckoutFormToken;
 use App\Modules\Orders\Models\IncompleteOrder;
 use App\Modules\PageBuilder\Models\LandingPage;
+use App\Modules\PageBuilder\Models\LandingPageRevision;
 use App\Modules\PageBuilder\Services\BlockRendererService;
 use App\Modules\Payments\Models\PaymentMethod;
 use App\Modules\Shipping\Models\ShippingMethod;
@@ -65,4 +66,16 @@ test('free delivery renders without shipping radios and signed incomplete captur
     expect(IncompleteOrder::where('draft_token', 'funnel_capture_12345')->firstOrFail()->landing_page_id)->toBe($this->page->id);
     $this->postJson('/checkout/incomplete', ['draft_token' => 'funnel_invalid_12345', 'source' => 'landing_page', 'checkout_form' => 'invalid', 'landing_page_id' => $this->page->id, 'customer_name' => 'Rahim', 'customer_phone' => '01712345679'])->assertOk();
     expect(IncompleteOrder::where('draft_token', 'funnel_invalid_12345')->firstOrFail()->landing_page_id)->toBeNull();
+});
+
+test('published landing page displays an enabled bump and omits it when disabled', function () {
+    $revision = LandingPageRevision::create([
+        'landing_page_id' => $this->page->id, 'revision_number' => 1, 'ast_content' => $this->ast,
+    ]);
+    $this->page->update(['published_revision_id' => $revision->id, 'funnel_settings' => [
+        'order_bump' => ['enabled' => true, 'product_id' => $this->product->id, 'variant_id' => $this->variant->id, 'headline' => 'Campaign bonus', 'offer_price' => '35.25'],
+    ]]);
+    $this->get('/p/'.$this->page->slug)->assertOk()->assertSee('Campaign bonus')->assertSee('data-funnel-order-bump', false);
+    $this->page->update(['funnel_settings' => null]);
+    $this->get('/p/'.$this->page->slug)->assertOk()->assertDontSee('data-funnel-order-bump', false)->assertDontSee('name="accept_order_bump"', false);
 });

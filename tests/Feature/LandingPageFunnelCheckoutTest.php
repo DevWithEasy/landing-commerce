@@ -83,3 +83,15 @@ test('thank you override is sanitized and private funnel settings are not expose
     $this->page->update(['funnel_settings' => null]);
     $this->get('/checkout/thank-you/'.$order->order_number)->assertInertia(fn (Assert $page) => $page->where('thankYouOverride', null));
 });
+
+test('a signed global page cannot be changed into another pages free shipping funnel', function () {
+    $global = LandingPage::create(['title' => 'Global', 'slug' => 'funnel-global', 'status' => 'published']);
+    $payload = [
+        'name' => 'Customer', 'phone' => '01712345678', 'address' => 'Dhaka', 'district' => 'Dhaka',
+        'idempotency_key' => (string) Str::uuid(), 'landing_page_id' => $this->page->id,
+        'shipping_method_id' => $this->paid->id, 'items' => [['variant_id' => $this->variant->id, 'quantity' => 1]],
+        'checkout_form' => CheckoutFormToken::issue(CheckoutFieldDefinitions::defaults(), $global->id, 'block'),
+    ];
+    $this->postJson(route('checkout.cod.store'), $payload)->assertCreated()
+        ->assertJsonPath('order.landing_page_id', $global->id)->assertJsonPath('order.shipping_fee', '75.50');
+});
