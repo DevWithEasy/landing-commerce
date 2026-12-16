@@ -9,13 +9,28 @@ use App\Modules\Settings\Services\SettingsService;
 /** Allowlisted presentation data; merchant text must always be rendered as text. */
 final class StorefrontCustomizerConfig
 {
+    /** Shared allowlists for both request validation and defensive sanitization. */
+    public const LAYOUT_CHOICES = [
+        'hero_layout' => ['boxed_slider', 'bento_split', 'sidebar_mega_hero', 'compact_flash_hero'],
+        'category_layout' => ['grid_cards', 'circle_story', 'icon_pills', 'tall_lookbook'],
+        'promo_layout' => ['dual_split', 'full_strip', 'three_column_mini', 'asymmetric_showcase'],
+        'section_heading_style' => ['classic', 'centered', 'accent_bar'],
+        'card_variant' => ['classic', 'editorial_minimal', 'tech_spec', 'grocery_quick_qty', 'bazaar_express'],
+        'shop_layout' => ['left_sidebar', 'top_filter_bar', 'compact_catalog'],
+        'shop_hero_style' => ['brand_banner', 'clean_minimal_header', 'compact_breadcrumb'],
+        'default_view' => ['grid', 'list'],
+        'detail_layout' => ['split_gallery', 'editorial_stacked', 'spec_first_wide'],
+        'tabs_style' => ['accordion', 'tabs', 'stacked_cards'],
+        'checkout_layout' => ['two_column_classic', 'express_single_column', 'compact_boxed'],
+    ];
+
     /** @return array<string, mixed> */
     public static function defaultProductCardConfig(SettingsService $settings): array
     {
         $colors = $settings->getStorefrontColors();
 
         return [
-            'card_style' => 'bordered', 'image_aspect' => '4/5', 'hover_zoom' => true,
+            'card_variant' => 'classic', 'card_style' => 'bordered', 'image_aspect' => '4/5', 'hover_zoom' => true,
             'border_radius' => 'xl', 'text_align' => 'left', 'desktop_columns' => 4, 'mobile_columns' => 2,
             'show_discount_badge' => true, 'show_stock_badge' => true, 'show_category' => false, 'show_wishlist' => true,
             'button_mode' => 'icon_cart', 'button_style' => 'solid', 'add_to_cart_label' => 'Add to Cart',
@@ -38,6 +53,8 @@ final class StorefrontCustomizerConfig
         ];
 
         return [
+            'hero_layout' => 'boxed_slider', 'category_layout' => 'grid_cards',
+            'promo_layout' => 'dual_split', 'section_heading_style' => 'classic',
             'sections' => array_map(static fn (array $entry): array => [
                 'key' => $entry[0], 'enabled' => true, 'title' => $entry[1], 'subtitle' => '',
                 'view_all_label' => in_array($entry[0], ['new_arrivals', 'category_sections', 'other_products'], true) ? 'View All' : '',
@@ -57,7 +74,9 @@ final class StorefrontCustomizerConfig
         $colors = $settings->getStorefrontColors();
 
         return [
+            'shop' => ['shop_layout' => 'left_sidebar', 'shop_hero_style' => 'brand_banner', 'default_view' => 'grid'],
             'product_detail' => [
+                'detail_layout' => 'split_gallery', 'tabs_style' => 'accordion',
                 'show_delivery_box' => true, 'show_return_policy' => true, 'show_wishlist_button' => true,
                 'show_whatsapp_order' => true, 'show_related_products' => true,
                 'add_to_cart_label' => 'Add to Cart', 'order_now_label' => 'Order Now',
@@ -69,6 +88,7 @@ final class StorefrontCustomizerConfig
                 ],
             ],
             'checkout' => [
+                'checkout_layout' => 'two_column_classic',
                 'page_title' => 'Checkout', 'page_subtitle' => 'Complete your order in a few simple steps.',
                 'submit_button_label' => 'Place Order', 'submit_button_bg' => $colors['cta'],
                 'submit_button_text' => $colors['cta-text'], 'show_trust_note' => true,
@@ -82,6 +102,7 @@ final class StorefrontCustomizerConfig
     {
         $defaults = self::defaultProductCardConfig($settings);
         $result = self::sanitizeFields($input, $defaults, [
+            'card_variant' => self::LAYOUT_CHOICES['card_variant'],
             'card_style' => ['bordered', 'shadow', 'minimal'], 'image_aspect' => ['1/1', '4/5', '4/3'],
             'border_radius' => ['none', 'md', 'xl', '2xl'], 'text_align' => ['left', 'center'],
             'button_mode' => ['icon_cart', 'add_to_cart', 'order_now', 'both', 'none'], 'button_style' => ['solid', 'outline'],
@@ -138,27 +159,32 @@ final class StorefrontCustomizerConfig
             ];
         }
 
-        return ['sections' => $sections, 'trust_badges' => $badges];
+        $result = self::sanitizeFields($input, $defaults, array_intersect_key(self::LAYOUT_CHOICES, array_flip(['hero_layout', 'category_layout', 'promo_layout', 'section_heading_style'])), []);
+        $result['sections'] = $sections;
+        $result['trust_badges'] = $badges;
+
+        return $result;
     }
 
     /** @param array<string, mixed> $input @return array<string, mixed> */
     public static function sanitizeProductCheckoutConfig(array $input, SettingsService $settings): array
     {
         $defaults = self::defaultProductCheckoutConfig($settings);
+        $shop = self::sanitizeFields(self::section($input, 'shop'), $defaults['shop'], array_intersect_key(self::LAYOUT_CHOICES, array_flip(['shop_layout', 'shop_hero_style', 'default_view'])), []);
         $detail = self::section($input, 'product_detail');
         $checkout = self::section($input, 'checkout');
-        $product = self::sanitizeFields($detail, $defaults['product_detail'], [], [
+        $product = self::sanitizeFields($detail, $defaults['product_detail'], array_intersect_key(self::LAYOUT_CHOICES, array_flip(['detail_layout', 'tabs_style'])), [
             'add_to_cart_label' => 120, 'order_now_label' => 120, 'whatsapp_order_label' => 120, 'related_title' => 160,
         ]);
         $product['colors'] = self::colors(self::section($detail, 'colors'), $defaults['product_detail']['colors']);
-        $checkoutResult = self::sanitizeFields($checkout, $defaults['checkout'], [], [
+        $checkoutResult = self::sanitizeFields($checkout, $defaults['checkout'], ['checkout_layout' => self::LAYOUT_CHOICES['checkout_layout']], [
             'page_title' => 160, 'page_subtitle' => 300, 'submit_button_label' => 120, 'trust_note_text' => 300,
         ]);
         foreach (['submit_button_bg', 'submit_button_text'] as $key) {
             $checkoutResult[$key] = self::color($checkout[$key] ?? null, $defaults['checkout'][$key]);
         }
 
-        return ['product_detail' => $product, 'checkout' => $checkoutResult];
+        return ['shop' => $shop, 'product_detail' => $product, 'checkout' => $checkoutResult];
     }
 
     /** @param array<string, mixed> $input @param array<string, mixed> $defaults @param array<string, list<string>> $choices @param array<string, int> $textLimits @return array<string, mixed> */

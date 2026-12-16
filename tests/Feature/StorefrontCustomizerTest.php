@@ -124,3 +124,55 @@ test('all individual tabs can be saved and reset independently with localized su
         }
     }
 });
+
+test('layout choices save per tab and flow into storefront shared props', function () {
+    $this->actingAs(storefrontCustomizerUser('super_admin'));
+    $payload = storefrontCustomizerPayload();
+    $payload['productCardConfig']['card_variant'] = 'tech_spec';
+    $payload['homepageConfig']['hero_layout'] = 'bento_split';
+    $payload['homepageConfig']['category_layout'] = 'circle_story';
+    $payload['homepageConfig']['promo_layout'] = 'full_strip';
+    $payload['homepageConfig']['section_heading_style'] = 'accent_bar';
+    $payload['productCheckoutConfig']['shop'] = ['shop_layout' => 'compact_catalog', 'shop_hero_style' => 'compact_breadcrumb', 'default_view' => 'list'];
+    $payload['productCheckoutConfig']['product_detail']['detail_layout'] = 'editorial_stacked';
+    $payload['productCheckoutConfig']['product_detail']['tabs_style'] = 'stacked_cards';
+    $payload['productCheckoutConfig']['checkout']['checkout_layout'] = 'compact_boxed';
+    foreach (['product_card' => 'productCardConfig', 'homepage' => 'homepageConfig', 'product_checkout' => 'productCheckoutConfig'] as $section => $key) {
+        $this->post('/admin/appearance/storefront', ['section' => $section, $key => $payload[$key]])->assertSessionHasNoErrors();
+    }
+    $settings = app(SettingsService::class);
+    expect($settings->getProductCardConfig()['card_variant'])->toBe('tech_spec')
+        ->and($settings->getHomepageConfig()['hero_layout'])->toBe('bento_split')
+        ->and($settings->getHomepageConfig()['category_layout'])->toBe('circle_story')
+        ->and($settings->getHomepageConfig()['promo_layout'])->toBe('full_strip')
+        ->and($settings->getHomepageConfig()['section_heading_style'])->toBe('accent_bar')
+        ->and($settings->getProductCheckoutConfig()['shop'])->toBe($payload['productCheckoutConfig']['shop'])
+        ->and($settings->getProductCheckoutConfig()['product_detail']['detail_layout'])->toBe('editorial_stacked')
+        ->and($settings->getProductCheckoutConfig()['product_detail']['tabs_style'])->toBe('stacked_cards')
+        ->and($settings->getProductCheckoutConfig()['checkout']['checkout_layout'])->toBe('compact_boxed');
+    foreach (['/', '/shop'] as $url) {
+        $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('storefrontProductCard.card_variant', 'tech_spec')->where('storefrontHomepage.hero_layout', 'bento_split')
+            ->where('storefrontProductCheckout.shop.default_view', 'list')->where('storefrontProductCheckout.product_detail.tabs_style', 'stacked_cards')
+            ->where('storefrontProductCheckout.checkout.checkout_layout', 'compact_boxed'));
+    }
+});
+
+test('invalid layout choices are rejected with English and Bengali feedback without persisting', function () {
+    $this->actingAs(storefrontCustomizerUser('super_admin'));
+    $payload = storefrontCustomizerPayload();
+    $payload['productCardConfig']['card_variant'] = 'unsafe';
+    $payload['homepageConfig']['hero_layout'] = 'unsafe';
+    $payload['productCheckoutConfig']['shop']['shop_layout'] = 'unsafe';
+    $payload['productCheckoutConfig']['product_detail']['tabs_style'] = 'unsafe';
+    $payload['productCheckoutConfig']['checkout']['checkout_layout'] = 'unsafe';
+    foreach (['en', 'bn'] as $language) {
+        $this->withUnencryptedCookie('admin_language', $language)->post('/admin/appearance/storefront', $payload)
+            ->assertSessionHasErrors(['productCardConfig.card_variant', 'homepageConfig.hero_layout', 'productCheckoutConfig.shop.shop_layout', 'productCheckoutConfig.product_detail.tabs_style', 'productCheckoutConfig.checkout.checkout_layout']);
+        $error = session('errors')->first('homepageConfig.hero_layout');
+        expect($error)->toContain($language === 'bn' ? 'নির্বাচিত' : 'selected');
+    }
+    $settings = app(SettingsService::class);
+    expect($settings->has('storefront.product_card_config'))->toBeFalse()
+        ->and($settings->has('storefront.homepage_config'))->toBeFalse()->and($settings->has('storefront.product_checkout_config'))->toBeFalse();
+});

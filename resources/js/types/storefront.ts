@@ -115,6 +115,17 @@ export interface StorefrontFooterConfig {
     colors: { bg_color: string; heading_color: string; text_color: string; link_hover_color: string; border_color: string };
 }
 
+export type HeroLayoutVariant = 'boxed_slider' | 'bento_split' | 'sidebar_mega_hero' | 'compact_flash_hero';
+export type CategoryStripVariant = 'grid_cards' | 'circle_story' | 'icon_pills' | 'tall_lookbook';
+export type PromoBannerLayoutVariant = 'dual_split' | 'full_strip' | 'three_column_mini' | 'asymmetric_showcase';
+export type SectionHeadingStyle = 'classic' | 'centered' | 'accent_bar';
+export type ProductCardVariant = 'classic' | 'editorial_minimal' | 'tech_spec' | 'grocery_quick_qty' | 'bazaar_express';
+export type ShopLayoutVariant = 'left_sidebar' | 'top_filter_bar' | 'compact_catalog';
+export type ShopHeroStyle = 'brand_banner' | 'clean_minimal_header' | 'compact_breadcrumb';
+export type ProductDetailLayoutVariant = 'split_gallery' | 'editorial_stacked' | 'spec_first_wide';
+export type ProductTabsStyle = 'accordion' | 'tabs' | 'stacked_cards';
+export type CheckoutLayoutVariant = 'two_column_classic' | 'express_single_column' | 'compact_boxed';
+
 export type ProductCardStyle = 'bordered' | 'shadow' | 'minimal';
 export type ProductCardAspect = '1/1' | '4/5' | '4/3';
 export type ProductCardRadius = 'none' | 'md' | 'xl' | '2xl';
@@ -122,7 +133,7 @@ export type ProductCardAlign = 'left' | 'center';
 export type ProductCardButtonMode = 'icon_cart' | 'add_to_cart' | 'order_now' | 'both' | 'none';
 export type ProductCardButtonStyle = 'solid' | 'outline';
 export interface StorefrontProductCardConfig {
-    card_style: ProductCardStyle; image_aspect: ProductCardAspect; hover_zoom: boolean;
+    card_variant: ProductCardVariant; card_style: ProductCardStyle; image_aspect: ProductCardAspect; hover_zoom: boolean;
     border_radius: ProductCardRadius; text_align: ProductCardAlign; desktop_columns: 3 | 4 | 5; mobile_columns: 1 | 2;
     show_discount_badge: boolean; show_stock_badge: boolean; show_category: boolean; show_wishlist: boolean;
     button_mode: ProductCardButtonMode; button_style: ProductCardButtonStyle;
@@ -132,12 +143,17 @@ export interface StorefrontProductCardConfig {
 export type HomepageSectionKey = 'hero_slider' | 'trust_badges' | 'categories' | 'new_arrivals' | 'promo_banners' | 'category_sections' | 'other_products';
 export interface HomepageSectionItem { key: HomepageSectionKey; enabled: boolean; title: string; subtitle: string; view_all_label: string }
 export interface HomepageTrustBadge { id: string; icon: 'truck' | 'shield' | 'refresh' | 'headphones'; title: string; subtitle: string; visible: boolean }
-export interface StorefrontHomepageConfig { sections: HomepageSectionItem[]; trust_badges: HomepageTrustBadge[] }
+export interface StorefrontHomepageConfig {
+    hero_layout: HeroLayoutVariant; category_layout: CategoryStripVariant; promo_layout: PromoBannerLayoutVariant;
+    section_heading_style: SectionHeadingStyle; sections: HomepageSectionItem[]; trust_badges: HomepageTrustBadge[];
+}
 export interface StorefrontProductCheckoutConfig {
+    shop: { shop_layout: ShopLayoutVariant; shop_hero_style: ShopHeroStyle; default_view: 'grid' | 'list' };
     product_detail: {
+        detail_layout: ProductDetailLayoutVariant; tabs_style: ProductTabsStyle;
         show_delivery_box: boolean; show_return_policy: boolean; show_wishlist_button: boolean; show_whatsapp_order: boolean; show_related_products: boolean;
         add_to_cart_label: string; order_now_label: string; whatsapp_order_label: string; related_title: string;
         colors: { primary_btn_bg: string; primary_btn_text: string; secondary_btn_bg: string; secondary_btn_text: string; whatsapp_btn_bg: string; whatsapp_btn_text: string };
     };
-    checkout: { page_title: string; page_subtitle: string; submit_button_label: string; submit_button_bg: string; submit_button_text: string; show_trust_note: boolean; trust_note_text: string };
+    checkout: { checkout_layout: CheckoutLayoutVariant; page_title: string; page_subtitle: string; submit_button_label: string; submit_button_bg: string; submit_button_text: string; show_trust_note: boolean; trust_note_text: string };
 }

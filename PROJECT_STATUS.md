@@ -277,3 +277,10 @@ TypeScript, targeted ESLint, build, PHP-WASM syntax and bounded JS suite (174/17
 Added explicit public published-page bump on/off, signed global-page spoofing and English admin JSON response cases; corrected assertions for Laravel's dotted validation-error keys. The plan's feature coverage is split across four focused `LandingPageFunnel*Test.php` files. TypeScript, full ESLint (0 errors, 4 hook warnings), production build, dedicated modal JS test and bounded JS suite (174/174) passed. PHP-WASM checked syntax for the edited tests only. Laravel/Pest could not start (`php: command not found`) and Pint was absent (`./vendor/bin/pint: No such file or directory`); no migrations or database operations were run.
 
 This is not a fully verified release: compare public query counts in the bump-only and first variant-image cases (absolute zero extra queries remains unmet/unverified), run Laravel/Blade tests and database migrations on an isolated compatible environment, and verify genuine concurrent MySQL stock/idempotency plus real browser/mobile/accessibility. The plan is retained pending user approval and review of these gaps.
+
+
+## Multi-Layout Storefront — Phase 1 foundation
+
+Centralized and validated the layout enum contract for homepage, product cards, shop, product detail and checkout. Defaults preserve the existing appearance; the existing Inertia shared props obtain sanitized data without additional settings queries. No new layouts or admin controls are rendered in Phase 1. Added unit and feature tests for defaults, allowed and malformed values, per-tab persistence, bilingual validation and public props.
+
+Verification: `npm run type-check`, production build, full bounded JS suite (174/174), full ESLint (0 errors, 5 warnings), PHP-WASM syntax and standalone sanitizer checks (92 assertions) passed. Native `php artisan test --filter=StorefrontCustomizer` and full suite could not start (`php: command not found`); `vendor/bin/pint` is absent. Phase 1 verification gate is therefore **not fully passed**; run Laravel/Pest and Pint with PHP 8.3+ and dependencies before Phase 2. No migration or database changes were performed.

@@ -68,6 +68,8 @@ Define allowlisted layout keys in backend config, Inertia shared props, and Type
   - `php artisan test --filter=StorefrontCustomizer`
 - **STOP after Phase 1 verification passes before starting Phase 2.**
 
+**Phase 1 status:** Added centralized enum allowlists, production-preserving defaults and defensive sanitization, bilingual request validation, and strict TypeScript contracts. Shared Inertia props already call the sanitized settings getters; no new settings queries or storefront UI changes were introduced. Unit/feature tests were added for defaults, all choices, invalid values, independent tab persistence, bilingual validation and shared props. TypeScript, build, full JS suite (174/174), full ESLint (0 errors, 5 existing warnings), PHP-WASM syntax and a standalone 92-assertion sanitizer check passed. **Verification gate incomplete:** native PHP and `vendor` are absent, so both `php artisan test --filter=StorefrontCustomizer` and the full Laravel suite could not start (`php: command not found`); Pint is unavailable. Run those tests on a PHP 8.3+ environment with Composer dependencies before treating Phase 1 as fully verified or starting Phase 2. No migration was run.
+
 ---
 
 ## Phase 2: Homepage Multi-Layout System (`HeroSlider`, Categories, Promo Banners & Section Headings)

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Settings\Requests;
 
+use App\Modules\Settings\Support\StorefrontCustomizerConfig;
 use App\Support\AdminValidationLanguage;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class UpdateStorefrontCustomizerRequest extends FormRequest
 {
@@ -26,7 +28,7 @@ class UpdateStorefrontCustomizerRequest extends FormRequest
         $color = ['sometimes', 'required', 'string', 'regex:/\A#(?:[a-fA-F0-9]{3}|[a-fA-F0-9]{6})\z/'];
         if (in_array($section, ['product_card', 'all'], true)) {
             $rules += [
-                'productCardConfig' => ['required', 'array:card_style,image_aspect,hover_zoom,border_radius,text_align,desktop_columns,mobile_columns,show_discount_badge,show_stock_badge,show_category,show_wishlist,button_mode,button_style,add_to_cart_label,order_now_label,out_of_stock_label,colors'],
+                'productCardConfig' => ['required', 'array:card_variant,card_style,image_aspect,hover_zoom,border_radius,text_align,desktop_columns,mobile_columns,show_discount_badge,show_stock_badge,show_category,show_wishlist,button_mode,button_style,add_to_cart_label,order_now_label,out_of_stock_label,colors'],
                 'productCardConfig.card_style' => ['sometimes', 'required', 'in:bordered,shadow,minimal'],
                 'productCardConfig.image_aspect' => ['sometimes', 'required', 'in:1/1,4/5,4/3'],
                 'productCardConfig.border_radius' => ['sometimes', 'required', 'in:none,md,xl,2xl'],
@@ -37,6 +39,7 @@ class UpdateStorefrontCustomizerRequest extends FormRequest
                 'productCardConfig.button_style' => ['sometimes', 'required', 'in:solid,outline'],
                 'productCardConfig.colors' => ['sometimes', 'required', 'array:card_bg,card_border,title_color,sale_price_color,regular_price_color,badge_bg,badge_text,button_bg,button_text,secondary_button_bg,secondary_button_text'],
             ];
+            $rules['productCardConfig.card_variant'] = ['sometimes', 'required', Rule::in(StorefrontCustomizerConfig::LAYOUT_CHOICES['card_variant'])];
             foreach (['hover_zoom', 'show_discount_badge', 'show_stock_badge', 'show_category', 'show_wishlist'] as $key) {
                 $rules['productCardConfig.'.$key] = $bool;
             }
@@ -49,7 +52,7 @@ class UpdateStorefrontCustomizerRequest extends FormRequest
         }
         if (in_array($section, ['homepage', 'all'], true)) {
             $rules += [
-                'homepageConfig' => ['required', 'array:sections,trust_badges'],
+                'homepageConfig' => ['required', 'array:hero_layout,category_layout,promo_layout,section_heading_style,sections,trust_badges'],
                 'homepageConfig.sections' => ['sometimes', 'array', 'list', 'max:7'],
                 'homepageConfig.sections.*' => ['required', 'array:key,enabled,title,subtitle,view_all_label'],
                 'homepageConfig.sections.*.key' => ['required', 'distinct', 'in:hero_slider,trust_badges,categories,new_arrivals,promo_banners,category_sections,other_products'],
@@ -65,14 +68,25 @@ class UpdateStorefrontCustomizerRequest extends FormRequest
                 'homepageConfig.trust_badges.*.subtitle' => ['nullable', 'string', 'max:200'],
                 'homepageConfig.trust_badges.*.visible' => $bool,
             ];
+            foreach (['hero_layout', 'category_layout', 'promo_layout', 'section_heading_style'] as $key) {
+                $rules['homepageConfig.'.$key] = ['sometimes', 'required', Rule::in(StorefrontCustomizerConfig::LAYOUT_CHOICES[$key])];
+            }
         }
         if (in_array($section, ['product_checkout', 'all'], true)) {
             $rules += [
-                'productCheckoutConfig' => ['required', 'array:product_detail,checkout'],
-                'productCheckoutConfig.product_detail' => ['sometimes', 'required', 'array:show_delivery_box,show_return_policy,show_wishlist_button,show_whatsapp_order,show_related_products,add_to_cart_label,order_now_label,whatsapp_order_label,related_title,colors'],
+                'productCheckoutConfig' => ['required', 'array:shop,product_detail,checkout'],
+                'productCheckoutConfig.shop' => ['sometimes', 'required', 'array:shop_layout,shop_hero_style,default_view'],
+                'productCheckoutConfig.product_detail' => ['sometimes', 'required', 'array:detail_layout,tabs_style,show_delivery_box,show_return_policy,show_wishlist_button,show_whatsapp_order,show_related_products,add_to_cart_label,order_now_label,whatsapp_order_label,related_title,colors'],
                 'productCheckoutConfig.product_detail.colors' => ['sometimes', 'required', 'array:primary_btn_bg,primary_btn_text,secondary_btn_bg,secondary_btn_text,whatsapp_btn_bg,whatsapp_btn_text'],
-                'productCheckoutConfig.checkout' => ['sometimes', 'required', 'array:page_title,page_subtitle,submit_button_label,submit_button_bg,submit_button_text,show_trust_note,trust_note_text'],
+                'productCheckoutConfig.checkout' => ['sometimes', 'required', 'array:checkout_layout,page_title,page_subtitle,submit_button_label,submit_button_bg,submit_button_text,show_trust_note,trust_note_text'],
             ];
+            foreach (['shop_layout', 'shop_hero_style', 'default_view'] as $key) {
+                $rules['productCheckoutConfig.shop.'.$key] = ['sometimes', 'required', Rule::in(StorefrontCustomizerConfig::LAYOUT_CHOICES[$key])];
+            }
+            foreach (['detail_layout', 'tabs_style'] as $key) {
+                $rules['productCheckoutConfig.product_detail.'.$key] = ['sometimes', 'required', Rule::in(StorefrontCustomizerConfig::LAYOUT_CHOICES[$key])];
+            }
+            $rules['productCheckoutConfig.checkout.checkout_layout'] = ['sometimes', 'required', Rule::in(StorefrontCustomizerConfig::LAYOUT_CHOICES['checkout_layout'])];
             foreach (['show_delivery_box', 'show_return_policy', 'show_wishlist_button', 'show_whatsapp_order', 'show_related_products'] as $key) {
                 $rules['productCheckoutConfig.product_detail.'.$key] = $bool;
             }
@@ -108,6 +122,12 @@ class UpdateStorefrontCustomizerRequest extends FormRequest
         }
 
         return [
+            'productCardConfig.card_variant' => 'Card Design Variant', 'homepageConfig.hero_layout' => 'Hero Layout',
+            'homepageConfig.category_layout' => 'Category Layout', 'homepageConfig.promo_layout' => 'Promo Layout',
+            'homepageConfig.section_heading_style' => 'Section Heading Style', 'productCheckoutConfig.shop.shop_layout' => 'Shop Layout',
+            'productCheckoutConfig.shop.shop_hero_style' => 'Shop Header Style', 'productCheckoutConfig.shop.default_view' => 'Default View',
+            'productCheckoutConfig.product_detail.detail_layout' => 'Product Detail Layout', 'productCheckoutConfig.product_detail.tabs_style' => 'Product Info Display',
+            'productCheckoutConfig.checkout.checkout_layout' => 'Checkout Layout',
             'section' => 'বিভাগ', 'productCardConfig' => 'পণ্য কার্ড সেটিংস', 'homepageConfig' => 'হোমপেজ সেটিংস',
             'productCheckoutConfig' => 'পণ্য ও চেকআউট সেটিংস', 'productCardConfig.desktop_columns' => 'Desktop কলাম সংখ্যা',
             'productCardConfig.mobile_columns' => 'Mobile কলাম সংখ্যা', 'productCardConfig.colors.*' => 'কার্ডের রং',

@@ -54,3 +54,47 @@ it('preserves explicitly cleared nullable text and tolerates malformed saved bad
     expect($card['add_to_cart_label'])->toBe('')->and($home['trust_badges'][0]['title'])->toBe('')
         ->and($home['trust_badges'][0]['subtitle'])->toBe('');
 });
+
+it('defaults every layout to the existing storefront architecture', function () {
+    $settings = new SettingsService;
+    $card = Config::sanitizeProductCardConfig([], $settings);
+    $home = Config::sanitizeHomepageConfig([]);
+    $other = Config::sanitizeProductCheckoutConfig([], $settings);
+    expect($card['card_variant'])->toBe('classic')
+        ->and($home['hero_layout'])->toBe('boxed_slider')->and($home['category_layout'])->toBe('grid_cards')
+        ->and($home['promo_layout'])->toBe('dual_split')->and($home['section_heading_style'])->toBe('classic')
+        ->and($other['shop'])->toBe(['shop_layout' => 'left_sidebar', 'shop_hero_style' => 'brand_banner', 'default_view' => 'grid'])
+        ->and($other['product_detail']['detail_layout'])->toBe('split_gallery')->and($other['product_detail']['tabs_style'])->toBe('accordion')
+        ->and($other['checkout']['checkout_layout'])->toBe('two_column_classic');
+});
+
+it('accepts every allowlisted layout and defaults invalid types and values', function () {
+    $settings = new SettingsService;
+    $groups = [
+        'card' => ['card_variant'],
+        'home' => ['hero_layout', 'category_layout', 'promo_layout', 'section_heading_style'],
+        'shop' => ['shop_layout', 'shop_hero_style', 'default_view'],
+        'product_detail' => ['detail_layout', 'tabs_style'],
+        'checkout' => ['checkout_layout'],
+    ];
+    $sanitize = static function (string $group, array $input) use ($settings): array {
+        return match ($group) {
+            'card' => Config::sanitizeProductCardConfig($input, $settings),
+            'home' => Config::sanitizeHomepageConfig($input),
+            default => Config::sanitizeProductCheckoutConfig([$group => $input], $settings)[$group],
+        };
+    };
+    foreach ($groups as $group => $keys) {
+        $defaults = $sanitize($group, []);
+        foreach ($keys as $key) {
+            foreach (Config::LAYOUT_CHOICES[$key] as $value) {
+                expect($sanitize($group, [$key => $value])[$key])->toBe($value);
+            }
+            foreach (['<script>alert(1)</script>', 'unknown', '', null, [], true, 1] as $value) {
+                expect($sanitize($group, [$key => $value])[$key])->toBe($defaults[$key]);
+            }
+        }
+    }
+    $bad = Config::sanitizeProductCheckoutConfig(['shop' => 'bad', 'product_detail' => null, 'checkout' => []], $settings);
+    expect($bad['shop']['shop_layout'])->toBe('left_sidebar')->and($bad['product_detail']['detail_layout'])->toBe('split_gallery');
+});
