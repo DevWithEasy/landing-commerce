@@ -35,6 +35,8 @@ test('saving and publishing default and partially filled screenshots accepts nul
     $props['items'][0]['authorName'] = 'Customer';
     $ast = ['version' => 1, 'blocks' => [['id' => 'review', 'type' => 'ScreenshotReviewCarouselBlock', 'props' => $props, 'styles' => BlockRegistry::getDefaultStyles('ScreenshotReviewCarouselBlock')]]];
     expect($ast['blocks'][0]['styles']['backgroundColor'])->toBe('#ffffff');
+    expect($ast['blocks'][0]['styles']['paddingTop'])->toBe('24px')
+        ->and($ast['blocks'][0]['styles']['paddingBottom'])->toBe('24px');
     $this->actingAs(\App\Models\User::factory()->create(['role' => 'super_admin']));
     // Empty strings are converted to null by Laravel's normal HTTP middleware.
     $saved = $this->postJson("/admin/landing-pages/{$page->id}/revisions", ['ast' => $ast, 'base_revision_id' => 0])->assertCreated();
