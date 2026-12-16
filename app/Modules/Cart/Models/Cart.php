@@ -79,6 +79,7 @@ class Cart extends Model
 
         $subtotal = 0.0;
         $totalItems = 0;
+        $hasFreeShipping = false;
         $formattedItems = [];
 
         foreach ($items as $item) {
@@ -95,6 +96,9 @@ class Cart extends Model
 
             $subtotal += $lineTotal;
             $totalItems += $item->quantity;
+            if ($product->is_free_shipping) {
+                $hasFreeShipping = true;
+            }
 
             // Resolve image url
             $primaryImg = $product->primaryImage?->url
@@ -123,6 +127,7 @@ class Cart extends Model
                 'line_total' => $lineTotal,
                 'formatted_line_total' => self::formatBdt($lineTotal),
                 'is_in_stock' => $isInStock,
+                'is_free_shipping' => (bool) $product->is_free_shipping,
                 'available_stock' => $stockAvailable,
                 'manage_stock' => (bool) $variant->manage_stock,
             ];
@@ -136,6 +141,7 @@ class Cart extends Model
             'subtotal' => $subtotal,
             'formatted_subtotal' => self::formatBdt($subtotal),
             'items' => $formattedItems,
+            'has_free_shipping' => $hasFreeShipping,
             'is_empty' => empty($formattedItems),
         ];
     }

@@ -21,6 +21,7 @@ interface EditProductFormData {
     regular_price: string;
     sale_price: string;
     has_variants: boolean;
+    is_free_shipping: boolean;
     combo_pack_size: number;
     combo_colors: ComboColorRow[];
     combo_color_images?: Record<number, File>;
@@ -91,6 +92,7 @@ export default function Edit({
         regular_price: product.regular_price !== null ? String(product.regular_price) : '',
         sale_price: product.sale_price !== null ? String(product.sale_price) : '',
         has_variants: Boolean(product.has_variants),
+        is_free_shipping: Boolean(product.is_free_shipping),
         combo_pack_size: product.combo_pack_size && product.combo_pack_size > 0 ? Number(product.combo_pack_size) : 1,
         combo_colors: initialComboColors,
         combo_color_images: {},
@@ -461,6 +463,27 @@ export default function Edit({
                                 </p>
                             )}
                         </div>
+                    </div>
+
+                    <div className="mt-4 pt-4 border-t border-gray-100">
+                        <label className="flex items-start gap-3 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={data.is_free_shipping}
+                                onChange={(e) => setData('is_free_shipping', e.target.checked)}
+                                className="mt-0.5 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
+                            />
+                            <div>
+                                <span className="text-sm font-semibold text-gray-900 block">
+                                    {bn ? 'ফ্রি ডেলিভারি (Free Delivery)' : 'Free Delivery'}
+                                </span>
+                                <span className="text-xs text-gray-500">
+                                    {bn
+                                        ? 'চালু করলে এই পণ্যটি কিনলে চেকআউটে ডেলিভারি চার্জ অটোমেটিক ৳0 (ফ্রি) হয়ে যাবে এবং অন্য ডেলিভারি অপশন লুকানো থাকবে।'
+                                        : 'When enabled, ordering this product automatically applies Free Delivery (৳0) and hides paid shipping options at checkout.'}
+                                </span>
+                            </div>
+                        </label>
                     </div>
                 </Card>
 

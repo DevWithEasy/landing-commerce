@@ -159,6 +159,7 @@ export interface Product {
     regular_price: string | number;
     sale_price: string | number | null;
     has_variants: boolean;
+    is_free_shipping?: boolean;
     combo_pack_size?: number;
     combo_colors?: ComboColorConfig[] | null;
     combo_sizes?: string[] | null;

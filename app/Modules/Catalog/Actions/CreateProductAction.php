@@ -106,6 +106,7 @@ class CreateProductAction
                 'regular_price' => $regularPrice,
                 'sale_price' => $salePrice,
                 'has_variants' => $hasVariants,
+                'is_free_shipping' => (bool) ($data['is_free_shipping'] ?? false),
                 'combo_pack_size' => $comboPackSize,
                 'combo_colors' => $comboColors,
                 'combo_sizes' => $comboSizes,

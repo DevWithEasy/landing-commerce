@@ -120,12 +120,20 @@ export default function CheckoutShow({
         return shippingMethods.find((method) => method.id === selectedShippingMethodId) ?? null;
     }, [shippingMethods, selectedShippingMethodId]);
 
+    const hasFreeShipping = isCartMode
+        ? Boolean(cart?.has_free_shipping || cart?.items?.some((item) => item.is_free_shipping))
+        : Boolean(product?.is_free_shipping);
+
     // The selected method's rate is authoritative for display; the server
-    // recalculates the final fee from shipping_method_id during checkout.
-    const shippingFee = selectedShippingMethod
-        ? parseFloat(String(selectedShippingMethod.rate)) || 0
-        : defaultShippingFee || 0;
-    const selectedMethodName = selectedShippingMethod?.name ?? defaultZoneName;
+    // recalculates the final fee from shipping_method_id (or free shipping product) during checkout.
+    const shippingFee = hasFreeShipping
+        ? 0
+        : selectedShippingMethod
+          ? parseFloat(String(selectedShippingMethod.rate)) || 0
+          : defaultShippingFee || 0;
+    const selectedMethodName = hasFreeShipping
+        ? 'Free Delivery'
+        : (selectedShippingMethod?.name ?? defaultZoneName);
     const deliveryTime = selectedShippingMethod?.delivery_time ?? '24-48 hours';
 
     // 5. Payment Methods State (only methods activated in the admin panel)
@@ -311,7 +319,7 @@ export default function CheckoutShow({
             customer_phone: customerPhone,
             delivery_address: deliveryAddress,
             notes: notes || null,
-            shipping_method_id: selectedShippingMethodId || undefined,
+            shipping_method_id: hasFreeShipping ? undefined : selectedShippingMethodId || undefined,
             payment_method: selectedPaymentMethod,
             payment_transaction_id: transactionId || undefined,
             idempotency_key: idempotencyKey,
@@ -519,7 +527,7 @@ export default function CheckoutShow({
                             </div>
 
                             {/* Step 3: Delivery Method */}
-                            {shippingMethods.length > 0 && (
+                            {(hasFreeShipping || shippingMethods.length > 0) && (
                                 <div className="pt-2 border-t border-stone-100">
                                     <div className="flex items-center gap-2.5 mb-4 pt-3">
                                         <span className="w-6 h-6 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center shrink-0">
@@ -530,8 +538,29 @@ export default function CheckoutShow({
                                         </h2>
                                     </div>
 
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        {shippingMethods.map((method: ShippingMethod) => {
+                                    {hasFreeShipping ? (
+                                        <div className="p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50/60 flex items-center justify-between gap-3">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                                                    <Check className="w-3.5 h-3.5" />
+                                                </div>
+                                                <Truck className="w-5 h-5 text-emerald-700 shrink-0" />
+                                                <div>
+                                                    <div className="text-sm font-bold text-emerald-950">
+                                                        ফ্রি ডেলিভারি (Free Delivery)
+                                                    </div>
+                                                    <div className="text-xs text-emerald-700">
+                                                        এই প্রোডাক্টে সারাদেশে সম্পূর্ণ ফ্রি ডেলিভারি প্রযোজ্য
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <span className="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-xs font-extrabold shrink-0">
+                                                ৳0 Free
+                                            </span>
+                                        </div>
+                                    ) : (
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            {shippingMethods.map((method: ShippingMethod) => {
                                             const isSelected = selectedShippingMethodId === method.id;
                                             return (
                                                 <div
@@ -569,7 +598,8 @@ export default function CheckoutShow({
                                                 </div>
                                             );
                                         })}
-                                    </div>
+                                        </div>
+                                    )}
                                     {errors.shipping_method_id && (
                                         <p className="text-xs text-rose-600 mt-1">{errors.shipping_method_id}</p>
                                     )}
@@ -580,7 +610,7 @@ export default function CheckoutShow({
                             <div className="pt-2 border-t border-stone-100">
                                 <div className="flex items-center gap-2.5 mb-4 pt-3">
                                     <span className="w-6 h-6 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center shrink-0">
-                                        {shippingMethods.length > 0 ? '4' : '3'}
+                                        {hasFreeShipping || shippingMethods.length > 0 ? '4' : '3'}
                                     </span>
                                     <h2 className="font-serif text-lg font-bold text-gray-900">
                                         Payment Method

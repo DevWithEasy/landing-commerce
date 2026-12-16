@@ -129,6 +129,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 {config.show_discount_badge && discountPercent > 0 && <span className="absolute left-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={{backgroundColor:color(c.badge_bg, '#f96d16'),color:color(c.badge_text, '#ffffff')}}>-{discountPercent}%</span>}
                 {config.show_wishlist && <Link href="/customer/wishlist" title="Add to Wishlist" aria-label="Add to Wishlist" className="absolute right-2.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-white/85 text-stone-700"><Heart className="h-4 w-4" /></Link>}
                 {config.show_stock_badge && !isInStock && <span className="absolute bottom-2.5 left-2.5 rounded-full bg-stone-900/85 px-2.5 py-0.5 text-[11px] text-white">{config.out_of_stock_label}</span>}
+                {product.is_free_shipping && isInStock && <span className="absolute bottom-2.5 left-2.5 rounded-full bg-emerald-600/95 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-xs">Free Delivery</span>}
             </div>
             <div className="flex flex-1 flex-col gap-2 p-3 sm:p-3.5">
                 {config.show_category && product.categories?.[0] && <p className="text-xs text-stone-500">{product.categories[0].name}</p>}
@@ -161,6 +162,13 @@ export function ProductCard({ product }: ProductCardProps) {
                 {discountPercent > 0 && (
                     <div className="absolute top-2.5 left-2.5 bg-sale text-white text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
                         -{discountPercent}%
+                    </div>
+                )}
+
+                {/* Free Delivery Badge */}
+                {product.is_free_shipping && isInStock && (
+                    <div className="absolute bottom-2.5 left-2.5 bg-emerald-600/95 text-white text-[11px] font-semibold px-2.5 py-0.5 rounded-full shadow-xs">
+                        Free Delivery
                     </div>
                 )}
 

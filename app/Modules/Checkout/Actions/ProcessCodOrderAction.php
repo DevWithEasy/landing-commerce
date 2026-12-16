@@ -191,6 +191,7 @@ class ProcessCodOrderAction
 
                 $subtotalCents = 0;
                 $orderItemsData = [];
+                $hasFreeShippingProduct = false;
 
                 foreach ($items as $item) {
                     $variantId = (int) $item['variant_id'];
@@ -223,6 +224,10 @@ class ProcessCodOrderAction
                         $variant->decrement('stock_quantity', $quantity);
                     }
 
+                    if ($variant->product && $variant->product->is_free_shipping) {
+                        $hasFreeShippingProduct = true;
+                    }
+
                     // Price and multiplication are performed in integer cents, never client prices.
                     $unitCents = self::moneyToCents((string) ($variant->sale_price ?? $variant->regular_price));
                     if ($item['is_bump'] && $bump['offer_price'] !== null) {
@@ -251,6 +256,12 @@ class ProcessCodOrderAction
                         'total_price' => self::centsToMoney($totalItemCents),
                         'is_restocked' => false,
                     ];
+                }
+
+                if ($hasFreeShippingProduct && $funnel['shipping_mode'] !== 'free') {
+                    $shippingCents = 0;
+                    $shippingMethodId = null;
+                    $shippingMethodName = 'Free Delivery';
                 }
 
                 // No client-supplied discount is authoritative; no coupon engine is configured here.
