@@ -320,12 +320,12 @@ class PageAstValidator
                     if (isset($ids[$item['id']])) $errors[$path] = ['Review IDs must be unique.'];
                     $ids[$item['id']] = true;
                     foreach (['authorName' => 120, 'source' => 120, 'label' => 60] as $field => $limit) {
-                        if (! is_string($item[$field] ?? null) || mb_strlen($item[$field]) > $limit) $errors["{$path}.{$field}"] = ['Invalid review text.'];
+                        if (isset($item[$field]) && (! is_string($item[$field]) || mb_strlen($item[$field]) > $limit)) $errors["{$path}.{$field}"] = ['Invalid review text.'];
                     }
                     $url = $item['imageUrl'] ?? null;
                     $safe = is_string($url) ? \App\Modules\Settings\Support\HeaderFooterConfig::sanitizeSafeUrl($url) : '';
                     $urlPath = $safe !== '' ? parse_url($safe, PHP_URL_PATH) : null;
-                    if (! is_string($url) || ($url !== '' && ($safe !== $url || ! preg_match('~^(?:/(?!/)|https?://)~i', $url) || ! is_string($urlPath) || ! preg_match('/\.(png|jpe?g|webp)$/i', $urlPath)))) $errors["{$path}.imageUrl"] = ['Choose a safe PNG, JPEG, or WebP image URL.'];
+                    if ($url !== null && (! is_string($url) || ($url !== '' && ($safe !== $url || ! preg_match('~^(?:/(?!/)|https?://)~i', $url) || ! is_string($urlPath) || ! preg_match('/\.(png|jpe?g|webp)$/i', $urlPath))))) $errors["{$path}.imageUrl"] = ['Choose a safe PNG, JPEG, or WebP image URL.'];
                 }
             }
         }

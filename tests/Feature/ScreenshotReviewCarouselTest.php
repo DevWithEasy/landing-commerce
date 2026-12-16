@@ -27,3 +27,31 @@ test('screenshot carousel rejects unsafe image urls and oversized lists', functi
     $ast['blocks'][0]['props']['items'] = array_fill(0, 21, $props['items'][0]);
     try { app(PageAstValidator::class)->validate($ast); $this->fail('Too many reviews were accepted'); } catch (ValidationException $e) { expect($e->errors())->toHaveKey('blocks.0.props.items'); }
 });
+
+test('saving and publishing default and partially filled screenshots accepts nullable optional fields', function () {
+    $page = \App\Modules\PageBuilder\Models\LandingPage::create(['title' => 'Review campaign', 'slug' => 'review-campaign', 'status' => 'draft']);
+    $props = BlockRegistry::getDefaultProps('ScreenshotReviewCarouselBlock');
+    $props['items'][0]['imageUrl'] = '/storage/branding/review.webp';
+    $props['items'][0]['authorName'] = 'Customer';
+    $ast = ['version' => 1, 'blocks' => [['id' => 'review', 'type' => 'ScreenshotReviewCarouselBlock', 'props' => $props, 'styles' => BlockRegistry::getDefaultStyles('ScreenshotReviewCarouselBlock')]]];
+    expect($ast['blocks'][0]['styles']['backgroundColor'])->toBe('#ffffff');
+    $this->actingAs(\App\Models\User::factory()->create(['role' => 'super_admin']));
+    // Empty strings are converted to null by Laravel's normal HTTP middleware.
+    $saved = $this->postJson("/admin/landing-pages/{$page->id}/revisions", ['ast' => $ast, 'base_revision_id' => 0])->assertCreated();
+    $saved->assertJsonPath('revision.ast_content.blocks.0.props.items.0.source', null)
+        ->assertJsonPath('revision.ast_content.blocks.0.props.items.1.imageUrl', null);
+    $this->postJson("/admin/landing-pages/{$page->id}/publish", ['revision_id' => $saved->json('revision.id')])->assertOk();
+    $this->get('/p/review-campaign')->assertOk()->assertSee('data-sr-carousel', false)->assertSee('/storage/branding/review.webp', false);
+});
+
+test('null review fields are allowed but invalid data and unsafe image urls remain rejected', function () {
+    $props = BlockRegistry::getDefaultProps('ScreenshotReviewCarouselBlock');
+    $props['items'][0] = ['id' => 'one', 'imageUrl' => null, 'authorName' => null, 'source' => null, 'label' => null];
+    $ast = ['version' => 1, 'blocks' => [['id' => 'review', 'type' => 'ScreenshotReviewCarouselBlock', 'props' => $props]]];
+    expect(app(PageAstValidator::class)->validate($ast))->toBe($ast);
+    $ast['blocks'][0]['props']['items'][0]['label'] = ['not text'];
+    try { app(PageAstValidator::class)->validate($ast); $this->fail('Non-text label was accepted'); } catch (ValidationException $e) { expect($e->errors())->toHaveKey('blocks.0.props.items.0.label'); }
+    $ast['blocks'][0]['props']['items'][0]['label'] = null;
+    $ast['blocks'][0]['props']['items'][0]['imageUrl'] = 'javascript:alert(1)';
+    try { app(PageAstValidator::class)->validate($ast); $this->fail('Unsafe URL was accepted'); } catch (ValidationException $e) { expect($e->errors())->toHaveKey('blocks.0.props.items.0.imageUrl'); }
+});

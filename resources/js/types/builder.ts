@@ -534,7 +534,7 @@ export interface ReviewsBlockProps {
     ratingSummaryColor?: string;
 }
 
-export interface ScreenshotReviewItem { id: string; imageUrl: string; authorName: string; source: string; label: string; }
+export interface ScreenshotReviewItem { id: string; imageUrl?: string | null; authorName?: string | null; source?: string | null; label?: string | null; }
 export interface ScreenshotReviewCarouselBlockProps {
     title?: string; subtitle?: string; items?: ScreenshotReviewItem[];
     titleColor?: string; subtitleColor?: string; cardColor?: string; textColor?: string;

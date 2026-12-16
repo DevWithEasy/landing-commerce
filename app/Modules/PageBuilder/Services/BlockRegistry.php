@@ -1057,7 +1057,7 @@ class BlockRegistry
                 'paddingRight' => '16px',
             ],
             'ScreenshotReviewCarouselBlock' => [
-                'backgroundColor' => '#f5ecdf', 'paddingTop' => '48px', 'paddingBottom' => '48px',
+                'backgroundColor' => '#ffffff', 'paddingTop' => '48px', 'paddingBottom' => '48px',
             ],
             'TestimonialBlock' => [
                 'backgroundColor' => '#f8fafc',

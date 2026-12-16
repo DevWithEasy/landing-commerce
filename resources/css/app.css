@@ -167,7 +167,7 @@
 }
 
 /* Screenshot review fan: shared by the builder and the published Blade renderer. */
-.lc-screenshot-reviews { overflow: hidden; text-align: center; container-type: inline-size; }
+.lc-screenshot-reviews { overflow: hidden; text-align: center; container-type: inline-size; background-color: #ffffff; }
 .lc-sr-heading { padding: 0 20px; }
 .lc-sr-heading h2 { margin: 0; line-height: 1.15; font-weight: 700; }
 .lc-sr-heading p { margin: 14px auto 0; line-height: 1.5; }

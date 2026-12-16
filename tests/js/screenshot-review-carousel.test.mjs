@@ -28,6 +28,8 @@ test('builder preview navigates, expands the selected screenshot and safely rend
   await click(document.querySelector('[aria-label="Close review image"]')); assert.equal(document.querySelector('dialog'), null);
   await act(async () => root.render(React.createElement(ScreenshotReviewCarouselBlock, { props: { items: [{ ...items[0], imageUrl: 'javascript:alert(1)' }] }, isEditor: true })));
   assert.equal(document.querySelector('.lc-sr-image img'), null); assert.equal(document.querySelector('.lc-sr-nav'), null);
+  await act(async () => root.render(React.createElement(ScreenshotReviewCarouselBlock, { props: { items: [{ id: 'empty', imageUrl: null, authorName: null, source: null, label: null }] }, isEditor: true })));
+  assert.match(document.querySelector('.lc-sr-image').textContent, /Add a review screenshot/); assert.equal(document.querySelector('.lc-sr-meta strong').textContent, '');
  } finally { await act(async () => root.unmount()); }
 });
 
