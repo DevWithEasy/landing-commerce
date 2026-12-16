@@ -191,7 +191,7 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
             : []),
     ];
 
-    const roleLabels: Record<string, string> = { super_admin: 'সুপার অ্যাডমিন', admin: 'অ্যাডমিন', fulfillment_agent: 'ফুলফিলমেন্ট এজেন্ট' };
+    const roleLabels: Record<string, string> = { super_admin: 'সুপার অ্যাডমিন', admin: 'অ্যাডমিন', store_manager: 'স্টোর ম্যানেজার', fulfillment_agent: 'ফুলফিলমেন্ট এজেন্ট' };
     const roleName = bn && user?.role ? (roleLabels[user.role] || user.role) : user?.role
         ? user.role.replace('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase())
         : 'Administrator';
@@ -317,7 +317,7 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                         </div>
                     </div>
 
-                    <div className="flex min-w-0 shrink items-center space-x-3 overflow-x-auto">
+                    <div className="flex flex-wrap sm:flex-nowrap min-w-0 shrink items-center gap-2 sm:gap-3">
                         <label className="sr-only" htmlFor="admin-language">{bn ? 'অ্যাডমিন ভাষা' : 'Admin language'}</label>
                         <select id="admin-language" value={language} onChange={(event) => setAdminLanguage(event.target.value === 'bn' ? 'bn' : 'en')}
                             className="rounded-lg border-stone-200 py-1.5 pl-2 pr-7 text-xs font-semibold text-gray-700 focus:border-emerald-700 focus:ring-emerald-700">

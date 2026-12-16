@@ -90,12 +90,12 @@ class StoreCodOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'customer_name' => ['sometimes', 'required', 'string', 'max:255'],
-            'phone' => ['sometimes', 'required', new BdPhoneRule],
-            'customer_phone' => ['sometimes', 'required', new BdPhoneRule],
-            'address' => ['sometimes', 'required', 'string'],
-            'delivery_address' => ['sometimes', 'required', 'string'],
+            'name' => ['required_without:customer_name', 'nullable', 'string', 'max:255'],
+            'customer_name' => ['required_without:name', 'nullable', 'string', 'max:255'],
+            'phone' => ['required_without:customer_phone', 'nullable', new BdPhoneRule],
+            'customer_phone' => ['required_without:phone', 'nullable', new BdPhoneRule],
+            'address' => ['required_without:delivery_address', 'nullable', 'string'],
+            'delivery_address' => ['required_without:address', 'nullable', 'string'],
             'district' => ['required', 'string', 'max:100'],
             'upazila' => ['nullable', 'string', 'max:100'],
             'idempotency_key' => ['required', 'string', 'max:255'],
@@ -192,24 +192,26 @@ class StoreCodOrderRequest extends FormRequest
                 }
             }
 
-            // Shipping method validation
-            $shippingMethodId = $this->input('shipping_method_id');
-            if ($shippingMethodId) {
-                $method = ShippingMethod::active()->find($shippingMethodId);
-                if (! $method) {
-                    $validator->errors()->add('shipping_method_id', 'The selected shipping method is inactive or unavailable.');
+            if (! $isRetry) {
+                // Shipping method validation
+                $shippingMethodId = $this->input('shipping_method_id');
+                if ($shippingMethodId) {
+                    $method = ShippingMethod::active()->find($shippingMethodId);
+                    if (! $method) {
+                        $validator->errors()->add('shipping_method_id', 'The selected shipping method is inactive or unavailable.');
+                    }
                 }
-            }
 
-            // Payment method validation
-            $paymentCode = (string) ($this->input('payment_method') ?: 'cod');
-            $paymentMethod = PaymentMethod::where('code', $paymentCode)->first();
-            if ($paymentMethod && ! $paymentMethod->is_active) {
-                $validator->errors()->add('payment_method', 'The selected payment method is unavailable.');
-            } elseif ($paymentMethod && $paymentMethod->requires_transaction_id) {
-                $trx = trim((string) $this->input('payment_transaction_id'));
-                if (empty($trx)) {
-                    $validator->errors()->add('payment_transaction_id', 'Transaction ID (TrxID) is required for '.$paymentMethod->name.'.');
+                // Payment method validation
+                $paymentCode = (string) ($this->input('payment_method') ?: 'cod');
+                $paymentMethod = PaymentMethod::where('code', $paymentCode)->first();
+                if ($paymentMethod && ! $paymentMethod->is_active) {
+                    $validator->errors()->add('payment_method', 'The selected payment method is unavailable.');
+                } elseif ($paymentMethod && $paymentMethod->requires_transaction_id) {
+                    $trx = trim((string) $this->input('payment_transaction_id'));
+                    if (empty($trx)) {
+                        $validator->errors()->add('payment_transaction_id', 'Transaction ID (TrxID) is required for '.$paymentMethod->name.'.');
+                    }
                 }
             }
         });

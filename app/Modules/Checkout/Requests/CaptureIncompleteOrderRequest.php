@@ -67,6 +67,7 @@ class CaptureIncompleteOrderRequest extends FormRequest
             'shipping_method_id' => ['nullable', 'integer'],
             'payment_method_id' => ['nullable', 'integer'],
             'payment_method' => ['nullable', 'string', 'max:50'],
+            'accept_order_bump' => ['sometimes', 'boolean'],
             'checkout_source' => ['nullable', 'string', 'in:cart,direct'],
             'checkout_form' => ['nullable', 'string', 'max:65536'],
             'items' => ['nullable', 'array', 'max:30'],

@@ -90,7 +90,12 @@ class LandingPageController extends Controller
         $customShipping = $request->input('shipping_mode') === 'custom_methods';
         $customPayment = $request->input('payment_mode') === 'custom_methods';
         $bumpEnabled = $request->boolean('order_bump.enabled');
-        $validator = Validator::make($request->all(), [
+        $payload = $request->all();
+        if (is_array($payload['order_bump'] ?? null) && isset($payload['order_bump']['offer_price']) && is_string($payload['order_bump']['offer_price'])) {
+            $trimmedOffer = trim($payload['order_bump']['offer_price']);
+            $payload['order_bump']['offer_price'] = $trimmedOffer === '' ? null : $trimmedOffer;
+        }
+        $validator = Validator::make($payload, [
             'shipping_mode' => ['required', Rule::in(['global', 'free', 'custom_methods'])],
             'free_shipping_label' => ['nullable', 'string', 'max:120'],
             'shipping_method_ids' => [$customShipping ? 'required' : 'present', 'array', 'max:100', ...($customShipping ? ['min:1'] : [])],
@@ -105,7 +110,9 @@ class LandingPageController extends Controller
             'order_bump.badge_text' => ['nullable', 'string', 'max:80'],
             'order_bump.headline' => ['nullable', 'string', 'max:160'],
             'order_bump.description' => ['nullable', 'string', 'max:500'],
-            'order_bump.offer_price' => ['nullable', 'regex:/\A(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?\z/'],
+            'order_bump.offer_price' => $bumpEnabled
+                ? ['nullable', 'regex:/\A(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?\z/']
+                : ['nullable', 'string', 'max:32'],
             'order_bump.highlight_color' => ['required', 'string', 'regex:/\A#[a-f0-9]{6}\z/i'],
             'thank_you' => ['required', 'array:custom_title,custom_message,whatsapp_button_text,whatsapp_message_prefix'],
             'thank_you.custom_title' => ['nullable', 'string', 'max:160'],
@@ -119,7 +126,7 @@ class LandingPageController extends Controller
             'order_bump.offer_price' => 'Offer Price', 'order_bump.highlight_color' => 'Highlight Color',
             'thank_you.custom_title' => 'শিরোনাম', 'thank_you.custom_message' => 'বার্তা',
         ] : []);
-        $validator->after(function ($validator) use ($request, $bumpEnabled, $bn): void {
+        $validator->after(function ($validator) use ($request, $payload, $bumpEnabled, $bn): void {
             if (! $bumpEnabled || $validator->errors()->has('order_bump.product_id') || $validator->errors()->has('order_bump.variant_id')) {
                 return;
             }
@@ -128,7 +135,7 @@ class LandingPageController extends Controller
                 $validator->errors()->add('order_bump.variant_id', $bn ? 'সক্রিয় পণ্যের সঠিক ভ্যারিয়েন্ট নির্বাচন করুন।' : 'Choose a variant belonging to the selected active product.');
                 return;
             }
-            $price = $request->input('order_bump.offer_price');
+            $price = $payload['order_bump']['offer_price'] ?? null;
             if ($price !== null && $price !== '' && ! $validator->errors()->has('order_bump.offer_price')) {
                 $toCents = static function (string $amount): int {
                     [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');

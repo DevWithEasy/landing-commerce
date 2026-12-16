@@ -23,7 +23,7 @@
                 @foreach($items as $i => $item)
                     @php $offset = $i > $count / 2 ? $i - $count : $i; $url = $image($item['imageUrl'] ?? ''); @endphp
                     <button type="button" class="lc-sr-card" data-lc-el="card" data-sr-card data-position="{{ $offset }}" data-index="{{ $i }}" data-url="{{ $url }}" aria-label="{{ $i === 0 ? 'Open' : 'Select' }} review {{ $i + 1 }}" style="z-index:{{ 10 - abs($offset) }}" @if(abs($offset) > 3) hidden @endif>
-                        <div class="lc-sr-image">@if($url !== '')<img src="{{ $url }}" alt="{{ !empty($item['authorName']) ? 'Review by '.$item['authorName'] : 'Customer review screenshot' }}" loading="lazy">@else<span>Add a review screenshot</span>@endif</div>
+                        <div class="lc-sr-image">@if($url !== '')<img src="{{ $url }}" alt="{{ !empty($item['authorName']) ? 'Review by '.$item['authorName'] : 'Customer review screenshot' }}" loading="lazy">@else<span>{{ $item['authorName'] ?? 'Verified Review' }}</span>@endif</div>
                         <div class="lc-sr-meta"><div><strong>{{ $item['authorName'] ?? '' }}</strong><small>{{ $item['source'] ?? '' }}</small></div>@if(!empty($item['label']))<span>{{ $item['label'] }}</span>@endif</div>
                     </button>
                 @endforeach

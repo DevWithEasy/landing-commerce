@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import type { FormDataConvertible } from '@inertiajs/core';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AdminLayout } from '@/Layouts/AdminLayout';
 import { MediaPickerModal } from '@/Builder/components/MediaPickerModal';
 import { Button } from '@/Shared/Button';
@@ -34,6 +34,14 @@ export default function HeaderFooterPage({ headerConfig, footerConfig, defaultHe
     const [footer, setFooter] = useState(footerConfig);
     const [savedHeader, setSavedHeader] = useState(headerConfig);
     const [savedFooter, setSavedFooter] = useState(footerConfig);
+    useEffect(() => {
+        setHeader(headerConfig);
+        setSavedHeader(headerConfig);
+    }, [headerConfig]);
+    useEffect(() => {
+        setFooter(footerConfig);
+        setSavedFooter(footerConfig);
+    }, [footerConfig]);
     const [tab, setTab] = useState<'header' | 'footer'>('header');
     const [newMenuId, setNewMenuId] = useState<string | null>(null);
     const [newColumnId, setNewColumnId] = useState<string | null>(null);
@@ -105,7 +113,7 @@ export default function HeaderFooterPage({ headerConfig, footerConfig, defaultHe
                 </div>
                 <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={() => setResetTarget(tab)}>{t('Reset to defaults', 'ডিফল্টে ফিরুন')}</Button><Button variant="accent" disabled={!headerDirty && !footerDirty} isLoading={busy} onClick={save}>{t('Save changes', 'পরিবর্তন সংরক্ষণ')}</Button></div>
             </div>
-            {(localError || Object.keys(errors).length > 0) && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"><p>{localError ? t('A link is unsafe or invalid. Use a relative path, http, https, tel, mailto or an anchor.', 'কোনো URL নিরাপদ বা বৈধ নয়। Relative path, http, https, tel, mailto অথবা anchor ব্যবহার করুন।') : t('Please correct the following fields:', 'নিচের তথ্যগুলো ঠিক করুন:')}</p>{Object.entries(errors).map(([key, message]) => <p key={key} className="mt-1 break-words">{key}: {message}</p>)}</div>}
+            {(localError || Object.keys(errors).length > 0) && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"><p>{localError ? t('A link is unsafe or invalid. Use a relative path, http, https, tel, mailto or an anchor.', 'কোনো URL নিরাপদ বা বৈধ নয়। Relative path, http, https, tel, mailto অথবা anchor ব্যবহার করুন।') : t('Please correct the following fields:', 'নিচের তথ্যগুলো ঠিক করুন:')}</p>{Object.entries(errors).map(([key, message]) => <p key={key} className="mt-1 break-words">{key.replace(/^headerConfig\.|^footerConfig\./, '').replace(/\./g, ' → ')}: {message}</p>)}</div>}
             <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(300px,0.8fr)]">
             <fieldset disabled={busy} className="min-w-0 space-y-2 disabled:opacity-60">
             {tab === 'header' ? <>
@@ -126,6 +134,7 @@ export default function HeaderFooterPage({ headerConfig, footerConfig, defaultHe
                 </Panel>
                 <Panel title={t('Navigation menu', 'Navigation মেনু')} collapsible>
                     <p className="text-xs text-slate-500">{t('Add up to 12 links. Names and URLs stay exactly as entered.', 'সর্বোচ্চ ১২টি লিংক যোগ করুন। নাম ও URL আপনার দেওয়া অনুযায়ী থাকবে।')}</p>
+                    {header.menu_items.length === 0 && <p className="rounded-lg border border-dashed border-slate-200 p-3 text-xs text-slate-500">{t('No menu links added yet.', 'এখনো কোনো মেনু লিংক যোগ করা হয়নি।')}</p>}
                     {header.menu_items.map((item, index) => <CollapsibleItem key={item.id} title={`${t('Menu item', 'মেনু আইটেম')} ${index + 1}${item.label ? ` — ${item.label}` : ''}`} initiallyOpen={index === 0 || item.id === newMenuId}>
                         <div className="flex items-center justify-between gap-2"><strong className="text-sm">{t('Menu item', 'মেনু আইটেম')} {index + 1}</strong><MoveButtons index={index} length={header.menu_items.length} move={delta => changeHeader({ menu_items: moveItem(header.menu_items, index, delta) })} remove={() => changeHeader({ menu_items: header.menu_items.filter(entry => entry.id !== item.id) })} bn={bn} /></div>
                         <Field label={t('Link label', 'লিংকের নাম')} maxLength={120} value={item.label} onChange={value => changeMenu(item.id, { label: value })} />
@@ -158,7 +167,7 @@ export default function HeaderFooterPage({ headerConfig, footerConfig, defaultHe
                     </CollapsibleItem>)}
                     <Button variant="outline" size="sm" disabled={footer.columns.length >= 4} onClick={() => { const column = blankColumn(); setNewColumnId(column.id); changeFooter({ columns: [...footer.columns, column] }); }}>{t('Add column', 'কলাম যোগ করুন')}</Button>
                 </Panel>
-                <Panel title={t('Social links', 'সোশ্যাল লিংক')} collapsible><div className="grid gap-3 sm:grid-cols-2">{(['facebook', 'instagram', 'youtube', 'tiktok', 'whatsapp'] as const).map(key => <Field key={key} label={`${key[0].toUpperCase()}${key.slice(1)} URL`} value={footer.social_links[key]} onChange={value => changeFooter({ social_links: { ...footer.social_links, [key]: value } })} />)}</div></Panel>
+                <Panel title={t('Social links', 'সোশ্যাল লিংক')} collapsible><p className="text-xs text-slate-500">{t('Leave any field empty to hide that social icon in About columns.', 'কোনো ঘর খালি রাখলে ফুটারে সেই সোশ্যাল লিংক দেখাবে না।')}</p><div className="grid gap-3 sm:grid-cols-2">{(['facebook', 'instagram', 'youtube', 'tiktok', 'whatsapp'] as const).map(key => <Field key={key} label={`${key[0].toUpperCase()}${key.slice(1)} URL`} value={footer.social_links[key]} onChange={value => changeFooter({ social_links: { ...footer.social_links, [key]: value } })} />)}</div></Panel>
                 <Panel title={t('Bottom bar', 'নিচের বার')} collapsible><Field label={t('Copyright text', 'কপিরাইট লেখা')} maxLength={300} value={footer.bottom_bar.copyright_text} onChange={value => changeFooter({ bottom_bar: { ...footer.bottom_bar, copyright_text: value } })} /><Toggle label={t('Show policy links', 'নীতিমালার লিংক দেখান')} checked={footer.bottom_bar.show_policy_links} onChange={value => changeFooter({ bottom_bar: { ...footer.bottom_bar, show_policy_links: value } })} /></Panel>
                 <Panel title={t('Footer colors', 'ফুটারের রং')} collapsible><div className="grid gap-3 sm:grid-cols-2">{([
                     ['bg_color', 'Background', 'পটভূমি'], ['heading_color', 'Heading', 'শিরোনাম'], ['text_color', 'Text', 'লেখা'], ['link_hover_color', 'Link hover', 'লিংক hover'], ['border_color', 'Border', 'Border'],
@@ -167,7 +176,7 @@ export default function HeaderFooterPage({ headerConfig, footerConfig, defaultHe
             </fieldset>
             <div className="xl:sticky xl:top-20 xl:max-h-[calc(100vh-9rem)] xl:overflow-y-auto">
             <Panel title={t('Live preview', 'লাইভ preview')} collapsible initiallyOpen>
-                <div className="flex gap-2" role="group" aria-label={t('Preview device', 'Preview ডিভাইস')}><Button size="sm" variant={viewport === 'desktop' ? 'accent' : 'outline'} aria-pressed={viewport === 'desktop'} onClick={() => setViewport('desktop')}>Desktop</Button><Button size="sm" variant={viewport === 'mobile' ? 'accent' : 'outline'} aria-pressed={viewport === 'mobile'} onClick={() => setViewport('mobile')}>Mobile</Button></div>
+                <div className="flex gap-2" role="group" aria-label={t('Preview device', 'প্রিভিউ ডিভাইস')}><Button size="sm" variant={viewport === 'desktop' ? 'accent' : 'outline'} aria-pressed={viewport === 'desktop'} onClick={() => setViewport('desktop')}>{t('Desktop', 'ডেস্কটপ')}</Button><Button size="sm" variant={viewport === 'mobile' ? 'accent' : 'outline'} aria-pressed={viewport === 'mobile'} onClick={() => setViewport('mobile')}>{t('Mobile', 'মোবাইল')}</Button></div>
                 <div className={`mx-auto overflow-hidden rounded-lg border border-slate-300 ${viewport === 'mobile' ? 'max-w-[360px]' : 'w-full'}`} aria-label={t('Storefront preview', 'Storefront preview')}>
                     {header.announcement.enabled && <div style={{ backgroundColor: colorValue(header.announcement.bg_color, '#0b3b2e'), color: colorValue(header.announcement.text_color, '#fff') }} className="px-3 py-2 text-center text-xs break-words">{header.announcement.text}</div>}
                     <div style={{ backgroundColor: colorValue(header.colors.bg_color, '#fff'), color: colorValue(header.colors.text_color, '#111'), borderColor: colorValue(header.colors.border_color, '#ddd') }} className={`border-b p-3 flex flex-wrap items-center gap-3 text-xs ${header.layout_preset === 'centered_logo' ? 'justify-center' : 'justify-between'}`}>

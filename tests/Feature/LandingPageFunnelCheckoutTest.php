@@ -95,3 +95,33 @@ test('a signed global page cannot be changed into another pages free shipping fu
     $this->postJson(route('checkout.cod.store'), $payload)->assertCreated()
         ->assertJsonPath('order.landing_page_id', $global->id)->assertJsonPath('order.shipping_fee', '75.50');
 });
+
+test('checkout validates required customer fields across aliases and replays idempotent orders after method deactivation', function () {
+    $this->postJson(route('checkout.cod.store'), [
+        'district' => 'Dhaka',
+        'idempotency_key' => (string) Str::uuid(),
+        'items' => [['variant_id' => $this->variant->id, 'quantity' => 1]],
+    ])->assertUnprocessable()->assertJsonValidationErrors(['name', 'phone', 'address']);
+
+    PaymentMethod::create(['name' => 'Cash Counter', 'code' => 'cash', 'is_active' => true, 'requires_transaction_id' => false]);
+    $key = (string) Str::uuid();
+    $payload = [
+        'customer_name' => 'Customer',
+        'customer_phone' => '01712345678',
+        'delivery_address' => 'Dhaka',
+        'district' => 'Dhaka',
+        'idempotency_key' => $key,
+        'payment_method' => 'cash',
+        'shipping_method_id' => $this->paid->id,
+        'items' => [['variant_id' => $this->variant->id, 'quantity' => 1]],
+    ];
+
+    $created = $this->postJson(route('checkout.cod.store'), $payload)->assertCreated();
+    $order = Order::with('histories')->findOrFail($created->json('order.id'));
+    expect($order->histories->first()?->comment)->toBe('Order placed via Cash Counter.');
+
+    $this->paid->update(['is_active' => false]);
+    PaymentMethod::where('code', 'cash')->update(['is_active' => false]);
+    $this->postJson(route('checkout.cod.store'), $payload)->assertOk()
+        ->assertJsonPath('order.id', $order->id);
+});

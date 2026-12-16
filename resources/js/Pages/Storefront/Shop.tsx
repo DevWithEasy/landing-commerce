@@ -342,7 +342,7 @@ export default function Shop({
                         <button
                             type="submit"
                             onClick={closeDrawer}
-                            className="w-full py-1.5 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg transition"
+                            className="w-full py-1.5 bg-brand hover:bg-brand-hover text-brand-text text-xs font-semibold rounded-lg transition"
                         >
                             Apply Price
                         </button>
@@ -423,7 +423,7 @@ export default function Shop({
 
             {/* Top Collection Banner matching Velure Shop & Category Reference */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-                <div className="relative rounded-2xl overflow-hidden bg-brand min-h-[155px] sm:min-h-[185px] flex items-center">
+                <div className="relative rounded-2xl overflow-hidden bg-brand text-brand-text min-h-[155px] sm:min-h-[185px] flex items-center">
                     {/* Right warm cream decorative split */}
                     <div
                         className="hidden md:block absolute right-0 top-0 bottom-0 w-[44%] bg-soft"
@@ -432,14 +432,14 @@ export default function Shop({
                     <div className="relative z-10 w-full px-6 sm:px-10 py-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div className="max-w-xl">
                             {/* Breadcrumb inside Hero Banner */}
-                            <nav className="flex items-center gap-1.5 text-[11px] sm:text-xs text-emerald-100/80 mb-2">
-                                <Link href="/" className="hover:text-white transition">
+                            <nav className="flex items-center gap-1.5 text-[11px] sm:text-xs opacity-80 mb-2">
+                                <Link href="/" className="hover:opacity-100 transition">
                                     Home
                                 </Link>
-                                <ChevronRight className="w-3 h-3 text-emerald-200/60" />
+                                <ChevronRight className="w-3 h-3 opacity-60" />
                                 <Link
                                     href="/shop"
-                                    className={!selectedCategory ? 'text-white font-semibold' : 'hover:text-white transition'}
+                                    className={!selectedCategory ? 'font-semibold opacity-100' : 'hover:opacity-100 transition'}
                                 >
                                     Shop
                                 </Link>
@@ -447,10 +447,10 @@ export default function Shop({
                                     selectedCategory &&
                                     activeParentCategory.id !== selectedCategory.id && (
                                         <>
-                                            <ChevronRight className="w-3 h-3 text-emerald-200/60" />
+                                            <ChevronRight className="w-3 h-3 opacity-60" />
                                             <Link
                                                 href={`/category/${activeParentCategory.slug}`}
-                                                className="hover:text-white transition"
+                                                className="hover:opacity-100 transition"
                                             >
                                                 {activeParentCategory.name}
                                             </Link>
@@ -458,16 +458,16 @@ export default function Shop({
                                     )}
                                 {selectedCategory && (
                                     <>
-                                        <ChevronRight className="w-3 h-3 text-emerald-200/60" />
-                                        <span className="font-semibold text-white">{selectedCategory.name}</span>
+                                        <ChevronRight className="w-3 h-3 opacity-60" />
+                                        <span className="font-semibold">{selectedCategory.name}</span>
                                     </>
                                 )}
                             </nav>
 
-                            <h1 className="font-serif text-3xl sm:text-4xl font-bold text-white tracking-tight">
+                            <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight">
                                 {selectedCategory ? selectedCategory.name : 'Shop Collection'}
                             </h1>
-                            <p className="text-xs sm:text-sm text-emerald-100/90 mt-1.5 max-w-lg">
+                            <p className="text-xs sm:text-sm opacity-90 mt-1.5 max-w-lg">
                                 {selectedCategory?.description ||
                                     'Explore premium products crafted for everyday style, quality, and comfort.'}
                             </p>
@@ -601,7 +601,7 @@ export default function Shop({
                                         aria-label="Grid view"
                                         className={`w-9 h-9 rounded-lg flex items-center justify-center transition ${
                                             viewMode === 'grid'
-                                                ? 'bg-brand text-white'
+                                                ? 'bg-brand text-brand-text'
                                                 : 'bg-surface border border-line text-body hover:bg-page'
                                         }`}
                                     >
@@ -613,7 +613,7 @@ export default function Shop({
                                         aria-label="List view"
                                         className={`w-9 h-9 rounded-lg flex items-center justify-center transition ${
                                             viewMode === 'list'
-                                                ? 'bg-brand text-white'
+                                                ? 'bg-brand text-brand-text'
                                                 : 'bg-surface border border-line text-body hover:bg-page'
                                         }`}
                                     >

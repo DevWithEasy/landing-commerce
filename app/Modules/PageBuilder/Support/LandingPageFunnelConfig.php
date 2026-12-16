@@ -159,7 +159,7 @@ final class LandingPageFunnelConfig
         if (! is_string($value) && ! is_int($value) && ! is_float($value)) {
             return null;
         }
-        $value = (string) $value;
+        $value = trim((string) $value);
         if (preg_match('/\A(0|[1-9][0-9]{0,9})(?:\.([0-9]{1,2}))?\z/', $value, $parts) !== 1) {
             return null;
         }

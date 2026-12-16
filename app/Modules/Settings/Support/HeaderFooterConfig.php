@@ -103,14 +103,16 @@ final class HeaderFooterConfig
             $elements[$key] = self::boolean($e[$key] ?? null, $fallback);
         }
         $items = [];
+        $seenMenuIds = [];
         $menu = array_key_exists('menu_items', $input) && is_array($input['menu_items']) ? $input['menu_items'] : $d['menu_items'];
         foreach (array_slice($menu, 0, 12) as $index => $item) {
             if (! is_array($item)) {
                 continue;
             }
             $ref = $item['ref_id'] ?? null;
+            $itemId = self::uniqueId($item['id'] ?? null, 'menu-'.$index, $seenMenuIds);
             $items[] = [
-                'id' => self::id($item['id'] ?? null, 'menu-'.$index),
+                'id' => $itemId,
                 'label' => self::text($item['label'] ?? '', 120),
                 'link_type' => self::choice($item['link_type'] ?? null, ['custom', 'shop', 'track_order', 'category', 'landing_page', 'policy_page'], 'custom'),
                 'url' => self::url($item['url'] ?? null),
@@ -146,6 +148,7 @@ final class HeaderFooterConfig
     {
         $d = self::defaultFooterConfig($settings);
         $columns = [];
+        $seenColumnIds = [];
         $source = isset($input['columns']) && is_array($input['columns']) ? $input['columns'] : $d['columns'];
         $source = array_values(array_filter($source, 'is_array'));
         while (count($source) < 2) {
@@ -156,14 +159,15 @@ final class HeaderFooterConfig
                 continue;
             }
             $links = [];
+            $seenLinkIds = [];
             foreach (array_slice(self::section($col, 'links'), 0, 10) as $linkIndex => $link) {
                 if (! is_array($link)) {
                     continue;
                 }
-                $links[] = ['id' => self::id($link['id'] ?? null, 'link-'.$linkIndex), 'label' => self::text($link['label'] ?? '', 120), 'url' => self::url($link['url'] ?? null), 'open_in_new_tab' => self::boolean($link['open_in_new_tab'] ?? null, false)];
+                $links[] = ['id' => self::uniqueId($link['id'] ?? null, 'link-'.$linkIndex, $seenLinkIds), 'label' => self::text($link['label'] ?? '', 120), 'url' => self::url($link['url'] ?? null), 'open_in_new_tab' => self::boolean($link['open_in_new_tab'] ?? null, false)];
             }
             $columns[] = [
-                'id' => self::id($col['id'] ?? null, 'column-'.$index),
+                'id' => self::uniqueId($col['id'] ?? null, 'column-'.$index, $seenColumnIds),
                 'type' => self::choice($col['type'] ?? null, ['about', 'links', 'contact', 'image_banner'], 'links'),
                 'title' => self::text($col['title'] ?? '', 120),
                 'visible' => self::boolean($col['visible'] ?? null, true),
@@ -223,6 +227,21 @@ final class HeaderFooterConfig
     private static function id(mixed $value, string $fallback): string
     {
         return is_string($value) && preg_match('/\A[a-zA-Z0-9_-]{1,80}\z/', $value) ? $value : $fallback;
+    }
+
+    /** @param array<string, true> $seen */
+    private static function uniqueId(mixed $value, string $fallback, array &$seen): string
+    {
+        $base = self::id($value, $fallback);
+        $candidate = $base;
+        $suffix = 2;
+        while (isset($seen[$candidate])) {
+            $candidate = substr($base, 0, 72).'-'.$suffix;
+            $suffix++;
+        }
+        $seen[$candidate] = true;
+
+        return $candidate;
     }
 
     private static function url(mixed $value): string

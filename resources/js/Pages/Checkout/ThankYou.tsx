@@ -25,7 +25,16 @@ function formatBdt(amount: number | string): string {
 }
 
 export default function ThankYou({ order, merchantWhatsapp, thankYouOverride }: ThankYouProps) {
-    // Track Purchase event exactly once per order (with client-side deduplication)
+    const statusLabelMap: Record<string, string> = {
+        pending: 'পেন্ডিং (Pending)',
+        confirmed: 'কনফার্মড (Confirmed)',
+        processing: 'প্রসেসিং (Processing)',
+        shipped: 'পাঠানো হয়েছে (Shipped)',
+        delivered: 'ডেলিভার্ড (Delivered)',
+        cancelled: 'বাতিল (Cancelled)',
+        returned: 'রিটার্নড (Returned)',
+    };
+    const localizedStatus = statusLabelMap[order.status] || order.status;
     useEffect(() => {
         if (order) {
             trackPurchase({
@@ -99,7 +108,7 @@ export default function ThankYou({ order, merchantWhatsapp, thankYouOverride }: 
                         </div>
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-50 text-price border border-orange-200/70">
                             <Clock className="w-3.5 h-3.5" />
-                            <span>পেন্ডিং (Pending)</span>
+                            <span>{localizedStatus}</span>
                         </span>
                     </div>
 
@@ -111,7 +120,7 @@ export default function ThankYou({ order, merchantWhatsapp, thankYouOverride }: 
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={() => trackContact('WhatsApp')}
-                                className="inline-flex items-center justify-center gap-2.5 w-full sm:w-auto h-11 px-6 rounded-lg bg-brand hover:bg-brand-hover text-white font-semibold text-sm transition-all cursor-pointer"
+                                className="inline-flex items-center justify-center gap-2.5 w-full sm:w-auto h-11 px-6 rounded-lg bg-brand hover:bg-brand-hover text-brand-text font-semibold text-sm transition-all cursor-pointer"
                             >
                                 <MessageCircle className="w-5 h-5 fill-current" />
                                 <span>{thankYouOverride?.whatsapp_button_text || 'হোয়াটসঅ্যাপে অর্ডার সম্পর্কে জানুন'}</span>
@@ -169,7 +178,9 @@ export default function ThankYou({ order, merchantWhatsapp, thankYouOverride }: 
                         <div className="flex justify-between text-body">
                             <span>ডেলিভারি চার্জ</span>
                             <span className="font-semibold text-ink">
-                                {formatBdt(order.shipping_fee)}
+                                {parseFloat(String(order.shipping_fee)) === 0
+                                    ? `${order.shipping_method_name || 'ফ্রি ডেলিভারি'} (৳0)`
+                                    : formatBdt(order.shipping_fee)}
                             </span>
                         </div>
 
@@ -188,7 +199,11 @@ export default function ThankYou({ order, merchantWhatsapp, thankYouOverride }: 
                                 <span className="text-[11px] text-heading font-medium">
                                     {!order.payment_method || order.payment_method === 'cod'
                                         ? 'ক্যাশ অন ডেলিভারি (পণ্য হাতে পেয়ে টাকা দিন)'
-                                        : `${order.payment_method.toUpperCase()} — পেমেন্ট যাচাই সাপেক্ষে`}
+                                        : `${order.payment_details?.name || order.payment_method.toUpperCase()}${
+                                              order.payment_status === 'paid'
+                                                  ? ' — পরিশোধিত'
+                                                  : ' — পেমেন্ট যাচাই সাপেক্ষে'
+                                          }`}
                                 </span>
                             </div>
                             <span className="text-xl font-bold text-price">

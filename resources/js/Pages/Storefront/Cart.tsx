@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     AlertCircle,
     ArrowLeft,
@@ -15,9 +15,9 @@ import {
 import { useState } from 'react';
 import { StorefrontLayout } from '@/Layouts/StorefrontLayout';
 import { SafeImage } from '@/Shared/SafeImage';
-import type { Category } from '@/types';
+import type { Category, SharedProps } from '@/types';
 import type { CartItemData, CartSummary } from '@/types/cart';
-import type { StorefrontTheme } from '@/types/storefront';
+import type { StorefrontHeaderConfig, StorefrontTheme } from '@/types/storefront';
 
 interface CartPageProps {
     theme: StorefrontTheme;
@@ -37,6 +37,8 @@ export default function CartPage({
     categories = [],
     cart: initialCart,
 }: CartPageProps) {
+    const page = usePage<SharedProps & { storefrontHeader?: StorefrontHeaderConfig | null; storefrontHeaderConfigured?: boolean }>();
+    const hasMobileBottomBar = !page.props.storefrontHeaderConfigured || (page.props.storefrontHeader?.elements.show_mobile_bottom_bar ?? true);
     const [cart, setCart] = useState<CartSummary>(initialCart);
     const [loadingItemId, setLoadingItemId] = useState<number | null>(null);
     const [isClearing, setIsClearing] = useState(false);
@@ -403,7 +405,7 @@ export default function CartPage({
 
             {/* Mobile Sticky Checkout Bar */}
             {cart.items.length > 0 && (
-                <div className="md:hidden fixed bottom-14 left-0 right-0 z-30 bg-white/95 backdrop-blur-xs border-t border-line px-4 py-2.5 flex items-center justify-between gap-3 shadow-sm">
+                <div className={`md:hidden fixed ${hasMobileBottomBar ? 'bottom-14' : 'bottom-0'} left-0 right-0 z-30 bg-surface/95 backdrop-blur-xs border-t border-line px-4 py-2.5 flex items-center justify-between gap-3 shadow-sm`}>
                     <div>
                         <p className="text-[10px] text-muted font-medium">মোট মূল্য ({cart.total_items} টি পণ্য)</p>
                         <p className="text-base font-bold text-price">{formatBdt(cart.subtotal)}</p>

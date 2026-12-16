@@ -128,3 +128,22 @@ test('custom header and footer do not appear in campaign landing pages', functio
     $page->update(['published_revision_id' => $revision->id]);
     $this->get('/p/campaign-example')->assertOk()->assertDontSee('Unique storefront header marker')->assertDontSee('Unique storefront footer marker');
 });
+
+test('duplicate header and footer item identifiers are deduplicated safely on save', function () {
+    $payload = headerFooterPayload();
+    $payload['headerConfig']['menu_items'] = [
+        ['id' => 'dup', 'label' => 'Shop', 'link_type' => 'shop', 'url' => '/shop', 'ref_id' => null, 'visible' => true, 'open_in_new_tab' => false],
+        ['id' => 'dup', 'label' => 'Track', 'link_type' => 'track_order', 'url' => '/track-order', 'ref_id' => null, 'visible' => true, 'open_in_new_tab' => false],
+    ];
+    $payload['footerConfig']['columns'][0]['links'] = [
+        ['id' => 'same-link', 'label' => 'One', 'url' => '/shop', 'open_in_new_tab' => false],
+        ['id' => 'same-link', 'label' => 'Two', 'url' => '/track-order', 'open_in_new_tab' => false],
+    ];
+    $this->actingAs(headerFooterUser('super_admin'))->post('/admin/appearance/header-footer', $payload)->assertSessionHasNoErrors();
+
+    $settings = app(SettingsService::class);
+    $menuIds = array_column($settings->getHeaderConfig()['menu_items'], 'id');
+    $linkIds = array_column($settings->getFooterConfig()['columns'][0]['links'], 'id');
+    expect(array_unique($menuIds))->toHaveCount(2)
+        ->and(array_unique($linkIds))->toHaveCount(2);
+});

@@ -378,6 +378,27 @@
     $funnelOrderBump = $funnelOrderBump ?? null;
     $firstMethod = $activeMethods->first();
     $defaultShippingFee = (float) ($firstMethod?->rate ?? 0);
+    $hasInitialFreeProduct = false;
+    if (! $shippingFree) {
+        if ($hasMultiple && $products->isNotEmpty()) {
+            foreach ($products as $pIdx => $pCand) {
+                $isCandChecked = false;
+                if ($defaultSelection === 'all') {
+                    $isCandChecked = true;
+                } elseif ($defaultSelection === 'specific' && $defaultSelectedId > 0) {
+                    $isCandChecked = $pCand->id === $defaultSelectedId;
+                } elseif ($defaultSelection !== 'none') {
+                    $isCandChecked = $pIdx === 0;
+                }
+                if ($isCandChecked && ! empty($pCand->is_free_shipping)) {
+                    $hasInitialFreeProduct = true;
+                    break;
+                }
+            }
+        } elseif ($product && ! empty($product->is_free_shipping)) {
+            $hasInitialFreeProduct = true;
+        }
+    }
 
     $resolveProductImgUrl = static function ($prod, $variant = null): ?string {
         $vUrl = $variant?->images?->first()?->url;
@@ -451,6 +472,7 @@
             'price' => $metaEffPrice,
             'image' => $metaImg ?? '',
             'is_combo' => $metaPackSize > 1,
+            'is_free_shipping' => (bool) ($metaProd->is_free_shipping ?? false),
         ];
     }
 @endphp
@@ -935,7 +957,7 @@
                                             @foreach ($field['options'] as $option)<option value="{{ $option }}">{{ $option }}</option>@endforeach
                                         </select>
                                     @else
-                                        <input id="{{ $htmlId }}" type="{{ $fieldId === 'phone' ? 'tel' : 'text' }}" name="{{ $inputName }}" maxlength="255" placeholder="{{ $field['placeholder'] ?? '' }}" data-lc-el="input" {!! $inputStyle !!} @if ($field['required']) required @endif @if ($fieldId === 'phone') pattern="01[3-9][0-9]{8}" @endif />
+                                        <input id="{{ $htmlId }}" type="{{ $fieldId === 'phone' ? 'tel' : 'text' }}" name="{{ $inputName }}" maxlength="255" placeholder="{{ $field['placeholder'] ?? '' }}" data-lc-el="input" {!! $inputStyle !!} @if ($field['required']) required @endif @if ($fieldId === 'phone') pattern="(?:\+?88)?01[3-9][0-9]{8}" @endif />
                                     @endif
                                 @endif
                             </div>
@@ -952,10 +974,12 @@
                             @if ($shippingFree)
                                 <p class="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900" data-funnel-free-shipping>{{ $funnelShipping['free_label'] }} · ৳0</p>
                             @else
-                            @if ($activeMethods->isEmpty())
-                                <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">ডেলিভারি পদ্ধতি এখনো সেট করা হয়নি। অর্ডারের জন্য ব্যবসার সঙ্গে যোগাযোগ করুন।</p>
-                            @endif
-                            <div class="grid gap-2 {{ ($props['shippingLayout'] ?? 'one-column') === 'two-column' ? 'grid-cols-2' : 'grid-cols-1' }}">
+                                <p id="cod-product-free-shipping-banner" class="{{ $hasInitialFreeProduct ? '' : 'hidden ' }}rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900">ফ্রি ডেলিভারি (এই প্রোডাক্টে ডেলিভারি চার্জ ফ্রি) · ৳0</p>
+                                <div id="cod-shipping-methods-wrap" class="{{ $hasInitialFreeProduct ? 'hidden' : '' }}">
+                                @if ($activeMethods->isEmpty())
+                                    <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">ডেলিভারি পদ্ধতি এখনো সেট করা হয়নি। অর্ডারের জন্য ব্যবসার সঙ্গে যোগাযোগ করুন।</p>
+                                @endif
+                                <div class="grid gap-2 {{ ($props['shippingLayout'] ?? 'one-column') === 'two-column' ? 'grid-cols-2' : 'grid-cols-1' }}">
                                 @foreach ($activeMethods as $sMethod)
                                     @php
                                         $sRate = (float) ($sMethod->rate ?? 0);
@@ -989,6 +1013,7 @@
                                     </label>
                                 @endforeach
                             </div>
+                                </div>
                             @endif
                         </div>
                     </div>
@@ -1007,6 +1032,9 @@
                                     <span>{{ $summarySubtotalLabel }}</span>
                                 </div>
                                 <div id="cod-order-items-list" data-empty-message="{{ e($emptyProductMessage) }}" class="space-y-2 py-1 border-b border-slate-200 empty:hidden"></div>
+                                @if ($funnelOrderBump)
+                                <div id="cod-bump-summary" class="hidden justify-between gap-3 text-xs font-medium text-amber-900 bg-amber-50/70 rounded px-2 py-1"><span>+ {{ $funnelOrderBump['headline'] ?: $funnelOrderBump['product_title'] }}</span><span>৳{{ $funnelOrderBump['offer_price'] }}</span></div>
+                                @endif
                                 <div class="flex justify-between">
                                     <span>{{ $summarySubtotalLabel }}</span>
                                     <span id="cod-summary-subtotal" class="font-bold"
@@ -1015,11 +1043,8 @@
                                 <div class="flex justify-between">
                                     <span>{{ $summaryShipmentLabel }}</span>
                                     <span id="cod-summary-shipping" class="font-bold"
-                                        style="color: {{ e($accentColor) }};">{{ $shippingFree ? '৳0' : ($firstMethod ? '৳'.number_format($defaultShippingFee, 2) : 'সেট করা হয়নি') }}</span>
+                                        style="color: {{ e($accentColor) }};">{{ ($shippingFree || $hasInitialFreeProduct) ? '৳0' : ($firstMethod ? '৳'.number_format($defaultShippingFee, 2) : 'সেট করা হয়নি') }}</span>
                                 </div>
-                                @if ($funnelOrderBump)
-                                <div id="cod-bump-summary" class="hidden justify-between gap-3"><span>{{ $funnelOrderBump['headline'] ?: $funnelOrderBump['product_title'] }}</span><span>৳{{ $funnelOrderBump['offer_price'] }}</span></div>
-                                @endif
                                 <div class="flex justify-between border-t pt-2 font-extrabold"
                                     style="border-color: {{ e($summaryBorderColor) }};">
                                     <span>{{ $summaryTotalLabel }}</span>
@@ -1040,7 +1065,7 @@
                                 @empty
                                     <p class="text-sm text-amber-900">এই পেজের জন্য কোনো পেমেন্ট পদ্ধতি উপলব্ধ নেই। ব্যবসার সঙ্গে যোগাযোগ করুন।</p>
                                 @endforelse
-                                <div id="cod-payment-transaction-wrap" class="hidden"><label for="cod-payment-transaction" class="block text-sm font-medium text-slate-700">Transaction ID (TrxID)</label><input type="text" maxlength="100" id="cod-payment-transaction" name="payment_transaction_id" class="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" /></div>
+                                <div id="cod-payment-transaction-wrap" class="hidden"><label for="cod-payment-transaction" class="block text-sm font-medium text-slate-700">Transaction ID (TrxID) <span class="text-rose-600">*</span></label><input type="text" maxlength="100" id="cod-payment-transaction" name="payment_transaction_id" placeholder="যেমন: 8N7A2K9X1P" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm" /></div>
                             </fieldset>
                         @else
                             <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5"><div class="text-sm font-bold text-slate-800">{{ $paymentTitle }}</div><div class="rounded-lg bg-slate-200/70 px-3.5 py-2.5 text-xs text-slate-600">{{ $paymentDescription }}</div></div>
@@ -1061,7 +1086,7 @@
                         @endif
 
                         <div id="cod-submit-btn-wrap" class="relative">
-                            <button type="submit" id="cod-submit-btn" @disabled((! $shippingFree && $activeMethods->isEmpty()) || ($funnelPaymentMode === 'custom_methods' && $funnelPayments->isEmpty()))
+                            <button type="submit" id="cod-submit-btn" @disabled((! $shippingFree && ! $hasInitialFreeProduct && $activeMethods->isEmpty()) || ($funnelPaymentMode === 'custom_methods' && $funnelPayments->isEmpty()))
                                 data-default-text="{{ e($buttonText) }}" data-lc-el="button" {!! $buttonStyle !!}
                                 class="cod-submit-btn flex w-full cursor-pointer items-center justify-center space-x-2 text-white transition disabled:cursor-not-allowed disabled:opacity-60 {{ $buttonPulse ? 'animate-pulse' : '' }}">
                                 <span id="cod-btn-spinner" class="hidden">
@@ -1146,6 +1171,8 @@
             var btnText = document.getElementById('cod-btn-text');
             var toggles = form.querySelectorAll('.cod-product-toggle');
             var shippingRadios = form.querySelectorAll('.cod-shipping-radio');
+            var shippingMethodsWrap = document.getElementById('cod-shipping-methods-wrap');
+            var productFreeBanner = document.getElementById('cod-product-free-shipping-banner');
             var shippingFree = form.getAttribute('data-shipping-free') === '1';
             var paymentMode = form.getAttribute('data-payment-mode') || 'global';
             var paymentRadios = form.querySelectorAll('.cod-payment-radio');
@@ -1597,7 +1624,40 @@
                 });
             });
 
-            var currentSubtotal = 0;
+            var currentCartItems = [];
+            var checkoutSelectionMode = '{{ e($mode) }}';
+            var pageCatalog = {};
+            try {
+                var catalogEl = document.getElementById('cod-page-products-catalog');
+                if (catalogEl && catalogEl.textContent) {
+                    pageCatalog = JSON.parse(catalogEl.textContent) || {};
+                }
+            } catch (err) {
+                pageCatalog = {};
+            }
+
+            function hasFreeShippingProductSelected() {
+                for (var i = 0; i < currentCartItems.length; i++) {
+                    var pid = parseInt(currentCartItems[i].productId || '0', 10);
+                    var cat = pid ? (pageCatalog[pid] || pageCatalog[String(pid)]) : null;
+                    if (cat && cat.is_free_shipping) return true;
+                }
+                return false;
+            }
+
+            function isShippingFree() {
+                return shippingFree || hasFreeShippingProductSelected();
+            }
+
+            function syncFreeShippingUi() {
+                var productFree = !shippingFree && hasFreeShippingProductSelected();
+                var free = shippingFree || productFree;
+                if (productFreeBanner) productFreeBanner.classList.toggle('hidden', !productFree);
+                if (shippingMethodsWrap) shippingMethodsWrap.classList.toggle('hidden', productFree);
+                shippingRadios.forEach(function(r) {
+                    r.disabled = free;
+                });
+            }
 
             function getSelectedShippingRadio() {
                 for (var i = 0; i < shippingRadios.length; i++) {
@@ -1608,7 +1668,7 @@
 
             function getShippingRate() {
                 var radio = getSelectedShippingRadio();
-                if (shippingFree) return 0;
+                if (isShippingFree()) return 0;
                 return radio ? (parseFloat(radio.getAttribute('data-rate') || '0') || 0) : 0;
             }
 
@@ -1624,7 +1684,11 @@
                 var selected = form.querySelector('.cod-payment-radio:checked');
                 var required = !!selected && selected.getAttribute('data-requires-transaction') === '1';
                 if (transactionWrap) transactionWrap.classList.toggle('hidden', !required);
-                if (transactionInput) { transactionInput.required = required; transactionInput.disabled = !required; }
+                if (transactionInput) {
+                    transactionInput.required = required;
+                    transactionInput.disabled = !required;
+                    transactionInput.setAttribute('aria-required', required ? 'true' : 'false');
+                }
             }
 
             function checkComboIncompleteness() {
@@ -1660,9 +1724,19 @@
                 return { isIncomplete: false, reason: null };
             }
 
+            var currentSubtotal = 0;
+
             function updateSubmitButtonState() {
                 if (!submitBtn) return;
-                if ((!shippingFree && shippingRadios.length === 0) || (paymentMode === 'custom_methods' && paymentRadios.length === 0)) { submitBtn.disabled = true; return; }
+                if ((!isShippingFree() && shippingRadios.length === 0) || (paymentMode === 'custom_methods' && paymentRadios.length === 0)) {
+                    submitBtn.disabled = true;
+                    if (btnText) {
+                        btnText.innerText = !isShippingFree() && shippingRadios.length === 0
+                            ? 'ডেলিভারি পদ্ধতি উপলব্ধ নেই'
+                            : 'পেমেন্ট পদ্ধতি উপলব্ধ নেই';
+                    }
+                    return;
+                }
                 var check = checkComboIncompleteness();
                 var shipFee = getShippingRate();
                 var grandTotal = currentSubtotal + getBumpPrice() + shipFee;
@@ -1715,12 +1789,10 @@
                 updateSubmitButtonState();
             }
 
-            var currentCartItems = [];
-            var checkoutSelectionMode = '{{ e($mode) }}';
-
             function rebuildFromItems(items) {
                 if (!itemsContainer) return;
                 currentCartItems = Array.isArray(items) ? items.map(function(it) { return Object.assign({}, it); }) : [];
+                syncFreeShippingUi();
                 itemsContainer.innerHTML = '';
                 if (orderItemsList) orderItemsList.innerHTML = '';
                 var subtotal = 0;
@@ -1824,6 +1896,11 @@
                             if (currentCartItems[idx]) {
                                 var nextQty = Math.max(1, (currentCartItems[idx].quantity || 1) - 1);
                                 currentCartItems[idx].quantity = nextQty;
+                                var mPid = parseInt(currentCartItems[idx].productId || '0', 10);
+                                if (mPid) {
+                                    var mCard = form.querySelector('.cod-product-card[data-product-id="' + mPid + '"] .cod-qty-val');
+                                    if (mCard) { mCard.setAttribute('data-qty', String(nextQty)); mCard.textContent = String(nextQty); }
+                                }
                                 rebuildFromItems(currentCartItems);
                             }
                         });
@@ -1839,7 +1916,13 @@
                         plusBtn.setAttribute('aria-label', 'Increase quantity');
                         plusBtn.addEventListener('click', function() {
                             if (currentCartItems[idx]) {
-                                currentCartItems[idx].quantity = (currentCartItems[idx].quantity || 1) + 1;
+                                var nextQty = (currentCartItems[idx].quantity || 1) + 1;
+                                currentCartItems[idx].quantity = nextQty;
+                                var pPid = parseInt(currentCartItems[idx].productId || '0', 10);
+                                if (pPid) {
+                                    var pCard = form.querySelector('.cod-product-card[data-product-id="' + pPid + '"] .cod-qty-val');
+                                    if (pCard) { pCard.setAttribute('data-qty', String(nextQty)); pCard.textContent = String(nextQty); }
+                                }
                                 rebuildFromItems(currentCartItems);
                             }
                         });
@@ -1870,7 +1953,13 @@
                                         if (parseInt(t.getAttribute('data-product-id') || '0', 10) === rPid) {
                                             t.checked = false;
                                             var c = t.closest('.cod-product-card');
-                                            if (c) c.classList.remove('cod-card-selected');
+                                            if (c) {
+                                                c.classList.remove('cod-card-selected');
+                                                var vc = c.querySelector('.cod-variant-container');
+                                                var cc = c.querySelector('.cod-combo-container');
+                                                if (vc) vc.classList.add('hidden');
+                                                if (cc) cc.classList.add('hidden');
+                                            }
                                         }
                                     });
                                 }
@@ -1997,17 +2086,6 @@
                 rebuildFromItems(readSingleItemsFromDom());
             }
 
-            // Load page-wide product catalog (for linked ButtonBlock / ProductSelectorBlock orders)
-            var pageCatalog = {};
-            try {
-                var catalogEl = document.getElementById('cod-page-products-catalog');
-                if (catalogEl && catalogEl.textContent) {
-                    pageCatalog = JSON.parse(catalogEl.textContent) || {};
-                }
-            } catch (err) {
-                pageCatalog = {};
-            }
-
             // Delegated click handler for Order buttons linked to a specific product
             document.addEventListener('click', function(ev) {
                 var btn = ev.target && ev.target.closest ? ev.target.closest('[data-lc-order-product-id]') : null;
@@ -2065,62 +2143,9 @@
                     return parseInt(i.productId || '0', 10);
                 });
                 var imageByPid = {};
-
-                // Sync incoming combo selections into checkout comboState
-                var firstIncompleteComboPid = null;
-                incomingItems.forEach(function(incoming) {
-                    var pid = parseInt(incoming.productId || '0', 10);
-                    if (!pid) return;
-                    if (comboState[pid] && comboState[pid].isCombo) {
-                        if (Array.isArray(incoming.comboSlots)) {
-                            for (var idx = 0; idx < comboState[pid].packSize; idx++) {
-                                var incomingSlot = incoming.comboSlots[idx];
-                                comboState[pid].slots[idx] = incomingSlot
-                                    ? {
-                                        name: incomingSlot.name,
-                                        image_url: incomingSlot.image_url || incomingSlot.imageUrl || comboState[pid].mainImage || ''
-                                    }
-                                    : null;
-                            }
-                        }
-                        if (typeof incoming.comboSize === 'string' && incoming.comboSize) {
-                            comboState[pid].selectedSize = incoming.comboSize;
-                        }
-                        renderComboContainerUI(pid);
-                        if (comboState[pid].slots.indexOf(null) !== -1 && firstIncompleteComboPid === null) {
-                            firstIncompleteComboPid = pid;
-                        }
-                    }
-                });
-
                 toggles.forEach(function(t) {
                     var pid = parseInt(t.getAttribute('data-product-id'), 10);
                     imageByPid[pid] = t.getAttribute('data-image') || '';
-                    t.checked = selectedPids.indexOf(pid) !== -1;
-                    var card = t.closest('.cod-product-card');
-                    var variantContainer = card ? card.querySelector('.cod-variant-container') : null;
-                    var comboContainer = card ? card.querySelector('.cod-combo-container') : null;
-                    if (card) {
-                        if (t.checked) {
-                            card.classList.add('cod-card-selected');
-                        } else {
-                            card.classList.remove('cod-card-selected');
-                        }
-                    }
-                    if (variantContainer) {
-                        if (t.checked) {
-                            variantContainer.classList.remove('hidden');
-                        } else {
-                            variantContainer.classList.add('hidden');
-                        }
-                    }
-                    if (comboContainer) {
-                        if (t.checked) {
-                            comboContainer.classList.remove('hidden');
-                        } else {
-                            comboContainer.classList.add('hidden');
-                        }
-                    }
                 });
 
                 var enrichedItems = incomingItems.map(function(item) {
@@ -2137,6 +2162,7 @@
                 });
 
                 var shouldAppend = checkoutSelectionMode === 'multiple' && (!Array.isArray(e.detail.selectedItems) || e.detail.append === true);
+                var finalItems = enrichedItems;
                 if (shouldAppend && currentCartItems.length > 0) {
                     var merged = currentCartItems.map(function(it) { return Object.assign({}, it); });
                     enrichedItems.forEach(function(inc) {
@@ -2151,10 +2177,31 @@
                             merged.push(inc);
                         }
                     });
-                    rebuildFromItems(merged);
-                } else {
-                    rebuildFromItems(enrichedItems);
+                    finalItems = merged;
                 }
+
+                var finalPids = finalItems.map(function(i) {
+                    return parseInt(i.productId || '0', 10);
+                });
+
+                toggles.forEach(function(t) {
+                    var pid = parseInt(t.getAttribute('data-product-id'), 10);
+                    t.checked = finalPids.indexOf(pid) !== -1;
+                    var card = t.closest('.cod-product-card');
+                    var variantContainer = card ? card.querySelector('.cod-variant-container') : null;
+                    var comboContainer = card ? card.querySelector('.cod-combo-container') : null;
+                    if (card) {
+                        card.classList.toggle('cod-card-selected', t.checked);
+                    }
+                    if (variantContainer) {
+                        variantContainer.classList.toggle('hidden', !t.checked);
+                    }
+                    if (comboContainer) {
+                        comboContainer.classList.toggle('hidden', !t.checked);
+                    }
+                });
+
+                rebuildFromItems(finalItems);
 
                 if (firstIncompleteComboPid !== null) {
                     openComboModal(firstIncompleteComboPid);
@@ -2243,6 +2290,10 @@
                             if (errorBox) {
                                 errorBox.innerText = msg;
                                 errorBox.classList.remove('hidden');
+                                errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }
+                            if (res.data.errors && res.data.errors.payment_transaction_id && transactionInput && !transactionInput.disabled) {
+                                transactionInput.focus();
                             }
 
                             if (btnSpinner) btnSpinner.classList.add('hidden');
@@ -2360,8 +2411,9 @@
                     customer_phone: customerPhone || null,
                     delivery_address: deliveryAddress || null,
                     district: String(fd.get('district') || 'Dhaka'),
-                    shipping_method_id: shippingRadio ? parseInt(shippingRadio.value || '0', 10) || null : null,
+                    shipping_method_id: isShippingFree() ? null : (shippingRadio ? parseInt(shippingRadio.value || '0', 10) || null : null),
                     payment_method: String(fd.get('payment_method') || 'cod'),
+                    accept_order_bump: !!(orderBump && orderBump.checked),
                     items: items,
                     custom_fields: Object.keys(customFieldsObj).length > 0 ? customFieldsObj : null
                 };

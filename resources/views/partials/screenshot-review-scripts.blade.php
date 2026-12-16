@@ -37,7 +37,7 @@ document.querySelectorAll('[data-sr-carousel]').forEach(function (root) {
     var prev = root.querySelector('[data-sr-prev]'), next = root.querySelector('[data-sr-next]');
     if (prev) prev.addEventListener('click', function () { go(active - 1); });
     if (next) next.addEventListener('click', function () { go(active + 1); });
-    if (dialog) { dialog.querySelector('[data-sr-close]').addEventListener('click', function () { dialog.close(); }); dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); }); }
+    if (dialog) { dialog.querySelector('[data-sr-close]').addEventListener('click', function () { dialog.close(); }); dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); }); dialog.addEventListener('close', function () { var img = dialog.querySelector('img'); if (img) img.removeAttribute('src'); }); }
     root.addEventListener('mouseenter', function () { paused = true; }); root.addEventListener('mouseleave', function () { paused = false; });
     root.addEventListener('focusin', function () { focused = true; }); root.addEventListener('focusout', function (e) { if (!root.contains(e.relatedTarget)) focused = false; });
     if (root.dataset.autoplay === '1' && cards.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

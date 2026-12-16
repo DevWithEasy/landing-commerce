@@ -24,7 +24,7 @@ export function ScreenshotReviewInspector({ props, onChange }: { props: Screensh
         <ControlSection title={`${bn ? 'রিভিউ' : 'Reviews'} (${items.length}/20)`} icon={Images} action={<button type="button" disabled={items.length >= 20} onClick={() => onChange('items', [...items, { id: `review_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, imageUrl: '', authorName: '', source: '', label: '' }])} className="flex items-center gap-1 text-xs text-primary-700 disabled:opacity-40"><Plus size={14} /> {bn ? 'যোগ করুন' : 'Add'}</button>}>
             <div className="space-y-2">{items.map((item, index) => <details key={item.id || index} open={index === 0 ? true : undefined} className="rounded-lg border border-gray-200 bg-gray-50 p-2">
                 <summary className="cursor-pointer text-xs font-bold">{bn ? 'রিভিউ' : 'Review'} {index + 1}{item.authorName ? ` · ${item.authorName}` : ''}</summary>
-                <div className="space-y-2 pt-2"><MediaField label={bn ? 'রিভিউ স্ক্রিনশট' : 'Review screenshot'} value={item.imageUrl || ''} onChange={v => update(index, 'imageUrl', v)} compact />
+                <div className="space-y-2 pt-2"><MediaField label={bn ? 'রিভিউ স্ক্রিনশট (PNG/JPG/WebP)' : 'Review screenshot (PNG/JPG/WebP)'} value={item.imageUrl || ''} onChange={v => update(index, 'imageUrl', v)} compact />
                 <TextControl label={bn ? 'গ্রাহকের নাম' : 'Customer name'} value={item.authorName || ''} onChange={v => update(index, 'authorName', limit(v, 120))} />
                 <TextControl label={bn ? 'উৎস' : 'Source'} value={item.source || ''} onChange={v => update(index, 'source', limit(v, 120))} />
                 <TextControl label={bn ? 'লেবেল' : 'Label'} value={item.label || ''} onChange={v => update(index, 'label', limit(v, 60))} />
@@ -39,10 +39,10 @@ export function ScreenshotReviewInspector({ props, onChange }: { props: Screensh
             <ToggleControl label={bn ? 'স্বয়ংক্রিয়ভাবে চলবে' : 'Auto scroll'} checked={props.autoplay === true} onChange={v => onChange('autoplay', v)} />
             <SliderControl label={bn ? 'সময় (সেকেন্ড)' : 'Interval (seconds)'} value={String(Math.round((props.autoplayInterval || 5000) / 1000))} unit="s" min={2} max={15} step={1} onChange={v => onChange('autoplayInterval', (Number(v) || 5) * 1000)} />
         </ControlSection>
-        <ControlSection title="Design" icon={Palette}><ControlGrid>
-            {([['titleColor', bn ? 'শিরোনামের Color' : 'Title Color', '#b94026'], ['subtitleColor', bn ? 'বিবরণের Color' : 'Subtitle Color', '#6b625d'], ['cardColor', 'Card Color', '#ffffff'], ['textColor', 'Text Color', '#302019'], ['accentColor', 'Accent Color', '#b94026'], ['labelColor', 'Label Background', '#f4e8a8']] as const).map(([key, label, fallback]) => <ColorControl key={key} label={label} value={props[key] || ''} fallback={fallback} onChange={v => onChange(key, v)} />)}
-            <NumberUnitControl label="Title Font Size" value={props.titleSize || '48px'} unit="px" min={12} max={96} onChange={v => onChange('titleSize', v)} />
-            <NumberUnitControl label="Card Border Radius" value={props.cardRadius || '14px'} unit="px" min={0} max={60} onChange={v => onChange('cardRadius', v)} />
+        <ControlSection title={bn ? 'ডিজাইন ও রঙ' : 'Design'} icon={Palette}><ControlGrid>
+            {([['titleColor', bn ? 'শিরোনামের রঙ' : 'Title Color', '#b94026'], ['subtitleColor', bn ? 'বিবরণের রঙ' : 'Subtitle Color', '#6b625d'], ['cardColor', bn ? 'কার্ডের রঙ' : 'Card Color', '#ffffff'], ['textColor', bn ? 'টেক্সট রঙ' : 'Text Color', '#302019'], ['accentColor', bn ? 'অ্যাকসেন্ট রঙ' : 'Accent Color', '#b94026'], ['labelColor', bn ? 'লেবেল ব্যাকগ্রাউন্ড' : 'Label Background', '#f4e8a8']] as const).map(([key, label, fallback]) => <ColorControl key={key} label={label} value={props[key] || ''} fallback={fallback} onChange={v => onChange(key, v)} />)}
+            <NumberUnitControl label={bn ? 'শিরোনামের সাইজ' : 'Title Font Size'} value={props.titleSize || '48px'} unit="px" min={12} max={96} onChange={v => onChange('titleSize', v)} />
+            <NumberUnitControl label={bn ? 'কার্ড রাউন্ডনেস' : 'Card Border Radius'} value={props.cardRadius || '14px'} unit="px" min={0} max={60} onChange={v => onChange('cardRadius', v)} />
         </ControlGrid></ControlSection>
     </div>;
 }

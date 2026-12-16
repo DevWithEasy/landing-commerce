@@ -10,7 +10,7 @@ import {
     Sparkles,
 } from 'lucide-react';
 import type { ChangeEvent, FormEvent } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AdminLayout } from '@/Layouts/AdminLayout';
 import { Button } from '@/Shared/Button';
 import { StorefrontColorsEditor } from '@/Shared/StorefrontColorsEditor';
@@ -41,8 +41,10 @@ export default function ThemeSettingsPage({
     const [supportWhatsapp, setSupportWhatsapp] = useState(settings.support_whatsapp || '');
     const [logoFile, setLogoFile] = useState<File | null>(null);
     const [logoPreview, setLogoPreview] = useState<string>(settings.store_logo_url || '');
+    const [removeLogo, setRemoveLogo] = useState(false);
     const [faviconFile, setFaviconFile] = useState<File | null>(null);
     const [faviconPreview, setFaviconPreview] = useState<string>(settings.store_favicon_url || '');
+    const [removeFavicon, setRemoveFavicon] = useState(false);
 
     // Theme Colors & Typography
     const [primaryColor, setPrimaryColor] = useState(settings.primary_color || '#4f46e5');
@@ -57,10 +59,23 @@ export default function ThemeSettingsPage({
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
+    useEffect(() => {
+        return () => {
+            if (logoPreview.startsWith('blob:')) URL.revokeObjectURL(logoPreview);
+        };
+    }, [logoPreview]);
+
+    useEffect(() => {
+        return () => {
+            if (faviconPreview.startsWith('blob:')) URL.revokeObjectURL(faviconPreview);
+        };
+    }, [faviconPreview]);
+
     const handleLogoChange = (e: ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
         setLogoFile(file);
+        setRemoveLogo(false);
         setLogoPreview(URL.createObjectURL(file));
     };
 
@@ -68,6 +83,7 @@ export default function ThemeSettingsPage({
         const file = e.target.files?.[0];
         if (!file) return;
         setFaviconFile(file);
+        setRemoveFavicon(false);
         setFaviconPreview(URL.createObjectURL(file));
     };
 
@@ -87,7 +103,9 @@ export default function ThemeSettingsPage({
         if (supportWhatsapp.trim()) formData.append('support_whatsapp', supportWhatsapp.trim());
 
         if (logoFile) formData.append('logo', logoFile);
+        else if (removeLogo) formData.append('remove_logo', '1');
         if (faviconFile) formData.append('favicon', faviconFile);
+        else if (removeFavicon) formData.append('remove_favicon', '1');
 
         formData.append('primary_color', primaryColor);
         formData.append('secondary_color', secondaryColor);
@@ -103,6 +121,12 @@ export default function ThemeSettingsPage({
 
         router.post('/admin/appearance/theme', formData, {
             preserveScroll: true,
+            onSuccess: () => {
+                setLogoFile(null);
+                setFaviconFile(null);
+                setRemoveLogo(false);
+                setRemoveFavicon(false);
+            },
             onError: (errors) => {
                 setFormErrors(errors as Record<string, string>);
             },
@@ -116,6 +140,7 @@ export default function ThemeSettingsPage({
         || homeLandingPageId !== (settings.home_landing_page_id ? String(settings.home_landing_page_id) : '')
         || storeName !== (settings.store_name || '') || supportPhone !== (settings.support_phone || '')
         || supportWhatsapp !== (settings.support_whatsapp || '') || logoFile !== null || faviconFile !== null
+        || removeLogo || removeFavicon
         || primaryColor !== (settings.primary_color || '#4f46e5') || secondaryColor !== (settings.secondary_color || '#06b6d4')
         || accentColor !== (settings.accent_color || '#f59e0b') || backgroundColor !== (settings.background_color || '#f8fafc')
         || textColor !== (settings.text_color || '#0f172a') || fontFamily !== (settings.font_family || 'Hind Siliguri, Inter, sans-serif')
@@ -271,7 +296,7 @@ export default function ThemeSettingsPage({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-gray-100">
                         <div>
                             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">{t("Store Logo")}</label>
-                            <div className="flex items-center gap-4">
+                            <div className="flex flex-wrap items-center gap-3">
                                 {logoPreview && (
                                     <div className="h-12 px-3 py-1 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-center shrink-0">
                                         <img src={logoPreview} alt="Logo" className="max-h-8 max-w-full object-contain" />
@@ -283,12 +308,21 @@ export default function ThemeSettingsPage({
                                     onChange={handleLogoChange}
                                     className="text-xs text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"
                                 />
+                                {logoPreview && (
+                                    <button
+                                        type="button"
+                                        onClick={() => { setLogoFile(null); setLogoPreview(''); setRemoveLogo(true); }}
+                                        className="text-xs font-semibold text-rose-600 hover:text-rose-800 underline"
+                                    >
+                                        {t("Remove")}
+                                    </button>
+                                )}
                             </div>
                         </div>
 
                         <div>
                             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">{t("Store Favicon")}</label>
-                            <div className="flex items-center gap-4">
+                            <div className="flex flex-wrap items-center gap-3">
                                 {faviconPreview && (
                                     <div className="w-8 h-8 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-center shrink-0 overflow-hidden">
                                         <img src={faviconPreview} alt="Favicon" className="w-6 h-6 object-contain" />
@@ -300,6 +334,15 @@ export default function ThemeSettingsPage({
                                     onChange={handleFaviconChange}
                                     className="text-xs text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"
                                 />
+                                {faviconPreview && (
+                                    <button
+                                        type="button"
+                                        onClick={() => { setFaviconFile(null); setFaviconPreview(''); setRemoveFavicon(true); }}
+                                        className="text-xs font-semibold text-rose-600 hover:text-rose-800 underline"
+                                    >
+                                        {t("Remove")}
+                                    </button>
+                                )}
                             </div>
                         </div>
                     </div>
@@ -329,7 +372,7 @@ export default function ThemeSettingsPage({
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 mb-6">
                         <div>
                             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                                Primary
+                                {t("Primary")}
                             </label>
                             <div className="flex items-center gap-2">
                                 <input
@@ -349,7 +392,7 @@ export default function ThemeSettingsPage({
 
                         <div>
                             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                                Secondary
+                                {t("Secondary")}
                             </label>
                             <div className="flex items-center gap-2">
                                 <input
@@ -369,7 +412,7 @@ export default function ThemeSettingsPage({
 
                         <div>
                             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                                Accent
+                                {t("Accent")}
                             </label>
                             <div className="flex items-center gap-2">
                                 <input
@@ -389,7 +432,7 @@ export default function ThemeSettingsPage({
 
                         <div>
                             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                                Background
+                                {t("Background")}
                             </label>
                             <div className="flex items-center gap-2">
                                 <input
@@ -409,7 +452,7 @@ export default function ThemeSettingsPage({
 
                         <div>
                             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                                Text
+                                {t("Text")}
                             </label>
                             <div className="flex items-center gap-2">
                                 <input

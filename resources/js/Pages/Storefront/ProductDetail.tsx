@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import {
     AlertCircle,
     Check,
@@ -25,8 +25,8 @@ import { SafeImage } from '@/Shared/SafeImage';
 import { SeoHead } from '@/Shared/SeoHead';
 import { safeStorefrontColor } from '@/Shared/Storefront/safeLinks';
 import { productGridClasses } from '@/Shared/Storefront/productGrid';
-import type { ProductImage, ProductVariant } from '@/types';
-import type { StorefrontProductProps } from '@/types/storefront';
+import type { ProductImage, ProductVariant, SharedProps } from '@/types';
+import type { StorefrontHeaderConfig, StorefrontProductProps } from '@/types/storefront';
 
 interface ColorOptionItem {
     name: string;
@@ -41,6 +41,8 @@ export default function ProductDetail({
     theme,
     storefrontProductCheckoutConfigured, storefrontProductCheckout, storefrontProductCardConfigured, storefrontProductCard,
 }: StorefrontProductProps) {
+    const page = usePage<SharedProps & { storefrontHeader?: StorefrontHeaderConfig | null; storefrontHeaderConfigured?: boolean }>();
+    const hasMobileBottomBar = !page.props.storefrontHeaderConfigured || (page.props.storefrontHeader?.elements.show_mobile_bottom_bar ?? true);
     const custom = storefrontProductCheckoutConfigured ? storefrontProductCheckout?.product_detail : null;
     const customColors = custom?.colors;
     const primaryStyle = customColors ? {backgroundColor:safeStorefrontColor(customColors.primary_btn_bg, '#0b3b2e'),color:safeStorefrontColor(customColors.primary_btn_text, '#ffffff')} : undefined;
@@ -481,11 +483,19 @@ export default function ProductDetail({
     };
 
     const handleWishlistToggle = () => {
-        setWishlistAdded((prev) => !prev);
+        if (!page.props.auth?.customer) {
+            router.visit('/customer/login');
+            return;
+        }
+        setWishlistAdded(true);
         router.post(
-            '/wishlist/toggle',
-            { product_id: product.id },
-            { preserveScroll: true, preserveState: true }
+            '/customer/wishlist',
+            { product_id: product.id, variant_id: selectedVariant?.id ?? null },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onError: () => setWishlistAdded(false),
+            }
         );
     };
 
@@ -803,7 +813,7 @@ export default function ProductDetail({
                                                         onClick={() => handleSelectSize(sz)}
                                                         className={`min-w-[44px] px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 border ${
                                                             isSelected
-                                                                ? 'bg-brand text-white border-brand shadow-xs'
+                                                                ? 'bg-brand text-brand-text border-brand shadow-xs'
                                                                 : 'bg-surface text-stone-800 border-line hover:border-brand'
                                                         }`}
                                                     >
@@ -869,7 +879,7 @@ export default function ProductDetail({
                                                     onClick={() => handleSelectSize(sz)}
                                                     className={`min-w-[44px] px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 border ${
                                                         isSelected
-                                                            ? 'bg-brand text-white border-brand'
+                                                            ? 'bg-brand text-brand-text border-brand'
                                                             : 'bg-surface text-stone-800 border-line hover:border-brand'
                                                     }`}
                                                 >
@@ -902,7 +912,7 @@ export default function ProductDetail({
                                                     onClick={() => handleVariantSelect(v)}
                                                     className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 border ${
                                                         isSelected
-                                                            ? 'bg-brand text-white border-brand'
+                                                            ? 'bg-brand text-brand-text border-brand'
                                                             : isOutOfStock
                                                             ? 'bg-stone-100 text-stone-400 border-line line-through cursor-not-allowed'
                                                             : 'bg-surface text-stone-800 border-line hover:border-brand'
@@ -968,7 +978,7 @@ export default function ProductDetail({
                                     className="flex items-center justify-center gap-2 h-11 px-4 bg-cta hover:bg-cta-hover text-cta-text rounded-lg font-semibold text-xs sm:text-sm transition disabled:opacity-60"
                                 >
                                     <ShoppingCart className="w-4 h-4" />
-                                    <span>{isAddingToCart ? 'Adding...' : (custom?.add_to_cart_label ?? 'Add to Cart')}</span>
+                                    <span>{isAddingToCart ? 'Adding...' : (custom?.add_to_cart_label || 'Add to Cart')}</span>
                                 </button>
 
                                 {(custom?.show_wishlist_button ?? true) && (
@@ -982,7 +992,7 @@ export default function ProductDetail({
                                     }`}
                                 >
                                     <Heart className={`w-4 h-4 ${wishlistAdded ? 'fill-highlight text-highlight' : ''}`} />
-                                    <span>Add to Wishlist</span>
+                                    <span>{wishlistAdded ? 'Saved to Wishlist' : 'Add to Wishlist'}</span>
                                 </button>
                                 )}
                             </div>
@@ -994,12 +1004,12 @@ export default function ProductDetail({
                                 style={isCurrentInStock ? primaryStyle : undefined}
                                 className={`flex items-center justify-center gap-2 w-full h-11 px-4 rounded-lg font-semibold text-xs sm:text-sm transition ${
                                     isCurrentInStock
-                                        ? 'bg-brand hover:bg-brand-hover text-white'
+                                        ? 'bg-brand hover:bg-brand-hover text-brand-text'
                                         : 'bg-stone-200 text-stone-400 pointer-events-none'
                                 }`}
                             >
                                 <ShoppingBag className="w-4 h-4" />
-                                <span>{custom ? custom.order_now_label : 'Order Now — Cash on Delivery'} ({formatBdt(currentPrice * quantity)})</span>
+                                <span>{custom?.order_now_label || 'Order Now — Cash on Delivery'} ({formatBdt(currentPrice * quantity)})</span>
                             </Link>
 
                             {cleanWhatsapp && (custom?.show_whatsapp_order ?? true) && (
@@ -1012,7 +1022,7 @@ export default function ProductDetail({
                                     style={customColors ? {backgroundColor:safeStorefrontColor(customColors.whatsapp_btn_bg, '#25d366'),color:safeStorefrontColor(customColors.whatsapp_btn_text, '#ffffff')} : undefined}
                                     className="inline-flex w-full items-center justify-center gap-2 h-10 px-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold transition"
                                 >
-                                    <span>{custom?.whatsapp_order_label ?? 'Order via WhatsApp'}</span>
+                                    <span>{custom?.whatsapp_order_label || 'Order via WhatsApp'}</span>
                                 </a>
                             )}
                         </div>
@@ -1315,7 +1325,7 @@ export default function ProductDetail({
             </div>
 
             {/* Mobile Sticky Add-to-Cart & Order Bar */}
-            <div className="md:hidden fixed bottom-14 left-0 right-0 z-30 bg-white/95 backdrop-blur-xs border-t border-line px-3.5 py-2.5 flex items-center justify-between gap-2.5 shadow-sm">
+            <div className={`md:hidden fixed ${hasMobileBottomBar ? 'bottom-14' : 'bottom-0'} left-0 right-0 z-30 bg-surface/95 backdrop-blur-xs border-t border-line px-3.5 py-2.5 flex items-center justify-between gap-2.5 shadow-sm`}>
                 <div className="min-w-0">
                     <p className="text-[10px] text-muted uppercase tracking-wider font-medium">Total Price</p>
                     <p className="text-base font-bold text-price truncate">
@@ -1331,7 +1341,7 @@ export default function ProductDetail({
                         className="h-10 px-3.5 rounded-lg bg-cta hover:bg-cta-hover text-cta-text text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50"
                     >
                         <ShoppingCart className="w-3.5 h-3.5" />
-                        <span>{isAddingToCart ? 'Adding...' : (custom?.add_to_cart_label ?? 'Add to Cart')}</span>
+                        <span>{isAddingToCart ? 'Adding...' : (custom?.add_to_cart_label || 'Add to Cart')}</span>
                     </button>
                     <Link
                         href={buyNowUrl}
@@ -1339,11 +1349,11 @@ export default function ProductDetail({
                         style={isCurrentInStock ? primaryStyle : undefined}
                         className={`h-10 px-4 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
                             isCurrentInStock
-                                ? 'bg-brand hover:bg-brand-hover text-white'
+                                ? 'bg-brand hover:bg-brand-hover text-brand-text'
                                 : 'bg-stone-200 text-stone-400 pointer-events-none'
                         }`}
                     >
-                        <span>{custom?.order_now_label ?? 'Order Now'}</span>
+                        <span>{custom?.order_now_label || 'Order Now'}</span>
                     </Link>
                 </div>
             </div>

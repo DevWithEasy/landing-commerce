@@ -152,3 +152,65 @@ test('ordering a free-shipping product enforces 0 shipping fee server-side while
     expect((float) $paidOrderRes->json('order.shipping_fee'))->toBe(70.0)
         ->and((float) $paidOrderRes->json('order.total'))->toBe(870.0);
 });
+
+test('free-shipping product bypasses custom funnel shipping methods and records zero shipping on incomplete leads', function (): void {
+    $freeProduct = Product::create([
+        'title' => 'Landing Free Ship Item',
+        'slug' => 'landing-free-ship-item',
+        'regular_price' => 1500.00,
+        'has_variants' => false,
+        'is_free_shipping' => true,
+        'status' => 'active',
+    ]);
+    $freeVariant = ProductVariant::create([
+        'product_id' => $freeProduct->id,
+        'sku' => 'LP-FREE-1',
+        'name' => 'Default',
+        'regular_price' => 1500.00,
+        'stock_quantity' => 5,
+        'manage_stock' => true,
+    ]);
+
+    $page = \App\Modules\PageBuilder\Models\LandingPage::create([
+        'title' => 'Custom Shipping Funnel',
+        'slug' => 'custom-ship-free-product',
+        'status' => 'published',
+        'product_id' => $freeProduct->id,
+        'funnel_settings' => [
+            'shipping_mode' => 'custom_methods',
+            'shipping_method_ids' => [$this->paidShipping->id],
+        ],
+    ]);
+
+    $token = \App\Modules\Checkout\Support\CheckoutFormToken::issue(
+        \App\Modules\Checkout\Support\CheckoutFieldDefinitions::defaults(),
+        $page->id,
+        'block'
+    );
+
+    $this->postJson('/checkout/incomplete', [
+        'draft_token' => 'free_ship_lead_1234',
+        'source' => 'landing_page',
+        'checkout_form' => $token,
+        'customer_name' => 'Farhana Yasmin',
+        'customer_phone' => '01722334455',
+        'shipping_method_id' => $this->paidShipping->id,
+        'items' => [['variant_id' => $freeVariant->id, 'quantity' => 1]],
+    ])->assertOk()->assertJsonPath('captured', true);
+
+    $lead = \App\Modules\Orders\Models\IncompleteOrder::where('draft_token', 'free_ship_lead_1234')->firstOrFail();
+    expect((float) $lead->estimated_shipping_fee)->toBe(0.0)
+        ->and((float) $lead->estimated_total)->toBe(1500.0);
+
+    $this->postJson('/checkout/cod', [
+        'name' => 'Farhana Yasmin',
+        'phone' => '01722334455',
+        'address' => 'Mirpur 10, Dhaka',
+        'district' => 'Dhaka',
+        'idempotency_key' => Str::uuid()->toString(),
+        'checkout_form' => $token,
+        'items' => [['variant_id' => $freeVariant->id, 'quantity' => 1]],
+    ])->assertCreated()
+        ->assertJsonPath('order.shipping_fee', '0.00')
+        ->assertJsonPath('order.shipping_method_name', 'Free Delivery');
+});

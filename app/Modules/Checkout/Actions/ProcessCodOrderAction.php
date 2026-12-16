@@ -117,37 +117,12 @@ class ProcessCodOrderAction
                     return $existingOrder;
                 }
                 $page = ! empty($data['landing_page_id'])
-                    ? LandingPage::query()->whereKey((int) $data['landing_page_id'])->lockForUpdate()->first()
+                    ? LandingPage::query()->whereKey((int) $data['landing_page_id'])->first()
                     : null;
                 if (! empty($data['landing_page_id']) && ! $page) {
                     throw new InvalidArgumentException('Landing page is no longer available.');
                 }
                 $funnel = LandingPageFunnelConfig::sanitize(is_array($page?->funnel_settings) ? $page->funnel_settings : []);
-                $selectedShipping = isset($data['shipping_method_id']) ? (int) $data['shipping_method_id'] : null;
-                if ($funnel['shipping_mode'] === 'free') {
-                    $shippingCents = 0;
-                    $shippingMethodId = null;
-                    $shippingMethodName = $funnel['free_shipping_label'] ?: 'Free Delivery';
-                } elseif ($funnel['shipping_mode'] === 'custom_methods') {
-                    $allowed = $funnel['shipping_method_ids'];
-                    if ($selectedShipping !== null && ! in_array($selectedShipping, $allowed, true)) {
-                        throw new InvalidArgumentException('Selected shipping method is not available for this landing page.');
-                    }
-                    $query = ShippingMethod::query()->active()->whereIn('id', $allowed)->orderBy('sort_order')->orderBy('id');
-                    $method = $selectedShipping !== null ? $query->whereKey($selectedShipping)->first() : $query->first();
-                    if (! $method) {
-                        throw new InvalidArgumentException('No allowed shipping method is available for this landing page.');
-                    }
-                    $shippingCents = self::moneyToCents((string) $method->rate);
-                    $shippingMethodId = $method->id;
-                    $shippingMethodName = $method->name;
-                } else {
-                    $shippingResult = $this->shippingCalculator->calculate($data['district'], $data['upazila'] ?? null, $selectedShipping);
-                    // Prefer the model's decimal cast; fallback zones also expose decimal rates.
-                    $shippingCents = self::moneyToCents((string) ($shippingResult->shippingMethod?->rate ?? $shippingResult->zone->rate));
-                    $shippingMethodId = $shippingResult->shippingMethodId;
-                    $shippingMethodName = $shippingResult->shippingMethodName;
-                }
                 $paymentCode = ! empty($data['payment_method']) ? (string) $data['payment_method'] : 'cod';
                 if (($funnel['payment_mode'] === 'cod_only' && $paymentCode !== 'cod')
                     || ($funnel['payment_mode'] === 'custom_methods' && ! in_array($paymentCode, $funnel['payment_method_codes'], true))) {
@@ -258,10 +233,32 @@ class ProcessCodOrderAction
                     ];
                 }
 
-                if ($hasFreeShippingProduct && $funnel['shipping_mode'] !== 'free') {
+                $selectedShipping = isset($data['shipping_method_id']) ? (int) $data['shipping_method_id'] : null;
+                if ($funnel['shipping_mode'] === 'free' || $hasFreeShippingProduct) {
                     $shippingCents = 0;
                     $shippingMethodId = null;
-                    $shippingMethodName = 'Free Delivery';
+                    $shippingMethodName = ($funnel['shipping_mode'] === 'free' && ! empty($funnel['free_shipping_label']))
+                        ? $funnel['free_shipping_label']
+                        : 'Free Delivery';
+                } elseif ($funnel['shipping_mode'] === 'custom_methods') {
+                    $allowed = $funnel['shipping_method_ids'];
+                    if ($selectedShipping !== null && ! in_array($selectedShipping, $allowed, true)) {
+                        throw new InvalidArgumentException('Selected shipping method is not available for this landing page.');
+                    }
+                    $query = ShippingMethod::query()->active()->whereIn('id', $allowed)->orderBy('sort_order')->orderBy('id');
+                    $method = $selectedShipping !== null ? $query->whereKey($selectedShipping)->first() : $query->first();
+                    if (! $method) {
+                        throw new InvalidArgumentException('No allowed shipping method is available for this landing page.');
+                    }
+                    $shippingCents = self::moneyToCents((string) $method->rate);
+                    $shippingMethodId = $method->id;
+                    $shippingMethodName = $method->name;
+                } else {
+                    $shippingResult = $this->shippingCalculator->calculate($data['district'], $data['upazila'] ?? null, $selectedShipping);
+                    // Prefer the model's decimal cast; fallback zones also expose decimal rates.
+                    $shippingCents = self::moneyToCents((string) ($shippingResult->shippingMethod?->rate ?? $shippingResult->zone->rate));
+                    $shippingMethodId = $shippingResult->shippingMethodId;
+                    $shippingMethodName = $shippingResult->shippingMethodName;
                 }
 
                 // No client-supplied discount is authoritative; no coupon engine is configured here.
@@ -309,7 +306,9 @@ class ProcessCodOrderAction
 
                 $historyComment = $paymentMethod->code === 'cod'
                     ? 'Order placed via Cash on Delivery.'
-                    : "Order placed via {$paymentMethod->name} (TrxID: {$paymentTrxId}). Awaiting manual verification.";
+                    : ($paymentTrxId !== null
+                        ? "Order placed via {$paymentMethod->name} (TrxID: {$paymentTrxId}). Awaiting manual verification."
+                        : "Order placed via {$paymentMethod->name}.");
 
                 OrderHistory::create([
                     'order_id' => $order->id,

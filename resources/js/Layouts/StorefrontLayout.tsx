@@ -166,12 +166,19 @@ export function StorefrontLayout({
         return theme.store_whatsapp ? theme.store_whatsapp.replace(/[^0-9]/g, '') : '';
     }, [theme.store_whatsapp]);
 
+    const safeFontFamily = useMemo(() => {
+        const raw = theme.font_family?.trim();
+        if (!raw || !/^[A-Za-z0-9\s,'"-]+$/.test(raw)) return undefined;
+        return raw;
+    }, [theme.font_family]);
+
     return (
         <div
-            className="min-h-screen flex flex-col bg-page text-gray-900"
+            className="min-h-screen flex flex-col bg-page text-ink"
             style={
                 {
                     '--primary-color': theme.primary_color || '#0B3B2E',
+                    ...(safeFontFamily ? { fontFamily: safeFontFamily } : {}),
                 } as React.CSSProperties
             }
         >
@@ -186,15 +193,15 @@ export function StorefrontLayout({
                     {headerConfig.announcement.link_url ? <StorefrontLink href={headerConfig.announcement.link_url} className="hover:underline">{headerConfig.announcement.text}</StorefrontLink> : headerConfig.announcement.text}
                     {headerConfig.elements.show_hotline && theme.store_phone && <a href={`tel:${theme.store_phone.replace(/[^+0-9]/g, '')}`} className="ml-4 whitespace-nowrap">{theme.store_phone}</a>}
                 </div>
-            ) : <div className="bg-brand text-white/90 text-[11px] sm:text-xs py-2 px-4">
+            ) : <div className="bg-brand text-brand-text text-[11px] sm:text-xs py-2 px-4">
                 <div className="max-w-7xl mx-auto flex items-center justify-between">
                     <div className="flex items-center gap-4 sm:gap-6">
                         <span className="flex items-center gap-1.5 font-medium">
-                            <Truck className="w-3.5 h-3.5 text-emerald-300" />
+                            <Truck className="w-3.5 h-3.5 opacity-80" />
                             Free Delivery Over ৳2,000
                         </span>
-                        <span className="hidden sm:flex items-center gap-1.5 text-white/80">
-                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+                        <span className="hidden sm:flex items-center gap-1.5 opacity-80">
+                            <ShieldCheck className="w-3.5 h-3.5 opacity-80" />
                             100% Authentic Products
                         </span>
                     </div>
@@ -212,16 +219,16 @@ export function StorefrontLayout({
                         )}
                         <Link
                             href="/track-order"
-                            className="hidden sm:inline-flex items-center gap-1 text-white/80 hover:text-white transition"
+                            className="hidden sm:inline-flex items-center gap-1 opacity-80 hover:opacity-100 transition"
                         >
                             <span>Track Order</span>
                         </Link>
                         {theme.store_phone && (
                             <a
                                 href={`tel:${theme.store_phone}`}
-                                className="flex items-center gap-1 text-white/90 hover:text-white font-medium transition"
+                                className="flex items-center gap-1 opacity-90 hover:opacity-100 font-medium transition"
                             >
-                                <Phone className="w-3 h-3 text-emerald-300" />
+                                <Phone className="w-3 h-3 opacity-80" />
                                 <span>{theme.store_phone}</span>
                             </a>
                         )}
@@ -237,7 +244,7 @@ export function StorefrontLayout({
                         <button
                             type="button"
                             onClick={() => setIsMobileMenuOpen(true)}
-                            className={`lg:hidden p-2 ${headerConfig ? 'text-inherit' : 'text-gray-700'} hover:text-gray-900 rounded-lg hover:bg-gray-100 transition focus:outline-none focus:ring-2 focus:ring-brand`}
+                            className={`lg:hidden p-2 ${headerConfig ? 'text-inherit hover:bg-black/10' : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'} rounded-lg transition focus:outline-none focus:ring-2 focus:ring-brand`}
                             aria-label="Open navigation menu"
                         >
                             <Menu className="w-6 h-6" />
@@ -245,7 +252,7 @@ export function StorefrontLayout({
 
                         {headerConfig ? <Link href="/" className="flex items-center gap-2.5" aria-label={theme.store_name}>
                             {safeStorefrontImage(headerConfig.branding.logo_url || theme.logo_url) && <SafeImage src={safeStorefrontImage(headerConfig.branding.logo_url || theme.logo_url)} alt={theme.store_name} className={`w-auto max-w-[160px] object-contain ${headerConfig.branding.logo_size === 'sm' ? 'h-7' : headerConfig.branding.logo_size === 'lg' ? 'h-12' : 'h-9'}`} />}
-                            {headerConfig.branding.show_store_name && <span className="text-lg font-serif font-bold">{theme.store_name}</span>}
+                            {(headerConfig.branding.show_store_name || !safeStorefrontImage(headerConfig.branding.logo_url || theme.logo_url)) && <span className="text-lg font-serif font-bold">{theme.store_name}</span>}
                         </Link> : <Link href="/" className="flex items-center gap-2.5">
                             <SafeImage
                                 src={theme.logo_url}
@@ -262,7 +269,7 @@ export function StorefrontLayout({
                     </div>
 
                     {/* Custom single-row navigation, or the original navigation when unconfigured. */}
-                    {headerConfig ? headerConfig.layout_preset === 'clean_single_row' && <div className="hidden lg:block min-w-0"><CustomNavigation config={headerConfig} categories={resolvedCategories} /></div> : (
+                    {headerConfig ? headerConfig.layout_preset === 'clean_single_row' && <div className="hidden lg:block min-w-0"><CustomNavigation config={headerConfig} categories={resolvedCategories} useNavBg={false} /></div> : (
                     <nav className="hidden lg:flex items-center gap-6 text-[13px] font-medium text-gray-700">
                         <Link
                             href="/"
@@ -355,7 +362,7 @@ export function StorefrontLayout({
                         <button
                             type="button"
                             onClick={() => setIsMobileSearchOpen(!isMobileSearchOpen)}
-                            className={`md:hidden p-2 ${headerConfig ? 'text-inherit' : 'text-gray-600'} hover:text-gray-900 rounded-lg hover:bg-gray-100 transition`}
+                            className={`md:hidden p-2 ${headerConfig ? 'text-inherit hover:bg-black/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'} rounded-lg transition`}
                             aria-label="Toggle search"
                         >
                             <Search className="w-5 h-5" />
@@ -399,7 +406,7 @@ export function StorefrontLayout({
                                         className="flex items-center gap-1.5 text-xs font-semibold text-heading"
                                         title={`আমার প্রোফাইল (${customer.name})`}
                                     >
-                                        <div className="w-6 h-6 rounded-full bg-brand text-white flex items-center justify-center font-bold text-[11px]">
+                                        <div className="w-6 h-6 rounded-full bg-brand text-brand-text flex items-center justify-center font-bold text-[11px]">
                                             {customer.name ? customer.name.charAt(0).toUpperCase() : <UserIcon className="w-3.5 h-3.5" />}
                                         </div>
                                         <span className="hidden sm:inline-block max-w-[90px] truncate">{customer.name.split(' ')[0]}</span>
@@ -421,11 +428,15 @@ export function StorefrontLayout({
                             ) : (
                                 <Link
                                     href="/customer/login"
-                                    className="flex items-center gap-1.5 px-3 py-1.5 text-stone-700 hover:text-heading hover:bg-page border border-transparent hover:border-line rounded-full text-xs font-semibold transition"
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 border border-transparent rounded-full text-xs font-semibold transition ${
+                                        headerConfig
+                                            ? 'text-inherit hover:opacity-80 hover:border-current/25'
+                                            : 'text-stone-700 hover:text-heading hover:bg-page hover:border-line'
+                                    }`}
                                     title="লগইন / রেজিস্টার"
                                     aria-label="লগইন / রেজিস্টার"
                                 >
-                                    <UserIcon className="w-4 h-4 text-body" />
+                                    <UserIcon className={`w-4 h-4 ${headerConfig ? 'opacity-85' : 'text-body'}`} />
                                     <span className="hidden sm:inline font-medium">লগইন</span>
                                 </Link>
                             )}
@@ -471,7 +482,7 @@ export function StorefrontLayout({
                                                     <span>অর্ডার ব্যবস্থাপনা</span>
                                                 </Link>
                                                 <Link
-                                                    href="/admin/appearance"
+                                                    href="/admin/appearance/theme"
                                                     onClick={() => setIsAccountDropdownOpen(false)}
                                                     className="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-page hover:text-heading transition"
                                                 >
@@ -573,7 +584,7 @@ export function StorefrontLayout({
                         {/* Wishlist Entry */}
                         {(!headerConfig || headerConfig.elements.show_wishlist) && <Link
                             href="/customer/wishlist"
-                            className={`p-2 ${headerConfig ? 'text-inherit' : 'text-gray-700'} hover:text-rose-600 rounded-full hover:bg-gray-100 transition relative`}
+                            className={`p-2 ${headerConfig ? 'text-inherit hover:opacity-80' : 'text-gray-700 hover:text-rose-600 hover:bg-gray-100'} rounded-full transition relative`}
                             title="উইশলিস্ট | My Wishlist"
                             aria-label="Wishlist"
                         >
@@ -584,7 +595,7 @@ export function StorefrontLayout({
                         {(!headerConfig || headerConfig.elements.show_cart) && <button
                             type="button"
                             onClick={() => setIsMiniCartOpen(true)}
-                            className={`p-2 ${headerConfig ? 'text-inherit' : 'text-gray-700'} hover:text-heading rounded-full hover:bg-stone-100 transition relative`}
+                            className={`p-2 ${headerConfig ? 'text-inherit hover:opacity-80' : 'text-gray-700 hover:text-heading hover:bg-stone-100'} rounded-full transition relative`}
                             title="Shopping Cart"
                             aria-label="Open Shopping Cart"
                         >
@@ -693,7 +704,7 @@ export function StorefrontLayout({
                             ) : customer ? (
                                 <div className="p-3 bg-emerald-50/60 border border-emerald-200/80 rounded-xl">
                                     <div className="flex items-center gap-2.5 mb-2.5">
-                                        <div className="w-9 h-9 rounded-full bg-brand text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
+                                        <div className="w-9 h-9 rounded-full bg-brand text-brand-text flex items-center justify-center font-bold text-sm flex-shrink-0">
                                             {customer.name ? customer.name.charAt(0).toUpperCase() : <UserIcon className="w-4 h-4" />}
                                         </div>
                                         <div className="min-w-0 flex-1">
@@ -705,7 +716,7 @@ export function StorefrontLayout({
                                         <Link
                                             href="/customer/dashboard"
                                             onClick={() => setIsMobileMenuOpen(false)}
-                                            className="px-2.5 py-2 bg-brand hover:bg-brand-hover text-white rounded-lg text-xs font-semibold text-center transition"
+                                            className="px-2.5 py-2 bg-brand hover:bg-brand-hover text-brand-text rounded-lg text-xs font-semibold text-center transition"
                                         >
                                             ড্যাশবোর্ড
                                         </Link>
@@ -725,7 +736,7 @@ export function StorefrontLayout({
                                 <Link
                                     href="/customer/login"
                                     onClick={() => setIsMobileMenuOpen(false)}
-                                    className="flex items-center justify-center gap-2 w-full py-2.5 px-3 bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg text-xs transition"
+                                    className="flex items-center justify-center gap-2 w-full py-2.5 px-3 bg-brand hover:bg-brand-hover text-brand-text font-semibold rounded-lg text-xs transition"
                                 >
                                     <UserIcon className="w-4 h-4" />
                                     <span>লগইন / একাউন্ট তৈরি করুন</span>
@@ -890,7 +901,7 @@ export function StorefrontLayout({
                                     href={`https://wa.me/${cleanWhatsapp}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex w-full items-center justify-center gap-2 px-4 py-2.5 bg-brand hover:bg-brand-hover text-white rounded-lg text-sm font-semibold transition"
+                                    className="inline-flex w-full items-center justify-center gap-2 px-4 py-2.5 bg-brand hover:bg-brand-hover text-brand-text rounded-lg text-sm font-semibold transition"
                                 >
                                     <span>WhatsApp অর্ডার</span>
                                 </a>
@@ -957,7 +968,7 @@ export function StorefrontLayout({
             </div>}
 
             {/* Storefront Footer (#0B3B2E Deep Forest Green matching mockup) */}
-            {footerConfig ? <CustomStorefrontFooter config={footerConfig} theme={theme} logoUrl={headerConfig?.branding.logo_url || theme.logo_url} /> : <footer className="bg-footer text-footer-text/80 pt-14 pb-8">
+            {footerConfig ? <CustomStorefrontFooter config={footerConfig} theme={theme} logoUrl={headerConfig?.branding.logo_url || theme.logo_url} /> : <footer className="bg-footer text-footer-text/80 pt-14 pb-24 md:pb-8">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 pb-10 border-b border-white/10">
                         {/* Column 1: Store info */}

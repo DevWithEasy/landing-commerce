@@ -225,7 +225,7 @@ export default function CheckoutShow({
             customer_name: customerName.trim() || null,
             customer_phone: customerPhone.trim() || null,
             delivery_address: deliveryAddress.trim() || null,
-            shipping_method_id: selectedShippingMethodId || null,
+            shipping_method_id: hasFreeShipping ? null : selectedShippingMethodId || null,
             payment_method: selectedPaymentMethod || null,
             custom_fields: Object.keys(customFields).length > 0 ? customFields : null,
             items:
@@ -430,7 +430,7 @@ export default function CheckoutShow({
                     {/* 3-Step Progress Stepper */}
                     <div className="flex items-center gap-2 sm:gap-3">
                         <div className="flex flex-col items-center">
-                            <div className="w-8 h-8 rounded-full bg-brand text-white flex items-center justify-center shadow-xs">
+                            <div className="w-8 h-8 rounded-full bg-brand text-brand-text flex items-center justify-center shadow-xs">
                                 <ShoppingCart className="w-4 h-4" />
                             </div>
                             <span className="text-[11px] font-semibold text-heading mt-1">Cart</span>
@@ -530,8 +530,8 @@ export default function CheckoutShow({
                             {(hasFreeShipping || shippingMethods.length > 0) && (
                                 <div className="pt-2 border-t border-stone-100">
                                     <div className="flex items-center gap-2.5 mb-4 pt-3">
-                                        <span className="w-6 h-6 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center shrink-0">
-                                            3
+                                        <span className="w-6 h-6 rounded-full bg-brand text-brand-text text-xs font-bold flex items-center justify-center shrink-0">
+                                            2
                                         </span>
                                         <h2 className="font-serif text-lg font-bold text-gray-900">
                                             Delivery Method
@@ -559,14 +559,23 @@ export default function CheckoutShow({
                                             </span>
                                         </div>
                                     ) : (
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div role="radiogroup" aria-label="Delivery Method" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                             {shippingMethods.map((method: ShippingMethod) => {
                                             const isSelected = selectedShippingMethodId === method.id;
                                             return (
                                                 <div
                                                     key={method.id}
+                                                    role="radio"
+                                                    aria-checked={isSelected}
+                                                    tabIndex={0}
                                                     onClick={() => setSelectedShippingMethodId(method.id)}
-                                                    className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-3 ${
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === ' ' || e.key === 'Enter') {
+                                                            e.preventDefault();
+                                                            setSelectedShippingMethodId(method.id);
+                                                        }
+                                                    }}
+                                                    className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-3 focus:outline-none focus:ring-2 focus:ring-highlight/50 ${
                                                         isSelected
                                                             ? 'border-highlight bg-orange-50/30 ring-1 ring-highlight'
                                                             : 'border-line hover:border-stone-300 bg-surface'
@@ -609,25 +618,35 @@ export default function CheckoutShow({
                             {/* Step 4: Payment Method */}
                             <div className="pt-2 border-t border-stone-100">
                                 <div className="flex items-center gap-2.5 mb-4 pt-3">
-                                    <span className="w-6 h-6 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center shrink-0">
-                                        {hasFreeShipping || shippingMethods.length > 0 ? '4' : '3'}
+                                    <span className="w-6 h-6 rounded-full bg-brand text-brand-text text-xs font-bold flex items-center justify-center shrink-0">
+                                        {hasFreeShipping || shippingMethods.length > 0 ? '3' : '2'}
                                     </span>
                                     <h2 className="font-serif text-lg font-bold text-gray-900">
                                         Payment Method
                                     </h2>
                                 </div>
 
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                <div role="radiogroup" aria-label="Payment Method" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                                     {activePaymentMethods.map((pm: PaymentMethod) => {
                                         const isSelected = selectedPaymentMethod === pm.code;
                                         return (
                                             <div
                                                 key={pm.id}
+                                                role="radio"
+                                                aria-checked={isSelected}
+                                                tabIndex={0}
                                                 onClick={() => {
                                                     setSelectedPaymentMethod(pm.code);
                                                     trackAddPaymentInfo(pm.code, grandTotal);
                                                 }}
-                                                className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-start gap-2.5 ${
+                                                onKeyDown={(e) => {
+                                                    if (e.key === ' ' || e.key === 'Enter') {
+                                                        e.preventDefault();
+                                                        setSelectedPaymentMethod(pm.code);
+                                                        trackAddPaymentInfo(pm.code, grandTotal);
+                                                    }
+                                                }}
+                                                className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-start gap-2.5 focus:outline-none focus:ring-2 focus:ring-highlight/50 ${
                                                     isSelected
                                                         ? 'border-highlight bg-orange-50/30 ring-1 ring-highlight'
                                                         : 'border-line hover:border-stone-300 bg-surface'
@@ -749,7 +768,7 @@ export default function CheckoutShow({
                                         </>
                                     ) : (
                                         <>
-                                            <span>{custom?.submit_button_label ?? 'Place Order'} ({formatBdt(grandTotal)})</span>
+                                            <span>{custom?.submit_button_label || 'Place Order'} ({formatBdt(grandTotal)})</span>
                                             <ArrowRight className="w-4 h-4" />
                                         </>
                                     )}

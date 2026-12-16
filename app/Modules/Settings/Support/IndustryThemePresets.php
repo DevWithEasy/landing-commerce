@@ -26,7 +26,7 @@ final class IndustryThemePresets
                     'en' => ['Clothing', 'Panjabi', 'Saree', 'Footwear', 'Bags', 'Lifestyle'],
                     'bn' => ['পোশাক', 'পাঞ্জাবি', 'শাড়ি', 'জুতা', 'ব্যাগ', 'লাইফস্টাইল'],
                 ],
-                'swatch_colors' => ['#0b3b2e', '#f96d16', '#faf7f2', '#0b3b2e'],
+                'swatch_colors' => ['#0b3b2e', '#f96d16', '#faf7f2', '#1c1917'],
                 'theme' => [
                     'primary_color' => '#0b3b2e',
                     'secondary_color' => '#14532d',
@@ -112,7 +112,7 @@ final class IndustryThemePresets
                     'en' => ['Smartwatches', 'Earbuds', 'Mobile Accessories', 'Home Appliances', 'Water Filters'],
                     'bn' => ['স্মার্টওয়াচ', 'ইয়ারবাড', 'মোবাইল এক্সেসরিজ', 'গৃহস্থালি যন্ত্র', 'পানি ফিল্টার'],
                 ],
-                'swatch_colors' => ['#1d4ed8', '#1d4ed8', '#f8fafc', '#0f172a'],
+                'swatch_colors' => ['#1d4ed8', '#f97316', '#f8fafc', '#0f172a'],
                 'theme' => [
                     'primary_color' => '#1d4ed8',
                     'secondary_color' => '#0f172a',
@@ -284,7 +284,7 @@ final class IndustryThemePresets
                     'en' => ['Organic Food', 'Honey', 'Spices', 'Grocery', 'Tea', 'Dates', 'Health Products'],
                     'bn' => ['অর্গানিক খাবার', 'মধু', 'মসলা', 'গ্রোসারি', 'চা', 'খেজুর', 'স্বাস্থ্যপণ্য'],
                 ],
-                'swatch_colors' => ['#15803d', '#15803d', '#f7faf7', '#14532d'],
+                'swatch_colors' => ['#15803d', '#84cc16', '#f7faf7', '#14532d'],
                 'theme' => [
                     'primary_color' => '#15803d',
                     'secondary_color' => '#166534',
@@ -370,7 +370,7 @@ final class IndustryThemePresets
                     'en' => ['Skincare', 'Makeup', 'Perfume', 'Personal Care', 'Jewelry'],
                     'bn' => ['স্কিনকেয়ার', 'মেকআপ', 'পারফিউম', 'পার্সোনাল কেয়ার', 'গয়না'],
                 ],
-                'swatch_colors' => ['#be185d', '#be185d', '#fffbfc', '#4c0519'],
+                'swatch_colors' => ['#be185d', '#f43f5e', '#fffbfc', '#4c0519'],
                 'theme' => [
                     'primary_color' => '#be185d',
                     'secondary_color' => '#831843',
@@ -456,7 +456,7 @@ final class IndustryThemePresets
                     'en' => ['General Multi-Product E-Commerce', 'Viral BD COD Products', 'Home & Kitchen', 'Kids & Toys'],
                     'bn' => ['বহু-পণ্য ই-কমার্স', 'সিওডি পণ্য', 'হোম ও কিচেন', 'শিশুদের খেলনা'],
                 ],
-                'swatch_colors' => ['#ea580c', '#ea580c', '#fafafa', '#18181b'],
+                'swatch_colors' => ['#ea580c', '#16a34a', '#fafafa', '#18181b'],
                 'theme' => [
                     'primary_color' => '#ea580c',
                     'secondary_color' => '#18181b',

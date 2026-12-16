@@ -170,7 +170,7 @@ export default function Home({
 
         </>,
         categories: <>
-{homeConfig && section('categories')?.enabled && customHeading('categories')}
+{homeConfig && categories.length > 0 && section('categories')?.enabled && customHeading('categories')}
             {/* 2. Compact Category Strip (matching mockup) */}
             {enabled('categories', sectionsConfig.categories_enabled) && categories.length > 0 && (
                 <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
@@ -206,19 +206,23 @@ export default function Home({
 
         </>,
         new_arrivals: <>
-{homeConfig && section('new_arrivals')?.enabled && section('new_arrivals')?.subtitle && <p className="mx-auto max-w-7xl px-4 pt-5 text-sm text-muted sm:px-6 lg:px-8">{section('new_arrivals')?.subtitle}</p>}
             {/* 3. New Arrivals Section */}
             {enabled('new_arrivals', sectionsConfig.new_arrivals_enabled) && newArrivals.length > 0 && (
                 <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                    <div className="flex items-center justify-between mb-6">
-                        <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
-                            {section('new_arrivals')?.title ?? 'New Arrivals'}
-                        </h2>
-                        {(section('new_arrivals')?.view_all_label ?? 'View All') && (<Link
+                    <div className="flex items-center justify-between mb-6 gap-4">
+                        <div>
+                            <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
+                                {section('new_arrivals')?.title || 'New Arrivals'}
+                            </h2>
+                            {homeConfig && section('new_arrivals')?.subtitle && (
+                                <p className="text-sm text-muted mt-1">{section('new_arrivals')?.subtitle}</p>
+                            )}
+                        </div>
+                        {(section('new_arrivals')?.view_all_label || (!homeConfig && 'View All')) && (<Link
                             href="/shop?sort=latest"
-                            className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-stone-700 hover:text-price transition"
+                            className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-stone-700 hover:text-price transition shrink-0"
                         >
-                            <span>{section('new_arrivals')?.view_all_label ?? 'View All'}</span>
+                            <span>{section('new_arrivals')?.view_all_label || 'View All'}</span>
                             <ArrowRight className="w-4 h-4" />
                         </Link>)}
                     </div>
@@ -237,6 +241,7 @@ export default function Home({
             {/* 4. Category Collection Product Showcases (with Lazy Infinite Scroll) */}
             {categoryEnabled && (loadedCategorySections.length > 0 || pendingCategoryIds.length > 0) && (
                 <div className="space-y-4">
+                    {homeConfig && section('category_sections')?.enabled && customHeading('category_sections')}
                     {loadedCategorySections.map((catSection) => {
                         if (!catSection.products || catSection.products.length === 0) return null;
 
@@ -245,22 +250,22 @@ export default function Home({
                                 key={catSection.id}
                                 className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8"
                             >
-                                <div className="flex items-center justify-between mb-6">
+                                <div className="flex items-center justify-between mb-6 gap-4">
                                     <div>
                                         <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
-                                            {section('category_sections')?.title || catSection.name}
+                                            {catSection.name}
                                         </h2>
-                                        {(section('category_sections')?.subtitle || catSection.description) && (
+                                        {catSection.description && (
                                             <p className="text-xs text-muted mt-1 max-w-xl line-clamp-1">
-                                                {section('category_sections')?.subtitle || catSection.description}
+                                                {catSection.description}
                                             </p>
                                         )}
                                     </div>
-                                    {(section('category_sections')?.view_all_label ?? 'View All') && (<Link
+                                    {(section('category_sections')?.view_all_label || (!homeConfig && 'View All')) && (<Link
                                         href={`/category/${catSection.slug}`}
                                         className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-stone-700 hover:text-price transition shrink-0"
                                     >
-                                        <span>{section('category_sections')?.view_all_label ?? 'View All'}</span>
+                                        <span>{section('category_sections')?.view_all_label || 'View All'}</span>
                                         <ArrowRight className="w-4 h-4" />
                                     </Link>)}
                                 </div>
@@ -287,13 +292,13 @@ export default function Home({
                         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                             <div className="flex items-center justify-between mb-6">
                                 <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
-                                    {section('other_products')?.title ?? 'Others Product'}
+                                    {section('other_products')?.title || 'Others Product'}
                                 </h2>
-                                {(section('other_products')?.view_all_label ?? 'View All') && (<Link
+                                {(section('other_products')?.view_all_label || (!homeConfig && 'View All')) && (<Link
                                     href="/shop"
                                     className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-stone-700 hover:text-price transition"
                                 >
-                                    <span>{section('other_products')?.view_all_label ?? 'View All'}</span>
+                                    <span>{section('other_products')?.view_all_label || 'View All'}</span>
                                     <ArrowRight className="w-4 h-4" />
                                 </Link>)}
                             </div>
@@ -311,19 +316,23 @@ export default function Home({
 
         </>,
         other_products: <>
-{homeConfig && !waitForCategories && otherProducts.length > 0 && section('other_products')?.enabled && section('other_products')?.subtitle && <p className="mx-auto max-w-7xl px-4 pt-5 text-sm text-muted sm:px-6 lg:px-8">{section('other_products')?.subtitle}</p>}
             {/* If category sections disabled but uncategorized products exist */}
             {enabled('other_products', !sectionsConfig.category_sections_enabled) && (homeConfig || !categoryEnabled) && !waitForCategories && otherProducts.length > 0 && (
                 <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                    <div className="flex items-center justify-between mb-6">
-                        <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
-                            {section('other_products')?.title ?? 'Others Product'}
-                        </h2>
-                        {(section('other_products')?.view_all_label ?? 'View All') && (<Link
+                    <div className="flex items-center justify-between mb-6 gap-4">
+                        <div>
+                            <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
+                                {section('other_products')?.title || 'Others Product'}
+                            </h2>
+                            {homeConfig && section('other_products')?.subtitle && (
+                                <p className="text-sm text-muted mt-1">{section('other_products')?.subtitle}</p>
+                            )}
+                        </div>
+                        {(section('other_products')?.view_all_label || (!homeConfig && 'View All')) && (<Link
                             href="/shop"
-                            className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-stone-700 hover:text-price transition"
+                            className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-stone-700 hover:text-price transition shrink-0"
                         >
-                            <span>{section('other_products')?.view_all_label ?? 'View All'}</span>
+                            <span>{section('other_products')?.view_all_label || 'View All'}</span>
                             <ArrowRight className="w-4 h-4" />
                         </Link>)}
                     </div>
@@ -345,10 +354,10 @@ export default function Home({
                 <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                         {/* Left: Deep Forest Green Seasonal Sale (no gradient) */}
-                        <div className="rounded-xl bg-brand text-white p-7 sm:p-9 flex items-center justify-between gap-4 min-h-[190px] relative overflow-hidden">
+                        <div className="rounded-xl bg-brand text-brand-text p-7 sm:p-9 flex items-center justify-between gap-4 min-h-[190px] relative overflow-hidden">
                             <div className="relative z-10 max-w-xs">
                                 {(promoBanners?.seasonal.badge ?? 'SEASONAL SALE') && (
-                                    <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-200/85">
+                                    <span className="text-[11px] font-semibold uppercase tracking-[0.18em] opacity-80">
                                         {promoBanners?.seasonal.badge ?? 'SEASONAL SALE'}
                                     </span>
                                 )}
@@ -356,7 +365,7 @@ export default function Home({
                                     {promoBanners?.seasonal.title || 'Up to 50% OFF'}
                                 </h3>
                                 {(promoBanners?.seasonal.subtitle ?? 'On Selected Items') && (
-                                    <p className="text-xs text-emerald-100/80 mt-1">
+                                    <p className="text-xs opacity-80 mt-1">
                                         {promoBanners?.seasonal.subtitle ?? 'On Selected Items'}
                                     </p>
                                 )}

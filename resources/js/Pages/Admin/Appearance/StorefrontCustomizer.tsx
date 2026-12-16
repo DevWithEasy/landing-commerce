@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import type { FormDataConvertible } from '@inertiajs/core';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AdminLayout } from '@/Layouts/AdminLayout';
 import { Button } from '@/Shared/Button';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
@@ -25,6 +25,9 @@ export default function StorefrontCustomizer(props: Props) {
     const [savedCard, setSavedCard] = useState(props.productCardConfig);
     const [savedHome, setSavedHome] = useState(props.homepageConfig);
     const [savedProduct, setSavedProduct] = useState(props.productCheckoutConfig);
+    useEffect(() => { setCard(props.productCardConfig); setSavedCard(props.productCardConfig); }, [props.productCardConfig]);
+    useEffect(() => { setHome(props.homepageConfig); setSavedHome(props.homepageConfig); }, [props.homepageConfig]);
+    useEffect(() => { setProduct(props.productCheckoutConfig); setSavedProduct(props.productCheckoutConfig); }, [props.productCheckoutConfig]);
     const [tab, setTab] = useState<Tab>('product_card');
     const [busy, setBusy] = useState(false);
     const [resetOpen, setResetOpen] = useState(false);

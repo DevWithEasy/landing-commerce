@@ -435,7 +435,10 @@ export default function LandingPagesIndex({
                                                     <div className="mt-2 flex flex-wrap gap-1 text-[11px] font-medium">
                                                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{bn ? 'অর্ডার' : 'Orders'}: {localizedDigits(page.orders_count ?? 0)}</span>
                                                         <a href="/admin/incomplete-orders" title={bn ? 'সব অসম্পূর্ণ অর্ডার দেখুন' : 'View all incomplete orders'} className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800 underline">{bn ? 'অসম্পূর্ণ' : 'Incomplete'}: {localizedDigits(page.incomplete_orders_count ?? 0)}</a>
-                                                        <span title={bn ? 'Cancelled, returned ও spam অর্ডার বাদে' : 'Excludes cancelled, returned and spam orders'} className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800">{bn ? 'আয়' : 'Revenue'}: ৳{localizedDigits(page.orders_revenue ?? '0.00')}</span>
+                                                        <span title={bn ? 'Cancelled, returned ও spam অর্ডার বাদে' : 'Excludes cancelled, returned and spam orders'} className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800">{bn ? 'আয়' : 'Revenue'}: ৳{localizedDigits(Number(page.orders_revenue ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}</span>
+                                                        {(page.funnel_settings?.shipping_mode !== 'global' || page.funnel_settings?.payment_mode !== 'global' || page.funnel_settings?.order_bump?.enabled || page.funnel_settings?.thank_you?.custom_title || page.funnel_settings?.thank_you?.custom_message) && (
+                                                            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-700">{bn ? 'কাস্টম ফানেল' : 'Custom Funnel'}</span>
+                                                        )}
                                                     </div>
                                                 </div>
                                             </div>
@@ -978,7 +981,7 @@ export default function LandingPagesIndex({
                         <p className="text-sm text-gray-600 mb-4">
                             {bn ? 'আপনি কি মুছে ফেলতে চান' : 'Are you sure you want to delete'}{' '}
                             <span className="font-bold text-gray-900">"{deletingPage.title}"</span> (
-                            <span className="font-mono text-xs">/{deletingPage.slug}</span>)?
+                            <span className="font-mono text-xs">/p/{deletingPage.slug}</span>)?
                         </p>
 
                         <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 mb-6 space-y-1">

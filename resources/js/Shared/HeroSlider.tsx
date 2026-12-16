@@ -71,19 +71,19 @@ export function HeroSlider({ sliders, theme, defaultHero }: HeroSliderProps) {
 
         return (
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-                <div className="relative rounded-xl overflow-hidden bg-brand text-white border border-line/20">
+                <div className="relative rounded-xl overflow-hidden bg-brand text-brand-text border border-line/20">
                     <div className="grid grid-cols-1 md:grid-cols-12 items-center min-h-[340px] sm:min-h-[390px]">
                         <div className="md:col-span-7 p-8 sm:p-12 lg:p-14 relative z-10">
                             {badgeText && (
-                                <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-200/85 mb-3">
+                                <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.18em] opacity-85 mb-3">
                                     {badgeText}
                                 </span>
                             )}
-                            <h1 className="text-3xl sm:text-5xl font-serif font-bold tracking-tight leading-[1.12] mb-4 text-white">
+                            <h1 className="text-3xl sm:text-5xl font-serif font-bold tracking-tight leading-[1.12] mb-4">
                                 {heroTitle}
                             </h1>
                             {heroDescription && (
-                                <p className="text-sm sm:text-base text-emerald-100/85 max-w-md mb-7 leading-relaxed">
+                                <p className="text-sm sm:text-base opacity-85 max-w-md mb-7 leading-relaxed">
                                     {heroDescription}
                                 </p>
                             )}
@@ -180,9 +180,9 @@ export function HeroSlider({ sliders, theme, defaultHero }: HeroSliderProps) {
                                 {(slide.title || slide.subtitle) && (
                                     <div className="absolute inset-0 bg-gradient-to-r from-brand/95 via-brand/75 to-transparent flex items-center">
                                         <div className="px-7 sm:px-12 lg:px-14 w-full">
-                                            <div className="max-w-lg text-white space-y-3">
+                                            <div className="max-w-lg text-brand-text space-y-3">
                                                 {slide.subtitle && (
-                                                    <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-emerald-200/90">
+                                                    <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] opacity-90">
                                                         {slide.subtitle}
                                                     </p>
                                                 )}

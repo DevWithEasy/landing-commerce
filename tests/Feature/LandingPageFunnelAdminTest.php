@@ -81,4 +81,14 @@ test('funnel settings return English validation and JSON confirmation', function
     expect($response->json('errors')['order_bump.offer_price'][0])->toBe('Offer price cannot exceed the current variant price.');
     $this->patchJson($url, $this->config)->assertOk()->assertJsonPath('message', 'Funnel settings saved.')
         ->assertJsonPath('funnel_settings.order_bump.headline', 'Extra');
+
+    $trimmed = $this->config;
+    $trimmed['order_bump']['offer_price'] = ' 35.50 ';
+    $this->patchJson($url, $trimmed)->assertOk()
+        ->assertJsonPath('funnel_settings.order_bump.offer_price', '35.50');
+
+    $disabledBump = $this->config;
+    $disabledBump['order_bump']['enabled'] = false;
+    $disabledBump['order_bump']['offer_price'] = 'not-a-price';
+    $this->patchJson($url, $disabledBump)->assertOk();
 });
