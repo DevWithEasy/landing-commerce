@@ -37,6 +37,7 @@ export type BlockType =
     | 'IconListBlock'
     | 'ImageCarouselBlock'
     | 'TestimonialBlock'
+    | 'ScreenshotReviewCarouselBlock'
     | 'PriceBoxBlock'
     | 'FeatureBadgeListBlock'
     | 'ComparisonTableBlock'
@@ -531,6 +532,14 @@ export interface ReviewsBlockProps {
     showRatingSummary?: boolean;
     ratingSummaryText?: string;
     ratingSummaryColor?: string;
+}
+
+export interface ScreenshotReviewItem { id: string; imageUrl: string; authorName: string; source: string; label: string; }
+export interface ScreenshotReviewCarouselBlockProps {
+    title?: string; subtitle?: string; items?: ScreenshotReviewItem[];
+    titleColor?: string; subtitleColor?: string; cardColor?: string; textColor?: string;
+    accentColor?: string; labelColor?: string; cardRadius?: string; titleSize?: string;
+    autoplay?: boolean; autoplayInterval?: number;
 }
 
 export interface TestimonialItem {
@@ -1099,6 +1108,7 @@ export type BlockProps =
     | ButtonBlockProps
     | IconListBlockProps
     | ImageCarouselBlockProps
+    | ScreenshotReviewCarouselBlockProps
     | TestimonialBlockProps
     | PriceBoxBlockProps
     | FeatureBadgeListBlockProps

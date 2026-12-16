@@ -107,6 +107,10 @@
         </footer>
     </div>
 
+    @if(str_contains($renderedBlocksHtml, 'data-sr-carousel'))
+        @include('partials.screenshot-review-scripts')
+    @endif
+
     {{-- Page builder image carousel interactions --}}
     @if(str_contains($renderedBlocksHtml, 'data-lc-carousel'))
         @include('partials.image-carousel-scripts')

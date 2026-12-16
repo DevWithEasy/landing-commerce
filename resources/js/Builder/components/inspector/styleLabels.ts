@@ -154,6 +154,7 @@ const bnElementLabels: Record<string, string> = {
     "Subheadline": "উপশিরোনাম",
     "Submit button": "সাবমিট বাটন",
     "Subtitle": "উপশিরোনাম",
+    "Title": "শিরোনাম",
     "Table cell": "টেবিলের সেল",
     "Table header": "টেবিলের হেডার",
     "Table row": "টেবিলের সারি",

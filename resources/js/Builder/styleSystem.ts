@@ -437,6 +437,7 @@ export const BLOCK_ELEMENT_STYLE_OPTIONS: Record<BlockType, ElementStyleOption[]
         { key: 'arrow', label: 'Arrow buttons' },
         { key: 'dot', label: 'Dots' },
     ],
+    ScreenshotReviewCarouselBlock: [{ key: 'title', label: 'Title' }, { key: 'subtitle', label: 'Subtitle' }, { key: 'card', label: 'Review card' }],
     TestimonialBlock: [
         { key: 'card', label: 'Testimonial card' },
         { key: 'quote', label: 'Quote' },

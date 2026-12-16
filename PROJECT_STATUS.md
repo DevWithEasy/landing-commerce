@@ -1,5 +1,11 @@
 # Project Status & Session Handover: Landing Commerce Starter Kit
 
+## Screenshot review carousel builder block
+
+`ScreenshotReviewCarouselBlock` is available under Social Proof. Merchants can add up to 20 image screenshots, edit names/source/product labels, reorder or remove items, customize heading, colors, card radius, section/responsive styles, and enable optional autoplay. React canvas preview and the published Blade view share fan styling and support arrows, indicators, touch swipes and a full-image dialog. Autoplay pauses on focus/hover, respects reduced motion, and is off by default. Empty image slots are placeholders, not invented testimonials. AI editable mode includes the block but starts with an empty item list.
+
+Verification here: full bounded JS suite 167/167, type-check, targeted ESLint, production build, PHP-WASM syntax and a standalone registry/defaults and unsafe-URL validation check passed. PHP CLI, Composer and vendor are unavailable, so the new Laravel/Pest feature tests and Pint were not run. Real desktop/mobile browser, touch, keyboard, screen reader, published page image delivery and save/publish behavior still require verification in a PHP-enabled environment; jsdom is not a browser rendering test. Build reports the existing large-chunk warning.
+
 ## Store favicon rendering fix
 
 The Appearance & Theme upload previously saved `store.favicon_url` but neither the Inertia root HTML nor campaign Blade HTML emitted a favicon link. Both now include a shared, escaped and URL-validated favicon partial; each upload already uses a unique filename, so replacements receive a fresh browser cache key. Without a setting, no custom icon is emitted. Existing public-storage links must be configured and reachable on the deployment. `tests/Feature/StoreFaviconTest.php` covers storefront/admin/campaign HTML, replacement and unsafe URLs but could not be run here because PHP CLI, Composer and vendor are absent. PHP-WASM syntax and standalone URL checks passed; verify in a real browser after deployment, including the storage symlink and any CDN/browser cache.

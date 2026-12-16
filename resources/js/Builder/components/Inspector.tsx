@@ -1,3 +1,4 @@
+import { ScreenshotReviewInspector } from './inspector/ScreenshotReviewInspector';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { blockLabel, categoryLabel } from '../blockLabels';
 import {
@@ -116,6 +117,7 @@ import type {
     StepsTimelineBlockProps,
     StickyBarBlockProps,
     TestimonialBlockProps,
+    ScreenshotReviewCarouselBlockProps,
     TextBlockProps,
     VideoBlockProps,
     ViewportMode,
@@ -797,6 +799,9 @@ function BlockPropsForm({ block, products, viewport, onChange }: BlockPropsFormP
                     onChange={onChange}
                 />
             );
+
+        case 'ScreenshotReviewCarouselBlock':
+            return <ScreenshotReviewInspector props={props as unknown as ScreenshotReviewCarouselBlockProps} onChange={onChange} />;
 
         case 'TestimonialBlock':
             return (

@@ -298,6 +298,38 @@ class PageAstValidator
             if (isset($props['accentColor']) && (! is_string($props['accentColor']) || ($props['accentColor'] !== '' && ! preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $props['accentColor'])))) $errors["{$prefix}.props.accentColor"] = ['Accent color must be a hex color.'];
         }
 
+        if ($blockType === 'ScreenshotReviewCarouselBlock') {
+            foreach (['title' => 120, 'subtitle' => 300] as $field => $limit) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $limit)) $errors["{$prefix}.props.{$field}"] = ['Invalid text length.'];
+            }
+            foreach (['titleColor', 'subtitleColor', 'cardColor', 'textColor', 'accentColor', 'labelColor'] as $field) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || ($props[$field] !== '' && ! preg_match('/^#[0-9a-f]{6}$/i', $props[$field])))) $errors["{$prefix}.props.{$field}"] = ['Color must be a six-digit hex color.'];
+            }
+            foreach (['titleSize' => 96, 'cardRadius' => 60] as $field => $max) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || ($props[$field] !== '' && (! preg_match('/^\d+(?:\.\d+)?px$/', $props[$field]) || (float) $props[$field] > $max)))) $errors["{$prefix}.props.{$field}"] = ['Invalid pixel value.'];
+            }
+            if (isset($props['autoplay']) && ! is_bool($props['autoplay'])) $errors["{$prefix}.props.autoplay"] = ['Autoplay must be true or false.'];
+            if (isset($props['autoplayInterval']) && (! is_int($props['autoplayInterval']) || $props['autoplayInterval'] < 2000 || $props['autoplayInterval'] > 15000)) $errors["{$prefix}.props.autoplayInterval"] = ['Interval must be between 2000 and 15000 milliseconds.'];
+            if (isset($props['items'])) {
+                $items = $props['items']; $ids = [];
+                if (! is_array($items) || ! array_is_list($items) || count($items) > 20) {
+                    $errors["{$prefix}.props.items"] = ['Reviews must be a list of at most 20 items.'];
+                } else foreach ($items as $i => $item) {
+                    $path = "{$prefix}.props.items.{$i}";
+                    if (! is_array($item) || array_diff(array_keys($item), ['id', 'imageUrl', 'authorName', 'source', 'label']) || ! is_string($item['id'] ?? null) || ! preg_match('/^[a-zA-Z0-9_-]{1,80}$/', $item['id'])) { $errors[$path] = ['Invalid review item.']; continue; }
+                    if (isset($ids[$item['id']])) $errors[$path] = ['Review IDs must be unique.'];
+                    $ids[$item['id']] = true;
+                    foreach (['authorName' => 120, 'source' => 120, 'label' => 60] as $field => $limit) {
+                        if (! is_string($item[$field] ?? null) || mb_strlen($item[$field]) > $limit) $errors["{$path}.{$field}"] = ['Invalid review text.'];
+                    }
+                    $url = $item['imageUrl'] ?? null;
+                    $safe = is_string($url) ? \App\Modules\Settings\Support\HeaderFooterConfig::sanitizeSafeUrl($url) : '';
+                    $urlPath = $safe !== '' ? parse_url($safe, PHP_URL_PATH) : null;
+                    if (! is_string($url) || ($url !== '' && ($safe !== $url || ! preg_match('~^(?:/(?!/)|https?://)~i', $url) || ! is_string($urlPath) || ! preg_match('/\.(png|jpe?g|webp)$/i', $urlPath)))) $errors["{$path}.imageUrl"] = ['Choose a safe PNG, JPEG, or WebP image URL.'];
+                }
+            }
+        }
+
         if ($blockType === 'ImageGalleryBlock') {
             foreach (['title' => 120, 'description' => 1000] as $field => $limit) {
                 if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $limit)) $errors["{$prefix}.props.{$field}"] = ['Invalid text length.'];

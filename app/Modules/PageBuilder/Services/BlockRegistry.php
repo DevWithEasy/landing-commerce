@@ -42,6 +42,7 @@ class BlockRegistry
         'IconListBlock',
         'ImageCarouselBlock',
         'TestimonialBlock',
+        'ScreenshotReviewCarouselBlock',
         'PriceBoxBlock',
         'FeatureBadgeListBlock',
         'ComparisonTableBlock',
@@ -456,6 +457,17 @@ class BlockRegistry
                         'verifiedPurchase' => true,
                     ],
                 ],
+            ],
+            'ScreenshotReviewCarouselBlock' => [
+                'title' => 'Customer Reviews', 'subtitle' => 'See what our customers are saying.',
+                'items' => [
+                    ['id' => 'review_1', 'imageUrl' => '', 'authorName' => '', 'source' => '', 'label' => ''],
+                    ['id' => 'review_2', 'imageUrl' => '', 'authorName' => '', 'source' => '', 'label' => ''],
+                    ['id' => 'review_3', 'imageUrl' => '', 'authorName' => '', 'source' => '', 'label' => ''],
+                ],
+                'titleColor' => '#b94026', 'subtitleColor' => '#6b625d', 'cardColor' => '#ffffff',
+                'textColor' => '#302019', 'accentColor' => '#b94026', 'labelColor' => '#f4e8a8',
+                'cardRadius' => '14px', 'titleSize' => '48px', 'autoplay' => false, 'autoplayInterval' => 5000,
             ],
             'TestimonialBlock' => [
                 'items' => [
@@ -1044,6 +1056,9 @@ class BlockRegistry
                 'paddingLeft' => '16px',
                 'paddingRight' => '16px',
             ],
+            'ScreenshotReviewCarouselBlock' => [
+                'backgroundColor' => '#f5ecdf', 'paddingTop' => '48px', 'paddingBottom' => '48px',
+            ],
             'TestimonialBlock' => [
                 'backgroundColor' => '#f8fafc',
                 'paddingTop' => '48px',
@@ -1165,6 +1180,11 @@ class BlockRegistry
                 'description' => 'Verified buyer testimonials and star ratings for social proof.',
                 'category' => 'Social Proof',
                 'icon' => 'Star',
+            ],
+            'ScreenshotReviewCarouselBlock' => [
+                'name' => 'Screenshot Review Carousel',
+                'description' => 'Fan-style carousel for customer review screenshots with expandable images.',
+                'category' => 'Social Proof', 'icon' => 'Images',
             ],
             'TestimonialBlock' => [
                 'name' => 'Testimonial Carousel',

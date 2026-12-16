@@ -749,6 +749,7 @@ it('supports every registered block type and nested editable layouts', function 
         ['type' => 'StatsCounterBlock', 'props' => ['stats' => [['value' => '15,000+', 'label' => 'Happy Buyers']]]],
         ['type' => 'BeforeAfterBlock', 'props' => ['title' => 'Before & After', 'beforeLabel' => 'Before', 'afterLabel' => 'After']],
         ['type' => 'OfferBundleBlock', 'props' => ['title' => 'Choose Pack', 'bundles' => [['name' => '2pc Combo', 'salePrice' => '৳6,500', 'regularPrice' => '৳9,000', 'savingsText' => 'Save ৳2,500', 'featuresText' => 'Free delivery']]]],
+        ['type' => 'ScreenshotReviewCarouselBlock', 'props' => ['title' => 'Customer Reviews', 'subtitle' => 'Real feedback']],
     ];
     $schemaBranches = \App\Modules\Ai\Support\AiEditableBlocks::schema()['properties']['blocks']['items']['anyOf'];
     $schemaTypes = array_map(static fn (array $branch): string => $branch['properties']['type']['enum'][0], $schemaBranches);

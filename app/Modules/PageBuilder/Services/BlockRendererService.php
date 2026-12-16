@@ -46,6 +46,7 @@ class BlockRendererService
         'IconListBlock' => 'builder.blocks.icon-list',
         'ImageCarouselBlock' => 'builder.blocks.image-carousel',
         'TestimonialBlock' => 'builder.blocks.testimonial',
+        'ScreenshotReviewCarouselBlock' => 'builder.blocks.screenshot-review-carousel',
         'PriceBoxBlock' => 'builder.blocks.price-box',
         'FeatureBadgeListBlock' => 'builder.blocks.feature-badge-list',
         'ComparisonTableBlock' => 'builder.blocks.comparison-table',
