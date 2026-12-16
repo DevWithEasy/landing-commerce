@@ -6,6 +6,7 @@ namespace App\Modules\Checkout\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Cart\Services\CartManagerService;
+use App\Modules\Checkout\Actions\MarkIncompleteOrderConvertedAction;
 use App\Modules\Checkout\Actions\ProcessCodOrderAction;
 use App\Modules\Checkout\Exceptions\InsufficientStockException;
 use App\Modules\Checkout\Requests\StoreCodOrderRequest;
@@ -67,6 +68,10 @@ class CodCheckoutController extends Controller
 
             // Record rate limit hits on successful order placement
             $rateLimiter->hit($ip, $phone);
+
+            // Auto-mark matching open incomplete order lead as converted
+            $draftToken = is_string($request->input('draft_token')) ? $request->input('draft_token') : null;
+            app(MarkIncompleteOrderConvertedAction::class)->execute($order, $draftToken);
 
             // Safely clear the purchased cart only when checking out from cart source
             if ($request->input('checkout_source') === 'cart') {

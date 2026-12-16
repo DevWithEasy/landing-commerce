@@ -82,6 +82,7 @@ The starter kit combines the conversion power of a **visual drag-and-drop landin
   * `Returned / Cancelled` (Return processed; prevent repeated cancellation or duplicate webhook processing from restocking inventory more than once; stock replenished strictly once via an idempotent `is_restocked` audit flag on `order_items` inside a database transaction with row locks)
   * `Fake / Spam` (Flagged and blacklisted)
 * **Order Audit Trail:** Immutable log of every status change, timestamp, and user ID.
+* **Incomplete Orders (Abandoned Checkout Lead Capture):** Silent debounced + `pagehide` lead capture from both Landing Page COD Checkout and Storefront Unified Checkout (`POST /checkout/incomplete`, rate-limited, honeypot-protected, server-authoritative price estimation, zero stock decrement). Upserts by per-session `draft_token`, automatically marks matching leads as `converted` when a real order succeeds, and provides `/admin/incomplete-orders` (English / বাংলা) with 1-click Call (`tel:`) / WhatsApp (`wa.me`) follow-up, status/notes tracking, and safe **Convert to Order** via `ProcessCodOrderAction`.
 
 ### 3.4 Media & Asset Management
 * Upload manager supporting WebP, PNG, JPEG, and MP4.

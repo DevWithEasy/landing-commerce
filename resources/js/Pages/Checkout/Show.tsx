@@ -15,7 +15,7 @@ import {
     Truck,
     Wallet,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { StorefrontLayout } from '@/Layouts/StorefrontLayout';
 import { SafeImage } from '@/Shared/SafeImage';
 import { trackAddPaymentInfo, trackInitiateCheckout } from '@/Shared/Tracking';
@@ -140,6 +140,20 @@ export default function CheckoutShow({
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [rateLimitMessage, setRateLimitMessage] = useState<string | null>(null);
+    const [draftToken] = useState<string>(() => {
+        const key = 'lc_storefront_checkout_draft_token';
+        try {
+            const existing = window.sessionStorage.getItem(key);
+            if (existing) return existing;
+            const created = `sf_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+            window.sessionStorage.setItem(key, created);
+            return created;
+        } catch {
+            return `sf_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+        }
+    });
+    const orderSubmittedRef = useRef<boolean>(false);
+    const lastCapturedRef = useRef<string>('');
 
     // Unit price and totals calculation
     const unitPrice = useMemo(() => {
@@ -183,6 +197,87 @@ export default function CheckoutShow({
         return product.images.find((img) => img.is_primary) || product.images[0];
     }, [product, selectedVariant]);
 
+    // Silent Incomplete Order auto-capture (debounced + pagehide)
+    useEffect(() => {
+        const phoneDigits = customerPhone.replace(/\D+/g, '');
+        const hasMeaningfulLead =
+            phoneDigits.length >= 10 || (customerName.trim().length >= 2 && deliveryAddress.trim().length >= 5);
+        if (!hasMeaningfulLead || orderSubmittedRef.current) {
+            return;
+        }
+
+        const buildPayload = () => ({
+            draft_token: draftToken,
+            source: 'storefront_checkout' as const,
+            checkout_source: isCartMode ? 'cart' : 'direct',
+            checkout_form: checkoutFormToken,
+            customer_name: customerName.trim() || null,
+            customer_phone: customerPhone.trim() || null,
+            delivery_address: deliveryAddress.trim() || null,
+            shipping_method_id: selectedShippingMethodId || null,
+            payment_method: selectedPaymentMethod || null,
+            custom_fields: Object.keys(customFields).length > 0 ? customFields : null,
+            items:
+                isCartMode && cart
+                    ? cart.items.map((i) => ({
+                          variant_id: i.variant_id,
+                          quantity: i.quantity,
+                          ...(i.combo_summary ? { combo_summary: i.combo_summary } : {}),
+                      }))
+                    : selectedVariant
+                      ? [
+                            {
+                                variant_id: selectedVariant.id,
+                                quantity,
+                                ...(comboSummary ? { combo_summary: comboSummary } : {}),
+                            },
+                        ]
+                      : [],
+        });
+
+        const sendCapture = () => {
+            if (orderSubmittedRef.current) return;
+            const serialized = JSON.stringify(buildPayload());
+            if (serialized === lastCapturedRef.current) return;
+            lastCapturedRef.current = serialized;
+
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            fetch('/checkout/incomplete', {
+                method: 'POST',
+                keepalive: true,
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
+                },
+                body: serialized,
+            }).catch(() => {});
+        };
+
+        const timer = window.setTimeout(sendCapture, 1500);
+        const onPageHide = () => sendCapture();
+        window.addEventListener('pagehide', onPageHide);
+
+        return () => {
+            window.clearTimeout(timer);
+            window.removeEventListener('pagehide', onPageHide);
+        };
+    }, [
+        draftToken,
+        isCartMode,
+        checkoutFormToken,
+        customerName,
+        customerPhone,
+        deliveryAddress,
+        selectedShippingMethodId,
+        selectedPaymentMethod,
+        customFields,
+        cart,
+        selectedVariant,
+        quantity,
+        comboSummary,
+    ]);
+
     // Handle checkout submission
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -217,6 +312,7 @@ export default function CheckoutShow({
             payment_method: selectedPaymentMethod,
             payment_transaction_id: transactionId || undefined,
             idempotency_key: idempotencyKey,
+            draft_token: draftToken,
             items: isCartMode && cart
                 ? cart.items.map((i) => ({
                       variant_id: i.variant_id,
@@ -247,6 +343,12 @@ export default function CheckoutShow({
             const data = await response.json();
 
             if (response.status === 201 || response.status === 200) {
+                orderSubmittedRef.current = true;
+                try {
+                    window.sessionStorage.removeItem('lc_storefront_checkout_draft_token');
+                } catch {
+                    // ignore storage errors
+                }
                 // Successful order placement or idempotent replay
                 const orderNumber = data.order?.order_number;
                 if (orderNumber) {

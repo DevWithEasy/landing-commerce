@@ -99,6 +99,7 @@ class StoreCodOrderRequest extends FormRequest
             'district' => ['required', 'string', 'max:100'],
             'upazila' => ['nullable', 'string', 'max:100'],
             'idempotency_key' => ['required', 'string', 'max:255'],
+            'draft_token' => ['nullable', 'string', 'max:64'],
             'notes' => ['nullable', 'string'],
             'checkout_form' => ['nullable', 'string', 'max:65536'],
             'custom_fields' => ['nullable', 'array', 'max:20'],

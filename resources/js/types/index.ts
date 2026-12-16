@@ -29,6 +29,7 @@ export interface SharedProps extends Record<string, unknown> {
         success?: string | null;
         error?: string | null;
     };
+    incompleteOrdersNewCount?: number;
     cart?: CartSummary | null;
     navCategories?: Category[];
     storefrontTheme?: StorefrontTheme | null;

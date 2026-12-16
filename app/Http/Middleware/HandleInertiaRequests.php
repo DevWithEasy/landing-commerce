@@ -4,6 +4,8 @@ namespace App\Http\Middleware;
 
 use App\Modules\Cart\Services\CartManagerService;
 use App\Modules\Catalog\Models\Category;
+use App\Modules\Orders\Models\IncompleteOrder;
+use App\Modules\Orders\Models\IncompleteOrderStatus;
 use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -59,6 +61,16 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
             ],
+            'incompleteOrdersNewCount' => function () use ($request): int {
+                if (! $request->is('admin*') || ! $request->user('web')?->canManageOrders()) {
+                    return 0;
+                }
+                try {
+                    return IncompleteOrder::where('status', IncompleteOrderStatus::NEW)->count();
+                } catch (Throwable) {
+                    return 0;
+                }
+            },
             'cart' => function () use ($request) {
                 /** @var CartManagerService $manager */
                 $manager = app(CartManagerService::class);

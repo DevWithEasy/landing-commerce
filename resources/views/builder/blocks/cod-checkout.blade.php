@@ -523,11 +523,13 @@
             @endif
 
             <form id="landing-cod-form" method="POST" action="{{ route('checkout.cod.store') }}"
+                data-incomplete-url="{{ route('checkout.incomplete.capture') }}"
                 {!! $bodyStyle !!}>
                 @csrf
                 <input type="hidden" name="checkout_form" value="{{ $checkoutToken }}" />
                 <input type="hidden" name="idempotency_key" id="cod_idempotency_key"
                     value="{{ Str::uuid()->toString() }}" />
+                <input type="hidden" name="draft_token" id="cod_draft_token" value="" />
                 <input type="hidden" name="district" id="cod_district" value="Dhaka" />
 
                 {{-- Off-screen honeypot protection --}}
@@ -2190,6 +2192,8 @@
                         }
 
                         // Redirect to thank-you page
+                        orderSubmitted = true;
+                        try { sessionStorage.removeItem(draftStorageKey); } catch (err) {}
                         var orderNum = res.data.order ? res.data.order.order_number : null;
                         if (orderNum) {
                             window.location.href = '/checkout/thank-you/' + encodeURIComponent(
@@ -2227,6 +2231,141 @@
             }
 
             updateSubmitButtonState();
+
+            // Silent Incomplete Order (abandoned checkout) auto-capture
+            var incompleteUrl = form.getAttribute('data-incomplete-url');
+            var draftTokenInput = document.getElementById('cod_draft_token');
+            var draftStorageKey = 'lc_incomplete_draft:' + window.location.pathname;
+            var draftToken = '';
+            try {
+                draftToken = sessionStorage.getItem(draftStorageKey) || '';
+            } catch (err) {
+                draftToken = '';
+            }
+            if (!draftToken) {
+                draftToken = 'lp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
+                try { sessionStorage.setItem(draftStorageKey, draftToken); } catch (err) {}
+            }
+            if (draftTokenInput) {
+                draftTokenInput.value = draftToken;
+            }
+
+            var orderSubmitted = false;
+            var lastCapturedPayload = '';
+            var captureTimer = null;
+
+            function buildIncompletePayload() {
+                var fd = new FormData(form);
+                var customerName = String(fd.get('customer_name') || '').trim();
+                var customerPhone = String(fd.get('customer_phone') || '').trim();
+                var deliveryAddress = String(fd.get('delivery_address') || '').trim();
+                var phoneDigits = customerPhone.replace(/\D+/g, '');
+
+                if (phoneDigits.length < 10 && !(customerName.length >= 2 && deliveryAddress.length >= 5)) {
+                    return null;
+                }
+
+                var items = [];
+                var variantInputs = itemsContainer ? itemsContainer.querySelectorAll('input[name$="[variant_id]"]') : [];
+                variantInputs.forEach(function(vInp) {
+                    var prefix = vInp.name.replace(/\[variant_id\]$/, '');
+                    var qtyInp = itemsContainer.querySelector('input[name="' + prefix + '[quantity]"]');
+                    var comboInp = itemsContainer.querySelector('input[name="' + prefix + '[combo_summary]"]');
+                    var vId = parseInt(vInp.value || '0', 10);
+                    var pId = parseInt(vInp.getAttribute('data-product-id') || '0', 10);
+                    if (vId > 0 || pId > 0) {
+                        var entry = {
+                            quantity: Math.max(1, parseInt(qtyInp ? qtyInp.value : '1', 10) || 1)
+                        };
+                        if (vId > 0) entry.variant_id = vId;
+                        if (pId > 0) entry.product_id = pId;
+                        if (comboInp && comboInp.value) entry.combo_summary = comboInp.value;
+                        items.push(entry);
+                    }
+                });
+
+                var customFieldsObj = {};
+                fd.forEach(function(val, key) {
+                    var m = key.match(/^custom_fields\[([^\]]+)\]$/);
+                    if (m && typeof val === 'string' && val.trim() !== '') {
+                        customFieldsObj[m[1]] = val.trim();
+                    }
+                });
+
+                var shippingRadio = getSelectedShippingRadio();
+                return {
+                    draft_token: draftToken,
+                    source: 'landing_page',
+                    checkout_form: String(fd.get('checkout_form') || ''),
+                    customer_name: customerName || null,
+                    customer_phone: customerPhone || null,
+                    delivery_address: deliveryAddress || null,
+                    district: String(fd.get('district') || 'Dhaka'),
+                    shipping_method_id: shippingRadio ? parseInt(shippingRadio.value || '0', 10) || null : null,
+                    items: items,
+                    custom_fields: Object.keys(customFieldsObj).length > 0 ? customFieldsObj : null
+                };
+            }
+
+            function sendIncompleteCapture(useBeacon) {
+                if (orderSubmitted || !incompleteUrl) return;
+                var payload = buildIncompletePayload();
+                if (!payload) return;
+                var serialized = JSON.stringify(payload);
+                if (serialized === lastCapturedPayload) return;
+                lastCapturedPayload = serialized;
+
+                var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+                var csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : (form.querySelector('input[name="_token"]') ? form.querySelector('input[name="_token"]').value : '');
+
+                if (useBeacon && navigator.sendBeacon) {
+                    var blob = new Blob([serialized], { type: 'application/json' });
+                    if (csrfToken) {
+                        fetch(incompleteUrl, {
+                            method: 'POST',
+                            keepalive: true,
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken
+                            },
+                            body: serialized
+                        }).catch(function() {});
+                        return;
+                    }
+                    navigator.sendBeacon(incompleteUrl, blob);
+                    return;
+                }
+
+                fetch(incompleteUrl, {
+                    method: 'POST',
+                    keepalive: true,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrfToken || ''
+                    },
+                    body: serialized
+                }).catch(function() {});
+            }
+
+            function scheduleIncompleteCapture() {
+                if (orderSubmitted) return;
+                if (captureTimer) clearTimeout(captureTimer);
+                captureTimer = setTimeout(function() {
+                    sendIncompleteCapture(false);
+                }, 1500);
+            }
+
+            form.addEventListener('input', scheduleIncompleteCapture);
+            form.addEventListener('change', scheduleIncompleteCapture);
+            form.addEventListener('focusout', function() {
+                sendIncompleteCapture(false);
+            });
+            window.addEventListener('pagehide', function() {
+                sendIncompleteCapture(true);
+            });
         }
 
         if (document.readyState === 'loading') {

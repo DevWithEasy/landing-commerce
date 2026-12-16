@@ -3,6 +3,7 @@
 use App\Modules\Cart\Controllers\CartController;
 use App\Modules\Checkout\Controllers\CheckoutPageController;
 use App\Modules\Checkout\Controllers\CodCheckoutController;
+use App\Modules\Checkout\Controllers\IncompleteOrderCaptureController;
 use App\Modules\Customer\Controllers\CustomerAuthController;
 use App\Modules\Customer\Controllers\CustomerDashboardController;
 use App\Modules\Customer\Controllers\CustomerOrderController;
@@ -81,6 +82,9 @@ Route::middleware([EnsureNotInstalledMiddleware::class])
 Route::get('/checkout/{product:slug?}', [CheckoutPageController::class, 'show'])->name('checkout.show');
 Route::post('/checkout/shipping-fee', [CheckoutPageController::class, 'shippingFee'])->name('checkout.shipping-fee');
 Route::post('/checkout/cod', [CodCheckoutController::class, 'store'])->name('checkout.cod.store');
+Route::post('/checkout/incomplete', [IncompleteOrderCaptureController::class, 'store'])
+    ->middleware('throttle:30,1')
+    ->name('checkout.incomplete.capture');
 Route::get('/checkout/thank-you/{order:order_number}', [CheckoutPageController::class, 'thankYou'])->name('checkout.thank-you');
 
 require __DIR__.'/admin.php';

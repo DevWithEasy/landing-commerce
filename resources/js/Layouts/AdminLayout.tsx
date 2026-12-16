@@ -3,6 +3,7 @@ import {
     Activity,
     AlertCircle,
     CheckCircle,
+    Clock,
     CreditCard,
     ExternalLink,
     FileText,
@@ -47,7 +48,7 @@ export interface AdminLayoutProps {
 const ADMIN_HOME = '/admin';
 
 export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutProps) {
-    const { auth, flash } = usePage<SharedProps>().props;
+    const { auth, flash, incompleteOrdersNewCount } = usePage<SharedProps>().props;
     const language = useAdminLanguage();
     const bn = language === 'bn';
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -108,6 +109,16 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
             href: '/admin/orders',
             icon: ShoppingCart,
             current: window.location.pathname.startsWith('/admin/orders'),
+        },
+        {
+            name: bn ? 'অসম্পূর্ণ অর্ডার' : 'Incomplete Orders',
+            href: '/admin/incomplete-orders',
+            icon: Clock,
+            current: window.location.pathname.startsWith('/admin/incomplete-orders'),
+            badge:
+                typeof incompleteOrdersNewCount === 'number' && incompleteOrdersNewCount > 0
+                    ? String(incompleteOrdersNewCount)
+                    : undefined,
         },
         ...(user?.role !== 'fulfillment_agent'
             ? [
