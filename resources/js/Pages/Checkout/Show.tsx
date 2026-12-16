@@ -56,6 +56,10 @@ export default function CheckoutShow({
     storefrontProductCheckoutConfigured, storefrontProductCheckout,
 }: CheckoutShowProps) {
     const custom = storefrontProductCheckoutConfigured ? storefrontProductCheckout?.checkout : null;
+    const checkoutLayout = custom?.checkout_layout === 'express_single_column' || custom?.checkout_layout === 'compact_boxed' ? custom.checkout_layout : 'two_column_classic';
+    const isExpress = checkoutLayout === 'express_single_column';
+    const isCompact = checkoutLayout === 'compact_boxed';
+    const SummaryContainer = isExpress ? 'details' : 'div';
     const isCartMode = mode === 'cart' && !!cart && cart.items.length > 0;
 
     // 1. Variant & Quantity selection (for direct mode)
@@ -415,7 +419,7 @@ export default function CheckoutShow({
             </Head>
 
             <div className="bg-page py-8 px-4 sm:px-6 lg:px-8">
-                <div className="max-w-7xl mx-auto">
+                <div data-checkout-layout={checkoutLayout} className={isExpress ? 'max-w-2xl mx-auto' : 'max-w-7xl mx-auto'}>
                 {/* Top Header & 3-Step Progress Stepper matching Velure Reference */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-7">
                     <div>
@@ -428,7 +432,7 @@ export default function CheckoutShow({
                     </div>
 
                     {/* 3-Step Progress Stepper */}
-                    <div className="flex items-center gap-2 sm:gap-3">
+                    <div className={isExpress ? 'hidden' : 'flex items-center gap-2 sm:gap-3'}>
                         <div className="flex flex-col items-center">
                             <div className="w-8 h-8 rounded-full bg-brand text-brand-text flex items-center justify-center shadow-xs">
                                 <ShoppingCart className="w-4 h-4" />
@@ -478,10 +482,10 @@ export default function CheckoutShow({
                     </div>
                 )}
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-                    {/* Left Column: Unified 4-Step Checkout Form Card */}
-                    <div className="lg:col-span-8 bg-surface rounded-xl border border-line/80 p-6 sm:p-8">
-                        <form onSubmit={handleSubmit} className="space-y-7">
+                <div className={isExpress ? 'flex flex-col gap-4' : `grid grid-cols-1 lg:grid-cols-12 items-start ${isCompact ? 'gap-4' : 'gap-7'}`}>
+                    {/* Shared checkout form and submit logic for all layouts */}
+                    <div className={`${isExpress ? 'w-full order-2' : isCompact ? 'lg:col-span-7' : 'lg:col-span-8'} bg-surface rounded-xl border border-line/80 ${isCompact ? 'p-4 sm:p-5' : 'p-6 sm:p-8'}`}>
+                        <form onSubmit={handleSubmit} className={isCompact ? 'space-y-5' : 'space-y-7'}>
                             {/* Invisible Honeypot Field */}
                             <input
                                 type="text"
@@ -500,7 +504,7 @@ export default function CheckoutShow({
 
                             <div>
                                 <div className="flex items-center gap-2.5 mb-4"><span className="w-6 h-6 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center">1</span><h2 className="font-serif text-lg font-bold text-gray-900">Contact & Delivery Information</h2></div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className={isCompact ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-4'}>
                                     {checkoutFields.map((field) => {
                                         const id = `checkout_${field.id}`;
                                         const errorKey = field.type === 'builtin' ? ({ name: 'customer_name', phone: 'customer_phone', address: 'delivery_address' } as Record<string, string>)[field.id] : `values.${field.id}`;
@@ -734,7 +738,7 @@ export default function CheckoutShow({
                             </div>
 
                             {/* Bottom Terms & Place Order Row */}
-                            <div className="pt-4 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className={isExpress ? 'pt-4 border-t border-stone-100 flex flex-col gap-4' : 'pt-4 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4'}>
                                 <label className="flex items-center gap-2.5 text-xs text-gray-600 cursor-pointer">
                                     <input
                                         type="checkbox"
@@ -759,7 +763,7 @@ export default function CheckoutShow({
                                     type="submit"
                                     style={custom ? {backgroundColor:safeStorefrontColor(custom.submit_button_bg, '#f96d16'),color:safeStorefrontColor(custom.submit_button_text, '#ffffff')} : undefined}
                                     disabled={isSubmitting || activePaymentMethods.length === 0 || !agreedTerms}
-                                    className="inline-flex items-center justify-center gap-2 h-11 px-7 bg-cta hover:bg-cta-hover text-cta-text font-semibold text-sm rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
+                                    className={`inline-flex items-center justify-center gap-2 h-11 px-7 bg-cta hover:bg-cta-hover text-cta-text font-semibold text-sm rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0 ${isExpress ? 'w-full' : ''}`}
                                 >
                                     {isSubmitting ? (
                                         <>
@@ -778,10 +782,11 @@ export default function CheckoutShow({
                     </div>
 
                     {/* Right Column: Order Summary & Trust Card (4 cols) */}
-                    <div className="lg:col-span-4 space-y-5">
-                        {/* Unified Order Summary Card */}
-                        <div className="bg-surface rounded-xl border border-line/80 p-6">
-                            <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-stone-100">
+                    <div className={`${isExpress ? 'w-full order-1' : isCompact ? 'lg:col-span-5 lg:sticky lg:top-4' : 'lg:col-span-4 lg:sticky lg:top-4'} space-y-5`}>
+                        {/* One summary instance shared across all layouts */}
+                        <SummaryContainer className={`bg-surface rounded-xl border border-line/80 ${isCompact ? 'p-4' : 'p-6'}`}>
+                            {isExpress && <summary className="flex cursor-pointer items-center justify-between gap-3 text-sm font-bold text-ink"><span>Order Summary · {isCartMode && cart ? cart.total_items : quantity} items</span><span>{formatBdt(grandTotal)}</span></summary>}
+                            <div className={`flex items-center justify-between pb-3.5 mb-4 border-b border-stone-100 ${isExpress ? 'mt-4' : ''}`}>
                                 <h3 className="font-serif text-lg font-bold text-gray-900">Order Summary</h3>
                                 <span className="text-xs font-medium text-gray-500">
                                     {isCartMode && cart ? `${cart.total_items} Items` : `${quantity} Item${quantity > 1 ? 's' : ''}`}
@@ -948,7 +953,7 @@ export default function CheckoutShow({
                                     </span>
                                 </div>
                             </div>
-                        </div>
+                        </SummaryContainer>
 
                         {/* Soft Green Trust Card matching Velure Reference */}
                         {(custom?.show_trust_note ?? true) && (

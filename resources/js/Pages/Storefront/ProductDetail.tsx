@@ -1,3 +1,4 @@
+import DOMPurify from 'dompurify';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     AlertCircle,
@@ -18,11 +19,12 @@ import {
     Truck,
     X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type KeyboardEvent } from 'react';
 import { StorefrontLayout } from '@/Layouts/StorefrontLayout';
 import { ProductCard, formatBdt } from '@/Shared/ProductCard';
 import { SafeImage } from '@/Shared/SafeImage';
 import { SeoHead } from '@/Shared/SeoHead';
+import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { safeStorefrontColor } from '@/Shared/Storefront/safeLinks';
 import { productGridClasses } from '@/Shared/Storefront/productGrid';
 import type { ProductImage, ProductVariant, SharedProps } from '@/types';
@@ -44,6 +46,12 @@ export default function ProductDetail({
     const page = usePage<SharedProps & { storefrontHeader?: StorefrontHeaderConfig | null; storefrontHeaderConfigured?: boolean }>();
     const hasMobileBottomBar = !page.props.storefrontHeaderConfigured || (page.props.storefrontHeader?.elements.show_mobile_bottom_bar ?? true);
     const custom = storefrontProductCheckoutConfigured ? storefrontProductCheckout?.product_detail : null;
+    const detailLayout = custom?.detail_layout === 'editorial_stacked' || custom?.detail_layout === 'spec_first_wide' ? custom.detail_layout : 'split_gallery';
+    const tabsStyle = !storefrontProductCheckoutConfigured ? 'tabs' : custom?.tabs_style === 'tabs' || custom?.tabs_style === 'stacked_cards' ? custom.tabs_style : 'accordion';
+    const safeDescription = useMemo(() => DOMPurify.sanitize(product.description || '', {
+        ALLOWED_TAGS: ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'ul', 'ol', 'li', 'h2', 'h3', 'h4', 'blockquote', 'a'],
+        ALLOWED_ATTR: ['href', 'title'],
+    }), [product.description]);
     const customColors = custom?.colors;
     const primaryStyle = customColors ? {backgroundColor:safeStorefrontColor(customColors.primary_btn_bg, '#0b3b2e'),color:safeStorefrontColor(customColors.primary_btn_text, '#ffffff')} : undefined;
     const secondaryStyle = customColors ? {backgroundColor:safeStorefrontColor(customColors.secondary_btn_bg, '#f96d16'),color:safeStorefrontColor(customColors.secondary_btn_text, '#ffffff')} : undefined;
@@ -232,6 +240,7 @@ export default function ProductDetail({
         );
     });
     const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+    const lightboxRef = useAdminDialogFocus(isLightboxOpen, () => setIsLightboxOpen(false));
 
     // Helper to match a variant by color and/or size
     const findMatchingVariant = (colorName: string, sizeName: string): ProductVariant | undefined => {
@@ -410,6 +419,19 @@ export default function ProductDetail({
     }, [selectedVariant, product.slug, quantity, isComboProduct, comboSummary]);
 
     const [activeTab, setActiveTab] = useState<'desc' | 'specs' | 'delivery'>('desc');
+    const handleTabKeys = (event: KeyboardEvent<HTMLDivElement>) => {
+        const tabs = ['desc', 'specs', 'delivery'] as const;
+        const index = tabs.indexOf(activeTab);
+        let next = index;
+        if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = tabs.length - 1;
+        else return;
+        event.preventDefault();
+        setActiveTab(tabs[next]);
+        event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+    };
     const [isDetailsOpen, setIsDetailsOpen] = useState(true);
     const [cartToast, setCartToast] = useState(false);
     const [isAddingToCart, setIsAddingToCart] = useState(false);
@@ -604,9 +626,11 @@ export default function ProductDetail({
 
             {/* Product Hero 3-Column Section matching Velure Reference */}
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+                <div data-detail-layout={detailLayout} className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
                     {/* Column 1: Vertical Thumbnails + Main Image (5 cols) */}
-                    <div className="lg:col-span-5 flex flex-col-reverse sm:flex-row gap-3">
+                    {detailLayout === 'editorial_stacked' ? <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:col-span-7" aria-label="Product lookbook">
+                        {(allImages.length ? allImages : [{ id: 0, url: activeImageUrl, alt_text: product.title }]).map((img, index) => <button key={`${img.id}-${index}`} type="button" aria-label={`Zoom image ${index + 1}`} onClick={() => { setActiveImageUrl(img.url); setIsLightboxOpen(true); }} className="aspect-[3/4] overflow-hidden rounded-xl bg-soft focus-visible:outline-2 focus-visible:outline-highlight"><SafeImage src={img.url} alt={img.alt_text || product.title} className="h-full w-full object-cover" fallbackText="No Image Available" /></button>)}
+                    </div> : <div className="lg:col-span-5 flex flex-col-reverse sm:flex-row gap-3">
                         {/* Vertical Thumbnail Rail */}
                         {allImages.length > 1 && (
                             <div className="flex sm:flex-col gap-2.5 sm:w-18 shrink-0 overflow-x-auto sm:overflow-visible pb-1 sm:pb-0">
@@ -670,10 +694,10 @@ export default function ProductDetail({
                                 <Maximize2 className="w-4 h-4" />
                             </button>
                         </div>
-                    </div>
+                    </div>}
 
-                    {/* Column 2: Product Info & Actions (4 cols) */}
-                    <div className="lg:col-span-4 space-y-4">
+                    {/* Shared product info and purchase actions */}
+                    <div className={detailLayout === 'editorial_stacked' ? 'lg:col-span-5 lg:sticky lg:top-24 space-y-4 rounded-2xl border border-line bg-surface p-5' : detailLayout === 'spec_first_wide' ? 'lg:col-span-7 space-y-4 rounded-2xl border border-line bg-surface p-5' : 'lg:col-span-4 space-y-4'}>
                         {/* Category / Bestseller Pill */}
                         <div className="flex items-center gap-2">
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-heading text-[11px] font-semibold">
@@ -710,6 +734,8 @@ export default function ProductDetail({
                                 </>
                             )}
                         </div>
+
+                        {detailLayout === 'spec_first_wide' && <section aria-label="Quick Specs and Highlights" className="rounded-xl border border-line bg-page p-4"><h2 className="mb-2 text-sm font-bold text-ink">Quick Specs / Highlights</h2><dl className="grid grid-cols-2 gap-2 text-xs text-body"><div><dt className="text-muted">SKU</dt><dd className="font-semibold">{selectedVariant?.sku || 'N/A'}</dd></div><div><dt className="text-muted">Availability</dt><dd className="font-semibold">{isCurrentInStock ? 'In Stock' : 'Out of Stock'}</dd></div>{product.is_free_shipping && <div><dt className="text-muted">Delivery</dt><dd className="font-semibold">Free Delivery</dd></div>}{(custom?.show_return_policy ?? true) && <div><dt className="text-muted">Return policy</dt><dd className="font-semibold">{deliveryInfo.return_policy_days} days return</dd></div>}{selectedVariant?.attributes && Object.entries(selectedVariant.attributes).map(([key, value]) => <div key={key}><dt className="capitalize text-muted">{key}</dt><dd className="font-semibold">{value}</dd></div>)}</dl></section>}
 
                         {/* Combo Pack Mode (`combo_pack_size > 1`) OR Standard Variants Selector */}
                         {isComboProduct ? (
@@ -1078,7 +1104,7 @@ export default function ProductDetail({
                     </div>
 
                     {/* Column 3: Why Shop + Product Details Sidebar (3 cols) */}
-                    <div className="lg:col-span-3 space-y-5">
+                    <div className={detailLayout === 'split_gallery' ? 'lg:col-span-3 space-y-5' : 'lg:col-span-12 grid gap-5 sm:grid-cols-2'}>
                         {/* Why Shop Card */}
                         <div className="bg-surface rounded-2xl border border-line/80 p-5 space-y-4">
                             <h3 className="font-serif text-base font-bold text-gray-900 border-b border-stone-100 pb-2.5">
@@ -1186,11 +1212,12 @@ export default function ProductDetail({
                 </div>
 
                 {/* Bottom Tabs: Description, Specifications, Delivery Policy */}
-                <div className="mt-12 bg-surface rounded-2xl border border-line/80 p-6 sm:p-8">
-                    <div className="flex items-center gap-6 border-b border-line text-xs sm:text-sm font-semibold overflow-x-auto">
+                <div data-product-info-style={tabsStyle} className={tabsStyle === 'stacked_cards' ? 'mt-12 space-y-4' : 'mt-12 bg-surface rounded-2xl border border-line/80 p-6 sm:p-8'}>
+                    {tabsStyle === 'tabs' && <div role="tablist" aria-label="Product information" onKeyDown={handleTabKeys} className="flex items-center gap-6 border-b border-line text-xs sm:text-sm font-semibold overflow-x-auto">
                         <button
                             type="button"
                             onClick={() => setActiveTab('desc')}
+                            role="tab" id="product-tab-desc" aria-controls="product-info-panel" aria-selected={activeTab === 'desc'} tabIndex={activeTab === 'desc' ? 0 : -1}
                             className={`pb-3 border-b-2 transition whitespace-nowrap ${
                                 activeTab === 'desc'
                                     ? 'border-highlight text-price'
@@ -1202,6 +1229,7 @@ export default function ProductDetail({
                         <button
                             type="button"
                             onClick={() => setActiveTab('specs')}
+                            role="tab" id="product-tab-specs" aria-controls="product-info-panel" aria-selected={activeTab === 'specs'} tabIndex={activeTab === 'specs' ? 0 : -1}
                             className={`pb-3 border-b-2 transition whitespace-nowrap ${
                                 activeTab === 'specs'
                                     ? 'border-highlight text-price'
@@ -1213,6 +1241,7 @@ export default function ProductDetail({
                         <button
                             type="button"
                             onClick={() => setActiveTab('delivery')}
+                            role="tab" id="product-tab-delivery" aria-controls="product-info-panel" aria-selected={activeTab === 'delivery'} tabIndex={activeTab === 'delivery' ? 0 : -1}
                             className={`pb-3 border-b-2 transition whitespace-nowrap ${
                                 activeTab === 'delivery'
                                     ? 'border-highlight text-price'
@@ -1221,16 +1250,18 @@ export default function ProductDetail({
                         >
                             Delivery &amp; Return Policy
                         </button>
-                    </div>
+                    </div>}
 
-                    <div className="pt-6 text-xs sm:text-sm text-gray-700 leading-relaxed max-w-4xl">
-                        {activeTab === 'desc' && (
-                            <div>
+                    <div role={tabsStyle === 'tabs' ? 'tabpanel' : undefined} id={tabsStyle === 'tabs' ? 'product-info-panel' : undefined} aria-labelledby={tabsStyle === 'tabs' ? `product-tab-${activeTab}` : undefined} className={tabsStyle === 'stacked_cards' ? 'space-y-4 text-xs sm:text-sm text-gray-700 leading-relaxed' : 'pt-6 text-xs sm:text-sm text-gray-700 leading-relaxed max-w-4xl'}>
+                        {(tabsStyle !== 'tabs' || activeTab === 'desc') && (
+                            <div className={tabsStyle === 'stacked_cards' ? 'rounded-2xl border border-line bg-surface p-5' : ''}>
+                                {tabsStyle === 'stacked_cards' && <h2 className="mb-3 text-base font-bold text-ink">Description</h2>}
+                                <details open={tabsStyle === 'tabs' || tabsStyle === 'stacked_cards' ? true : undefined}><summary className={tabsStyle === 'accordion' ? 'cursor-pointer font-bold text-ink py-3' : 'hidden'}>Description</summary>
                                 {product.description ? (
                                     /<[a-z][\s\S]*>/i.test(product.description) ? (
                                         <div
                                             className="prose prose-stone max-w-none text-gray-700 leading-relaxed prose-p:my-2 prose-headings:text-gray-900 prose-ul:my-2 prose-ol:my-2"
-                                            dangerouslySetInnerHTML={{ __html: product.description }}
+                                            dangerouslySetInnerHTML={{ __html: safeDescription }}
                                         />
                                     ) : (
                                         <p className="whitespace-pre-line">{product.description}</p>
@@ -1238,11 +1269,14 @@ export default function ProductDetail({
                                 ) : (
                                     <p className="text-gray-400 italic">No additional description provided.</p>
                                 )}
+                                </details>
                             </div>
                         )}
 
-                        {activeTab === 'specs' && (
-                            <div className="border border-line rounded-xl overflow-hidden">
+                        {(tabsStyle !== 'tabs' || activeTab === 'specs') && (
+                            <div className="border border-line rounded-xl overflow-hidden bg-surface">
+                                {tabsStyle === 'stacked_cards' && <h2 className="px-5 pt-4 text-base font-bold text-ink">Specifications</h2>}
+                                <details open={tabsStyle !== 'accordion' ? true : undefined}><summary className={tabsStyle === 'accordion' ? 'cursor-pointer font-bold text-ink p-3' : 'hidden'}>Specifications</summary>
                                 <table className="min-w-full divide-y divide-line text-left text-xs sm:text-sm">
                                     <tbody className="divide-y divide-stone-100">
                                         <tr className="bg-page">
@@ -1274,11 +1308,14 @@ export default function ProductDetail({
                                             ))}
                                     </tbody>
                                 </table>
+                                </details>
                             </div>
                         )}
 
-                        {activeTab === 'delivery' && (
-                            <div className="space-y-2.5 text-xs sm:text-sm text-gray-600">
+                        {(tabsStyle !== 'tabs' || activeTab === 'delivery') && (
+                            <div className={`space-y-2.5 text-xs sm:text-sm text-gray-600 ${tabsStyle === 'stacked_cards' ? 'rounded-2xl border border-line bg-surface p-5' : ''}`}>
+                                {tabsStyle === 'stacked_cards' && <h2 className="text-base font-bold text-ink">Delivery &amp; Return Policy</h2>}
+                                <details open={tabsStyle !== 'accordion' ? true : undefined}><summary className={tabsStyle === 'accordion' ? 'cursor-pointer font-bold text-ink py-3' : 'hidden'}>Delivery &amp; Return Policy</summary>
                                 <p className="font-bold text-gray-900">Delivery &amp; Return Guidelines:</p>
                                 <ul className="list-disc list-inside space-y-1.5 pl-1">
                                     <li>
@@ -1295,6 +1332,7 @@ export default function ProductDetail({
                                         eligible items.
                                     </li>
                                 </ul>
+                                </details>
                             </div>
                         )}
                     </div>
@@ -1437,6 +1475,7 @@ export default function ProductDetail({
             {/* Image Zoom Lightbox */}
             {isLightboxOpen && (
                 <div
+                    ref={lightboxRef} role="dialog" aria-modal="true" aria-label="Product image zoom" tabIndex={-1}
                     className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
                     onClick={() => setIsLightboxOpen(false)}
                 >

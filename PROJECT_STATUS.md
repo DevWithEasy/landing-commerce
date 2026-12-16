@@ -303,3 +303,10 @@ TypeScript, build and the bounded JS suite (178/178) passed; targeted interactio
 Added sidebar, top-filter and compact catalog variants; brand, minimal and compact breadcrumb headers; compact default view; bilingual controls and schematic preview. Existing query-backed filters and pagination are reused, and category navigation retains applied search, price, availability and sort. Compact cards/list show SKU and stock; mobile filter dialog supports Escape and focus restoration.
 
 TypeScript, build and bounded JS suite (180/180) passed; targeted JS, ESLint and build were rerun after final accessibility attributes. Full ESLint reported 0 errors and 5 existing warnings. Real mobile/browser/screen-reader and Phase 1 Laravel/Pest verification remain outstanding.
+
+
+## Multi-Layout Storefront — Phase 5 product and checkout
+
+Implemented Product Detail split, editorial lookbook and spec-first layouts; accordion, tabs and stacked information cards; and classic, express and compact checkout layouts. Admin controls include bilingual labels and schematic previews. Product description HTML now uses DOMPurify with an explicit allowlist. Shared purchase and checkout logic is retained, with zero-configuration product tabs preserved. Quick Specs shows actual variant/stock/delivery/return data rather than inventing warranty claims.
+
+Type-check, production build, full bounded JS suite (182/182) and ESLint passed (0 errors, 5 existing hook warnings); targeted tests and build were repeated after the final compatibility adjustment. Tests exercise pagehide lead capture and submit failure/retry/success for each checkout layout in JSDOM with mocked network responses, not a live Laravel backend. Laravel/Pest/Pint and real browser, mobile and assistive-technology verification remain outstanding. npm reported 12 dependency vulnerabilities (10 moderate, 1 high, 1 critical); no force audit fix was applied. Phase 6 awaits user approval.

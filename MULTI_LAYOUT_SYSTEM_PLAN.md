@@ -211,6 +211,8 @@ Provide distinct, tailored Product Detail and Checkout page layouts so Luxury Bo
   - `npm run build`
 - **STOP after Phase 5 verification passes before starting Phase 6.**
 
+**Phase 5 status:** Implemented three detail layouts and information presentations, three checkout layouts and bilingual admin controls with schematic preview. Product purchase controls and checkout submission/capture remain shared; unconfigured product pages retain their original tabs. Product description HTML is sanitized with DOMPurify and an explicit allowlist. Tests exercise each product layout and checkout layout, including lead capture, retry idempotency, successful submit, TrxID and custom fields. Type-check, build, full bounded JS suite (182/182) and ESLint passed (5 pre-existing warnings); targeted tests and build passed after final compatibility adjustment. Laravel/Pest/Pint, real browser/mobile and screen-reader verification remain outstanding. Continue only after user approval.
+
 ---
 
 ## Phase 6: Preset Integration, Enhanced Visual Previews & Full Regression Verification
