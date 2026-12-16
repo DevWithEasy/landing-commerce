@@ -42,3 +42,11 @@ it('sanitizes structured header and footer values and bounds collections', funct
         ->and($footer['columns'][0]['links'][0]['url'])->toBe('')
         ->and($footer['social_links']['facebook'])->toBe('');
 });
+
+
+it('keeps useful default menu links while allowing an explicitly empty menu', function () {
+    $settings = new SettingsService;
+    $defaults = HeaderFooterConfig::sanitizeHeaderConfig([], $settings);
+    expect(array_column($defaults['menu_items'], 'url'))->toBe(['/', '/shop?sort=latest', '/shop']);
+    expect(HeaderFooterConfig::sanitizeHeaderConfig(['menu_items' => []], $settings)['menu_items'])->toBe([]);
+});

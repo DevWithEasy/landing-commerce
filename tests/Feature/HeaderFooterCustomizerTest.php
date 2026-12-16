@@ -96,3 +96,35 @@ test('saving one side leaves the other unconfigured and preserves legacy renderi
         ->where('storefrontHeaderConfigured', true)
         ->where('storefrontFooterConfigured', false));
 });
+
+test('customer and guest cannot modify appearance settings', function () {
+    $payload = headerFooterPayload();
+    $this->post('/admin/appearance/header-footer', $payload)->assertRedirect('/login');
+    $this->actingAs(headerFooterUser('customer'))->get('/admin/appearance/header-footer')->assertForbidden();
+    $this->actingAs(headerFooterUser('customer'))->post('/admin/appearance/header-footer', $payload)->assertForbidden();
+});
+
+test('invalid fields and excessive collections are rejected with english feedback', function () {
+    $payload = headerFooterPayload();
+    $payload['headerConfig']['unexpected_html'] = '<script>alert(1)</script>';
+    $payload['headerConfig']['menu_items'] = array_fill(0, 13, ['id' => 'id', 'label' => 'Link', 'link_type' => 'custom', 'url' => '/shop', 'ref_id' => null, 'visible' => true, 'open_in_new_tab' => false]);
+    $payload['footerConfig']['columns'][0]['links'] = array_fill(0, 11, ['id' => 'id', 'label' => 'Link', 'url' => '/shop', 'open_in_new_tab' => false]);
+    $this->actingAs(headerFooterUser('super_admin'))->withUnencryptedCookie('admin_language', 'en')
+        ->post('/admin/appearance/header-footer', $payload)
+        ->assertSessionHasErrors(['headerConfig', 'headerConfig.menu_items', 'footerConfig.columns.0.links']);
+    $payload = headerFooterPayload();
+    $payload['headerConfig']['announcement']['link_url'] = 'javascript:alert(1)';
+    $this->actingAs(headerFooterUser('super_admin'))->withUnencryptedCookie('admin_language', 'en')
+        ->post('/admin/appearance/header-footer', $payload)
+        ->assertSessionHasErrors(['headerConfig.announcement.link_url' => 'Enter a safe, valid URL.']);
+});
+
+test('custom header and footer do not appear in campaign landing pages', function () {
+    $settings = app(SettingsService::class);
+    $settings->set('storefront.header_config', json_encode(['announcement' => ['text' => 'Unique storefront header marker']]), 'appearance');
+    $settings->set('storefront.footer_config', json_encode(['bottom_bar' => ['copyright_text' => 'Unique storefront footer marker']]), 'appearance');
+    $page = \App\Modules\PageBuilder\Models\LandingPage::create(['title' => 'Campaign', 'slug' => 'campaign-example', 'status' => 'published']);
+    $revision = \App\Modules\PageBuilder\Models\LandingPageRevision::create(['landing_page_id' => $page->id, 'revision_number' => 1, 'ast_content' => ['version' => 1, 'settings' => [], 'blocks' => []]]);
+    $page->update(['published_revision_id' => $revision->id]);
+    $this->get('/p/campaign-example')->assertOk()->assertDontSee('Unique storefront header marker')->assertDontSee('Unique storefront footer marker');
+});

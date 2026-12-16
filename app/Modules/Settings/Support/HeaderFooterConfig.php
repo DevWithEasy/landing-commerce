@@ -19,7 +19,11 @@ final class HeaderFooterConfig
             'branding' => ['logo_url' => '', 'logo_size' => 'md', 'show_store_name' => true],
             'elements' => ['show_categories_dropdown' => true, 'show_search' => true, 'show_hotline' => true, 'show_wishlist' => true, 'show_account' => true, 'show_cart' => true, 'show_mobile_bottom_bar' => true],
             'colors' => ['bg_color' => '#ffffff', 'text_color' => '#1c1917', 'nav_bg_color' => '#ffffff', 'nav_text_color' => '#1c1917', 'border_color' => '#e7e5e4'],
-            'menu_items' => [],
+            'menu_items' => [
+                ['id' => 'home', 'label' => 'Home', 'link_type' => 'custom', 'url' => '/', 'ref_id' => null, 'open_in_new_tab' => false, 'visible' => true],
+                ['id' => 'new-arrivals', 'label' => 'New Arrivals', 'link_type' => 'custom', 'url' => '/shop?sort=latest', 'ref_id' => null, 'open_in_new_tab' => false, 'visible' => true],
+                ['id' => 'sale', 'label' => 'Sale', 'link_type' => 'shop', 'url' => '/shop', 'ref_id' => null, 'open_in_new_tab' => false, 'visible' => true],
+            ],
         ];
     }
 
@@ -99,7 +103,8 @@ final class HeaderFooterConfig
             $elements[$key] = self::boolean($e[$key] ?? null, $fallback);
         }
         $items = [];
-        foreach (array_slice(self::section($input, 'menu_items'), 0, 12) as $index => $item) {
+        $menu = array_key_exists('menu_items', $input) && is_array($input['menu_items']) ? $input['menu_items'] : $d['menu_items'];
+        foreach (array_slice($menu, 0, 12) as $index => $item) {
             if (! is_array($item)) {
                 continue;
             }

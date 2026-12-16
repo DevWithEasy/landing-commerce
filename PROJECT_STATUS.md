@@ -1,5 +1,13 @@
 # Project Status & Session Handover: Landing Commerce Starter Kit
 
+## Current handoff: Header & Footer Customizer
+
+The main-storefront Header & Footer customizer is implemented through the Phase 5 verification/documentation pass. Settings are independently saved/reset, with original rendering retained for an unconfigured side; `/p/{slug}` campaign pages are not modified. The admin editor has English/Bengali controls and a simplified desktop/mobile preview. The previous builder language test failures were caused by tests targeting a switcher removed in a later branch change; those tests now use the existing shared preference API without restoring or altering that newer UI decision.
+
+**Verified in this Arena environment:** `npm run type-check`, targeted ESLint, `node --test --test-concurrency=4 tests/js/*.test.mjs` (158/158) and `npm run build` passed; standalone PHP-WASM sanitizer security checks and PHP syntax checks passed. The build reports a large-chunk warning. A prior unconstrained concurrent JS run received SIGKILL; the bounded-concurrency full rerun passed.
+
+**Not verified here:** PHP CLI, Composer, `vendor/autoload.php` and Pint are unavailable; the Laravel feature/unit tests added for this feature have not been executed. Real browser/mobile and screen-reader verification also remains outstanding. Do not interpret older broad production-readiness claims below as verification of this newer feature. Keep `HEADER_FOOTER_CUSTOMIZER_PLAN.md` until these checks and approval are complete.
+
 ## 1. Project Purpose & Architecture Summary
 - **Purpose:** An enterprise-grade, single-tenant, self-hosted e-commerce application designed for single-product and high-converting campaign landing pages in Bangladesh (Cash on Delivery, 64-district delivery rates, local courier/SMS integrations).
 - **Architecture:** Modular Monolith using **Laravel 13.x (PHP ^8.3)** backend, **React + TypeScript via Inertia.js** for admin/page builder workflows, and a **Server-Side Blade AST Component Renderer** for customer-facing landing pages with zero runtime JS overhead.

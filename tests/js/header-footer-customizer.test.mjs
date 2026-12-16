@@ -59,7 +59,7 @@ test('customizer retains edits, supports destinations and sorting, guards links 
         assert.equal(requests[0][1].headerConfig.menu_items[1].url, '/category/fashion');
         assert.equal(requests[0][1].footerConfig.bottom_bar.copyright_text, 'My custom copyright');
         assert.equal(requests[0][1].footerConfig.columns[0].id, 'two'); assert.equal(requests[0][1].footerConfig.columns[0].visible, false);
-        await act(async () => requests[0][2].onFinish());
+        await act(async () => { requests[0][2].onSuccess(); requests[0][2].onFinish(); });
         const resetButton = byText('ডিফল্টে ফিরুন'); resetButton.focus(); await click(resetButton);
         assert.ok(document.querySelector('[role=dialog][aria-modal=true]'));
         await act(async () => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', {key:'Escape',bubbles:true})));
@@ -69,5 +69,9 @@ test('customizer retains edits, supports destinations and sorting, guards links 
         await act(async () => { requests[1][2].onSuccess(); requests[1][2].onFinish(); });
         assert.equal(input('কপিরাইট লেখা').value, 'Copyright');
         await click(byText('হেডার')); assert.equal(input('ঘোষণার লেখা').value, 'Keep my announcement');
+        await change(input('ঘোষণার লেখা'), 'Header only update');
+        await click(byText('পরিবর্তন সংরক্ষণ'));
+        assert.equal(requests[2][1].saveHeader, true); assert.equal(requests[2][1].saveFooter, false);
+        await act(async () => { requests[2][2].onSuccess(); requests[2][2].onFinish(); });
     } finally { await act(async () => root.unmount()); dom.window.close(); }
 });

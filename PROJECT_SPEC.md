@@ -10,6 +10,14 @@ The starter kit combines the conversion power of a **visual drag-and-drop landin
 
 ---
 
+### Storefront Header & Footer Customizer
+
+The main Inertia storefront supports a structured, bilingual admin customizer at `/admin/appearance/header-footer`, restricted to users authorized for `manage-appearance`. Header layout, announcement, branding, navigation, element visibility and colors, and footer columns, social links, policy links and colors are stored as allowlisted JSON settings. URL and raster-media validation is enforced server-side; merchant text is rendered as text. Unconfigured or individually reset header/footer retain their original storefront rendering. Campaign landing pages remain independent. The admin preview is illustrative, not a pixel-perfect live rendering.
+
+**Verification boundary:** JavaScript automated tests and the frontend build have been run in the Arena environment, but Laravel feature tests, Pint and real mobile/browser/screen-reader checks remain required before calling this feature fully verified. See `HEADER_FOOTER_CUSTOMIZER_PLAN.md` for current status.
+
+---
+
 ## 2. Business & Operational Model
 
 ### 2.1 Single-Tenant Core Architecture (Non-SaaS)
