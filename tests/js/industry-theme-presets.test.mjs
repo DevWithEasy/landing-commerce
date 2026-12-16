@@ -12,7 +12,8 @@ const outfile = resolve(rootDir,'node_modules/.cache/industry-theme-presets-test
 await build({stdin:{contents:`export { default as Page } from './resources/js/Pages/Admin/Appearance/Presets';`,resolveDir:rootDir,loader:'tsx'},bundle:true,platform:'node',format:'esm',packages:'external',jsx:'automatic',alias:{'@':resolve(rootDir,'resources/js')},outfile,plugins:[{name:'inertia-stub',setup(build){build.onResolve({filter:/^@inertiajs\/react$/},()=>({path:'inertia',namespace:'stub'}));build.onLoad({filter:/.*/,namespace:'stub'},()=>({loader:'jsx',resolveDir:rootDir,contents:`import React from 'react'; export const Link = ({href,children,...props}) => <a href={href} {...props}>{children}</a>; export const Head = () => null; export const router = { post(...args) { globalThis.requests.push(args); } }; export const usePage = () => ({props:{auth:{user:{name:'Admin',role:'super_admin'}},flash:{},errors:{}}});`}));}}]});
 const {Page} = await import(new URL('../../node_modules/.cache/industry-theme-presets-test.mjs', import.meta.url).href);
 const {createRoot} = await import('react-dom/client');
-const props={presets:[{id:'silicon_pc',name:{en:'Silicon',bn:'সিলিকন'},tagline:{en:'Computers',bn:'কম্পিউটার'},best_for:{en:['PC'],bn:['পিসি']},swatch_colors:['#123456']}],activePreset:'silicon_pc',canUndo:true,currentStoreName:'Merchant',currentLogoUrl:''};
+const preset = (id, index) => ({id,name:{en:`Preset ${index}`,bn:`প্রিসেট ${index}`},tagline:{en:'Computers',bn:'কম্পিউটার'},best_for:{en:['PC'],bn:['পিসি']},swatch_colors:['#123456','#654321','#ffffff','#111111'],theme:{font_family:'sans-serif'},storefront_colors:{page:'#ffffff',soft:'#eeeeee',heading:'#123456',brand:'#123456',cta:'#654321',surface:'#ffffff',line:'#dddddd'},header:{layout_preset:index===1?'centered_logo':'classic_two_row',sticky_enabled:true,announcement:{bg_color:'#123456',text_color:'#ffffff'},colors:{bg_color:index===3?'#111111':'#ffffff',text_color:'#ffffff',nav_bg_color:'#123456',nav_text_color:'#ffffff',border_color:'#eeeeee'}},footer:{columns_count:4,colors:{bg_color:'#123456',heading_color:'#ffffff',text_color:'#eeeeee'}},product_card:{card_style:index===1?'minimal':index===2?'shadow':'bordered',image_aspect:index===1?'4/5':'1/1',desktop_columns:index===3?5:4,mobile_columns:2,button_mode:'both',button_style:'solid',border_radius:'md',text_align:'left',colors:{card_bg:'#ffffff',card_border:'#dddddd',title_color:'#111111',sale_price_color:'#123456',button_bg:'#654321',secondary_button_bg:'#123456'}},homepage_order:[]});
+const props={presets:['velure_fashion','techpulse_gadgets','silicon_pc','freshmart_grocery','bloom_cosmetics','bazaar_cod'].map((id,i)=>preset(id,i+1)),activePreset:'silicon_pc',canUndo:true,currentStoreName:'Merchant',currentLogoUrl:''};
 const button = text => [...document.querySelectorAll('button')].find(el=>el.textContent.trim()===text);
 const click = async el => { assert.ok(el); await act(async()=>el.click()); };
 test('preset selection confirms, posts, displays errors and supports bilingual undo',async()=>{
@@ -20,15 +21,24 @@ test('preset selection confirms, posts, displays errors and supports bilingual u
     try {
         await act(async()=>root.render(React.createElement(Page,props)));
         assert.match(document.body.textContent,/Merchant/); assert.match(document.body.textContent,/Active/);
-        await click(button('Apply Theme')); assert.ok(document.querySelector('[role=dialog]'));
+        assert.equal(document.querySelectorAll('article').length,6); assert.equal(document.querySelectorAll('[data-testid="mini-product"]').length,25);
+        assert.equal(document.querySelector('[data-testid="preview-silicon_pc"]').querySelectorAll('[data-testid="mini-product"]').length,5);
+        await click(button('Preview Details')); assert.match(document.querySelector('[role=dialog]').textContent,/Full color palette/); assert.match(document.querySelector('[role=dialog]').textContent,/4:5 Portrait/);
+        await act(async()=>{const el=document.getElementById('admin-language');el.value='bn';el.dispatchEvent(new dom.window.Event('change',{bubbles:true}));});
+        assert.match(document.querySelector('[role=dialog]').textContent,/সম্পূর্ণ Color Palette/);
+        await act(async()=>{const el=document.getElementById('admin-language');el.value='en';el.dispatchEvent(new dom.window.Event('change',{bubbles:true}));});
+        await click([...document.querySelectorAll('[role=dialog] button')].find(el=>el.textContent==='Apply Theme')); assert.equal(document.activeElement.textContent,'Cancel'); assert.ok(document.querySelector('[role=dialog]'));
+        await act(async()=>{const el=document.getElementById('admin-language');el.value='bn';el.dispatchEvent(new dom.window.Event('change',{bubbles:true}));});
+        assert.match(document.querySelector('[role=dialog]').textContent,/এই থিম প্রয়োগ করবেন/);
+        await act(async()=>{const el=document.getElementById('admin-language');el.value='en';el.dispatchEvent(new dom.window.Event('change',{bubbles:true}));});
         await act(async()=>document.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Escape',bubbles:true})));
         assert.equal(document.querySelector('[role=dialog]'),null);
         await click(button('Apply Theme')); await click([...document.querySelectorAll('[role=dialog] button')].find(el=>el.textContent==='Apply Theme'));
-        assert.deepEqual(requests[0].slice(0,2),['/admin/appearance/presets/apply',{preset_id:'silicon_pc'}]);
+        assert.deepEqual(requests[0].slice(0,2),['/admin/appearance/presets/apply',{preset_id:'velure_fashion'}]);
         await act(async()=>{requests[0][2].onError({preset_id:'Invalid preset'});requests[0][2].onFinish();});
         assert.match(document.querySelector('[role=alert]').textContent,/Invalid preset/); await click(button('Cancel'));
         await act(async()=>{const el=document.getElementById('admin-language');el.value='bn';el.dispatchEvent(new dom.window.Event('change',{bubbles:true}));});
-        assert.match(document.body.textContent,/সিলিকন/); await click(button('আগের থিমে ফিরে যান')); await click(button('ফিরিয়ে আনুন'));
+        assert.match(document.body.textContent,/প্রিসেট 1/); await click(button('আগের থিমে ফিরে যান')); await click(button('ফিরিয়ে আনুন'));
         assert.deepEqual(requests[1].slice(0,2),['/admin/appearance/presets/undo',{}]);
         await act(async()=>{requests[1][2].onSuccess();requests[1][2].onFinish();}); assert.equal(document.querySelector('[role=dialog]'),null);
     } finally { await act(async()=>root.unmount());dom.window.close(); }

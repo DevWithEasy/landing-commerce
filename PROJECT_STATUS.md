@@ -230,3 +230,8 @@ All AI coding agents operating on this repository must strictly adhere to the fo
 ## Industry Theme Presets — Phase 2
 
 Admin index/apply/undo endpoints now enforce `manage-appearance`, validate preset IDs and return bilingual feedback. Authorized sidebar and Appearance links lead to a compact functional bilingual selector with apply/undo confirmation; unsaved Appearance changes prompt before navigation. Phase 3 will replace/extend this with the planned premium visual gallery. PHP-WASM syntax, TypeScript, targeted ESLint, production build, 168 existing JS tests and a new selector interaction test passed. Laravel/Pest, Pint and real-browser E2E could not be run in this environment; added feature tests remain unexecuted.
+
+
+## Industry Theme Presets — Phase 3
+
+The responsive bilingual gallery provides illustrative, preset-specific storefront previews, palette and layout details, active indicators, safe-content information, confirmation and one-level undo. It uses the store name/logo and preset data without changing merchant content. TypeScript, targeted ESLint, build and selector interaction test passed; the full JS suite passed 169/169 before final minor dialog refinements, followed by a successful targeted rerun. Laravel/Pest, Pint and real-browser, keyboard and screen-reader verification remain outstanding. Phase 4 is the final verification gate.
