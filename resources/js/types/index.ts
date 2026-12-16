@@ -1,6 +1,6 @@
 export * from './cart';
 import type { CartSummary } from './cart';
-import type { StorefrontTheme } from './storefront';
+import type { StorefrontTheme, StorefrontHeaderConfig, StorefrontFooterConfig } from './storefront';
 
 export interface User {
     id: number;
@@ -33,6 +33,8 @@ export interface SharedProps extends Record<string, unknown> {
     cart?: CartSummary | null;
     navCategories?: Category[];
     storefrontTheme?: StorefrontTheme | null;
+    storefrontHeader?: StorefrontHeaderConfig | null;
+    storefrontFooter?: StorefrontFooterConfig | null;
     errors: Record<string, string>;
 }
 

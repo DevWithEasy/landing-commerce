@@ -85,3 +85,32 @@ export interface StorefrontPolicyProps extends SharedProps {
     categories: Category[];
     theme: StorefrontTheme;
 }
+
+export type HeaderLayoutPreset = 'classic_two_row' | 'clean_single_row' | 'centered_logo';
+export type HeaderLinkType = 'custom' | 'shop' | 'track_order' | 'category' | 'landing_page' | 'policy_page';
+export interface HeaderMenuItem {
+    id: string; label: string; link_type: HeaderLinkType; url: string;
+    ref_id: number | null; open_in_new_tab: boolean; visible: boolean;
+}
+export interface StorefrontHeaderConfig {
+    layout_preset: HeaderLayoutPreset; sticky_enabled: boolean;
+    announcement: { enabled: boolean; text: string; link_url: string; bg_color: string; text_color: string };
+    branding: { logo_url: string; logo_size: 'sm' | 'md' | 'lg'; show_store_name: boolean };
+    elements: { show_categories_dropdown: boolean; show_search: boolean; show_hotline: boolean; show_wishlist: boolean; show_account: boolean; show_cart: boolean; show_mobile_bottom_bar: boolean };
+    colors: { bg_color: string; text_color: string; nav_bg_color: string; nav_text_color: string; border_color: string };
+    menu_items: HeaderMenuItem[];
+}
+export type FooterColumnType = 'about' | 'links' | 'contact' | 'image_banner';
+export interface FooterLinkItem { id: string; label: string; url: string; open_in_new_tab: boolean }
+export interface FooterColumn {
+    id: string; type: FooterColumnType; title: string; visible: boolean;
+    show_logo: boolean; description: string; show_social_links: boolean; links: FooterLinkItem[];
+    address: string; phone: string; email: string; hours: string;
+    image_url: string; image_alt: string; image_link_url: string; caption: string;
+}
+export interface StorefrontFooterConfig {
+    columns_count: 2 | 3 | 4; columns: FooterColumn[];
+    social_links: { facebook: string; instagram: string; youtube: string; tiktok: string; whatsapp: string };
+    bottom_bar: { copyright_text: string; show_policy_links: boolean };
+    colors: { bg_color: string; heading_color: string; text_color: string; link_hover_color: string; border_color: string };
+}

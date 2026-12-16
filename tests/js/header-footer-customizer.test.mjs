@@ -1,0 +1,72 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+import React, { act } from 'react';
+import { JSDOM } from 'jsdom';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+
+const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const dom = new JSDOM('<div id="root"></div>', { url: 'https://example.test/admin/appearance/header-footer' });
+Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, IS_REACT_ACT_ENVIRONMENT: true });
+const outfile = resolve(rootDir, 'node_modules/.cache/header-footer-customizer-test.mjs');
+await build({ stdin: { contents: `export { default as Page } from './resources/js/Pages/Admin/Appearance/HeaderFooter';`, resolveDir: rootDir, loader: 'tsx' }, bundle: true, platform: 'node', format: 'esm', packages: 'external', jsx: 'automatic', alias: { '@': resolve(rootDir, 'resources/js') }, outfile,
+    plugins: [{ name: 'inertia-stub', setup(build) { build.onResolve({ filter: /^@inertiajs\/react$/ }, () => ({ path: 'inertia', namespace: 'stub' })); build.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ loader: 'jsx', resolveDir: rootDir, contents: `import React from 'react'; export const Link = ({href,children,...props}) => <a href={href} {...props}>{children}</a>; export const Head = () => null; export const router = { post(...args) { globalThis.requests.push(args); } }; export const usePage = () => ({props:{auth:{user:{name:'Admin',role:'super_admin'}},flash:{},errors:{}}});` })); } }] });
+const { Page } = await import(`file://${outfile}`);
+const { createRoot } = await import('react-dom/client');
+const header = { layout_preset:'clean_single_row', sticky_enabled:true, announcement:{enabled:true,text:'Original announcement',link_url:'',bg_color:'#0b3b2e',text_color:'#ffffff'},branding:{logo_url:'',logo_size:'md',show_store_name:true},elements:{show_categories_dropdown:true,show_search:true,show_hotline:true,show_wishlist:true,show_account:true,show_cart:true,show_mobile_bottom_bar:true},colors:{bg_color:'#ffffff',text_color:'#1c1917',nav_bg_color:'#ffffff',nav_text_color:'#1c1917',border_color:'#e7e5e4'},menu_items:[] };
+const col = (id, title) => ({id,type:'links',title,visible:true,show_logo:false,description:'',show_social_links:false,links:[],address:'',phone:'',email:'',hours:'',image_url:'',image_alt:'',image_link_url:'',caption:''});
+const footer = {columns_count:2,columns:[col('one','First'),col('two','Second')],social_links:{facebook:'',instagram:'',youtube:'',tiktok:'',whatsapp:''},bottom_bar:{copyright_text:'Copyright',show_policy_links:true},colors:{bg_color:'#0b3b2e',heading_color:'#d1fae5',text_color:'#d1fae5',link_hover_color:'#ffffff',border_color:'#40675b'}};
+const props = { headerConfig: header, footerConfig: footer, defaultHeaderConfig: structuredClone(header), defaultFooterConfig: structuredClone(footer), categories:[{id:2,name:'Fashion',slug:'fashion'}],landingPages:[],policyPages:[] };
+const byText = text => [...document.querySelectorAll('button')].find(el => el.textContent.trim() === text);
+const input = text => [...document.querySelectorAll('label')].find(el => el.firstChild?.textContent === text)?.querySelector('input,select,textarea');
+const reactProps = el => el[Object.keys(el).find(key => key.startsWith('__reactProps$'))];
+const change = async (el, value) => act(async () => reactProps(el).onChange({ target:{value} }));
+const click = async el => act(async () => el.click());
+const switchLanguage = async value => act(async () => { const select = document.getElementById('admin-language'); select.value = value; select.dispatchEvent(new dom.window.Event('change', {bubbles:true})); });
+
+test('customizer retains edits, supports destinations and sorting, guards links and resets one side', async () => {
+    globalThis.requests = []; const root = createRoot(document.getElementById('root'));
+    try {
+        await act(async () => root.render(React.createElement(Page, props)));
+        await change(input('Announcement text'), 'Keep my announcement');
+        await click(byText('Add link'));
+        await change(input('Link label'), 'My category');
+        await change(input('Destination'), 'category');
+        await change(input('Choose destination'), '2');
+        await click(byText('Add link'));
+        const labels = [...document.querySelectorAll('label')].filter(el => el.firstChild?.textContent === 'Link label').map(el => el.querySelector('input'));
+        await change(labels[1], 'Second link');
+        const up = [...document.querySelectorAll('button')].filter(el => el.textContent.trim() === 'Move up');
+        await click(up[1]);
+        await switchLanguage('bn');
+        assert.equal(input('ঘোষণার লেখা').value, 'Keep my announcement');
+        assert.deepEqual([...document.querySelectorAll('label')].filter(el => el.firstChild?.textContent === 'লিংকের নাম').map(el => el.querySelector('input').value), ['Second link','My category']);
+        await click(byText('ফুটার'));
+        const footerUp = [...document.querySelectorAll('button')].filter(el => el.textContent.trim() === 'উপরে');
+        await click(footerUp[1]);
+        const visible = [...document.querySelectorAll('label')].filter(el => el.textContent.trim() === 'দৃশ্যমান')[0].querySelector('input');
+        await click(visible);
+        await change(input('কপিরাইট লেখা'), 'My custom copyright');
+        await change(input('Facebook URL'), 'javascript:alert(1)');
+        await click(byText('পরিবর্তন সংরক্ষণ'));
+        assert.equal(requests.length, 0); assert.match(document.querySelector('[role=alert]').textContent, /নিরাপদ বা বৈধ নয়/);
+        await change(input('Facebook URL'), 'https://example.com');
+        await click(byText('পরিবর্তন সংরক্ষণ'));
+        assert.equal(requests.length, 1);
+        assert.equal(requests[0][1].headerConfig.announcement.text, 'Keep my announcement');
+        assert.equal(requests[0][1].headerConfig.menu_items[1].url, '/category/fashion');
+        assert.equal(requests[0][1].footerConfig.bottom_bar.copyright_text, 'My custom copyright');
+        assert.equal(requests[0][1].footerConfig.columns[0].id, 'two'); assert.equal(requests[0][1].footerConfig.columns[0].visible, false);
+        await act(async () => requests[0][2].onFinish());
+        const resetButton = byText('ডিফল্টে ফিরুন'); resetButton.focus(); await click(resetButton);
+        assert.ok(document.querySelector('[role=dialog][aria-modal=true]'));
+        await act(async () => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', {key:'Escape',bubbles:true})));
+        assert.equal(document.querySelector('[role=dialog]'), null); assert.equal(document.activeElement, resetButton);
+        await click(resetButton); await click(byText('রিসেট করুন'));
+        assert.equal(requests[1][0], '/admin/appearance/header-footer/reset'); assert.equal(requests[1][1].target, 'footer');
+        await act(async () => { requests[1][2].onSuccess(); requests[1][2].onFinish(); });
+        assert.equal(input('কপিরাইট লেখা').value, 'Copyright');
+        await click(byText('হেডার')); assert.equal(input('ঘোষণার লেখা').value, 'Keep my announcement');
+    } finally { await act(async () => root.unmount()); dom.window.close(); }
+});
