@@ -8,6 +8,7 @@ use App\Modules\Backup\Commands\CommerceRestoreCommand;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Policies\ProductPolicy;
 use App\Modules\Couriers\Services\CourierManager;
+use App\Modules\Installer\Services\InstallationService;
 use App\Modules\Orders\Models\IncompleteOrder;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Policies\IncompleteOrderPolicy;
@@ -44,6 +45,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if (! $this->app->runningUnitTests()) {
+            InstallationService::bootstrapPreInstallRuntime();
+        }
+
         Gate::policy(Product::class, ProductPolicy::class);
         Gate::policy(Order::class, OrderPolicy::class);
         Gate::policy(IncompleteOrder::class, IncompleteOrderPolicy::class);

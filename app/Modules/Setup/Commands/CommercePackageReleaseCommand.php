@@ -241,7 +241,11 @@ class CommercePackageReleaseCommand extends Command
             return true;
         }
 
-        if ($lower === 'storage/installed' || $lower === 'storage/framework/db_schema_revision') {
+        if (
+            $lower === 'storage/installed' ||
+            $lower === 'storage/framework/db_schema_revision' ||
+            $lower === 'storage/framework/.installer_key'
+        ) {
             return true;
         }
 

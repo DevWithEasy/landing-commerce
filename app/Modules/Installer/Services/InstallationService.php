@@ -77,6 +77,52 @@ class InstallationService
 
         file_put_contents($path, json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
         @chmod($path, 0644);
+
+        $tempKeyPath = storage_path('framework/.installer_key');
+        if (is_file($tempKeyPath)) {
+            @unlink($tempKeyPath);
+        }
+    }
+
+    /**
+     * Prepare a safe file-backed session/cache runtime and temporary AES key
+     * before .env and database tables exist during first-time /install setup.
+     */
+    public static function bootstrapPreInstallRuntime(): void
+    {
+        if (is_file(self::getInstalledMarkerPath())) {
+            return;
+        }
+
+        foreach ([
+            storage_path('framework/sessions'),
+            storage_path('framework/views'),
+            storage_path('framework/cache'),
+            storage_path('logs'),
+        ] as $dir) {
+            if (! is_dir($dir)) {
+                @mkdir($dir, 0755, true);
+            }
+        }
+
+        config([
+            'session.driver' => 'file',
+            'cache.default' => 'file',
+            'queue.default' => 'sync',
+        ]);
+
+        if (empty(config('app.key'))) {
+            $keyFile = storage_path('framework/.installer_key');
+            $key = is_file($keyFile) ? trim((string) @file_get_contents($keyFile)) : '';
+
+            if (! str_starts_with($key, 'base64:')) {
+                $key = 'base64:'.base64_encode(random_bytes(32));
+                @file_put_contents($keyFile, $key);
+                @chmod($keyFile, 0600);
+            }
+
+            config(['app.key' => $key]);
+        }
     }
 
     /**
@@ -276,6 +322,9 @@ class InstallationService
 
         if (! empty($appConfig['APP_URL'])) {
             $replacements['APP_URL'] = $appConfig['APP_URL'];
+            if (str_starts_with(strtolower($appConfig['APP_URL']), 'https://')) {
+                $replacements['SESSION_SECURE_COOKIE'] = 'true';
+            }
         }
 
         // If APP_KEY is empty, generate an AES-256-CBC 32-byte key
