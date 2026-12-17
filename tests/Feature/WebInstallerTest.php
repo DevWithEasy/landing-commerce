@@ -41,6 +41,7 @@ test('uninstalled application renders the responsive first-run installer wizard'
     $response->assertSee('System Preflight & MySQL Database', false);
     $response->assertSee('MySQL Host');
     $response->assertSee('Database Name');
+    $response->assertDontSee('Critical Requirements Unmet');
 });
 
 test('uninstalled visitors are redirected to installer when enforcement is enabled', function () {

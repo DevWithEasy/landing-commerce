@@ -29,7 +29,7 @@ class WebInstallerController extends Controller
      */
     public function index(Request $request): View
     {
-        $preflight = $this->preflightService->runAllChecks();
+        $preflight = $this->preflightService->runAllChecks(false);
         $savedDb = $request->session()->get('installer.db', []);
 
         return view('installer.step1_database', [
