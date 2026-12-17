@@ -114,6 +114,10 @@ class CommercePackageReleaseCommand extends Command
 
     protected function buildInstallerArchive(string $zipPath): void
     {
+        if (is_file($zipPath)) {
+            @unlink($zipPath);
+        }
+
         $zip = new ZipArchive;
         if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             throw new RuntimeException("Could not create installer ZIP [{$zipPath}].");
@@ -146,6 +150,10 @@ class CommercePackageReleaseCommand extends Command
 
     protected function buildUpdateArchive(string $zipPath, string $version): void
     {
+        if (is_file($zipPath)) {
+            @unlink($zipPath);
+        }
+
         $zip = new ZipArchive;
         if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             throw new RuntimeException("Could not create update ZIP [{$zipPath}].");
