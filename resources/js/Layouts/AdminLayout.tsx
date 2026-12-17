@@ -15,6 +15,7 @@ import {
     Menu,
     Package,
     Palette,
+    RefreshCw,
     Settings,
     Shield,
     ShoppingCart,
@@ -160,6 +161,12 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                       href: '/admin/settings',
                       icon: Settings,
                       current: window.location.pathname.startsWith('/admin/settings'),
+                  },
+                  {
+                      name: bn ? 'সিস্টেম ও আপডেট' : 'System & Updates',
+                      href: '/admin/system-update',
+                      icon: RefreshCw,
+                      current: pathname.startsWith('/admin/system-update'),
                   },
               ]
             : []),

@@ -327,4 +327,31 @@ class InstallationService
             'env_path' => $envPath,
         ];
     }
+
+    /**
+     * Ensure public/storage points to storage/app/public for shared hosts without SSH.
+     */
+    public function ensureStorageLink(): bool
+    {
+        $target = storage_path('app/public');
+        $link = public_path('storage');
+
+        if (! is_dir($target)) {
+            @mkdir($target, 0755, true);
+        }
+
+        if (is_link($link) || is_dir($link)) {
+            return true;
+        }
+
+        if (! function_exists('symlink')) {
+            return false;
+        }
+
+        try {
+            return @symlink($target, $link);
+        } catch (Throwable) {
+            return false;
+        }
+    }
 }

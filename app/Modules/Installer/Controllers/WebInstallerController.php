@@ -9,6 +9,7 @@ use App\Modules\Backup\Services\RestoreService;
 use App\Modules\Installer\Services\InstallationService;
 use App\Modules\Installer\Services\SqlImportValidator;
 use App\Modules\Setup\Services\PreflightCheckService;
+use App\Modules\SystemUpdate\Services\SchemaUpdateService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -268,6 +269,8 @@ class WebInstallerController extends Controller
             ]);
 
             // Mark application as permanently installed
+            $this->installationService->ensureStorageLink();
+            app(SchemaUpdateService::class)->markSchemaSynchronized();
             $this->installationService->markAsInstalled([
                 'admin_email' => strtolower($validated['email']),
                 'db_database' => $dbConfig['database'],

@@ -15,7 +15,9 @@ use App\Modules\Orders\Policies\OrderPolicy;
 use App\Modules\Settings\Models\Setting;
 use App\Modules\Settings\Policies\SettingPolicy;
 use App\Modules\Settings\Services\SettingsService;
+use App\Modules\Setup\Commands\CommerceGenerateStarterSqlCommand;
 use App\Modules\Setup\Commands\CommerceInstallCommand;
+use App\Modules\Setup\Commands\CommercePackageReleaseCommand;
 use App\Modules\Setup\Commands\CommercePreflightCommand;
 use App\Modules\Sms\Services\SmsManager;
 use App\Modules\Sms\Services\SmsTemplateService;
@@ -71,6 +73,8 @@ class AppServiceProvider extends ServiceProvider
                 CommerceRestoreCommand::class,
                 CommercePreflightCommand::class,
                 CommerceInstallCommand::class,
+                CommerceGenerateStarterSqlCommand::class,
+                CommercePackageReleaseCommand::class,
             ]);
         }
     }

@@ -208,3 +208,27 @@ If a critical error is detected post-deployment:
 
 > [!NOTE]
 > **Shared Hosting Limitations:** Shared hosting environments frequently impose CloudLinux LVE memory ceilings (e.g. 1GB RAM) and disable shell execution functions (`exec`, `shell_exec`, `proc_open`). The Landing Commerce codebase is specifically engineered with zero-dependency pure-PHP solutions (such as `DatabaseDumpService`, `BarcodeGeneratorService`, and the Blade AST renderer) so that no native shell binaries (like `mysqldump`) or persistent Node.js servers are required. Always verify with your specific host that PHP >= 8.3 and all required extensions are supported before provisioning.
+
+---
+
+## 8. WordPress-Style Zero-SSH cPanel Updates & Packaging
+
+For multi-client cPanel deployments (100–500+ installations without SSH):
+
+### 8.1 Generating Release Packages Locally
+1. Run `npm run build` and `composer install --no-dev --optimize-autoloader` (dev packages excluded on client packages).
+2. If new migrations were added, regenerate the bundled starter schema for fresh installs:
+   ```bash
+   php artisan commerce:generate-starter-sql
+   ```
+3. Build both clean cPanel archives:
+   ```bash
+   php artisan commerce:package-release
+   ```
+   This outputs into `storage/app/releases/`:
+   - `landing-commerce-installer-vX.Y.Z.zip`: Full fresh install archive for `/install`.
+   - `landing-commerce-update-vX.Y.Z.zip`: SHA-256 verified update archive (strictly excluding `.env`, `storage/`, `public/storage`, `tests/`, `node_modules/`).
+
+### 8.2 Applying an Update on Any Client cPanel Site
+- **Method A (In-App WordPress-Style Upload):** Log in as `super_admin` -> **System & Updates (`/admin/system-update`)** -> upload `landing-commerce-update-vX.Y.Z.zip`. The updater verifies `manifest.json` + SHA-256 checksums, creates a pure-PHP safety backup, extracts updated files safely (preserving `.env` and `storage/`), runs pending migrations, and clears caches.
+- **Method B (cPanel File Manager Extract):** Extract `landing-commerce-update-vX.Y.Z.zip` over the app directory. `EnsureDatabaseUpToDateMiddleware` automatically shows visitors a safe HTTP 503 screen (preventing column-not-found errors) and directs administrators to `/system-update` to run an automatic pre-update backup + database migration in one click.

@@ -27,6 +27,7 @@ class PublicLandingPageController extends Controller
         'admin',
         'checkout',
         'login',
+        'system-update',
         'api',
         'storage',
         'build',

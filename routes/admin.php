@@ -24,6 +24,7 @@ use App\Modules\Settings\Controllers\StorefrontCustomizerController;
 use App\Modules\Settings\Controllers\ThemePresetController;
 use App\Modules\Shipping\Controllers\ShippingMethodController;
 use App\Modules\Sms\Controllers\OrderSmsController;
+use App\Modules\SystemUpdate\Controllers\AdminSystemUpdateController;
 use App\Modules\Tracking\Controllers\TrackingSettingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -160,4 +161,18 @@ Route::middleware(['web', 'auth:web'])->prefix('admin')->name('admin.')->group(f
     Route::post('payment-methods/{payment_method}/toggle', [PaymentMethodController::class, 'toggle'])
         ->name('payment-methods.toggle');
     Route::resource('payment-methods', PaymentMethodController::class)->except(['create', 'show', 'edit']);
+
+    // Zero-SSH System Backup, Database Migration & cPanel Package Update Center
+    Route::get('system-update', [AdminSystemUpdateController::class, 'index'])
+        ->name('system-update.index');
+    Route::post('system-update/backup', [AdminSystemUpdateController::class, 'createBackup'])
+        ->name('system-update.backup');
+    Route::get('system-update/backups/{filename}', [AdminSystemUpdateController::class, 'downloadBackup'])
+        ->name('system-update.backups.download');
+    Route::post('system-update/migrate', [AdminSystemUpdateController::class, 'runMigrations'])
+        ->name('system-update.migrate');
+    Route::post('system-update/upload', [AdminSystemUpdateController::class, 'uploadPackage'])
+        ->name('system-update.upload');
+    Route::post('system-update/storage-link', [AdminSystemUpdateController::class, 'ensureStorageLink'])
+        ->name('system-update.storage-link');
 });
