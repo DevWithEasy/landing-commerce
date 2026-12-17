@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Requests;
 
 use App\Modules\Catalog\Models\Product;
-use Illuminate\Contracts\Validation\ValidationRule;
 use App\Support\AdminValidationLanguage;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreProductRequest extends FormRequest

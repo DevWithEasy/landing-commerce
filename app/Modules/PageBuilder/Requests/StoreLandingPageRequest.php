@@ -30,7 +30,8 @@ class StoreLandingPageRequest extends FormRequest
         $attributes = $this->adminValidationAttributes();
 
         return $this->usesBengaliAdminLanguage() ? [...$attributes,
-            'title' => 'পেজের শিরোনাম', 'slug' => 'URL স্লাগ', 'product_id' => 'সংযুক্ত পণ্য',
+            'title' => 'পেজের শিরোনাম', 'slug' => 'URL স্লাগ', 'product_id' => 'সংযুক্ত পণ্য', 'product_ids' => 'সংযুক্ত পণ্যসমূহ',
+            'template_blocks' => 'টেমপ্লেটের ব্লক',
             'meta_seo' => 'SEO তথ্য', 'meta_seo.title' => 'মেটা শিরোনাম',
             'meta_seo.description' => 'মেটা বিবরণ', 'meta_seo.keywords' => 'মেটা কীওয়ার্ড',
             'settings' => 'পেজের সেটিংস', 'settings.primaryColor' => 'থিমের প্রধান রঙ',
@@ -61,6 +62,8 @@ class StoreLandingPageRequest extends FormRequest
                 },
             ],
             'product_id' => ['nullable', 'exists:products,id'],
+            'product_ids' => ['nullable', 'array', 'max:100'],
+            'product_ids.*' => ['integer', 'min:1', 'distinct', 'exists:products,id'],
             'status' => ['nullable', 'in:draft,published'],
             'is_default' => ['nullable', 'boolean'],
             'meta_seo' => ['nullable', 'array'],
@@ -71,6 +74,8 @@ class StoreLandingPageRequest extends FormRequest
             'settings.primaryColor' => ['nullable', 'string', 'max:50'],
             'settings.fontFamily' => ['nullable', 'string', 'max:50'],
             'settings.containerMaxWidth' => ['nullable', 'string', 'max:50'],
+            'template_blocks' => ['nullable', 'array', 'max:100'],
+            'template_blocks.*' => ['array'],
         ];
     }
 }

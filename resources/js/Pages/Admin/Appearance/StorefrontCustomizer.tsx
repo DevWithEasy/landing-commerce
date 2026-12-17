@@ -9,6 +9,7 @@ import type { StorefrontHomepageConfig, StorefrontProductCardConfig, StorefrontP
 import { Panel } from './components/HeaderFooterControls';
 import { HomepageControls, ProductCardControls, ProductCheckoutControls } from './components/StorefrontCustomizerControls';
 import { CardPreview, HomepagePreview, ProductCheckoutPreview } from './components/StorefrontCustomizerPreview';
+import { AppearanceNav } from './components/AppearanceNav';
 
 interface Props {
     productCardConfig: StorefrontProductCardConfig; homepageConfig: StorefrontHomepageConfig; productCheckoutConfig: StorefrontProductCheckoutConfig;
@@ -68,6 +69,14 @@ export default function StorefrontCustomizer(props: Props) {
     return <AdminLayout title={title} subtitle={t('Customize your main storefront.','আপনার মূল storefront সাজান।')}>
         <Head title={title} />
         <div className="space-y-4 pb-10">
+            <AppearanceNav
+                active="storefront"
+                onBeforeNavigate={(event) => {
+                    if (Object.values(dirty).some(Boolean) && !window.confirm(t('Unsaved changes will be lost. Leave this page?', 'অসংরক্ষিত পরিবর্তন হারিয়ে যাবে। অন্য সেকশনে যাবেন?'))) {
+                        event.preventDefault();
+                    }
+                }}
+            />
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t('Changes appear on the main storefront after saving. Campaign landing pages are not affected.','সংরক্ষণের পর মূল storefront-এ পরিবর্তন দেখা যাবে। ক্যাম্পেইন ল্যান্ডিং পেজ অপরিবর্তিত থাকবে।')}</div>
             <div className="sticky top-0 z-20 -mx-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 p-2 shadow-sm backdrop-blur">
                 <div className="flex flex-wrap gap-2" role="group" aria-label={t('Customizer section','কাস্টমাইজার বিভাগ')}>{tabs.map(([key,en,bangla]) => <Button key={key} size="sm" disabled={busy} variant={tab===key?'accent':'outline'} aria-pressed={tab===key} onClick={() => { setTab(key); setErrors({}); }}>{t(en,bangla)}{dirty[key] && <span aria-label={t('Unsaved changes','অসংরক্ষিত পরিবর্তন')}> •</span>}</Button>)}</div>

@@ -16,8 +16,11 @@ final class CheckoutFields
     public function global(): array
     {
         $raw = $this->settings->get('checkout.fields');
-        if (! is_string($raw) || $raw === '') return CheckoutFieldDefinitions::defaults();
+        if (! is_string($raw) || $raw === '') {
+            return CheckoutFieldDefinitions::defaults();
+        }
         $fields = json_decode($raw, true);
+
         // Invalid configuration must not silently disable required fields.
         return CheckoutFieldDefinitions::validate($fields);
     }
@@ -28,6 +31,7 @@ final class CheckoutFields
         if ($page && $page->checkout_fields_mode === 'custom') {
             return CheckoutFieldDefinitions::validate($page->checkout_fields);
         }
+
         return $this->global();
     }
 
@@ -41,17 +45,23 @@ final class CheckoutFields
     {
         $names = ['name' => ['nameLabel', 'namePlaceholder'], 'phone' => ['phoneLabel', 'phonePlaceholder'], 'address' => ['addressLabel', 'addressPlaceholder']];
         foreach ($fields as &$field) {
-            if (! isset($names[$field['id']])) continue;
+            if (! isset($names[$field['id']])) {
+                continue;
+            }
             [$label, $placeholder] = $names[$field['id']];
-            if (is_string($props[$label] ?? null) && trim($props[$label]) !== '') $field['label'] = $props[$label];
-            if (is_string($props[$placeholder] ?? null) && trim($props[$placeholder]) !== '') $field['placeholder'] = $props[$placeholder];
+            if (is_string($props[$label] ?? null) && trim($props[$label]) !== '') {
+                $field['label'] = $props[$label];
+            }
+            if (is_string($props[$placeholder] ?? null) && trim($props[$placeholder]) !== '') {
+                $field['placeholder'] = $props[$placeholder];
+            }
         }
         unset($field);
+
         return $fields;
     }
 
     /**
-     * @param  mixed  $fields
      * @param  array<string, mixed>  $messages
      * @param  array<string, string>  $attributes
      */

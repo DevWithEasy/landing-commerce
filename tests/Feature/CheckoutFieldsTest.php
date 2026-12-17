@@ -14,6 +14,7 @@ use App\Modules\PageBuilder\Services\BlockRendererService;
 use Database\Seeders\BangladeshGeographicSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
 
@@ -121,7 +122,7 @@ test('public checkout definition validation does not inherit the admin language 
     try {
         CheckoutFieldDefinitions::validate($fields);
         $this->fail('Invalid definitions must be rejected.');
-    } catch (\Illuminate\Validation\ValidationException $exception) {
+    } catch (ValidationException $exception) {
         expect($exception->errors()['fields.3.options'][0])->toBe('A dropdown must have at least one option.');
     }
 });

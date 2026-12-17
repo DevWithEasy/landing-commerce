@@ -113,11 +113,21 @@ test('builder CodCheckoutBlock and ProductSelectorBlock display the linked page 
         assert.match(document.body.textContent, /Linked Page Herbal/);
         assert.doesNotMatch(document.body.textContent, /Catalog First Item/);
 
+    const optedOutHtml = await (async () => {
         await act(async () => {
             root.render(h(ProductSelectorBlock, { props: { productId: 0, productIds: [], usePageProductFallback: false }, isEditor: true }));
         });
-        assert.match(document.body.textContent, /পণ্যের তথ্য যোগ করা হয়নি/);
-        assert.doesNotMatch(document.body.textContent, /Linked Page Herbal/);
+        return document.body.textContent;
+    })();
+    assert.match(optedOutHtml, /পণ্যের তথ্য যোগ করা হয়নি/);
+    assert.doesNotMatch(optedOutHtml, /Linked Page Herbal/);
+
+    useBuilderStore.getState().setPageProductIds([10, 25]);
+    await act(async () => {
+        root.render(h(CodCheckoutBlock, { props: { productId: 0, productIds: [] }, isEditor: true }));
+    });
+    assert.match(document.body.textContent, /Catalog First Item/);
+    assert.match(document.body.textContent, /Linked Page Herbal/);
     } finally {
         useBuilderStore.getState().setPageProductId(null);
         await act(async () => root.unmount());

@@ -243,6 +243,7 @@ export interface BuilderState {
     selectedBlockId: string | null;
     viewport: ViewportMode;
     pageProductId: number | null;
+    pageProductIds: number[];
     availableProducts: Product[];
     history: PageAst[];
     historyIndex: number;
@@ -254,6 +255,7 @@ export interface BuilderState {
     setSelectedBlockId: (id: string | null) => void;
     setViewport: (viewport: ViewportMode) => void;
     setPageProductId: (id: number | null) => void;
+    setPageProductIds: (ids: number[]) => void;
     setAvailableProducts: (products: Product[]) => void;
     availableCategories: BuilderCategorySummary[];
     setAvailableCategories: (categories: BuilderCategorySummary[]) => void;
@@ -299,6 +301,7 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
     selectedBlockId: null,
     viewport: 'desktop',
     pageProductId: null,
+    pageProductIds: [],
     availableProducts: [],
     availableCategories: [],
     history: [DEFAULT_AST],
@@ -307,7 +310,12 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
     lastDeleted: null,
     clearOperationError: () => set({ operationError: null }),
 
-    setPageProductId: (productId: number | null) => set({ pageProductId: productId }),
+    setPageProductId: (productId: number | null) =>
+        set({ pageProductId: productId, pageProductIds: productId ? [productId] : [] }),
+    setPageProductIds: (productIds: number[]) => {
+        const clean = [...new Set(productIds.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0))];
+        set({ pageProductIds: clean, pageProductId: clean[0] ?? null });
+    },
     setAvailableProducts: (products: Product[]) => set({ availableProducts: products }),
     setAvailableCategories: (categories: BuilderCategorySummary[]) =>
         set({ availableCategories: categories }),

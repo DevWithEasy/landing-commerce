@@ -1,5 +1,40 @@
 # Project Status & Session Handover: Landing Commerce Starter Kit
 
+## Current Project Snapshot & Verified Baseline (2026-12-17)
+
+**Active Branch:** `arena/8b5e8f6a-landing-commerce` (local Laragon workspace: `I:\coding_world\laragon\www\landing-commerce`)
+
+### What Was Recently Delivered (Post-Phase 12 Updates)
+1. **Multi-Layout Storefront System (Phases 1–6):** Added configurable homepage hero/category/promo/section-heading variants, 5 product card variants (`classic`, `editorial_minimal`, `tech_spec`, `grocery_quick_qty`, `bazaar_express`), 3 shop catalog layouts + breadcrumb headers, 3 product detail layouts + info styles (with DOMPurify-allowlisted descriptions), and 3 storefront checkout layouts. Wired all 6 Industry Theme Presets (`IndustryThemePresets.php`) to coordinate these layout variants.
+2. **Storefront Customizer, Header/Footer Customizer & Industry Theme Presets Hub:**
+   - Consolidated 5 separate Appearance/Hero Slider sidebar links into one **Storefront Design** (`স্টোর ডিজাইন`) navigation hub (`AppearanceNav.tsx` linking `Theme Presets`, `Theme & Colors`, `Header & Footer`, `Storefront Customizer`, and `Hero Sliders`).
+   - Simplified `Presets.tsx` top layout (compact heading + inline `Undo Last Preset` trigger, removing the tall intro/undo cards so preset designs sit immediately above the fold).
+3. **Independent Landing Page Funnels & Multi-Product Builder Sync (Working Tree + `a31964d`):**
+   - Added per-landing-page `funnel_settings` (global/free/allowlisted shipping, global/COD-only/allowlisted payment, variant-specific order bump, custom Thank You copy), plus `product_ids` multi-product linking (`2026_12_17_000001_add_product_ids_to_landing_pages_table.php`, `LinkedProductsPicker.tsx`) synced automatically into Builder `ProductSelectorBlock` and `CodCheckoutBlock` defaults.
+   - Cleaned up `Admin/LandingPages/Index.tsx` (moved Linked Products & Funnel settings into the Gear/Settings `FunnelSettingsModal.tsx`), added starting template selector to Create Landing Page modal, and added `TemplateLivePreviewModal.tsx` (interactive Desktop/Mobile preview) to both Create and Builder Template modals.
+4. **Admin & Storefront UI/UX Bug Fixes (Working Tree):**
+   - Fixed double vertical scrollbars on `Admin/Sliders/Index.tsx` by adding `relative` overflow containment in `AdminLayout.tsx` and on image upload `<label>` wrappers.
+   - Fixed mobile header horizontal overflow across `StorefrontLayout.tsx` (truncating brand, compact mobile padding/icons, `overflow-x-clip`), `AppearanceNav.tsx` (`flex-wrap`), and `AdminLayout.tsx` (`min-h-16` responsive header).
+
+### Live Verification Results (Executed 2026-12-17)
+- `npm run type-check`: **PASSED** (0 TypeScript errors)
+- `node --test --test-concurrency=4 tests/js/*.test.mjs`: **185/185 PASSED** (0 failed, 0 skipped)
+- `npm run lint`: **PASSED with 0 errors**, 5 pre-existing `react-hooks/exhaustive-deps` warnings (`CodCheckoutBlock.tsx`, `Checkout/Show.tsx`)
+- `npm run build`: **PASSED** (`built in 12.99s`; large-chunk warning on `Editor-CDpq81AI.js` ~1,004.75 kB)
+- `vendor/bin/pest --compact` (SQLite `:memory:`): **770/770 PASSED** (6,177 assertions, 396.9s; 0 failed)
+- `vendor/bin/pint --test`: **PASSED** (0 style violations across PHP codebase)
+
+### Remaining Gaps & Next Action Items (What Is Still Missing)
+1. **Live MySQL Concurrency & Migration Verification:** Run MySQL-only concurrency tests (`CodConcurrencyMysqlTest`, `OrderFsmTest`) and verify `LandingPageFunnelCheckoutTest` bump locking + recent additive migrations against live MySQL 8.4.3.
+2. **Real Browser E2E, Visual Polish & Deployment Workflow:**
+   - No Playwright E2E suite (`tests/e2e` / `playwright.config.*`) exists yet; real mobile/browser touch, keyboard, and screen-reader accessibility passes remain manual.
+   - Pre-defined landing page templates (`landingPageTemplates.ts`) need richer visual design polish; `npm` reports dependency audit vulnerabilities; multi-client release/update packaging workflow is pending visual QA sign-off.
+   - Optionally address 5 pre-existing React Hook `exhaustive-deps` warnings (`CodCheckoutBlock.tsx`, `Checkout/Show.tsx`) and Vite large-chunk warning (`Editor` ~1 MB).
+
+---
+
+## Historical Handover Notes (Archived Arena Sessions)
+
 ## Industry theme presets — Phase 1
 
 Six bilingual industry preset definitions and transactional apply/one-level undo actions are implemented; admin routes and gallery are **not yet implemented**. The action snapshots exact present/missing raw rows and metadata, preserves merchant text/menu/links and legacy homepage visibility, updates only visual settings, and applies existing sanitizers. A bounded, snapshotted fallback history prevents an existing campaign revision without an explicit AST primary color from being recolored by a preset; new revisions resolve the then-current builder theme. Undo restores that history as well. Review this behavior during the Phase 4 Laravel and browser verification pass.

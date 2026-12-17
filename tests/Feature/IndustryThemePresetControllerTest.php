@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Settings\Actions\ApplyIndustryThemePresetAction;
+use App\Modules\Settings\Models\Setting;
 use App\Modules\Settings\Services\SettingsService;
 use App\Modules\Settings\Support\IndustryThemePresets;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -71,7 +73,7 @@ test('the apply and undo endpoints preserve merchant content while changing all 
     $home = $settings->getHomepageConfig();
     $home['sections'][0]['title'] = 'My title';
     $settings->set('storefront.homepage_config', json_encode($home), 'appearance');
-    $before = \App\Modules\Settings\Models\Setting::query()->whereIn('key', \App\Modules\Settings\Actions\ApplyIndustryThemePresetAction::SNAPSHOT_KEYS)->get()->keyBy('key')->map(fn ($row) => $row->only(['value', 'group', 'is_encrypted', 'description']))->all();
+    $before = Setting::query()->whereIn('key', ApplyIndustryThemePresetAction::SNAPSHOT_KEYS)->get()->keyBy('key')->map(fn ($row) => $row->only(['value', 'group', 'is_encrypted', 'description']))->all();
     $preset = IndustryThemePresets::find('silicon_pc');
 
     $this->actingAs(User::factory()->create(['role' => 'super_admin']))->post('/admin/appearance/presets/apply', ['preset_id' => 'silicon_pc'])->assertSessionHasNoErrors();
@@ -95,7 +97,7 @@ test('the apply and undo endpoints preserve merchant content while changing all 
         ->and($settings->getProductCardConfig()['add_to_cart_label'])->toBe('My cart')
         ->and(collect($settings->getHomepageConfig()['sections'])->firstWhere('key', 'hero_slider')['title'])->toBe('My title');
     $this->post('/admin/appearance/presets/undo')->assertSessionHasNoErrors();
-    $after = \App\Modules\Settings\Models\Setting::query()->whereIn('key', \App\Modules\Settings\Actions\ApplyIndustryThemePresetAction::SNAPSHOT_KEYS)->get()->keyBy('key')->map(fn ($row) => $row->only(['value', 'group', 'is_encrypted', 'description']))->all();
+    $after = Setting::query()->whereIn('key', ApplyIndustryThemePresetAction::SNAPSHOT_KEYS)->get()->keyBy('key')->map(fn ($row) => $row->only(['value', 'group', 'is_encrypted', 'description']))->all();
     expect($after)->toEqual($before);
     $this->get('/admin/appearance/presets')->assertInertia(fn (Assert $page) => $page->where('canUndo', false));
 });

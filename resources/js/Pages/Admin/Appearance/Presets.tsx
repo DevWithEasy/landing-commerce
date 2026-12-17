@@ -1,11 +1,12 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Eye, LayoutGrid, RotateCcw, Sparkles } from 'lucide-react';
+import { Check, Eye, LayoutGrid, RotateCcw } from 'lucide-react';
 import { AdminLayout } from '@/Layouts/AdminLayout';
 import { Button } from '@/Shared/Button';
 import { SafeImage } from '@/Shared/SafeImage';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
+import { AppearanceNav } from './components/AppearanceNav';
 
 import type { CheckoutLayoutVariant, HeroLayoutVariant, ProductCardVariant, ProductDetailLayoutVariant, ShopLayoutVariant } from '@/types/storefront';
 
@@ -109,16 +110,16 @@ export default function Presets({ presets, activePreset, canUndo, currentStoreNa
     };
     return <AdminLayout title={t('Theme Presets', 'থিম প্রিসেট')} subtitle={t('A fresh look, made for your industry.', 'আপনার ব্যবসার জন্য নতুন ডিজাইন।')}>
         <Head title={t('Theme Presets', 'থিম প্রিসেট')} />
-        <div className="mx-auto max-w-7xl space-y-5 pb-10">
-            <div className="relative overflow-hidden rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-amber-50 p-5 sm:p-7">
-                <div className="relative max-w-3xl"><div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-800"><Sparkles size={14} /> {t('ONE-CLICK STOREFRONT STYLE', 'এক ক্লিকে স্টোরের ডিজাইন')}</div>
-                    <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{t('A great first impression starts here.', 'স্টোরের প্রথম দেখাতেই হোক সুন্দর অভিজ্ঞতা।')}</h1>
-                    <p className="mt-2 text-sm leading-6 text-slate-600">{t('Industry themes update colors, page layouts, header and footer style, product cards and homepage order. Your products, logo, menus and written content stay safe.', 'Industry theme আপনার Color, Page Layout, Header, Footer, Product Card ও হোমপেজের ক্রম বদলায়। পণ্য, Logo, Menu ও নিজের লেখা অক্ষত থাকে।')}</p>
+        <div className="mx-auto max-w-7xl space-y-4 pb-10">
+            <AppearanceNav active="presets" />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                    <h2 className="text-base font-semibold text-slate-900">{t('Explore the collection', 'থিমগুলো দেখুন')}</h2>
+                    <span className="text-xs text-slate-500">{t('Colors, layouts & cards update safely — your products and content stay intact.', 'রঙ, লেআউট ও কার্ড বদলাবে — আপনার পণ্য ও কন্টেন্ট অক্ষত থাকবে।')}</span>
                 </div>
+                {canUndo && <Button variant="outline" size="sm" disabled={busy} onClick={() => setPending({ kind: 'undo' })}><RotateCcw size={14} className="mr-1.5" />{t('Undo Last Preset', 'আগের থিমে ফিরে যান')}</Button>}
             </div>
-            {canUndo && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><div><p className="font-semibold">{t('Changed your mind?', 'আগের ডিজাইন পছন্দ?')}</p><p className="mt-0.5">{t('Restore the settings from before your last preset, once.', 'শেষ preset-এর আগের সেটিংস একবার ফিরিয়ে আনতে পারবেন।')}</p></div><Button variant="outline" disabled={busy} onClick={() => setPending({ kind: 'undo' })}><RotateCcw size={15} className="mr-2" />{t('Undo Last Preset', 'আগের থিমে ফিরে যান')}</Button></div>}
-            {!pending && Object.keys(errors).length > 0 && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{Object.entries(errors).map(([key, message]) => <p key={key}>{message}</p>)}</div>}
-            <div><h2 className="text-lg font-bold text-slate-900">{t('Explore the collection', 'থিমগুলো দেখুন')}</h2><p className="mt-1 text-sm text-slate-500">{t('Illustrative previews — your real content and section visibility may differ.', 'এগুলো নমুনা preview — আপনার আসল content ও দৃশ্যমান section আলাদা হতে পারে।')}</p></div>
+            {!pending && Object.keys(errors).length > 0 && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{Object.entries(errors).map(([key, message]) => <p key={key}>{message}</p>)}</div>}
             <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
                 {presets.map(preset => <article key={preset.id} className={`flex flex-col rounded-2xl border bg-white p-4 shadow-sm transition-shadow hover:shadow-md ${activePreset === preset.id ? 'border-emerald-400 ring-1 ring-emerald-200' : 'border-slate-200'}`}>
                     <StorefrontPreview preset={preset} storeName={currentStoreName} logoUrl={currentLogoUrl} t={t} />
@@ -130,7 +131,6 @@ export default function Presets({ presets, activePreset, canUndo, currentStoreNa
                     <div className="mt-auto flex flex-wrap gap-2 pt-5"><Button variant="outline" size="sm" disabled={busy} onClick={() => setPending({ kind: 'details', preset })}><Eye size={14} className="mr-1.5" />{t('Preview Details', 'Preview বিস্তারিত')}</Button><Button variant="accent" size="sm" disabled={busy} onClick={() => setPending({ kind: 'apply', preset })}>{t('Apply Theme', 'থিম প্রয়োগ করুন')}</Button></div>
                 </article>)}
             </div>
-            <Link href="/admin/appearance/theme" className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 underline"><ArrowLeft size={15} />{t('Back to Appearance & Theme', 'Appearance ও Theme-এ ফিরে যান')}</Link>
         </div>
         {pending && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="preset-dialog-title" tabIndex={-1} className={`max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-white p-5 shadow-xl sm:p-6 ${pending.kind === 'details' ? 'max-w-2xl' : 'max-w-md'}`}>
             {pending.kind === 'details' ? <>

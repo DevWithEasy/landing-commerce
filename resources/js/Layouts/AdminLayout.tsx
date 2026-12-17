@@ -9,7 +9,6 @@ import {
     FileText,
     FolderTree,
     Image as ImageIcon,
-    Images,
     Layers,
     LayoutDashboard,
     LogOut,
@@ -19,7 +18,6 @@ import {
     Settings,
     Shield,
     ShoppingCart,
-    Sparkles,
     SlidersHorizontal,
     Store,
     Truck,
@@ -135,36 +133,12 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                       icon: CreditCard,
                       current: window.location.pathname.startsWith('/admin/payment-methods'),
                   },
-                  {
-                      name: bn ? 'ডিজাইন ও থিম' : 'Appearance & Theme',
-                      href: '/admin/appearance/theme',
-                      icon: Palette,
-                      current: window.location.pathname.startsWith('/admin/appearance/theme'),
-                  },
                   ...(['super_admin', 'store_manager'].includes(user?.role ?? '') ? [{
-                      name: bn ? 'থিম প্রিসেট' : 'Theme Presets',
+                      name: bn ? 'স্টোর ডিজাইন' : 'Storefront Design',
                       href: '/admin/appearance/presets',
-                      icon: Sparkles,
-                      current: pathname.startsWith('/admin/appearance/presets'),
-                  }] : []),
-                  {
-                      name: bn ? 'হেডার ও ফুটার' : 'Header & Footer',
-                      href: '/admin/appearance/header-footer',
-                      icon: LayoutDashboard,
-                      current: pathname.startsWith('/admin/appearance/header-footer'),
-                  },
-                  ...(['super_admin', 'store_manager'].includes(user?.role ?? '') ? [{
-                      name: bn ? 'স্টোরফ্রন্ট কাস্টমাইজার' : 'Storefront Customizer',
-                      href: '/admin/appearance/storefront',
                       icon: Palette,
-                      current: pathname.startsWith('/admin/appearance/storefront'),
+                      current: pathname.startsWith('/admin/appearance') || pathname.startsWith('/admin/sliders'),
                   }] : []),
-                  {
-                      name: bn ? 'হিরো স্লাইডার' : 'Hero Sliders',
-                      href: '/admin/sliders',
-                      icon: Images,
-                      current: window.location.pathname.startsWith('/admin/sliders'),
-                  },
               ]
             : []),
         ...(user?.role === 'super_admin'
@@ -197,7 +171,7 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
         : 'Administrator';
 
     return (
-        <div className="h-screen bg-[#FAF7F2] flex flex-col md:flex-row overflow-hidden">
+        <div className="relative h-screen bg-[#FAF7F2] flex flex-col md:flex-row overflow-hidden">
             {/* Mobile backdrop */}
             {sidebarOpen && (
                 <div
@@ -293,7 +267,7 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
             {/* Main content area */}
             <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
                 {/* Top header */}
-                <header className="bg-white border-b border-stone-200/80 h-16 shrink-0 flex items-center justify-between px-4 sm:px-6 lg:px-8 z-30">
+                <header className="bg-white border-b border-stone-200/80 min-h-16 py-2 sm:py-0 shrink-0 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 sm:px-6 lg:px-8 z-30">
                     <div className="flex min-w-0 items-center space-x-3">
                         <button
                             type="button"
@@ -337,7 +311,7 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                 </header>
 
                 {/* Page body wrapper that scrolls independently */}
-                <div className="flex-1 overflow-y-auto">
+                <div className="relative flex-1 overflow-y-auto">
                     {/* Flash Messages */}
                     {!dismissFlash && flash?.success && (
                         <div className="mx-4 sm:mx-6 lg:mx-8 mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between shadow-xs">

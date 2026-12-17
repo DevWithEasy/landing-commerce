@@ -21,6 +21,7 @@ import { MediaPickerModal } from '@/Builder/components/MediaPickerModal';
 import { AdminLayout } from '@/Layouts/AdminLayout';
 import { Button } from '@/Shared/Button';
 import { Pagination } from '@/Shared/Pagination';
+import { AppearanceNav } from '../Appearance/components/AppearanceNav';
 import type { MediaLibraryItem, Slider, SliderIndexProps } from '@/types';
 
 export default function SliderIndex({
@@ -457,6 +458,7 @@ export default function SliderIndex({
             <Head title={t("Homepage Sliders")} />
 
             <div className="space-y-6">
+                <AppearanceNav active="sliders" />
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
@@ -778,7 +780,7 @@ export default function SliderIndex({
                                             />
                                         </div>
                                         <div className="flex flex-wrap items-center justify-center gap-2">
-                                            <label className="cursor-pointer px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-semibold text-gray-700 hover:bg-stone-50 transition">{t("Change Image")}<input
+                                            <label className="relative cursor-pointer px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-semibold text-gray-700 hover:bg-stone-50 transition">{t("Change Image")}<input
                                                     type="file"
                                                     accept="image/jpeg,image/png,image/webp"
                                                     onChange={handleHeroImageChange}
@@ -805,7 +807,7 @@ export default function SliderIndex({
                                     </div>
                                 ) : (
                                     <div className="flex flex-col items-center justify-center py-5 space-y-3">
-                                        <label className="cursor-pointer flex flex-col items-center justify-center space-y-2">
+                                        <label className="relative cursor-pointer flex flex-col items-center justify-center space-y-2">
                                             <div className="w-11 h-11 rounded-full bg-[#0B3B2E]/10 text-[#0B3B2E] flex items-center justify-center">
                                                 <Images className="w-5 h-5" />
                                             </div>
@@ -958,7 +960,7 @@ export default function SliderIndex({
                                             className="w-14 h-14 rounded-lg object-cover border border-stone-200 bg-white"
                                         />
                                     )}
-                                    <label className="cursor-pointer px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-semibold text-gray-700 hover:bg-stone-50 transition">
+                                    <label className="relative cursor-pointer px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-semibold text-gray-700 hover:bg-stone-50 transition">
                                         {seasonalImagePreview ? t("Change File") : t("Upload File")}
                                         <input
                                             type="file"
@@ -1089,7 +1091,7 @@ export default function SliderIndex({
                                             className="w-14 h-14 rounded-lg object-cover border border-stone-200 bg-white"
                                         />
                                     )}
-                                    <label className="cursor-pointer px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-semibold text-gray-700 hover:bg-stone-50 transition">
+                                    <label className="relative cursor-pointer px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-semibold text-gray-700 hover:bg-stone-50 transition">
                                         {comboImagePreview ? t("Change File") : t("Upload File")}
                                         <input
                                             type="file"

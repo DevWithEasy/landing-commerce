@@ -3,7 +3,12 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\PageBuilder\Models\LandingPage;
+use App\Modules\PageBuilder\Models\LandingPageRevision;
 use App\Modules\Settings\Services\SettingsService;
+use Database\Seeders\BangladeshGeographicSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -86,13 +91,13 @@ test('invalid data is rejected in both languages without saving partial updates'
 });
 
 test('configured props reach product and checkout while the campaign blade stays independent', function () {
-    $this->seed(\Database\Seeders\BangladeshGeographicSeeder::class);
+    $this->seed(BangladeshGeographicSeeder::class);
     $settings = app(SettingsService::class);
     $settings->set('storefront.product_card_config', json_encode(['add_to_cart_label' => 'Unique card marker']), 'appearance');
     $settings->set('storefront.homepage_config', json_encode(['sections' => [['key' => 'hero_slider', 'title' => 'Unique homepage marker']]]), 'appearance');
     $settings->set('storefront.product_checkout_config', json_encode(['checkout' => ['page_title' => 'Unique checkout marker']]), 'appearance');
-    $product = \App\Modules\Catalog\Models\Product::create(['title' => 'Sample product', 'slug' => 'sample-product', 'regular_price' => 1000, 'status' => 'active']);
-    \App\Modules\Catalog\Models\ProductVariant::create(['product_id' => $product->id, 'sku' => 'SAMPLE-1', 'name' => 'Default', 'regular_price' => 1000, 'stock_quantity' => 5, 'manage_stock' => true]);
+    $product = Product::create(['title' => 'Sample product', 'slug' => 'sample-product', 'regular_price' => 1000, 'status' => 'active']);
+    ProductVariant::create(['product_id' => $product->id, 'sku' => 'SAMPLE-1', 'name' => 'Default', 'regular_price' => 1000, 'stock_quantity' => 5, 'manage_stock' => true]);
     foreach (['/', '/shop', '/product/sample-product', '/checkout/sample-product', '/checkout'] as $url) {
         $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('storefrontProductCardConfigured', true)->where('storefrontHomepageConfigured', true)
@@ -100,8 +105,8 @@ test('configured props reach product and checkout while the campaign blade stays
             ->where('storefrontHomepage.sections.0.title', 'Unique homepage marker')
             ->where('storefrontProductCheckout.checkout.page_title', 'Unique checkout marker'));
     }
-    $landing = \App\Modules\PageBuilder\Models\LandingPage::create(['title' => 'Campaign', 'slug' => 'independent-campaign', 'status' => 'published']);
-    $revision = \App\Modules\PageBuilder\Models\LandingPageRevision::create(['landing_page_id' => $landing->id, 'revision_number' => 1, 'ast_content' => ['version' => 1, 'settings' => [], 'blocks' => []]]);
+    $landing = LandingPage::create(['title' => 'Campaign', 'slug' => 'independent-campaign', 'status' => 'published']);
+    $revision = LandingPageRevision::create(['landing_page_id' => $landing->id, 'revision_number' => 1, 'ast_content' => ['version' => 1, 'settings' => [], 'blocks' => []]]);
     $landing->update(['published_revision_id' => $revision->id]);
     $this->get('/p/independent-campaign')->assertOk()->assertDontSee('Unique card marker')->assertDontSee('Unique homepage marker')->assertDontSee('Unique checkout marker');
 });

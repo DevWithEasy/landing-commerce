@@ -369,6 +369,7 @@ class AiEditableBlocks
 
                 if (($value === '' || $value === []) && isset($knownPropNames[$key])) {
                     unset($props[$key]);
+
                     continue;
                 }
 
@@ -550,6 +551,7 @@ class AiEditableBlocks
             if (in_array($node['type'], ['ContainerBlock', 'GridBlock'], true)) {
                 $node['children'] = array_map($build, $children[$index] ?? []);
             }
+
             return $node;
         };
         $blocks = array_map($build, $roots);
@@ -599,6 +601,7 @@ class AiEditableBlocks
                 $item['icon'] = 'CheckCircle2';
             }
         }
+
         return $items;
     }
 
@@ -612,6 +615,7 @@ class AiEditableBlocks
     private function safeDefaults(string $type): array
     {
         $defaults = BlockRegistry::getDefaultProps($type);
+
         return match ($type) {
             'FloatingChatBlock' => array_replace($defaults, ['showCall' => false, 'showWhatsApp' => false, 'showMessenger' => false, 'phoneNumber' => '', 'whatsappNumber' => '', 'messengerUsername' => '']),
             'HeroBlock' => array_replace($defaults, ['subheadline' => '', 'badgeText' => '', 'ctaText' => 'Order now']),

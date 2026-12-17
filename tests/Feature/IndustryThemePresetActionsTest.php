@@ -58,11 +58,15 @@ test('apply preserves merchant content and undo restores exact raw rows includin
     $footer['social_links']['facebook'] = 'https://example.com/myshop';
     $footer['bottom_bar']['copyright_text'] = 'Merchant copyright';
     $settings->set('storefront.footer_config', json_encode($footer), 'appearance');
-    $card = $settings->getProductCardConfig(); $card['add_to_cart_label'] = 'My cart label';
+    $card = $settings->getProductCardConfig();
+    $card['add_to_cart_label'] = 'My cart label';
     $settings->set('storefront.product_card_config', json_encode($card), 'appearance');
-    $home = $settings->getHomepageConfig(); $home['sections'][0]['title'] = 'My hero title'; $home['sections'][0]['enabled'] = false;
+    $home = $settings->getHomepageConfig();
+    $home['sections'][0]['title'] = 'My hero title';
+    $home['sections'][0]['enabled'] = false;
     $settings->set('storefront.homepage_config', json_encode($home), 'appearance');
-    $checkout = $settings->getProductCheckoutConfig(); $checkout['checkout']['submit_button_label'] = 'My order label';
+    $checkout = $settings->getProductCheckoutConfig();
+    $checkout['checkout']['submit_button_label'] = 'My order label';
     $settings->set('storefront.product_checkout_config', json_encode($checkout), 'appearance');
     // set() normalizes empty values, so insert an empty raw row explicitly.
     Setting::query()->create(['key' => 'theme.font_family', 'group' => 'custom', 'value' => '', 'is_encrypted' => false]);
@@ -86,10 +90,18 @@ test('apply preserves merchant content and undo restores exact raw rows includin
 test('invalid preset and damaged undo snapshot do not modify settings', function () {
     $settings = app(SettingsService::class);
     $settings->set('theme.primary_color', '#123456');
-    try { app(ApplyIndustryThemePresetAction::class)->execute('invalid'); $this->fail('Expected invalid preset'); } catch (InvalidArgumentException) {}
+    try {
+        app(ApplyIndustryThemePresetAction::class)->execute('invalid');
+        $this->fail('Expected invalid preset');
+    } catch (InvalidArgumentException) {
+    }
     expect($settings->get('theme.primary_color'))->toBe('#123456')->and($settings->has(ApplyIndustryThemePresetAction::SNAPSHOT_KEY))->toBeFalse();
     $settings->set(ApplyIndustryThemePresetAction::SNAPSHOT_KEY, '{"version":1,"settings":{}}', 'appearance');
-    try { app(UndoIndustryThemePresetAction::class)->execute(); $this->fail('Expected invalid snapshot'); } catch (UnexpectedValueException) {}
+    try {
+        app(UndoIndustryThemePresetAction::class)->execute();
+        $this->fail('Expected invalid snapshot');
+    } catch (UnexpectedValueException) {
+    }
     expect($settings->get('theme.primary_color'))->toBe('#123456')->and($settings->has(ApplyIndustryThemePresetAction::SNAPSHOT_KEY))->toBeTrue();
 });
 

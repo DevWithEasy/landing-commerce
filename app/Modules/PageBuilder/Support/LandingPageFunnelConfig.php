@@ -81,7 +81,7 @@ final class LandingPageFunnelConfig
      * The optional already-loaded active methods avoid an extra public query.
      * An empty custom allowlist remains empty (fail closed), never global.
      *
-     * @param Collection<int, ShippingMethod>|null $activeMethods
+     * @param  Collection<int, ShippingMethod>|null  $activeMethods
      * @return array{mode: string, methods: Collection<int, ShippingMethod>, free_label: string}
      */
     public static function resolveShippingMethods(LandingPage $page, ?Collection $activeMethods = null): array
@@ -89,7 +89,7 @@ final class LandingPageFunnelConfig
         $config = self::sanitize(is_array($page->funnel_settings) ? $page->funnel_settings : []);
         $mode = $config['shipping_mode'];
         if ($mode === 'free') {
-            return ['mode' => $mode, 'methods' => new Collection(), 'free_label' => $config['free_shipping_label'] ?: 'Free Delivery'];
+            return ['mode' => $mode, 'methods' => new Collection, 'free_label' => $config['free_shipping_label'] ?: 'Free Delivery'];
         }
         $methods = $activeMethods ?? ShippingMethod::query()->active()->orderBy('sort_order')->orderBy('id')->get();
         $methods = $methods->filter(static fn (ShippingMethod $method): bool => (bool) $method->is_active

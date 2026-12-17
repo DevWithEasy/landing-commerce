@@ -1,18 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, LayoutTemplate, Plus, Replace, X } from 'lucide-react';
-import { LANDING_PAGE_TEMPLATES, type LandingPageTemplate } from '../templates/landingPageTemplates';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { CheckCircle2, Eye, LayoutTemplate, Plus, Replace, X } from 'lucide-react';
+import { LANDING_PAGE_TEMPLATES, LANDING_PAGE_TEMPLATE_LABELS as templateLabels, type LandingPageTemplate } from '../templates/landingPageTemplates';
 import type { Block, BlockDefinition, BlockType } from '@/types/builder';
 import { safeContactEmail, safeContactPhone } from '../blocks/businessContactLinks';
 import { safeGalleryImageUrl } from '../blocks/galleryImageUrl';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 
-const templateLabels: Record<string, { bnName: string; enBadge: string; enDescription: string; enBestFor: string }> = {
-    'single-product-cod-funnel': { bnName: 'একক পণ্য', enBadge: 'General product', enDescription: 'A simple, complete page for one product.', enBestFor: 'Single products and general campaigns' },
-    'fashion-combo-pack': { bnName: 'ফ্যাশন ও পোশাক', enBadge: 'Fashion', enDescription: 'A page with clothing details and a size guide.', enBestFor: 'Clothing, fashion and apparel' },
-    'cosmetics-product': { bnName: 'কসমেটিকস ও সৌন্দর্য', enBadge: 'Cosmetics', enDescription: 'Space for ingredients, directions and cautions.', enBestFor: 'Cosmetics and beauty products' },
-    'electronics-product': { bnName: 'ইলেকট্রনিকস ও গ্যাজেট', enBadge: 'Electronics', enDescription: 'Space for model and technical details.', enBestFor: 'Gadgets and electronic products' },
-    'multi-product-offer-page': { bnName: 'একাধিক পণ্যের কালেকশন', enBadge: 'Multiple products', enDescription: 'A page for selecting and checking out multiple products.', enBestFor: 'Multi-product collections' },
-};
+const TemplateLivePreviewModal = lazy(() => import('./TemplateLivePreviewModal'));
+
 const sectionLabels: Record<string, { bn: string; en: string }> = {
     Hero: { bn: 'হিরো', en: 'Hero' }, 'পণ্য': { bn: 'পণ্য', en: 'Product' }, 'ছবির গ্যালারি': { bn: 'ছবির গ্যালারি', en: 'Image gallery' },
     'পণ্যের বিস্তারিত': { bn: 'পণ্যের বিস্তারিত', en: 'Product details' }, 'তথ্য ও বৈশিষ্ট্য': { bn: 'তথ্য ও বৈশিষ্ট্য', en: 'Information and specifications' },
@@ -54,17 +49,18 @@ export function TemplatesModal({
     const [email, setEmail] = useState('');
     const [useProductImage, setUseProductImage] = useState(true);
     const [setupError, setSetupError] = useState<'unsafeName' | 'phone' | 'email' | null>(null);
+    const [previewTemplate, setPreviewTemplate] = useState<LandingPageTemplate | null>(null);
     const initialProductId = products.some(product => product.id === defaultProductId) ? String(defaultProductId) : '';
     const closeRef = useRef<HTMLButtonElement>(null);
     const dialogRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
         if (!isOpen) return;
         setProductId(initialProductId);
-        setBusinessName(''); setPhone(''); setEmail(''); setUseProductImage(true); setSetupError(null);
+        setBusinessName(''); setPhone(''); setEmail(''); setUseProductImage(true); setSetupError(null); setPreviewTemplate(null);
         const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         closeRef.current?.focus();
         const handleKey = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') { onClose(); return; }
+            if (event.key === 'Escape') { if (!previewTemplate) onClose(); return; }
             if (event.key !== 'Tab' || !dialogRef.current) return;
             const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
             if (focusable.length === 0) return;
@@ -74,20 +70,34 @@ export function TemplatesModal({
         };
         document.addEventListener('keydown', handleKey);
         return () => { document.removeEventListener('keydown', handleKey); previous?.focus(); };
-    }, [isOpen, onClose, initialProductId]);
+    }, [isOpen, onClose, initialProductId, previewTemplate]);
     if (!isOpen) return null;
 
     const selectedProduct = products.find(product => String(product.id) === productId);
     const imageUrl = safeGalleryImageUrl(selectedProduct?.primary_image?.url || selectedProduct?.primaryImage?.url || selectedProduct?.images?.[0]?.url || '');
-    const handleApply = (template: LandingPageTemplate, mode: 'replace' | 'append') => {
-        if (/<\s*\/?\s*(?:script|iframe|object|embed|applet|meta|link|svg)\b|\bon[a-z]+\s*=|(?:javascript|vbscript)\s*:/i.test(`${businessName} ${template.usesSelectedProduct ? selectedProduct?.title || '' : ''}`)) { setSetupError('unsafeName'); return; }
-        if (phone.trim() && !safeContactPhone(phone)) { setSetupError('phone'); return; }
-        if (email.trim() && !safeContactEmail(email)) { setSetupError('email'); return; }
+    const buildTemplateBlocks = (template: LandingPageTemplate) =>
+        template.buildBlocks(blockDefinitions, {
+            productId: template.usesSelectedProduct ? selectedProduct?.id || 0 : 0,
+            productTitle: template.usesSelectedProduct ? selectedProduct?.title || '' : '',
+            imageUrl: template.usesSelectedProduct && useProductImage ? imageUrl : '',
+            businessName,
+            phone,
+            email,
+        });
+    const validateSetup = (template: LandingPageTemplate) => {
+        if (/<\s*\/?\s*(?:script|iframe|object|embed|applet|meta|link|svg)\b|\bon[a-z]+\s*=|(?:javascript|vbscript)\s*:/i.test(`${businessName} ${template.usesSelectedProduct ? selectedProduct?.title || '' : ''}`)) { setSetupError('unsafeName'); return false; }
+        if (phone.trim() && !safeContactPhone(phone)) { setSetupError('phone'); return false; }
+        if (email.trim() && !safeContactEmail(email)) { setSetupError('email'); return false; }
         setSetupError(null);
-        const blocks = template.buildBlocks(blockDefinitions, { productId: template.usesSelectedProduct ? selectedProduct?.id || 0 : 0,
-            productTitle: template.usesSelectedProduct ? selectedProduct?.title || '' : '', imageUrl: template.usesSelectedProduct && useProductImage ? imageUrl : '', businessName, phone, email });
+        return true;
+    };
+    const handleApply = (template: LandingPageTemplate, mode: 'replace' | 'append') => {
+        if (!validateSetup(template)) return;
+        const blocks = buildTemplateBlocks(template);
+        setPreviewTemplate(null);
         onApplyTemplate(blocks, mode);
     };
+    const previewBlocks = previewTemplate ? buildTemplateBlocks(previewTemplate) : [];
 
     return (
         <div
@@ -182,6 +192,14 @@ export function TemplatesModal({
                             <div className="mt-auto pt-4 flex flex-col gap-2">
                                 <button
                                     type="button"
+                                    onClick={() => { if (validateSetup(tpl)) setPreviewTemplate(tpl); }}
+                                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 cursor-pointer"
+                                >
+                                    <Eye className="h-3.5 w-3.5" />
+                                    <span>{bn ? 'লাইভ প্রিভিউ দেখুন' : 'Live Preview'}</span>
+                                </button>
+                                <button
+                                    type="button"
                                     onClick={() => handleApply(tpl, 'replace')}
                                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary-600 px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-primary-700 cursor-pointer"
                                 >
@@ -202,6 +220,34 @@ export function TemplatesModal({
                 </div>
                 </div>
             </div>
+
+            {previewTemplate && (
+                <Suspense fallback={null}>
+                    <TemplateLivePreviewModal
+                        isOpen={Boolean(previewTemplate)}
+                        onClose={() => setPreviewTemplate(null)}
+                        title={bn ? (templateLabels[previewTemplate.id]?.bnName ?? previewTemplate.name) : previewTemplate.name}
+                        badge={bn ? previewTemplate.badge : (templateLabels[previewTemplate.id]?.enBadge ?? previewTemplate.badge)}
+                        subtitle={bn ? previewTemplate.description : (templateLabels[previewTemplate.id]?.enDescription ?? previewTemplate.description)}
+                        blocks={previewBlocks}
+                        products={products}
+                        actions={[
+                            {
+                                label: hasCanvasContent ? (bn ? 'ক্যানভাস প্রতিস্থাপন' : 'Replace Canvas') : (bn ? 'টেমপ্লেট ব্যবহার করুন' : 'Use Template'),
+                                variant: 'primary',
+                                icon: 'replace',
+                                onClick: () => handleApply(previewTemplate, 'replace'),
+                            },
+                            {
+                                label: hasCanvasContent ? (bn ? 'নিচে যোগ করুন' : 'Append Below') : (bn ? 'ক্যানভাসে যোগ' : 'Add to Canvas'),
+                                variant: 'secondary',
+                                icon: 'append',
+                                onClick: () => handleApply(previewTemplate, 'append'),
+                            },
+                        ]}
+                    />
+                </Suspense>
+            )}
         </div>
     );
 }

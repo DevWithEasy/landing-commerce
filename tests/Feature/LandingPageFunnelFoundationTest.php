@@ -47,13 +47,15 @@ test('shipping resolution honors active methods and fails closed for empty custo
     $b = ShippingMethod::create(['name' => 'B', 'code' => 'b', 'rate' => 100, 'is_active' => true]);
     $inactive = ShippingMethod::create(['name' => 'C', 'code' => 'c', 'rate' => 50, 'is_active' => false]);
     $page = new LandingPage(['funnel_settings' => ['shipping_mode' => 'custom_methods', 'shipping_method_ids' => [$b->id, $inactive->id]]]);
-    DB::enableQueryLog(); DB::flushQueryLog();
+    DB::enableQueryLog();
+    DB::flushQueryLog();
     $resolved = Funnel::resolveShippingMethods($page, collect([$a, $b, $inactive]));
     expect($resolved['methods']->pluck('id')->all())->toBe([$b->id])->and(DB::getQueryLog())->toBeEmpty();
     $page->funnel_settings = ['shipping_mode' => 'custom_methods', 'shipping_method_ids' => []];
     expect(Funnel::resolveShippingMethods($page)['methods'])->toHaveCount(0);
     $page->funnel_settings = ['shipping_mode' => 'free', 'free_shipping_label' => ''];
-    DB::flushQueryLog(); $free = Funnel::resolveShippingMethods($page);
+    DB::flushQueryLog();
+    $free = Funnel::resolveShippingMethods($page);
     expect($free['methods'])->toHaveCount(0)->and($free['free_label'])->toBe('Free Delivery')->and(DB::getQueryLog())->toBeEmpty();
     DB::disableQueryLog();
 });
@@ -73,7 +75,8 @@ test('order bump needs matching active product and in stock variant with bounded
     $product->update(['status' => 'draft']);
     expect(Funnel::resolveOrderBump($page))->toBeNull();
     $page->funnel_settings = ['order_bump' => ['enabled' => false]];
-    DB::enableQueryLog(); DB::flushQueryLog();
+    DB::enableQueryLog();
+    DB::flushQueryLog();
     expect(Funnel::resolveOrderBump($page))->toBeNull()->and(DB::getQueryLog())->toBeEmpty();
     DB::disableQueryLog();
 });

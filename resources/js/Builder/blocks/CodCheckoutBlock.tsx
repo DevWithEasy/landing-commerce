@@ -48,7 +48,7 @@ export function CodCheckoutBlock({
     isEditor = false,
 }: CodCheckoutBlockComponentProps) {
     const availableProducts = useBuilderStore((state) => state.availableProducts);
-    const pageProductId = useBuilderStore((state) => state.pageProductId);
+    const pageProductIds = useBuilderStore((state) => state.pageProductIds);
     const pageData = usePage().props;
     const pageFields = pageData.checkoutFields as CheckoutField[] | undefined;
     const useBlockDefaults = pageData.checkoutUsesBlockDefaults === true;
@@ -66,7 +66,7 @@ export function CodCheckoutBlock({
         ? resolveBlockProductIdsWithPageFallback(
               props.productIds,
               props.productId,
-              pageProductId,
+              pageProductIds,
               props.usePageProductFallback !== false
           )
         : [];

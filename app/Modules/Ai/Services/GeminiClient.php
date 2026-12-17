@@ -8,8 +8,8 @@ use App\Modules\Ai\Exceptions\AiGenerationException;
 use App\Modules\Ai\Exceptions\GeminiHttpException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -41,7 +41,9 @@ class GeminiClient
             $pageToken = null;
             for ($page = 0; $page < 5; $page++) {
                 $query = ['pageSize' => 100];
-                if ($pageToken !== null) $query['pageToken'] = $pageToken;
+                if ($pageToken !== null) {
+                    $query['pageToken'] = $pageToken;
+                }
                 $data = $this->listModelsPage($apiKey, $query)->json();
                 if (! is_array($data) || (isset($data['models']) && ! is_array($data['models']))) {
                     throw new AiGenerationException('Gemini returned an invalid model list. Please try again.', 502);
@@ -57,7 +59,9 @@ class GeminiClient
                     $models[] = $match[1];
                 }
                 $next = $data['nextPageToken'] ?? null;
-                if ($next === null || $next === '') break;
+                if ($next === null || $next === '') {
+                    break;
+                }
                 if (! is_string($next) || strlen($next) > 2048 || $next === $pageToken) {
                     throw new AiGenerationException('Gemini returned an invalid model list. Please try again.', 502);
                 }
@@ -83,6 +87,7 @@ class GeminiClient
             if ($models === []) {
                 throw new AiGenerationException('No compatible Gemini text model is available for this API key. Check access and try again.', 422);
             }
+
             return $models;
         });
     }
@@ -105,7 +110,10 @@ class GeminiClient
         } catch (Throwable) {
             throw new AiGenerationException('The Gemini request failed. Please try again.', 502);
         }
-        if (! $response->successful()) throw $this->safeHttpError($response->status());
+        if (! $response->successful()) {
+            throw $this->safeHttpError($response->status());
+        }
+
         return $response;
     }
 
@@ -191,8 +199,7 @@ class GeminiClient
             $result = $this->generateContent($apiKey, $model, $requestPayload, $timeout);
         } catch (GeminiHttpException $exception) {
             if ($exception->upstreamStatus() === 400
-                && isset($requestPayload['generationConfig']['thinkingConfig'])
-                && ! preg_match('/^gemini-[3-9]/i', $model)) {
+                && isset($requestPayload['generationConfig']['thinkingConfig'])) {
                 $fallbackPayload = $requestPayload;
                 unset($fallbackPayload['generationConfig']['thinkingConfig']);
                 $result = $this->generateContent($apiKey, $model, $fallbackPayload, $timeout);

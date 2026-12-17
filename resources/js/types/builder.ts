@@ -1178,6 +1178,7 @@ export interface LandingPageFunnelSettings {
 export interface LandingPageData {
     id: number;
     product_id: number | null;
+    product_ids?: number[] | null;
     title: string;
     slug: string;
     is_default: boolean;

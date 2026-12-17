@@ -13,6 +13,7 @@ use Illuminate\Validation\ValidationException;
 class CaptureIncompleteOrderRequest extends FormRequest
 {
     private ?int $resolvedLandingPageId = null;
+
     private bool $hasCheckoutToken = false;
 
     public function authorize(): bool

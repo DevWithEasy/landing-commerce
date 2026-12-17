@@ -9,6 +9,7 @@ import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import type { FooterColumn, FooterColumnType, FooterLinkItem, HeaderLayoutPreset, HeaderLinkType, HeaderMenuItem, StorefrontFooterConfig, StorefrontHeaderConfig } from '@/types/storefront';
 import { Area, CollapsibleItem, Field, isSafeLink, moveItem, MoveButtons, Panel, Select, Toggle } from './components/HeaderFooterControls';
+import { AppearanceNav } from './components/AppearanceNav';
 
 type Named = { id: number; slug: string; name: string };
 type Titled = { id: number; slug: string; title: string };
@@ -105,6 +106,14 @@ export default function HeaderFooterPage({ headerConfig, footerConfig, defaultHe
     return <AdminLayout title={title} subtitle={t('Customize your storefront navigation and footer.', 'আপনার storefront-এর navigation ও footer সাজান।')}>
         <Head title={title} />
         <div className="space-y-5 pb-10">
+            <AppearanceNav
+                active="header-footer"
+                onBeforeNavigate={(event) => {
+                    if ((headerDirty || footerDirty) && !window.confirm(t('Unsaved changes will be lost. Leave this page?', 'অসংরক্ষিত পরিবর্তন হারিয়ে যাবে। অন্য সেকশনে যাবেন?'))) {
+                        event.preventDefault();
+                    }
+                }}
+            />
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t('Changes appear on the main storefront after saving. Campaign landing pages are not affected.', 'সংরক্ষণের পর মূল storefront-এ পরিবর্তন দেখা যাবে। ক্যাম্পেইন ল্যান্ডিং পেজ অপরিবর্তিত থাকবে।')}</div>
             <div className="sticky top-0 z-20 -mx-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/95 p-2 shadow-sm backdrop-blur">
                 <div className="flex gap-2" role="group" aria-label={t('Customizer section', 'কাস্টমাইজার বিভাগ')}>

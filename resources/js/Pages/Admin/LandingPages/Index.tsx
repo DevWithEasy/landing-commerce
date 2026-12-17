@@ -1,10 +1,12 @@
 import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { formatAdminDate } from '@/Shared/i18n/adminDate';
+import type { FormDataConvertible } from '@inertiajs/core';
 import { Head, router } from '@inertiajs/react';
 import {
     CheckCircle2,
     Copy,
     ExternalLink,
+    Eye,
     FileText,
     Layers,
     Palette,
@@ -17,14 +19,28 @@ import {
     X,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { AdminLayout } from '@/Layouts/AdminLayout';
 import { Button } from '@/Shared/Button';
 import { Pagination } from '@/Shared/Pagination';
+import { safeGalleryImageUrl } from '@/Builder/blocks/galleryImageUrl';
+import {
+    LANDING_PAGE_TEMPLATE_LABELS,
+    LANDING_PAGE_TEMPLATES,
+} from '@/Builder/templates/landingPageTemplates';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
-import type { LandingPageData, LandingPageFunnelSettings, PaginatedData } from '@/types';
+import type {
+    BlockDefinition,
+    BlockType,
+    LandingPageData,
+    LandingPageFunnelSettings,
+    PaginatedData,
+} from '@/types';
 import FunnelSettingsModal from './components/FunnelSettingsModal';
 import type { FunnelVariant, FunnelShipping, FunnelPayment } from './components/FunnelSettingsModal';
+import { LinkedProductsPicker } from './components/LinkedProductsPicker';
+
+const TemplateLivePreviewModal = lazy(() => import('@/Builder/components/TemplateLivePreviewModal'));
 
 interface ProductOption {
     id: number;
@@ -32,6 +48,9 @@ interface ProductOption {
     slug: string;
     regular_price: string | number;
     sale_price: string | number | null;
+    primary_image?: { url?: string | null } | null;
+    primaryImage?: { url?: string | null } | null;
+    images?: Array<{ url?: string | null }>;
     variants?: FunnelVariant[];
 }
 
@@ -42,6 +61,7 @@ interface LandingPagesIndexProps {
         status: string;
     };
     products: ProductOption[];
+    blockDefinitions?: Record<BlockType, BlockDefinition>;
     shippingMethods: FunnelShipping[];
     paymentMethods: FunnelPayment[];
     funnelDefaults: LandingPageFunnelSettings;
@@ -51,6 +71,7 @@ export default function LandingPagesIndex({
     landingPages,
     filters,
     products,
+    blockDefinitions,
     shippingMethods,
     paymentMethods,
     funnelDefaults,
@@ -67,7 +88,9 @@ export default function LandingPagesIndex({
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [createTitle, setCreateTitle] = useState('');
     const [createSlug, setCreateSlug] = useState('');
-    const [createProductId, setCreateProductId] = useState<string>('');
+    const [createProductIds, setCreateProductIds] = useState<number[]>([]);
+    const [createTemplateId, setCreateTemplateId] = useState<string>('');
+    const [previewTemplateId, setPreviewTemplateId] = useState<string | null>(null);
     const [createStatus, setCreateStatus] = useState<'draft' | 'published'>('draft');
     const [createIsDefault, setCreateIsDefault] = useState(false);
     const [createPrimaryColor, setCreatePrimaryColor] = useState('#16a34a');
@@ -96,7 +119,7 @@ export default function LandingPagesIndex({
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState<Record<string, string>>({});
     const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
-    const createDialog = useAdminDialogFocus(isCreateOpen, () => { if (!isSubmitting) setIsCreateOpen(false); });
+    const createDialog = useAdminDialogFocus(isCreateOpen, () => { if (!isSubmitting && !previewTemplateId) setIsCreateOpen(false); });
     const editDialog = useAdminDialogFocus(isEditOpen, () => { if (!isSubmitting) { setIsEditOpen(false); setEditingPage(null); } });
     const deleteDialog = useAdminDialogFocus(isDeleteOpen, () => { if (!isSubmitting) { setIsDeleteOpen(false); setDeletingPage(null); } });
 
@@ -146,7 +169,9 @@ export default function LandingPagesIndex({
     const openCreate = () => {
         setCreateTitle('');
         setCreateSlug('');
-        setCreateProductId(products[0]?.id ? String(products[0].id) : '');
+        setCreateProductIds(products[0]?.id ? [products[0].id] : []);
+        setCreateTemplateId('');
+        setPreviewTemplateId(null);
         setCreateStatus('draft');
         setCreateIsDefault(false);
         setCreatePrimaryColor('#16a34a');
@@ -178,17 +203,46 @@ export default function LandingPagesIndex({
         setIsDeleteOpen(true);
     };
 
+    const buildBlocksForTemplateId = (templateId: string) => {
+        const selectedTemplate = LANDING_PAGE_TEMPLATES.find((template) => template.id === templateId);
+        if (!selectedTemplate) {
+            return undefined;
+        }
+        const selectedProduct = createProductIds[0]
+            ? products.find((product) => product.id === createProductIds[0])
+            : undefined;
+        const imageUrl = safeGalleryImageUrl(
+            selectedProduct?.primary_image?.url ||
+                selectedProduct?.primaryImage?.url ||
+                selectedProduct?.images?.[0]?.url ||
+                ''
+        );
+
+        return selectedTemplate.buildBlocks(
+            (blockDefinitions || {}) as Record<BlockType, BlockDefinition>,
+            {
+                productId: selectedTemplate.usesSelectedProduct && selectedProduct ? selectedProduct.id : 0,
+                productIds: selectedTemplate.usesSelectedProduct ? createProductIds : [],
+                productTitle: selectedTemplate.usesSelectedProduct && selectedProduct ? selectedProduct.title : '',
+                imageUrl: selectedTemplate.usesSelectedProduct ? imageUrl : '',
+            }
+        );
+    };
+
     const handleCreateSubmit = (e: FormEvent) => {
         e.preventDefault();
         setIsSubmitting(true);
         setFormErrors({});
+
+        const templateBlocks = createTemplateId ? buildBlocksForTemplateId(createTemplateId) : undefined;
 
         router.post(
             '/admin/landing-pages',
             {
                 title: createTitle,
                 slug: createSlug,
-                product_id: createProductId ? parseInt(createProductId, 10) : null,
+                product_id: createProductIds[0] ?? null,
+                product_ids: createProductIds,
                 status: createStatus,
                 is_default: createIsDefault,
                 meta_seo: {
@@ -200,6 +254,7 @@ export default function LandingPagesIndex({
                     fontFamily: createFontFamily,
                 },
                 open_builder: createOpenBuilder,
+                ...(templateBlocks ? { template_blocks: JSON.parse(JSON.stringify(templateBlocks)) as FormDataConvertible } : {}),
             },
             {
                 onSuccess: () => {
@@ -601,9 +656,9 @@ export default function LandingPagesIndex({
 
             {/* Create Landing Page Modal */}
             {isCreateOpen && (
-                <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
-                    <div ref={createDialog} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby="landing-create-title" className="bg-white rounded-2xl max-w-lg max-h-[90vh] overflow-y-auto w-full p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-150">
-                        <div className="flex items-center justify-between pb-3 border-b border-gray-200 mb-4">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4">
+                    <div ref={createDialog} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby="landing-create-title" className="bg-white rounded-2xl max-w-2xl max-h-[90vh] w-full shadow-xl relative flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-gray-200">
                             <div className="flex items-center space-x-2">
                                 <Sparkles className="w-5 h-5 text-primary-600" />
                                 <h3 id="landing-create-title" className="text-lg font-bold text-gray-900">{bn ? "নতুন ল্যান্ডিং পেজ তৈরি করুন" : "Create New Landing Page"}</h3>
@@ -618,7 +673,8 @@ export default function LandingPagesIndex({
                             </button>
                         </div>
 
-                        <form onSubmit={handleCreateSubmit} className="space-y-4">
+                        <form onSubmit={handleCreateSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4 space-y-4">
                             <div>
                                 <label htmlFor="landing-create-title-input" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
                                     {bn ? "পেজের শিরোনাম *" : "Page Title *"}
@@ -666,25 +722,101 @@ export default function LandingPagesIndex({
                                 )}
                             </div>
 
+                            <LinkedProductsPicker
+                                products={products}
+                                selectedIds={createProductIds}
+                                onChange={setCreateProductIds}
+                                accent="primary"
+                                hint={bn ? "এক বা একাধিক পণ্য নির্বাচন করুন। চেকআউট ও প্রোডাক্ট উইজেটে পণ্যগুলো আগে থেকে যুক্ত হবে।" : "Select one or more products to prepopulate checkout and product widgets on the canvas."}
+                            />
+
                             <div>
-                                <label htmlFor="landing-create-product" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                                    {bn ? "সংযুক্ত পণ্য" : "Linked Product"}
-                                </label>
-                                <select id="landing-create-product"
-                                    value={createProductId}
-                                    onChange={(e) => setCreateProductId(e.target.value)}
-                                    className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 focus:outline-hidden focus:ring-2 focus:ring-primary-500 bg-white"
-                                >
-                                    <option value="">{bn ? "-- কোনো পণ্য সংযুক্ত নয় (স্বতন্ত্র) --" : "-- No product linked (Standalone) --"}</option>
-                                    {products.map((p) => (
-                                        <option key={p.id} value={p.id}>
-                                            {p.title} (৳{p.sale_price ?? p.regular_price})
-                                        </option>
-                                    ))}
-                                </select>
-                                <p className="text-[11px] text-gray-500 mt-1">
-                                    {bn ? "ল্যান্ডিং পেজ ক্যানভাসে চেকআউট ও ভ্যারিয়েন্ট নির্বাচনে পণ্যটি আগে থেকে যুক্ত হবে।" : "Prepopulates checkout and variant selectors on the landing page canvas."}
-                                </p>
+                                <div className="flex items-center justify-between mb-1.5">
+                                    <span className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
+                                        {bn ? 'শুরুর ডিজাইন / টেমপ্লেট (ঐচ্ছিক)' : 'Starting Design / Template (Optional)'}
+                                    </span>
+                                    <span className="text-[11px] text-gray-400">
+                                        {bn ? 'পরে বিল্ডার থেকেও বদলাতে পারবেন' : 'Change anytime inside Builder'}
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="radiogroup" aria-label={bn ? 'শুরুর ডিজাইন' : 'Starting design'}>
+                                    <button
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={createTemplateId === ''}
+                                        onClick={() => setCreateTemplateId('')}
+                                        className={`rounded-xl border p-2.5 text-left transition ${
+                                            createTemplateId === ''
+                                                ? 'border-primary-600 bg-primary-50/70 ring-1 ring-primary-500'
+                                                : 'border-gray-200 bg-white hover:border-gray-300'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-xs font-bold text-gray-900">
+                                                {bn ? 'খালি / বিল্ডারে বাছাই করুন' : 'Blank / Choose in Builder'}
+                                            </span>
+                                            <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">
+                                                {bn ? 'ডিফল্ট' : 'Default'}
+                                            </span>
+                                        </div>
+                                        <p className="mt-1 text-[11px] text-gray-500 line-clamp-2">
+                                            {bn ? 'বিল্ডারে গিয়ে AI, টেমপ্লেট বা খালি পেজ বেছে নিন।' : 'Pick AI design, template, or blank canvas in Builder.'}
+                                        </p>
+                                    </button>
+
+                                    {LANDING_PAGE_TEMPLATES.map((template) => {
+                                        const labelInfo = LANDING_PAGE_TEMPLATE_LABELS[template.id];
+                                        const selected = createTemplateId === template.id;
+                                        const templateTitle = bn ? labelInfo?.bnName ?? template.name : template.name;
+                                        return (
+                                            <div
+                                                key={template.id}
+                                                className={`rounded-xl border transition flex flex-col justify-between ${
+                                                    selected
+                                                        ? 'border-primary-600 bg-primary-50/70 ring-1 ring-primary-500'
+                                                        : 'border-gray-200 bg-white hover:border-gray-300'
+                                                }`}
+                                            >
+                                                <button
+                                                    type="button"
+                                                    role="radio"
+                                                    aria-checked={selected}
+                                                    onClick={() => setCreateTemplateId(template.id)}
+                                                    className="w-full p-2.5 text-left cursor-pointer"
+                                                >
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span className="text-xs font-bold text-gray-900 truncate">
+                                                            {templateTitle}
+                                                        </span>
+                                                        <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                                            {bn ? template.badge : labelInfo?.enBadge ?? template.badge}
+                                                        </span>
+                                                    </div>
+                                                    <p className="mt-1 text-[11px] text-gray-500 line-clamp-2">
+                                                        {bn ? template.description : labelInfo?.enDescription ?? template.description}
+                                                    </p>
+                                                </button>
+                                                <div className="flex items-center justify-between border-t border-gray-100 px-2.5 py-1.5">
+                                                    <span className="text-[10px] text-gray-400">
+                                                        {template.sections.length} {bn ? 'টি সেকশন' : 'sections'}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setPreviewTemplateId(template.id)}
+                                                        aria-label={`${bn ? 'টেমপ্লেট প্রিভিউ' : 'Preview template'}: ${templateTitle}`}
+                                                        className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50 transition cursor-pointer"
+                                                    >
+                                                        <Eye className="h-3 w-3" />
+                                                        <span>{bn ? 'প্রিভিউ দেখুন' : 'Preview'}</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                                {formErrors.template_blocks && (
+                                    <p className="text-xs text-rose-600 mt-1">{formErrors.template_blocks}</p>
+                                )}
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
@@ -800,7 +932,9 @@ export default function LandingPagesIndex({
                                 </span>
                             </label>
 
-                            <div className="flex items-center justify-end space-x-3 pt-3 border-t border-gray-200">
+                            </div>
+
+                            <div className="shrink-0 flex items-center justify-end space-x-3 px-6 py-4 border-t border-gray-200 bg-gray-50/70">
                                 <Button
                                     type="button"
                                     variant="secondary"
@@ -820,9 +954,9 @@ export default function LandingPagesIndex({
 
             {/* Edit Landing Page Info Modal */}
             {isEditOpen && editingPage && (
-                <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
-                    <div ref={editDialog} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby="landing-edit-title" className="bg-white rounded-2xl max-w-lg max-h-[90vh] overflow-y-auto w-full p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-150">
-                        <div className="flex items-center justify-between pb-3 border-b border-gray-200 mb-4">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4">
+                    <div ref={editDialog} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby="landing-edit-title" className="bg-white rounded-2xl max-w-lg max-h-[90vh] w-full shadow-xl relative flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-gray-200">
                             <div className="flex items-center space-x-2">
                                 <Pencil className="w-5 h-5 text-gray-700" />
                                 <h3 id="landing-edit-title" className="text-lg font-bold text-gray-900">{bn ? "ল্যান্ডিং পেজের তথ্য সম্পাদনা" : "Edit Landing Page Details"}</h3>
@@ -840,7 +974,8 @@ export default function LandingPagesIndex({
                             </button>
                         </div>
 
-                        <form onSubmit={handleEditSubmit} className="space-y-4">
+                        <form onSubmit={handleEditSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4 space-y-4">
                             <div>
                                 <label htmlFor="landing-edit-title-input" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
                                     {bn ? "পেজের শিরোনাম *" : "Page Title *"}
@@ -958,7 +1093,9 @@ export default function LandingPagesIndex({
                                 </div>
                             </div>
 
-                            <div className="flex items-center justify-end space-x-3 pt-3 border-t border-gray-200">
+                            </div>
+
+                            <div className="shrink-0 flex items-center justify-end space-x-3 px-6 py-4 border-t border-gray-200 bg-gray-50/70">
                                 <Button
                                     type="button"
                                     variant="secondary"
@@ -980,6 +1117,39 @@ export default function LandingPagesIndex({
             )}
 
             {funnelPage && <FunnelSettingsModal key={funnelPage.id} page={funnelPage} defaults={funnelDefaults} products={products} shippingMethods={shippingMethods} paymentMethods={paymentMethods} onClose={() => setFunnelPage(null)} />}
+
+            {previewTemplateId && (() => {
+                const tpl = LANDING_PAGE_TEMPLATES.find((item) => item.id === previewTemplateId);
+                if (!tpl) return null;
+                const labelInfo = LANDING_PAGE_TEMPLATE_LABELS[tpl.id];
+                const blocks = buildBlocksForTemplateId(tpl.id) ?? [];
+                return (
+                    <Suspense fallback={null}>
+                        <TemplateLivePreviewModal
+                            isOpen
+                            onClose={() => setPreviewTemplateId(null)}
+                            title={bn ? (labelInfo?.bnName ?? tpl.name) : tpl.name}
+                            badge={bn ? tpl.badge : (labelInfo?.enBadge ?? tpl.badge)}
+                            subtitle={bn ? tpl.description : (labelInfo?.enDescription ?? tpl.description)}
+                            blocks={blocks}
+                            primaryColor={createPrimaryColor}
+                            fontFamily={createFontFamily}
+                            products={products}
+                            actions={[
+                                {
+                                    label: bn ? 'এই ডিজাইন বেছে নিন' : 'Select This Design',
+                                    variant: 'primary',
+                                    icon: 'select',
+                                    onClick: () => {
+                                        setCreateTemplateId(tpl.id);
+                                        setPreviewTemplateId(null);
+                                    },
+                                },
+                            ]}
+                        />
+                    </Suspense>
+                );
+            })()}
 
             {/* Delete Confirmation Modal */}
             {isDeleteOpen && deletingPage && (

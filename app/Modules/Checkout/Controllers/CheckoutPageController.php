@@ -6,10 +6,10 @@ namespace App\Modules\Checkout\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Cart\Services\CartManagerService;
-use App\Modules\Checkout\Services\CheckoutFields;
-use App\Modules\Checkout\Support\CheckoutFormToken;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Checkout\Services\CheckoutFields;
+use App\Modules\Checkout\Support\CheckoutFormToken;
 use App\Modules\Orders\Models\Order;
 use App\Modules\PageBuilder\Support\LandingPageFunnelConfig;
 use App\Modules\Payments\Models\PaymentMethod;

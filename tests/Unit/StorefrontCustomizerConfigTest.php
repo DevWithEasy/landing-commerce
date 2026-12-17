@@ -47,7 +47,6 @@ it('sanitizes product and checkout labels, switches and colors without accepting
         ->and($config['checkout']['show_trust_note'])->toBeFalse()->and($config['checkout'])->not->toHaveKey('unknown');
 });
 
-
 it('preserves explicitly cleared nullable text and tolerates malformed saved badge text', function () {
     $card = Config::sanitizeProductCardConfig(['add_to_cart_label' => null], new SettingsService);
     $home = Config::sanitizeHomepageConfig(['trust_badges' => [['id' => 'a', 'title' => ['bad'], 'subtitle' => 2]]]);

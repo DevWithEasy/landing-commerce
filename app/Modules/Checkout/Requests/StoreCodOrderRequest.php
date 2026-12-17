@@ -6,23 +6,25 @@ namespace App\Modules\Checkout\Requests;
 
 use App\Modules\Cart\Services\CartManagerService;
 use App\Modules\Checkout\Rules\BdPhoneRule;
+use App\Modules\Checkout\Services\BlacklistService;
 use App\Modules\Checkout\Services\CheckoutFields;
 use App\Modules\Checkout\Support\CheckoutFieldDefinitions;
 use App\Modules\Checkout\Support\CheckoutFormToken;
-use App\Modules\PageBuilder\Models\LandingPage;
-use Illuminate\Validation\ValidationException;
-use App\Modules\Checkout\Services\BlacklistService;
 use App\Modules\Orders\Models\Order;
+use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\Payments\Models\PaymentMethod;
 use App\Modules\Shipping\Models\ShippingMethod;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
 
 class StoreCodOrderRequest extends FormRequest
 {
     private array $checkoutFieldSnapshot = [];
+
     private ?int $checkoutLandingPageId = null;
+
     /**
      * Determine if the user is authorized to make this request.
      */

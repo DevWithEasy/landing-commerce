@@ -174,7 +174,7 @@ export function StorefrontLayout({
 
     return (
         <div
-            className="min-h-screen flex flex-col bg-page text-ink"
+            className="min-h-screen flex flex-col bg-page text-ink overflow-x-clip"
             style={
                 {
                     '--primary-color': theme.primary_color || '#0B3B2E',
@@ -193,9 +193,9 @@ export function StorefrontLayout({
                     {headerConfig.announcement.link_url ? <StorefrontLink href={headerConfig.announcement.link_url} className="hover:underline">{headerConfig.announcement.text}</StorefrontLink> : headerConfig.announcement.text}
                     {headerConfig.elements.show_hotline && theme.store_phone && <a href={`tel:${theme.store_phone.replace(/[^+0-9]/g, '')}`} className="ml-4 whitespace-nowrap">{theme.store_phone}</a>}
                 </div>
-            ) : <div className="bg-brand text-brand-text text-[11px] sm:text-xs py-2 px-4">
-                <div className="max-w-7xl mx-auto flex items-center justify-between">
-                    <div className="flex items-center gap-4 sm:gap-6">
+            ) : <div className="bg-brand text-brand-text text-[11px] sm:text-xs py-2 px-3 sm:px-4">
+                <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:gap-6 min-w-0">
                         <span className="flex items-center gap-1.5 font-medium">
                             <Truck className="w-3.5 h-3.5 opacity-80" />
                             Free Delivery Over ৳2,000
@@ -206,7 +206,7 @@ export function StorefrontLayout({
                         </span>
                     </div>
 
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
                         {adminUser && (
                             <Link
                                 href="/admin"
@@ -238,29 +238,29 @@ export function StorefrontLayout({
 
             {/* Main Header (Single Clean Row matching mockup) */}
             <header className={`bg-header border-b border-line/80 z-40 ${headerConfig?.sticky_enabled === false ? 'relative' : 'sticky top-0'}`} style={headerConfig ? { backgroundColor: safeStorefrontColor(headerConfig.colors.bg_color, '#ffffff'), color: safeStorefrontColor(headerConfig.colors.text_color, '#1c1917'), borderColor: safeStorefrontColor(headerConfig.colors.border_color, '#e7e5e4') } : undefined}>
-                <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${headerConfig ? 'min-h-16 sm:min-h-18' : 'h-16 sm:h-18'} flex items-center justify-between gap-4 ${headerConfig?.layout_preset === 'centered_logo' ? 'lg:grid lg:grid-cols-3' : ''}`}>
+                <div className={`max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 ${headerConfig ? 'min-h-16 sm:min-h-18' : 'h-16 sm:h-18'} flex items-center justify-between gap-2 sm:gap-4 ${headerConfig?.layout_preset === 'centered_logo' ? 'lg:grid lg:grid-cols-3' : ''}`}>
                     {/* Mobile Menu Button & Brand */}
-                    <div className={`flex items-center gap-3 shrink-0 ${headerConfig?.layout_preset === 'centered_logo' ? 'lg:col-start-2 lg:row-start-1 lg:justify-self-center' : ''}`}>
+                    <div className={`flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 lg:flex-initial ${headerConfig?.layout_preset === 'centered_logo' ? 'lg:col-start-2 lg:row-start-1 lg:justify-self-center' : ''}`}>
                         <button
                             type="button"
                             onClick={() => setIsMobileMenuOpen(true)}
-                            className={`lg:hidden p-2 ${headerConfig ? 'text-inherit hover:bg-black/10' : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'} rounded-lg transition focus:outline-none focus:ring-2 focus:ring-brand`}
+                            className={`lg:hidden shrink-0 p-1.5 sm:p-2 ${headerConfig ? 'text-inherit hover:bg-black/10' : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'} rounded-lg transition focus:outline-none focus:ring-2 focus:ring-brand`}
                             aria-label="Open navigation menu"
                         >
                             <Menu className="w-6 h-6" />
                         </button>
 
-                        {headerConfig ? <Link href="/" className="flex items-center gap-2.5" aria-label={theme.store_name}>
-                            {safeStorefrontImage(headerConfig.branding.logo_url || theme.logo_url) && <SafeImage src={safeStorefrontImage(headerConfig.branding.logo_url || theme.logo_url)} alt={theme.store_name} className={`w-auto max-w-[160px] object-contain ${headerConfig.branding.logo_size === 'sm' ? 'h-7' : headerConfig.branding.logo_size === 'lg' ? 'h-12' : 'h-9'}`} />}
-                            {(headerConfig.branding.show_store_name || !safeStorefrontImage(headerConfig.branding.logo_url || theme.logo_url)) && <span className="text-lg font-serif font-bold">{theme.store_name}</span>}
-                        </Link> : <Link href="/" className="flex items-center gap-2.5">
+                        {headerConfig ? <Link href="/" className="flex items-center gap-2 min-w-0" aria-label={theme.store_name}>
+                            {safeStorefrontImage(headerConfig.branding.logo_url || theme.logo_url) && <SafeImage src={safeStorefrontImage(headerConfig.branding.logo_url || theme.logo_url)} alt={theme.store_name} className={`w-auto max-w-[110px] sm:max-w-[160px] shrink-0 object-contain ${headerConfig.branding.logo_size === 'sm' ? 'h-7' : headerConfig.branding.logo_size === 'lg' ? 'h-10 sm:h-12' : 'h-8 sm:h-9'}`} />}
+                            {(headerConfig.branding.show_store_name || !safeStorefrontImage(headerConfig.branding.logo_url || theme.logo_url)) && <span className="truncate text-base sm:text-lg font-serif font-bold">{theme.store_name}</span>}
+                        </Link> : <Link href="/" className="flex items-center gap-2 min-w-0">
                             <SafeImage
                                 src={theme.logo_url}
                                 alt={theme.store_name}
-                                className="h-9 sm:h-10 w-auto object-contain max-w-[160px]"
+                                className="h-8 sm:h-10 w-auto object-contain max-w-[110px] sm:max-w-[160px] shrink-0"
                                 fallbackText=""
                                 fallbackIcon={
-                                    <span className="text-2xl font-serif font-bold tracking-tight text-heading">
+                                    <span className="block truncate text-lg sm:text-2xl font-serif font-bold tracking-tight text-heading">
                                         {theme.store_name}
                                     </span>
                                 }
@@ -345,7 +345,7 @@ export function StorefrontLayout({
                     )}
 
                     {/* Right Search Bar & Action Icons */}
-                    <div className={`flex items-center gap-2 sm:gap-3 ${headerConfig?.layout_preset === 'centered_logo' ? 'lg:col-start-3 lg:row-start-1 lg:justify-self-end' : ''}`}>
+                    <div className={`flex items-center gap-1 sm:gap-3 shrink-0 ${headerConfig?.layout_preset === 'centered_logo' ? 'lg:col-start-3 lg:row-start-1 lg:justify-self-end' : ''}`}>
                         {headerConfig && !headerConfig.announcement.enabled && headerConfig.elements.show_hotline && theme.store_phone && <a href={`tel:${theme.store_phone.replace(/[^+0-9]/g, '')}`} className="hidden xl:inline text-xs whitespace-nowrap">{theme.store_phone}</a>}
                         {(!headerConfig || headerConfig.elements.show_search) && <><form onSubmit={handleSearchSubmit} className="hidden md:block relative w-52 xl:w-64">
                             <input
@@ -362,7 +362,7 @@ export function StorefrontLayout({
                         <button
                             type="button"
                             onClick={() => setIsMobileSearchOpen(!isMobileSearchOpen)}
-                            className={`md:hidden p-2 ${headerConfig ? 'text-inherit hover:bg-black/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'} rounded-lg transition`}
+                            className={`md:hidden p-1.5 sm:p-2 ${headerConfig ? 'text-inherit hover:bg-black/10' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'} rounded-lg transition`}
                             aria-label="Toggle search"
                         >
                             <Search className="w-5 h-5" />
@@ -371,24 +371,24 @@ export function StorefrontLayout({
                         {/* Account Navigation & Dropdown */}
                         {(!headerConfig || headerConfig.elements.show_account) && <div className="relative" ref={accountMenuRef}>
                             {adminUser ? (
-                                <div className="flex items-center bg-amber-50 hover:bg-amber-100/90 border border-amber-300/80 rounded-full pl-1.5 pr-1.5 py-1 transition shadow-xs">
+                                <div className="flex items-center bg-amber-50 hover:bg-amber-100/90 border border-amber-300/80 rounded-full px-1 py-0.5 sm:px-1.5 sm:py-1 transition shadow-xs">
                                     <Link
                                         href="/admin"
-                                        className="flex items-center gap-1.5 text-xs font-bold text-amber-900"
+                                        className="flex items-center gap-1 sm:gap-1.5 text-xs font-bold text-amber-900"
                                         title={`অ্যাডমিন প্যানেল (${adminUser.name})`}
                                     >
                                         <div className="w-6 h-6 rounded-full bg-amber-500 text-white flex items-center justify-center font-bold shadow-xs">
                                             <ShieldCheck className="w-3.5 h-3.5" />
                                         </div>
                                         <span className="hidden sm:inline-block max-w-[90px] truncate">{adminUser.name.split(' ')[0]}</span>
-                                        <span className="bg-amber-500 text-white text-[10px] uppercase font-black px-1.5 py-0.5 rounded-full tracking-wide">
+                                        <span className="bg-amber-500 text-white text-[9px] sm:text-[10px] uppercase font-black px-1 sm:px-1.5 py-0.5 rounded-full tracking-wide">
                                             Admin
                                         </span>
                                     </Link>
                                     <button
                                         type="button"
                                         onClick={() => setIsAccountDropdownOpen((prev) => !prev)}
-                                        className="p-1 ml-0.5 text-amber-800 hover:text-amber-950 rounded-full hover:bg-amber-200/60 transition"
+                                        className="p-0.5 sm:p-1 ml-0.5 text-amber-800 hover:text-amber-950 rounded-full hover:bg-amber-200/60 transition"
                                         aria-label="অ্যাডমিন মেনু খুলুন"
                                         title="অ্যাডমিন মেনু"
                                     >
@@ -428,7 +428,7 @@ export function StorefrontLayout({
                             ) : (
                                 <Link
                                     href="/customer/login"
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 border border-transparent rounded-full text-xs font-semibold transition ${
+                                    className={`flex items-center gap-1.5 px-2 sm:px-3 py-1.5 border border-transparent rounded-full text-xs font-semibold transition ${
                                         headerConfig
                                             ? 'text-inherit hover:opacity-80 hover:border-current/25'
                                             : 'text-stone-700 hover:text-heading hover:bg-page hover:border-line'
@@ -443,7 +443,7 @@ export function StorefrontLayout({
 
                             {/* Dropdown Menu */}
                             {isAccountDropdownOpen && (
-                                <div className="absolute right-0 mt-2 w-64 bg-surface rounded-xl shadow-lg border border-line/80 py-2.5 z-50">
+                                <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] bg-surface rounded-xl shadow-lg border border-line/80 py-2.5 z-50">
                                     {adminUser && (
                                         <>
                                             <div className="px-4 py-2 border-b border-stone-100">
@@ -584,7 +584,7 @@ export function StorefrontLayout({
                         {/* Wishlist Entry */}
                         {(!headerConfig || headerConfig.elements.show_wishlist) && <Link
                             href="/customer/wishlist"
-                            className={`p-2 ${headerConfig ? 'text-inherit hover:opacity-80' : 'text-gray-700 hover:text-rose-600 hover:bg-gray-100'} rounded-full transition relative`}
+                            className={`p-1.5 sm:p-2 ${headerConfig ? 'text-inherit hover:opacity-80' : 'text-gray-700 hover:text-rose-600 hover:bg-gray-100'} rounded-full transition relative`}
                             title="উইশলিস্ট | My Wishlist"
                             aria-label="Wishlist"
                         >
@@ -595,7 +595,7 @@ export function StorefrontLayout({
                         {(!headerConfig || headerConfig.elements.show_cart) && <button
                             type="button"
                             onClick={() => setIsMiniCartOpen(true)}
-                            className={`p-2 ${headerConfig ? 'text-inherit hover:opacity-80' : 'text-gray-700 hover:text-heading hover:bg-stone-100'} rounded-full transition relative`}
+                            className={`p-1.5 sm:p-2 ${headerConfig ? 'text-inherit hover:opacity-80' : 'text-gray-700 hover:text-heading hover:bg-stone-100'} rounded-full transition relative`}
                             title="Shopping Cart"
                             aria-label="Open Shopping Cart"
                         >

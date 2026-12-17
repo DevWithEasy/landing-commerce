@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Settings\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Support\AdminValidationLanguage;
 use App\Modules\Couriers\Exceptions\CourierException;
 use App\Modules\Couriers\Services\CourierManager;
 use App\Modules\Settings\Requests\TestCourierConnectionRequest;
 use App\Modules\Settings\Requests\UpdateSettingsRequest;
 use App\Modules\Settings\Services\SettingsService;
 use App\Modules\Sms\Services\SmsManager;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;

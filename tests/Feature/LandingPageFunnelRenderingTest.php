@@ -27,9 +27,11 @@ beforeEach(function () {
 });
 
 test('default checkout has no bump markup and retains global shipping without payment lookup', function () {
-    DB::enableQueryLog(); DB::flushQueryLog();
+    DB::enableQueryLog();
+    DB::flushQueryLog();
     $html = app(BlockRendererService::class)->renderAst($this->ast, ['landingPage' => $this->page, 'product' => $this->product]);
-    $queries = collect(DB::getQueryLog())->pluck('query')->implode(' '); DB::disableQueryLog();
+    $queries = collect(DB::getQueryLog())->pluck('query')->implode(' ');
+    DB::disableQueryLog();
     expect($html)->toContain('Allowed delivery')->toContain('Other delivery')->not->toContain('data-funnel-order-bump')
         ->not->toContain('name="accept_order_bump"')->not->toContain('data-funnel-free-shipping')
         ->and(strtolower($queries))->not->toContain('payment_methods');
@@ -44,9 +46,11 @@ test('custom methods and bump use active allowlists with escaped text and batche
         'payment_mode' => 'custom_methods', 'payment_method_codes' => ['cod', 'bkash', 'nagad'],
         'order_bump' => ['enabled' => true, 'product_id' => $this->product->id, 'variant_id' => $this->variant->id, 'headline' => '<b>Extra</b>', 'offer_price' => '35.25'],
     ]]);
-    DB::enableQueryLog(); DB::flushQueryLog();
+    DB::enableQueryLog();
+    DB::flushQueryLog();
     $html = app(BlockRendererService::class)->renderAst($this->ast, ['landingPage' => $this->page->fresh(), 'product' => $this->product]);
-    $queries = collect(DB::getQueryLog())->pluck('query')->all(); DB::disableQueryLog();
+    $queries = collect(DB::getQueryLog())->pluck('query')->all();
+    DB::disableQueryLog();
     expect($html)->toContain('Allowed delivery')->not->toContain('Other delivery')->toContain('name="payment_method"')
         ->toContain('Mobile pay')->toContain('Transaction ID')->not->toContain('Inactive method')
         ->toContain('data-funnel-order-bump')->toContain('35.25')->toContain('Extra')->not->toContain('<b>Extra</b>');

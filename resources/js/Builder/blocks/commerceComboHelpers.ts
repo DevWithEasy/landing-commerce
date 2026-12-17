@@ -14,11 +14,20 @@ export function resolveBlockProductIds(productIds?: number[], productId?: number
     return productId ? [productId] : [];
 }
 
-/** Resolve block product IDs, falling back to the landing page linked product unless opted out. */
+function normalizeProductIdList(input?: number[] | number | null): number[] {
+    if (Array.isArray(input)) {
+        return [...new Set(input.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0))];
+    }
+
+    const numeric = Number(input || 0);
+    return Number.isInteger(numeric) && numeric > 0 ? [numeric] : [];
+}
+
+/** Resolve block product IDs, falling back to the landing page linked products unless opted out. */
 export function resolveBlockProductIdsWithPageFallback(
     productIds?: number[],
     productId?: number,
-    pageProductId?: number | null,
+    pageProductIds?: number[] | number | null,
     usePageProductFallback = true
 ): number[] {
     const explicit = resolveBlockProductIds(productIds, productId);
@@ -26,12 +35,16 @@ export function resolveBlockProductIdsWithPageFallback(
         return explicit;
     }
 
-    return usePageProductFallback && pageProductId ? [pageProductId] : [];
+    return usePageProductFallback ? normalizeProductIdList(pageProductIds) : [];
 }
 
-/** Fill landing page linked product on newly inserted commerce blocks that lack an explicit selection. */
-export function syncDefaultProductInBlockTree(blocks: Block[], defaultProductId?: number | null): Block[] {
-    if (!defaultProductId || defaultProductId <= 0) {
+/** Fill landing page linked products on newly inserted commerce blocks that lack an explicit selection. */
+export function syncDefaultProductInBlockTree(
+    blocks: Block[],
+    defaultProductIds?: number[] | number | null
+): Block[] {
+    const resolved = normalizeProductIdList(defaultProductIds);
+    if (resolved.length === 0) {
         return blocks;
     }
 
@@ -44,6 +57,7 @@ export function syncDefaultProductInBlockTree(blocks: Block[], defaultProductId?
             const props = block.props as {
                 productId?: number;
                 productIds?: number[];
+                selectionMode?: 'single' | 'multiple';
                 usePageProductFallback?: boolean;
                 usePredefinedProducts?: boolean;
             };
@@ -57,8 +71,11 @@ export function syncDefaultProductInBlockTree(blocks: Block[], defaultProductId?
                     ...nextBlock,
                     props: {
                         ...nextBlock.props,
-                        productId: defaultProductId,
-                        productIds: [defaultProductId],
+                        productId: resolved[0],
+                        productIds: resolved,
+                        ...(block.type === 'CodCheckoutBlock' && resolved.length > 1 && !props.selectionMode
+                            ? { selectionMode: 'multiple' }
+                            : {}),
                     },
                 };
             }
@@ -67,7 +84,7 @@ export function syncDefaultProductInBlockTree(blocks: Block[], defaultProductId?
         if (nextBlock.children && nextBlock.children.length > 0) {
             nextBlock = {
                 ...nextBlock,
-                children: syncDefaultProductInBlockTree(nextBlock.children, defaultProductId),
+                children: syncDefaultProductInBlockTree(nextBlock.children, resolved),
             };
         }
 

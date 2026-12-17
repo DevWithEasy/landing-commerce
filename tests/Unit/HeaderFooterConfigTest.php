@@ -43,7 +43,6 @@ it('sanitizes structured header and footer values and bounds collections', funct
         ->and($footer['social_links']['facebook'])->toBe('');
 });
 
-
 it('keeps useful default menu links while allowing an explicitly empty menu', function () {
     $settings = new SettingsService;
     $defaults = HeaderFooterConfig::sanitizeHeaderConfig([], $settings);

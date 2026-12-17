@@ -39,6 +39,7 @@ class StoreSliderRequest extends FormRequest
             'is_active' => ['nullable', 'boolean'],
         ];
     }
+
     public function messages(): array
     {
         return $this->adminValidationMessages();
@@ -48,5 +49,4 @@ class StoreSliderRequest extends FormRequest
     {
         return $this->usesBengaliAdminLanguage() ? ['title' => 'শিরোনাম', 'image' => 'ছবি', 'mobile_image' => 'মোবাইলের ছবি', 'sort_order' => 'সাজানোর ক্রম'] : [];
     }
-
 }

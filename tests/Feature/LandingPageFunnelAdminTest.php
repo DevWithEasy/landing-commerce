@@ -8,6 +8,7 @@ use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Orders\Models\IncompleteOrder;
 use App\Modules\Orders\Models\Order;
 use App\Modules\PageBuilder\Models\LandingPage;
+use App\Modules\PageBuilder\Models\LandingPageRevision;
 use App\Modules\PageBuilder\Support\LandingPageFunnelConfig;
 use App\Modules\Payments\Models\PaymentMethod;
 use App\Modules\Shipping\Models\ShippingMethod;
@@ -47,12 +48,16 @@ test('funnel settings are restricted to landing page managers and saved sanitize
 test('invalid custom method lists, cross-product variants and excessive prices are rejected', function () {
     $this->actingAs(User::factory()->create(['role' => 'super_admin']))->withCredentials()->withUnencryptedCookie('admin_language', 'bn');
     $url = '/admin/landing-pages/'.$this->page->id.'/funnel';
-    $bad = $this->config; $bad['shipping_method_ids'] = []; $bad['payment_method_codes'] = [];
+    $bad = $this->config;
+    $bad['shipping_method_ids'] = [];
+    $bad['payment_method_codes'] = [];
     $this->patchJson($url, $bad)->assertUnprocessable()->assertJsonValidationErrors(['shipping_method_ids', 'payment_method_codes']);
-    $bad = $this->config; $bad['order_bump']['product_id'] = 999999;
+    $bad = $this->config;
+    $bad['order_bump']['product_id'] = 999999;
     $response = $this->patchJson($url, $bad)->assertUnprocessable()->assertJsonValidationErrors('order_bump.variant_id');
     expect($response->json('errors')['order_bump.variant_id'][0])->toBe('সক্রিয় পণ্যের সঠিক ভ্যারিয়েন্ট নির্বাচন করুন।');
-    $bad = $this->config; $bad['order_bump']['offer_price'] = '80.01';
+    $bad = $this->config;
+    $bad['order_bump']['offer_price'] = '80.01';
     $response = $this->patchJson($url, $bad)->assertUnprocessable()->assertJsonValidationErrors('order_bump.offer_price');
     expect($response->json('errors')['order_bump.offer_price'][0])->toBe('Offer Price বর্তমান বিক্রয়মূল্যের বেশি হতে পারবে না।');
     $this->shipping->update(['is_active' => false]);
@@ -93,8 +98,9 @@ test('funnel settings return English validation and JSON confirmation', function
     $this->patchJson($url, $disabledBump)->assertOk();
 });
 
-test('funnel settings modal can also update and sync the landing page linked product', function () {
-    $revision = \App\Modules\PageBuilder\Models\LandingPageRevision::create([
+test('funnel settings modal can also update and sync multiple landing page linked products', function () {
+    $secondProduct = Product::create(['title' => 'Extra Pack', 'slug' => 'admin-funnel-extra', 'status' => 'active', 'regular_price' => '150.00']);
+    $revision = LandingPageRevision::create([
         'landing_page_id' => $this->page->id,
         'revision_number' => 1,
         'ast_content' => [
@@ -110,19 +116,25 @@ test('funnel settings modal can also update and sync the landing page linked pro
 
     $payload = $this->config;
     $payload['product_id'] = $this->product->id;
+    $payload['product_ids'] = [$this->product->id, $secondProduct->id];
     $this->patchJson($url, $payload)
         ->assertOk()
-        ->assertJsonPath('product_id', $this->product->id);
+        ->assertJsonPath('product_id', $this->product->id)
+        ->assertJsonPath('product_ids', [$this->product->id, $secondProduct->id]);
 
     expect($this->page->fresh()->product_id)->toBe($this->product->id)
-        ->and($revision->fresh()->ast_content['blocks'][0]['props']['productIds'])->toBe([$this->product->id]);
+        ->and($this->page->fresh()->product_ids)->toBe([$this->product->id, $secondProduct->id])
+        ->and($revision->fresh()->ast_content['blocks'][0]['props']['productIds'])->toBe([$this->product->id, $secondProduct->id]);
 
     $clearPayload = $this->config;
     $clearPayload['product_id'] = null;
+    $clearPayload['product_ids'] = [];
     $this->patchJson($url, $clearPayload)
         ->assertOk()
-        ->assertJsonPath('product_id', null);
+        ->assertJsonPath('product_id', null)
+        ->assertJsonPath('product_ids', []);
 
     expect($this->page->fresh()->product_id)->toBeNull()
+        ->and($this->page->fresh()->product_ids)->toBe([])
         ->and($revision->fresh()->ast_content['blocks'][0]['props']['productIds'])->toBe([]);
 });

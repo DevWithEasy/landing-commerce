@@ -18,6 +18,7 @@ use App\Modules\PageBuilder\Services\PrimaryProductFromAst;
 use App\Modules\PageBuilder\Support\AdminAstValidation;
 use App\Modules\PageBuilder\Support\LandingPageFunnelConfig;
 use App\Modules\Payments\Models\PaymentMethod;
+use App\Modules\Settings\Services\SettingsService;
 use App\Modules\Shipping\Models\ShippingMethod;
 use App\Support\AdminValidationLanguage;
 use Illuminate\Http\JsonResponse;
@@ -65,9 +66,15 @@ class LandingPageController extends Controller
 
         $products = Product::where('status', 'active')
             ->select(['id', 'title', 'slug', 'regular_price', 'sale_price'])
-            ->with(['variants:id,product_id,name,regular_price,sale_price,stock_quantity,manage_stock'])
+            ->with([
+                'variants:id,product_id,name,regular_price,sale_price,stock_quantity,manage_stock',
+                'primaryImage',
+                'images',
+            ])
             ->orderBy('title')
             ->get();
+
+        $settingsService = app(SettingsService::class);
 
         return Inertia::render('Admin/LandingPages/Index', [
             'landingPages' => $landingPages,
@@ -76,6 +83,7 @@ class LandingPageController extends Controller
                 'status' => $status,
             ],
             'products' => $products,
+            'blockDefinitions' => BlockRegistry::getAllBlockDefinitions($settingsService->resolveBuilderPrimaryColor()),
             'shippingMethods' => ShippingMethod::active()->select(['id', 'name', 'rate'])->orderBy('sort_order')->orderBy('id')->get(),
             'paymentMethods' => PaymentMethod::forCheckout()->select(['id', 'code', 'name'])->get(),
             'funnelDefaults' => LandingPageFunnelConfig::defaults(),
@@ -97,6 +105,8 @@ class LandingPageController extends Controller
         }
         $validator = Validator::make($payload, [
             'product_id' => ['sometimes', 'nullable', 'integer', Rule::exists('products', 'id')],
+            'product_ids' => ['sometimes', 'nullable', 'array', 'max:100'],
+            'product_ids.*' => ['integer', 'min:1', 'distinct', Rule::exists('products', 'id')],
             'shipping_mode' => ['required', Rule::in(['global', 'free', 'custom_methods'])],
             'free_shipping_label' => ['nullable', 'string', 'max:120'],
             'shipping_method_ids' => [$customShipping ? 'required' : 'present', 'array', 'max:100', ...($customShipping ? ['min:1'] : [])],
@@ -121,7 +131,7 @@ class LandingPageController extends Controller
             'thank_you.whatsapp_button_text' => ['nullable', 'string', 'max:120'],
             'thank_you.whatsapp_message_prefix' => ['nullable', 'string', 'max:500'],
         ], $this->adminValidationMessages($request), $bn ? [
-            'product_id' => 'সংযুক্ত পণ্য',
+            'product_id' => 'সংযুক্ত পণ্য', 'product_ids' => 'সংযুক্ত পণ্যসমূহ', 'product_ids.*' => 'সংযুক্ত পণ্য',
             'shipping_mode' => 'Shipping পদ্ধতি', 'shipping_method_ids' => 'Shipping তালিকা', 'shipping_method_ids.*' => 'Shipping পদ্ধতি',
             'payment_mode' => 'Payment পদ্ধতি', 'payment_method_codes' => 'Payment তালিকা', 'payment_method_codes.*' => 'Payment পদ্ধতি',
             'order_bump.product_id' => 'Order Bump পণ্য', 'order_bump.variant_id' => 'Order Bump ভ্যারিয়েন্ট',
@@ -135,12 +145,14 @@ class LandingPageController extends Controller
             $variant = ProductVariant::query()->with('product')->whereKey((int) $request->input('order_bump.variant_id'))->first();
             if (! $variant || (int) $variant->product_id !== (int) $request->input('order_bump.product_id') || ! $variant->product || $variant->product->status !== 'active') {
                 $validator->errors()->add('order_bump.variant_id', $bn ? 'সক্রিয় পণ্যের সঠিক ভ্যারিয়েন্ট নির্বাচন করুন।' : 'Choose a variant belonging to the selected active product.');
+
                 return;
             }
             $price = $payload['order_bump']['offer_price'] ?? null;
             if ($price !== null && $price !== '' && ! $validator->errors()->has('order_bump.offer_price')) {
                 $toCents = static function (string $amount): int {
                     [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
+
                     return (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
                 };
                 if ($toCents((string) $price) > $toCents((string) ($variant->sale_price ?? $variant->regular_price))) {
@@ -149,23 +161,25 @@ class LandingPageController extends Controller
             }
         });
         $validated = $validator->validate();
-        $hasProductField = array_key_exists('product_id', $validated);
-        $oldProductId = $landingPage->product_id ? (int) $landingPage->product_id : null;
-        $newProductId = $hasProductField && ! empty($validated['product_id']) ? (int) $validated['product_id'] : null;
+        $hasProductField = array_key_exists('product_ids', $validated) || array_key_exists('product_id', $validated);
+        $oldProductIds = $landingPage->resolvedProductIds();
+        $newProductIds = $hasProductField ? $this->normalizeLinkedProductIds($validated) : $oldProductIds;
+        $newPrimaryProductId = $newProductIds[0] ?? null;
 
-        DB::transaction(function () use ($landingPage, $validated, $hasProductField, $oldProductId, $newProductId): void {
+        DB::transaction(function () use ($landingPage, $validated, $hasProductField, $oldProductIds, $newProductIds, $newPrimaryProductId): void {
             $updates = ['funnel_settings' => LandingPageFunnelConfig::sanitize($validated)];
             if ($hasProductField) {
-                $updates['product_id'] = $newProductId;
+                $updates['product_id'] = $newPrimaryProductId;
+                $updates['product_ids'] = $newProductIds;
             }
             $landingPage->update($updates);
 
-            if ($hasProductField && $oldProductId !== $newProductId) {
+            if ($hasProductField && $oldProductIds !== $newProductIds) {
                 $latestRevision = $landingPage->revisions()->orderByDesc('revision_number')->first();
                 if ($latestRevision && is_array($latestRevision->ast_content) && is_array($latestRevision->ast_content['blocks'] ?? null)) {
                     $astContent = $latestRevision->ast_content;
                     $changed = false;
-                    $astContent['blocks'] = $this->syncPageProductInBlocks($astContent['blocks'], $oldProductId, $newProductId, $changed);
+                    $astContent['blocks'] = $this->syncPageProductInBlocks($astContent['blocks'], $oldProductIds, $newProductIds, $changed);
                     if ($changed) {
                         $latestRevision->update(['ast_content' => $astContent]);
                     }
@@ -176,7 +190,12 @@ class LandingPageController extends Controller
         $message = $bn ? 'ফানেল সেটিংস সংরক্ষিত হয়েছে।' : 'Funnel settings saved.';
 
         return $request->expectsJson()
-            ? response()->json(['message' => $message, 'product_id' => $landingPage->product_id, 'funnel_settings' => $landingPage->funnel_settings])
+            ? response()->json([
+                'message' => $message,
+                'product_id' => $landingPage->product_id,
+                'product_ids' => $landingPage->resolvedProductIds(),
+                'funnel_settings' => $landingPage->funnel_settings,
+            ])
             : back()->with('success', $message);
     }
 
@@ -191,13 +210,16 @@ class LandingPageController extends Controller
 
         $landingPage = DB::transaction(function () use ($validated, $request): LandingPage {
             $isDefault = (bool) ($validated['is_default'] ?? false);
+            $productIds = $this->normalizeLinkedProductIds($validated);
+            $primaryProductId = $productIds[0] ?? null;
 
             if ($isDefault) {
                 LandingPage::where('is_default', true)->update(['is_default' => false]);
             }
 
             $landingPage = LandingPage::create([
-                'product_id' => $validated['product_id'] ?? null,
+                'product_id' => $primaryProductId,
+                'product_ids' => $productIds,
                 'title' => $validated['title'],
                 'slug' => strtolower(trim($validated['slug'])),
                 'is_default' => $isDefault,
@@ -205,18 +227,39 @@ class LandingPageController extends Controller
                 'meta_seo' => $validated['meta_seo'] ?? null,
             ]);
 
-            // Generate initial default AST document
+            // Generate initial AST document: validate pre-selected template blocks when supplied,
+            // otherwise keep drafts empty so Builder offers Template / AI / Blank choices.
             $settings = $validated['settings'] ?? [];
-            $initialAst = BlockRegistry::generateDefaultAst(
-                $landingPage->product_id ? (int) $landingPage->product_id : null,
-                $settings
-            );
+            $templateBlocks = $validated['template_blocks'] ?? null;
+            if (is_array($templateBlocks) && $templateBlocks !== []) {
+                $candidateAst = [
+                    'version' => 1,
+                    'settings' => array_merge([
+                        'primaryColor' => app(SettingsService::class)->resolveBuilderPrimaryColor(),
+                        'fontFamily' => 'Inter',
+                        'containerMaxWidth' => '1200px',
+                    ], $settings),
+                    'blocks' => array_values($templateBlocks),
+                ];
+                $initialAst = AdminAstValidation::validate(
+                    app(PageAstValidator::class),
+                    $candidateAst,
+                    $this->usesBengaliAdminLanguage($request)
+                );
+            } else {
+                $initialAst = BlockRegistry::generateDefaultAst(
+                    $primaryProductId,
+                    $settings,
+                    null,
+                    $productIds
+                );
 
-            // Drafts start empty so the builder can offer an explicit choice of
-            // template, AI design, or blank canvas. Published-on-create pages
-            // retain the existing starter design instead of becoming blank live pages.
-            if ($landingPage->status !== 'published') {
-                $initialAst['blocks'] = [];
+                // Drafts start empty so the builder can offer an explicit choice of
+                // template, AI design, or blank canvas. Published-on-create pages
+                // retain the existing starter design instead of becoming blank live pages.
+                if ($landingPage->status !== 'published') {
+                    $initialAst['blocks'] = [];
+                }
             }
 
             $revision = LandingPageRevision::create([
@@ -251,16 +294,23 @@ class LandingPageController extends Controller
 
         $validated = $request->validated();
         $isDefault = (bool) ($validated['is_default'] ?? false);
-        $oldProductId = $landingPage->product_id ? (int) $landingPage->product_id : null;
-        $newProductId = ! empty($validated['product_id']) ? (int) $validated['product_id'] : null;
+        $oldProductIds = $landingPage->resolvedProductIds();
+        $hasExplicitProductIds = array_key_exists('product_ids', $validated);
+        $submittedPrimaryId = ! empty($validated['product_id']) ? (int) $validated['product_id'] : null;
+        $legacyPrimaryUnchanged = ! $hasExplicitProductIds && $submittedPrimaryId === ($oldProductIds[0] ?? null);
+        $newProductIds = $legacyPrimaryUnchanged
+            ? $oldProductIds
+            : $this->normalizeLinkedProductIds($validated);
+        $newPrimaryProductId = $newProductIds[0] ?? null;
 
-        DB::transaction(function () use ($landingPage, $validated, $isDefault, $oldProductId, $newProductId): void {
+        DB::transaction(function () use ($landingPage, $validated, $isDefault, $oldProductIds, $newProductIds, $newPrimaryProductId): void {
             if ($isDefault && ! $landingPage->is_default) {
                 LandingPage::where('is_default', true)->update(['is_default' => false]);
             }
 
             $landingPage->update([
-                'product_id' => $newProductId,
+                'product_id' => $newPrimaryProductId,
+                'product_ids' => $newProductIds,
                 'title' => $validated['title'],
                 'slug' => strtolower(trim($validated['slug'])),
                 'is_default' => $isDefault,
@@ -268,12 +318,12 @@ class LandingPageController extends Controller
                 'meta_seo' => $validated['meta_seo'] ?? $landingPage->meta_seo,
             ]);
 
-            if ($oldProductId !== $newProductId) {
+            if ($oldProductIds !== $newProductIds) {
                 $latestRevision = $landingPage->revisions()->orderByDesc('revision_number')->first();
                 if ($latestRevision && is_array($latestRevision->ast_content) && is_array($latestRevision->ast_content['blocks'] ?? null)) {
                     $astContent = $latestRevision->ast_content;
                     $changed = false;
-                    $astContent['blocks'] = $this->syncPageProductInBlocks($astContent['blocks'], $oldProductId, $newProductId, $changed);
+                    $astContent['blocks'] = $this->syncPageProductInBlocks($astContent['blocks'], $oldProductIds, $newProductIds, $changed);
                     if ($changed) {
                         $latestRevision->update(['ast_content' => $astContent]);
                     }
@@ -294,12 +344,31 @@ class LandingPageController extends Controller
     }
 
     /**
-     * Synchronize landing page linked product updates onto empty or previously-synced commerce blocks.
+     * Normalize single `product_id` and multi `product_ids` payload keys into ordered unique positive IDs.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return list<int>
+     */
+    private function normalizeLinkedProductIds(array $validated): array
+    {
+        if (array_key_exists('product_ids', $validated) && is_array($validated['product_ids'])) {
+            return array_values(array_unique(array_filter(array_map('intval', $validated['product_ids']), static fn (int $id): bool => $id > 0)));
+        }
+
+        $single = ! empty($validated['product_id']) ? (int) $validated['product_id'] : 0;
+
+        return $single > 0 ? [$single] : [];
+    }
+
+    /**
+     * Synchronize landing page linked products onto empty or previously-synced commerce blocks.
      *
      * @param  list<array<string, mixed>>  $blocks
+     * @param  list<int>  $oldProductIds
+     * @param  list<int>  $newProductIds
      * @return list<array<string, mixed>>
      */
-    private function syncPageProductInBlocks(array $blocks, ?int $oldProductId, ?int $newProductId, bool &$changed): array
+    private function syncPageProductInBlocks(array $blocks, array $oldProductIds, array $newProductIds, bool &$changed): array
     {
         foreach ($blocks as $index => $block) {
             if (! is_array($block)) {
@@ -318,18 +387,18 @@ class LandingPageController extends Controller
                 $existingIds = array_values(array_filter(array_map('intval', $rawIds), static fn (int $id): bool => $id > 0));
 
                 $isEmptyOrWasSynced = $existingIds === []
-                    || ($oldProductId !== null && $existingIds === [$oldProductId]);
+                    || ($oldProductIds !== [] && $existingIds === $oldProductIds);
 
                 if ($usePredefined && $fallbackAllowed && $isEmptyOrWasSynced) {
-                    $props['productId'] = $newProductId ?? 0;
-                    $props['productIds'] = $newProductId !== null ? [$newProductId] : [];
+                    $props['productId'] = $newProductIds[0] ?? 0;
+                    $props['productIds'] = $newProductIds;
                     $blocks[$index]['props'] = $props;
                     $changed = true;
                 }
             }
 
             if (! empty($block['children']) && is_array($block['children'])) {
-                $blocks[$index]['children'] = $this->syncPageProductInBlocks($block['children'], $oldProductId, $newProductId, $changed);
+                $blocks[$index]['children'] = $this->syncPageProductInBlocks($block['children'], $oldProductIds, $newProductIds, $changed);
             }
         }
 
@@ -357,17 +426,20 @@ class LandingPageController extends Controller
             }
             $ast = AdminAstValidation::validate(app(PageAstValidator::class), $latest->ast_content, $this->usesBengaliAdminLanguage($request));
             $updates = ['status' => 'published', 'published_revision_id' => $latest->id];
-            $productId = PrimaryProductFromAst::extract($ast['blocks'] ?? []);
-            if ($productId !== null) {
-                $updates['product_id'] = $productId;
+            $productIds = PrimaryProductFromAst::extractAll($ast['blocks'] ?? []);
+            if ($productIds !== []) {
+                $updates['product_id'] = $productIds[0];
+                $updates['product_ids'] = $productIds;
             }
             $page->update($updates);
+
             return $latest;
         });
 
         if ($request->expectsJson()) {
             return response()->json(['success' => true, 'message' => $this->usesBengaliAdminLanguage($request) ? "সংস্করণ #{$revision->revision_number} প্রকাশিত হয়েছে।" : "Revision #{$revision->revision_number} published.", 'published_revision_id' => $revision->id, 'status' => 'published']);
         }
+
         return redirect()->route('admin.landing-pages.index')
             ->with('success', $this->usesBengaliAdminLanguage($request) ? "ল্যান্ডিং পেজ '{$landingPage->title}' প্রকাশিত হয়েছে: /p/{$landingPage->slug}।" : "Landing page '{$landingPage->title}' is now published and live at /p/{$landingPage->slug}.");
     }

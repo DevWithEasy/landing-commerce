@@ -19,7 +19,9 @@ use App\Modules\Setup\Commands\CommerceInstallCommand;
 use App\Modules\Setup\Commands\CommercePreflightCommand;
 use App\Modules\Sms\Services\SmsManager;
 use App\Modules\Sms\Services\SmsTemplateService;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -105,40 +107,40 @@ class AppServiceProvider extends ServiceProvider
         }
 
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('products')) {
-                if (! \Illuminate\Support\Facades\Schema::hasColumn('products', 'combo_pack_size')) {
-                    \Illuminate\Support\Facades\Schema::table('products', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (Schema::hasTable('products')) {
+                if (! Schema::hasColumn('products', 'combo_pack_size')) {
+                    Schema::table('products', function (Blueprint $table) {
                         $table->unsignedTinyInteger('combo_pack_size')->default(1)->after('has_variants');
                     });
                 }
 
-                if (! \Illuminate\Support\Facades\Schema::hasColumn('products', 'combo_colors')) {
-                    \Illuminate\Support\Facades\Schema::table('products', function (\Illuminate\Database\Schema\Blueprint $table) {
+                if (! Schema::hasColumn('products', 'combo_colors')) {
+                    Schema::table('products', function (Blueprint $table) {
                         $table->json('combo_colors')->nullable()->after('combo_pack_size');
                     });
                 }
 
-                if (! \Illuminate\Support\Facades\Schema::hasColumn('products', 'combo_sizes')) {
-                    \Illuminate\Support\Facades\Schema::table('products', function (\Illuminate\Database\Schema\Blueprint $table) {
+                if (! Schema::hasColumn('products', 'combo_sizes')) {
+                    Schema::table('products', function (Blueprint $table) {
                         $table->json('combo_sizes')->nullable()->after('combo_colors');
                     });
                 }
             }
 
             if (
-                \Illuminate\Support\Facades\Schema::hasTable('cart_items') &&
-                ! \Illuminate\Support\Facades\Schema::hasColumn('cart_items', 'combo_summary')
+                Schema::hasTable('cart_items') &&
+                ! Schema::hasColumn('cart_items', 'combo_summary')
             ) {
-                \Illuminate\Support\Facades\Schema::table('cart_items', function (\Illuminate\Database\Schema\Blueprint $table) {
+                Schema::table('cart_items', function (Blueprint $table) {
                     $table->string('combo_summary', 500)->nullable()->after('variant_id');
                 });
             }
 
             if (
                 ! $this->app->runningUnitTests() &&
-                \Illuminate\Support\Facades\Schema::hasTable('products') &&
-                \Illuminate\Support\Facades\Schema::hasColumn('products', 'combo_colors') &&
-                \Illuminate\Support\Facades\Schema::hasColumn('products', 'combo_sizes')
+                Schema::hasTable('products') &&
+                Schema::hasColumn('products', 'combo_colors') &&
+                Schema::hasColumn('products', 'combo_sizes')
             ) {
                 @file_put_contents($flagFile, '1');
             }

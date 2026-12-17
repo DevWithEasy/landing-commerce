@@ -22,6 +22,7 @@ class Setting extends Model
             app(SettingsService::class)->flushMemoryCache();
         });
     }
+
     /**
      * @var list<string>
      */

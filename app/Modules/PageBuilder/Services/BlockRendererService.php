@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Modules\PageBuilder\Services;
 
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Checkout\Services\CheckoutFields;
+use App\Modules\Checkout\Support\CheckoutFormToken;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Support\LandingPageFunnelConfig;
 use App\Modules\Payments\Models\PaymentMethod;
+use App\Modules\Settings\Services\SettingsService;
 use App\Modules\Shipping\Models\ShippingMethod;
-use Illuminate\Support\Facades\View;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 
 class BlockRendererService
@@ -79,10 +83,22 @@ class BlockRendererService
         // so CodCheckoutBlock can dynamically accept products from Order buttons even when no
         // predefined product is preloaded on the checkout block itself.
         $referencedProductIds = $this->collectReferencedProductIds($blocks);
+        if (! empty($context['products']) && $context['products'] instanceof Collection) {
+            foreach ($context['products'] as $ctxProd) {
+                if ($ctxProd instanceof Product) {
+                    $referencedProductIds[] = (int) $ctxProd->id;
+                }
+            }
+        }
         if (! empty($context['product']) && $context['product'] instanceof Product) {
             $referencedProductIds[] = (int) $context['product']->id;
         }
         $funnelPage = ($context['landingPage'] ?? null) instanceof LandingPage ? $context['landingPage'] : null;
+        if ($funnelPage) {
+            foreach ($funnelPage->resolvedProductIds() as $linkedId) {
+                $referencedProductIds[] = $linkedId;
+            }
+        }
         $hasCheckout = $this->hasCheckoutBlock($blocks);
         $funnel = LandingPageFunnelConfig::sanitize(is_array($funnelPage?->funnel_settings) ? $funnelPage->funnel_settings : []);
         if ($hasCheckout && $funnel['order_bump']['enabled'] && $funnel['order_bump']['product_id']) {
@@ -111,7 +127,7 @@ class BlockRendererService
                 : '';
             $context['themePrimaryColor'] = preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $astPrimary) === 1
                 ? strtolower($astPrimary)
-                : app(\App\Modules\Settings\Services\SettingsService::class)->resolveBuilderPrimaryColor();
+                : app(SettingsService::class)->resolveBuilderPrimaryColor();
         }
 
         $html = '';
@@ -208,9 +224,9 @@ class BlockRendererService
      * Resolve active products matching a ProductsBlock source & query configuration.
      *
      * @param  array<string, mixed>  $props
-     * @return \Illuminate\Support\Collection<int, Product>
+     * @return Collection<int, Product>
      */
-    public function resolveProductsBlockQuery(array $props): \Illuminate\Support\Collection
+    public function resolveProductsBlockQuery(array $props): Collection
     {
         $source = in_array($props['source'] ?? '', ['all', 'categories', 'manual', 'on_sale', 'latest'], true)
             ? (string) $props['source']
@@ -405,9 +421,16 @@ class BlockRendererService
                     ->values();
 
                 $product = $products->first();
-            } elseif (($props['usePageProductFallback'] ?? true) !== false && ! empty($context['product']) && $context['product'] instanceof Product) {
-                $product = $context['product']->loadMissing(['variants.images', 'images', 'primaryImage']);
-                $products = collect([$product]);
+            } elseif (($props['usePageProductFallback'] ?? true) !== false) {
+                if (! empty($context['products']) && $context['products'] instanceof Collection && $context['products']->isNotEmpty()) {
+                    $products = $context['products']->each(static function (Product $item): void {
+                        $item->loadMissing(['variants.images', 'images', 'primaryImage']);
+                    })->values();
+                    $product = $products->first();
+                } elseif (! empty($context['product']) && $context['product'] instanceof Product) {
+                    $product = $context['product']->loadMissing(['variants.images', 'images', 'primaryImage']);
+                    $products = collect([$product]);
+                }
             }
         }
 
@@ -449,13 +472,13 @@ class BlockRendererService
             }
         }
 
-        $checkoutFieldService = app(\App\Modules\Checkout\Services\CheckoutFields::class);
+        $checkoutFieldService = app(CheckoutFields::class);
         $checkoutFields = $type === 'CodCheckoutBlock' ? $checkoutFieldService->forPage($context['landingPage'] ?? null) : [];
         if ($type === 'CodCheckoutBlock' && $checkoutFieldService->usesBlockDefaults($context['landingPage'] ?? null)) {
             $checkoutFields = $checkoutFieldService->withBlockDefaults($checkoutFields, $props);
         }
         $checkoutToken = $type === 'CodCheckoutBlock'
-            ? \App\Modules\Checkout\Support\CheckoutFormToken::issue($checkoutFields, isset($context['landingPage']) ? (int) $context['landingPage']->id : null, isset($context['landingPage']) ? hash('sha256', $blockId) : null)
+            ? CheckoutFormToken::issue($checkoutFields, isset($context['landingPage']) ? (int) $context['landingPage']->id : null, isset($context['landingPage']) ? hash('sha256', $blockId) : null)
             : null;
 
         $renderedBlock = View::make($viewName, [

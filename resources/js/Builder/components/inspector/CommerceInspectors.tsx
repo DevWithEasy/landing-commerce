@@ -131,23 +131,29 @@ function PageProductSyncNotice({
     onSyncProduct?: (productId: number) => void;
 }) {
     const bn = useAdminLanguage() === 'bn';
-    const pageProductId = useBuilderStore((state) => state.pageProductId);
-    const linkedProduct = pageProductId ? products.find((p) => p.id === pageProductId) : undefined;
+    const pageProductIds = useBuilderStore((state) => state.pageProductIds);
+    const linkedProducts = pageProductIds
+        .map((id) => products.find((p) => p.id === id))
+        .filter((p): p is { id: number; title: string } => Boolean(p));
 
-    if (!linkedProduct) {
+    if (linkedProducts.length === 0) {
         return null;
     }
 
+    const linkedIds = linkedProducts.map((p) => p.id);
+    const linkedSummary = linkedProducts.map((p) => p.title).join(', ');
     const isAutoFallback = selectedIds.length === 0 && usePageProductFallback !== false;
-    const isExactSynced = selectedIds.length === 1 && selectedIds[0] === linkedProduct.id;
+    const isExactSynced =
+        selectedIds.length === linkedIds.length &&
+        linkedIds.every((id, index) => selectedIds[index] === id);
 
     if (isExactSynced) {
         return (
             <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-2 text-[11px] text-emerald-900">
                 <span className="font-semibold">
-                    {bn ? 'পেজের মূল পণ্যের সাথে সিঙ্ক করা:' : 'Synced with page product:'}{' '}
+                    {bn ? 'পেজের সংযুক্ত পণ্যের সাথে সিঙ্ক করা:' : 'Synced with linked product(s):'}{' '}
                 </span>
-                <span>{linkedProduct.title}</span>
+                <span>{linkedSummary}</span>
             </div>
         );
     }
@@ -156,27 +162,27 @@ function PageProductSyncNotice({
         return (
             <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-2 text-[11px] text-emerald-900">
                 <span className="font-semibold">
-                    {bn ? 'স্বয়ংক্রিয়ভাবে পেজের পণ্য ব্যবহৃত হচ্ছে:' : 'Using landing page product automatically:'}{' '}
+                    {bn ? 'স্বয়ংক্রিয়ভাবে পেজের পণ্য ব্যবহৃত হচ্ছে:' : 'Using landing page product(s) automatically:'}{' '}
                 </span>
-                <span>{linkedProduct.title}</span>
+                <span>{linkedSummary}</span>
             </div>
         );
     }
 
     return (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-2 text-[11px] text-indigo-900">
-            <div className="min-w-0 flex-1 truncate" title={linkedProduct.title}>
-                <span className="font-semibold">{bn ? 'পেজের পণ্য:' : 'Page product:'} </span>
-                <span>{linkedProduct.title}</span>
+            <div className="min-w-0 flex-1 truncate" title={linkedSummary}>
+                <span className="font-semibold">{bn ? 'পেজের পণ্য:' : 'Page product(s):'} </span>
+                <span>{linkedSummary}</span>
             </div>
             <button
                 type="button"
                 onClick={() => {
                     if (onSyncProduct) {
-                        onSyncProduct(linkedProduct.id);
+                        onSyncProduct(linkedIds[0]);
                     } else {
-                        onChange('productIds', [linkedProduct.id]);
-                        onChange('productId', linkedProduct.id);
+                        onChange('productIds', linkedIds);
+                        onChange('productId', linkedIds[0]);
                     }
                     onChange('usePageProductFallback', true);
                 }}

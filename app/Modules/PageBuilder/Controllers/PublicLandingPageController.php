@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\PageBuilder\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Catalog\Models\Product;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Services\BlockRendererService;
 use App\Modules\PageBuilder\Services\PrimaryProductFromAst;
-use App\Modules\Catalog\Models\Product;
-use App\Modules\Tracking\Services\TrackingService;
 use App\Modules\Settings\Actions\ApplyIndustryThemePresetAction;
 use App\Modules\Settings\Actions\UndoIndustryThemePresetAction;
 use App\Modules\Settings\Services\SettingsService;
+use App\Modules\Tracking\Services\TrackingService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -85,17 +85,24 @@ class PublicLandingPageController extends Controller
         }
 
         $ast = $revision->ast_content;
+        $linkedProducts = $landingPage->resolvedProducts();
         if ($isPreview) {
-            $previewProductId = PrimaryProductFromAst::extract($ast['blocks'] ?? []);
-            if ($previewProductId !== null && $previewProductId !== $landingPage->product_id) {
-                $landingPage->setRelation('product', Product::with(['variants.images', 'images', 'primaryImage'])->find($previewProductId));
+            $previewProductIds = PrimaryProductFromAst::extractAll($ast['blocks'] ?? []);
+            if ($previewProductIds !== [] && $previewProductIds !== $landingPage->resolvedProductIds()) {
+                $linkedProducts = Product::with(['variants.images', 'images', 'primaryImage'])
+                    ->whereIn('id', $previewProductIds)
+                    ->get()
+                    ->sortBy(static fn (Product $p): int => (int) array_search((int) $p->id, $previewProductIds, true))
+                    ->values();
+                $landingPage->setRelation('product', $linkedProducts->first());
             }
         }
 
         // 4. Render blocks through BlockRendererService
         $context = [
             'landingPage' => $landingPage,
-            'product' => $landingPage->product,
+            'product' => $linkedProducts->first() ?? $landingPage->product,
+            'products' => $linkedProducts,
         ];
 
         // A previously published revision without an explicit color used the store CTA as a

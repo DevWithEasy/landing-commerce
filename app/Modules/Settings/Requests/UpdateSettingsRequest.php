@@ -66,6 +66,7 @@ class UpdateSettingsRequest extends FormRequest
             'ai_enabled' => ['nullable', 'boolean'],
         ];
     }
+
     public function messages(): array
     {
         return $this->adminValidationMessages();
@@ -75,5 +76,4 @@ class UpdateSettingsRequest extends FormRequest
     {
         return $this->usesBengaliAdminLanguage() ? ['title' => 'শিরোনাম', 'image' => 'ছবি', 'mobile_image' => 'মোবাইলের ছবি', 'sort_order' => 'সাজানোর ক্রম'] : [];
     }
-
 }

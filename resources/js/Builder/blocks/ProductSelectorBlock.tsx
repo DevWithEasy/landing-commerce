@@ -29,7 +29,7 @@ export function ProductSelectorBlock({
     isEditor = false,
 }: ProductSelectorBlockComponentProps) {
     const availableProducts = useBuilderStore((state) => state.availableProducts);
-    const pageProductId = useBuilderStore((state) => state.pageProductId);
+    const pageProductIds = useBuilderStore((state) => state.pageProductIds);
     const [selectedVariantMap, setSelectedVariantMap] = useState<Record<number, number>>({});
     const [variantModalProduct, setVariantModalProduct] = useState<Product | null>(null);
     const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
@@ -73,7 +73,7 @@ export function ProductSelectorBlock({
     const productIds = resolveBlockProductIdsWithPageFallback(
         props.productIds,
         props.productId,
-        pageProductId,
+        pageProductIds,
         props.usePageProductFallback !== false
     );
 

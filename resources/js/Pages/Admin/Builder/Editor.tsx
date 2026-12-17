@@ -51,7 +51,7 @@ export default function Editor({
     const {
         ast,
         setAst,
-        setPageProductId,
+        setPageProductIds,
         setAvailableProducts,
         setAvailableCategories,
         addBlock,
@@ -154,9 +154,16 @@ export default function Editor({
         setLoadedAst(initialAst);
     }, [initialAst, setAst]);
 
+    const linkedProductIds = useMemo(() => {
+        if (Array.isArray(landingPage.product_ids) && landingPage.product_ids.length > 0) {
+            return landingPage.product_ids.map((id) => Number(id)).filter((id) => id > 0);
+        }
+        return landingPage.product_id ? [landingPage.product_id] : [];
+    }, [landingPage.product_id, landingPage.product_ids]);
+
     useEffect(() => {
-        setPageProductId(landingPage.product_id ?? null);
-    }, [landingPage.product_id, setPageProductId]);
+        setPageProductIds(linkedProductIds);
+    }, [linkedProductIds, setPageProductIds]);
 
     useEffect(() => {
         setAvailableProducts(products as unknown as import('@/types').Product[]);
@@ -351,13 +358,15 @@ export default function Editor({
 
         let initialProps = { ...def.defaultProps };
 
-        // Pre-fill target product for commerce blocks
+        // Pre-fill target product(s) for commerce blocks
         if (blockType === 'ProductSelectorBlock' || blockType === 'CodCheckoutBlock') {
-            const defaultProdId = landingPage.product_id || (products[0]?.id ?? 0);
+            const defaultProdIds = linkedProductIds.length > 0
+                ? linkedProductIds
+                : (products[0]?.id ? [products[0].id] : []);
             initialProps = {
                 ...initialProps,
-                productId: defaultProdId,
-                productIds: defaultProdId ? [defaultProdId] : [],
+                productId: defaultProdIds[0] ?? 0,
+                productIds: defaultProdIds,
             };
         }
 
@@ -385,7 +394,7 @@ export default function Editor({
     // Ready sections are inserted at page level so their nested blocks stay within AST depth limits.
     const insertSection = (id: SectionPresetId, index?: number) => {
         const built = buildSectionPreset(id, blockDefinitions);
-        const [block] = syncDefaultProductInBlockTree([built], landingPage.product_id);
+        const [block] = syncDefaultProductInBlockTree([built], linkedProductIds);
         if (addBlock(block, null, index)) {
             // Select the purpose-built content block so its controls open immediately.
             setSelectedBlockId(block.children?.[block.children.length - 1]?.id ?? block.id);
@@ -496,7 +505,7 @@ export default function Editor({
 
     const handleInsertAiDesign = (generatedBlocks: Block[]) => {
         // Insert the reviewed design at the page root in either generation mode.
-        const syncedBlocks = syncDefaultProductInBlockTree(generatedBlocks, landingPage.product_id);
+        const syncedBlocks = syncDefaultProductInBlockTree(generatedBlocks, linkedProductIds);
         if (addBlocks(syncedBlocks, null)) { setIsAiOpen(false); return; }
         return useBuilderStore.getState().operationError || (bn ? 'ডিজাইন যোগ করা যায়নি।' : 'Could not add the design.');
     };

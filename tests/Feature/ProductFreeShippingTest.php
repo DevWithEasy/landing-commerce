@@ -5,6 +5,10 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Checkout\Support\CheckoutFieldDefinitions;
+use App\Modules\Checkout\Support\CheckoutFormToken;
+use App\Modules\Orders\Models\IncompleteOrder;
+use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\Shipping\Models\District;
 use App\Modules\Shipping\Models\ShippingMethod;
 use App\Modules\Shipping\Models\ShippingZone;
@@ -171,7 +175,7 @@ test('free-shipping product bypasses custom funnel shipping methods and records 
         'manage_stock' => true,
     ]);
 
-    $page = \App\Modules\PageBuilder\Models\LandingPage::create([
+    $page = LandingPage::create([
         'title' => 'Custom Shipping Funnel',
         'slug' => 'custom-ship-free-product',
         'status' => 'published',
@@ -182,8 +186,8 @@ test('free-shipping product bypasses custom funnel shipping methods and records 
         ],
     ]);
 
-    $token = \App\Modules\Checkout\Support\CheckoutFormToken::issue(
-        \App\Modules\Checkout\Support\CheckoutFieldDefinitions::defaults(),
+    $token = CheckoutFormToken::issue(
+        CheckoutFieldDefinitions::defaults(),
         $page->id,
         'block'
     );
@@ -198,7 +202,7 @@ test('free-shipping product bypasses custom funnel shipping methods and records 
         'items' => [['variant_id' => $freeVariant->id, 'quantity' => 1]],
     ])->assertOk()->assertJsonPath('captured', true);
 
-    $lead = \App\Modules\Orders\Models\IncompleteOrder::where('draft_token', 'free_ship_lead_1234')->firstOrFail();
+    $lead = IncompleteOrder::where('draft_token', 'free_ship_lead_1234')->firstOrFail();
     expect((float) $lead->estimated_shipping_fee)->toBe(0.0)
         ->and((float) $lead->estimated_total)->toBe(1500.0);
 

@@ -213,7 +213,9 @@ final class StorefrontCustomizerConfig
 
     private static function boolean(mixed $value, bool $default): bool
     {
-        return match ($value) { true, 1, '1' => true, false, 0, '0' => false, default => $default };
+        return match ($value) {
+            true, 1, '1' => true, false, 0, '0' => false, default => $default
+        };
     }
 
     /** @param list<string> $allowed */

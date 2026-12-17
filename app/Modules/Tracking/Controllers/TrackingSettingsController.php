@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Tracking\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Support\AdminValidationLanguage;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\Settings\Services\SettingsService;
 use App\Modules\Tracking\Requests\UpdateTrackingSettingsRequest;
 use App\Modules\Tracking\Services\TrackingService;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;

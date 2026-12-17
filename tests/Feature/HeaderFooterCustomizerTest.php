@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Modules\Media\Models\MediaAsset;
+use App\Modules\PageBuilder\Models\LandingPage;
+use App\Modules\PageBuilder\Models\LandingPageRevision;
 use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -83,7 +85,6 @@ test('referenced raster media can be used as a header logo', function () {
     expect(app(SettingsService::class)->getHeaderConfig()['branding']['logo_url'])->toBe(Storage::disk('public')->url($path));
 });
 
-
 test('saving one side leaves the other unconfigured and preserves legacy rendering', function () {
     $payload = headerFooterPayload();
     $payload['headerConfig']['announcement']['text'] = 'Header only';
@@ -123,8 +124,8 @@ test('custom header and footer do not appear in campaign landing pages', functio
     $settings = app(SettingsService::class);
     $settings->set('storefront.header_config', json_encode(['announcement' => ['text' => 'Unique storefront header marker']]), 'appearance');
     $settings->set('storefront.footer_config', json_encode(['bottom_bar' => ['copyright_text' => 'Unique storefront footer marker']]), 'appearance');
-    $page = \App\Modules\PageBuilder\Models\LandingPage::create(['title' => 'Campaign', 'slug' => 'campaign-example', 'status' => 'published']);
-    $revision = \App\Modules\PageBuilder\Models\LandingPageRevision::create(['landing_page_id' => $page->id, 'revision_number' => 1, 'ast_content' => ['version' => 1, 'settings' => [], 'blocks' => []]]);
+    $page = LandingPage::create(['title' => 'Campaign', 'slug' => 'campaign-example', 'status' => 'published']);
+    $revision = LandingPageRevision::create(['landing_page_id' => $page->id, 'revision_number' => 1, 'ast_content' => ['version' => 1, 'settings' => [], 'blocks' => []]]);
     $page->update(['published_revision_id' => $revision->id]);
     $this->get('/p/campaign-example')->assertOk()->assertDontSee('Unique storefront header marker')->assertDontSee('Unique storefront footer marker');
 });

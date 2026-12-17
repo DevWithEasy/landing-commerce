@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Checkout\Actions\ProcessCodOrderAction;
+use App\Modules\Checkout\Exceptions\InsufficientStockException;
 use App\Modules\Checkout\Support\CheckoutFieldDefinitions;
 use App\Modules\Checkout\Support\CheckoutFormToken;
 use App\Modules\Orders\Models\Order;
@@ -46,7 +47,8 @@ test('signed landing page free shipping and bump price are authoritative and sto
 test('unsigned or tampered page identifiers never grant free shipping or a bump', function () {
     $payload = ['name' => 'Customer', 'phone' => '01712345678', 'address' => 'Dhaka', 'district' => 'Dhaka', 'idempotency_key' => (string) Str::uuid(), 'landing_page_id' => $this->page->id, 'shipping_method_id' => $this->paid->id, 'items' => [['variant_id' => $this->variant->id, 'quantity' => 1]]];
     $this->postJson(route('checkout.cod.store'), $payload)->assertCreated()->assertJsonPath('order.landing_page_id', null)->assertJsonPath('order.shipping_fee', '75.50');
-    $payload['idempotency_key'] = (string) Str::uuid(); $payload['checkout_form'] = 'forged';
+    $payload['idempotency_key'] = (string) Str::uuid();
+    $payload['checkout_form'] = 'forged';
     $this->postJson(route('checkout.cod.store'), $payload)->assertUnprocessable()->assertJsonValidationErrors('checkout_form');
 });
 
@@ -56,11 +58,14 @@ test('custom shipping and payment restrict choices and empty allowlists fail clo
     $other = ShippingMethod::create(['name' => 'Other', 'code' => 'other-funnel', 'rate' => '20.00', 'is_active' => true]);
     $this->page->update(['funnel_settings' => ['shipping_mode' => 'custom_methods', 'shipping_method_ids' => [$this->paid->id], 'payment_mode' => 'custom_methods', 'payment_method_codes' => ['cod']]]);
     $action = app(ProcessCodOrderAction::class);
-    $invalid = $this->payload; $invalid['shipping_method_id'] = $other->id;
+    $invalid = $this->payload;
+    $invalid['shipping_method_id'] = $other->id;
     expect(fn () => $action->execute($invalid))->toThrow(InvalidArgumentException::class);
-    $invalid = $this->payload; $invalid['payment_method'] = 'nagad';
+    $invalid = $this->payload;
+    $invalid['payment_method'] = 'nagad';
     expect(fn () => $action->execute($invalid))->toThrow(InvalidArgumentException::class);
-    $valid = $this->payload; $valid['shipping_method_id'] = null;
+    $valid = $this->payload;
+    $valid['shipping_method_id'] = null;
     expect($action->execute($valid)->shipping_fee)->toBe('75.50');
     $this->page->update(['funnel_settings' => ['shipping_mode' => 'custom_methods', 'shipping_method_ids' => []]]);
     $valid['idempotency_key'] = (string) Str::uuid();
@@ -70,8 +75,9 @@ test('custom shipping and payment restrict choices and empty allowlists fail clo
 test('a bump sharing the main variant cannot bypass stock checks and rolls back atomically', function () {
     $this->variant->update(['stock_quantity' => 1]);
     $this->page->update(['funnel_settings' => ['order_bump' => ['enabled' => true, 'product_id' => $this->product->id, 'variant_id' => $this->variant->id, 'offer_price' => '1.00']]]);
-    $payload = $this->payload; $payload['accept_order_bump'] = true;
-    expect(fn () => app(ProcessCodOrderAction::class)->execute($payload))->toThrow(\App\Modules\Checkout\Exceptions\InsufficientStockException::class);
+    $payload = $this->payload;
+    $payload['accept_order_bump'] = true;
+    expect(fn () => app(ProcessCodOrderAction::class)->execute($payload))->toThrow(InsufficientStockException::class);
     expect($this->variant->fresh()->stock_quantity)->toBe(1)->and(Order::count())->toBe(0);
 });
 

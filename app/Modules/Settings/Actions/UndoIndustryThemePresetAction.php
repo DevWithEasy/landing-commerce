@@ -44,6 +44,7 @@ final class UndoIndustryThemePresetAction
                 $entry = $entries[$key];
                 if (! $entry['present']) {
                     Setting::query()->where('key', $key)->delete();
+
                     continue;
                 }
                 $row = Setting::query()->firstOrNew(['key' => $key]);

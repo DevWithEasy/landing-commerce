@@ -1,6 +1,6 @@
 import { useAdminPageLabels } from '@/Shared/i18n/adminPageLabels';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import {
     Globe,
     Layers,
@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import { AdminLayout } from '@/Layouts/AdminLayout';
 import { Button } from '@/Shared/Button';
 import { StorefrontColorsEditor } from '@/Shared/StorefrontColorsEditor';
+import { AppearanceNav } from './components/AppearanceNav';
 import type { StorefrontColorKey, StorefrontColors, ThemeSettingsProps } from '@/types';
 
 export default function ThemeSettingsPage({
@@ -153,10 +154,22 @@ export default function ThemeSettingsPage({
         >
             <Head title={t("Appearance & Theme - Admin")} />
 
-            <Link href="/admin/appearance/presets" onClick={event => { if (hasUnsavedChanges && !window.confirm(bn ? 'অসংরক্ষিত পরিবর্তন হারিয়ে যাবে। থিম প্রিসেটে যাবেন?' : 'Unsaved changes will be lost. Go to theme presets?')) event.preventDefault(); }} className="mb-5 flex max-w-5xl items-center justify-between gap-3 rounded-2xl border border-primary-200 bg-primary-50 p-4 text-sm text-primary-900 transition hover:border-primary-400 focus-visible:outline-2 focus-visible:outline-primary-600">
-                <span className="flex items-center gap-3"><Sparkles className="h-5 w-5 shrink-0" /><span><strong className="block">{bn ? 'ইন্ডাস্ট্রি থিম প্রিসেট' : 'Industry Theme Presets'}</strong><span className="text-xs">{bn ? 'এক ক্লিকে স্টোরের ডিজাইন সাজান।' : 'Refresh your storefront design in one click.'}</span></span></span>
-                <span aria-hidden="true">→</span>
-            </Link>
+            <AppearanceNav
+                active="theme"
+                className="mb-5 max-w-5xl"
+                onBeforeNavigate={(event) => {
+                    if (
+                        hasUnsavedChanges &&
+                        !window.confirm(
+                            bn
+                                ? 'অসংরক্ষিত পরিবর্তন হারিয়ে যাবে। অন্য সেকশনে যাবেন?'
+                                : 'Unsaved changes will be lost. Leave this page?'
+                        )
+                    ) {
+                        event.preventDefault();
+                    }
+                }}
+            />
 
             <form onSubmit={handleSubmit} className="space-y-8 max-w-5xl">
                 {/* 1. Storefront Mode */}

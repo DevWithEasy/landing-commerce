@@ -138,6 +138,7 @@ final class AdminAstValidation
         if (preg_match("/^z-index value '(.*)' exceeds maximum permitted limit of (\d+) to prevent clickjacking overlays\.$/s", $message, $match)) {
             return "Clickjacking প্রতিরোধে z-index মান '{$match[1]}' সর্বোচ্চ {$match[2]} হতে পারে।";
         }
+
         return $message;
     }
 }

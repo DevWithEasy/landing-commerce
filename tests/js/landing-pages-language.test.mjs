@@ -23,7 +23,7 @@ test('landing page list language keeps data, search, publish and deletion workfl
     Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: text => { copied = text; return Promise.resolve(); } } } });
     const page = { id: 7, title: 'Merchant Campaign', slug: 'my-campaign', product_id: 2, status: 'published', is_default: true, meta_seo: { title: 'Stored SEO title', description: 'Stored SEO description' }, revisions_count: 2, updated_at: '2026-03-02T12:00:00Z', product: { id: 2, title: 'Merchant Product', regular_price: '1500.00', sale_price: '1200.00' } };
     const draft = { id: 8, title: 'Draft Campaign', slug: 'draft-abc', status: 'draft', is_default: false, revisions_count: 1, updated_at: '2026-03-02T12:00:00Z', product: null };
-    const data = { landingPages: { data: [page, draft], from: 1, to: 2, total: 2, links: [{ label: '&laquo; Previous', url: null }, { label: '1', url: '/admin/landing-pages?page=1', active: true }, { label: '2', url: '/admin/landing-pages?page=2' }, { label: 'Next &raquo;', url: '/admin/landing-pages?page=2' }] }, filters: { search: '', status: '' }, products: [{ id: 2, title: 'Merchant Product', regular_price: '1500.00', sale_price: '1200.00' }] };
+    const data = { landingPages: { data: [page, draft], from: 1, to: 2, total: 2, links: [{ label: '&laquo; Previous', url: null }, { label: '1', url: '/admin/landing-pages?page=1', active: true }, { label: '2', url: '/admin/landing-pages?page=2' }, { label: 'Next &raquo;', url: '/admin/landing-pages?page=2' }] }, filters: { search: '', status: '' }, products: [{ id: 2, title: 'Merchant Product', regular_price: '1500.00', sale_price: '1200.00' }, { id: 3, title: 'Second Offer Product', regular_price: '900.00', sale_price: null }] };
     const root = createRoot(document.getElementById('root'));
     try {
         await act(async () => root.render(React.createElement(Page, data)));
@@ -76,7 +76,7 @@ test('landing page list language keeps data, search, publish and deletion workfl
         assert.match(createDialog.textContent, /Merchant Product/);
         await act(async () => reactProps(createDialog.querySelector('form')).onSubmit({ preventDefault() {} }));
         assert.equal(requests.at(-1)[1], '/admin/landing-pages');
-        assert.deepEqual(requests.at(-1)[2], { title: 'Special Offer', slug: 'custom-slug', product_id: 2, status: 'published', is_default: false, meta_seo: { title: 'Original SEO title', description: 'Original SEO description' }, settings: { primaryColor: '#112233', fontFamily: 'Poppins' }, open_builder: true });
+        assert.deepEqual(requests.at(-1)[2], { title: 'Special Offer', slug: 'custom-slug', product_id: 2, product_ids: [2], status: 'published', is_default: false, meta_seo: { title: 'Original SEO title', description: 'Original SEO description' }, settings: { primaryColor: '#112233', fontFamily: 'Poppins' }, open_builder: true });
         await act(async () => { requests.at(-1)[3].onError({ title: 'Server error unchanged' }); requests.at(-1)[3].onFinish(); });
         await switchTo('en'); assert.match(createDialog.textContent, /Server error unchanged/); assert.equal(title.value, 'Special Offer');
         await act(async () => document.querySelector('[aria-labelledby="landing-create-title"] [aria-label="Close"]').click());
@@ -104,5 +104,24 @@ test('landing page list language keeps data, search, publish and deletion workfl
         await switchTo('en'); assert.match(editDialog.textContent, /Server slug error unchanged/); assert.equal(editSlug.value, 'updated-campaign');
         assert.equal(page.title, 'Merchant Campaign'); assert.equal(page.meta_seo.description, 'Stored SEO description');
         await act(async () => editDialog.querySelector('[aria-label="Close"]').click());
+
+        await act(async () => button('Create Landing Page').click());
+        const tplDialog = document.querySelector('[aria-labelledby="landing-create-title"]');
+        const tplTitle = document.getElementById('landing-create-title-input');
+        await act(async () => reactProps(tplTitle).onChange({ target: { value: 'Fashion Deal' } }));
+        const secondProductBox = [...tplDialog.querySelectorAll('label')].find(el => el.textContent.includes('Second Offer Product')).querySelector('input[type=checkbox]');
+        await act(async () => secondProductBox.click());
+        const fashionRadio = [...tplDialog.querySelectorAll('[role=radio]')].find(el => el.textContent.includes('Fashion & Clothing'));
+        await act(async () => fashionRadio.click());
+        assert.equal(fashionRadio.getAttribute('aria-checked'), 'true');
+        await switchTo('bn');
+        assert.match(tplDialog.textContent, /ফ্যাশন ও পোশাক/);
+        await switchTo('en');
+        await act(async () => reactProps(tplDialog.querySelector('form')).onSubmit({ preventDefault() {} }));
+        assert.deepEqual(requests.at(-1)[2].product_ids, [2, 3]);
+        assert.ok(Array.isArray(requests.at(-1)[2].template_blocks));
+        assert.ok(requests.at(-1)[2].template_blocks.some(b => b.type === 'SizeGuideBlock'));
+        assert.deepEqual(requests.at(-1)[2].template_blocks.find(b => b.type === 'CodCheckoutBlock').props.productIds, [2, 3]);
+        await act(async () => { requests.at(-1)[3].onSuccess(); requests.at(-1)[3].onFinish(); });
     } finally { await act(async () => root.unmount()); dom.window.close(); delete globalThis.navigator; }
 });

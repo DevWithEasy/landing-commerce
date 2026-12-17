@@ -55,8 +55,8 @@ test('unconfigured and reset editor defaults respect legacy homepage switches', 
         ->and($sections['hero_slider']['view_all_label'])->toBe('');
     $this->actingAs(User::factory()->create(['role' => 'super_admin']))->get('/admin/appearance/storefront')
         ->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('homepageConfig.sections.0.enabled', false)
-            ->where('defaultHomepageConfig.sections.0.enabled', false));
+        ->where('homepageConfig.sections.0.enabled', false)
+        ->where('defaultHomepageConfig.sections.0.enabled', false));
     $settings->set('storefront.homepage_config', json_encode(['sections' => [['key' => 'hero_slider', 'enabled' => true]]]), 'appearance');
     $this->post('/admin/appearance/storefront/reset', ['section' => 'homepage'])->assertSessionHasNoErrors();
     expect($settings->getHomepageConfig()['sections'][0]['enabled'])->toBeFalse();

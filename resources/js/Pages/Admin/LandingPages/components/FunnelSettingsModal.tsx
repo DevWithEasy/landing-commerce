@@ -6,6 +6,7 @@ import { Button } from '@/Shared/Button';
 import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import type { LandingPageData, LandingPageFunnelSettings } from '@/types';
+import { LinkedProductsPicker } from './LinkedProductsPicker';
 
 export interface FunnelVariant { id: number; product_id: number; name: string; regular_price: string | number; sale_price: string | number | null; stock_quantity: number; manage_stock: boolean }
 export interface FunnelProduct { id: number; title: string; regular_price?: string | number; sale_price?: string | number | null; variants?: FunnelVariant[] }
@@ -18,7 +19,12 @@ const label = 'mb-1 block text-xs font-semibold text-slate-700';
 export default function FunnelSettingsModal({ page, defaults, products, shippingMethods, paymentMethods, onClose }: Props) {
     const bn = useAdminLanguage() === 'bn';
     const t = (en: string, bangla: string) => bn ? bangla : en;
-    const [linkedProductId, setLinkedProductId] = useState<string>(() => (page.product_id ? String(page.product_id) : ''));
+    const [linkedProductIds, setLinkedProductIds] = useState<number[]>(() => {
+        if (Array.isArray(page.product_ids) && page.product_ids.length > 0) {
+            return [...new Set(page.product_ids.map((id) => Number(id)).filter((id) => id > 0))];
+        }
+        return page.product_id ? [page.product_id] : [];
+    });
     const [form, setForm] = useState<LandingPageFunnelSettings>(() => ({ ...structuredClone(defaults), ...page.funnel_settings,
         order_bump: { ...defaults.order_bump, ...page.funnel_settings?.order_bump },
         thank_you: { ...defaults.thank_you, ...page.funnel_settings?.thank_you },
@@ -35,7 +41,7 @@ export default function FunnelSettingsModal({ page, defaults, products, shipping
     const missingPayment = form.payment_method_codes.filter(code => !paymentMethods.some(method => method.code === code));
     const save = () => {
         setBusy(true); setErrors({});
-        const payload = JSON.parse(JSON.stringify({ ...form, product_id: linkedProductId ? Number(linkedProductId) : null, order_bump: { ...bump, offer_price: bump.offer_price === '' ? null : bump.offer_price } })) as Record<string, FormDataConvertible>;
+        const payload = JSON.parse(JSON.stringify({ ...form, product_id: linkedProductIds[0] ?? null, product_ids: linkedProductIds, order_bump: { ...bump, offer_price: bump.offer_price === '' ? null : bump.offer_price } })) as Record<string, FormDataConvertible>;
         router.patch(`/admin/landing-pages/${page.id}/funnel`, payload, { preserveScroll: true, onSuccess: onClose, onError: setErrors, onFinish: () => setBusy(false) });
     };
     return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"><div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="funnel-modal-title" tabIndex={-1} className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
@@ -44,20 +50,13 @@ export default function FunnelSettingsModal({ page, defaults, products, shipping
             <p className="rounded-lg bg-indigo-50 p-3 text-xs leading-5 text-indigo-900">{t('These settings affect only this landing page. Checkout prices and stock are verified on the server.', 'এই সেটিংস শুধু এই landing page-এ প্রযোজ্য। Checkout-এর দাম ও Stock server যাচাই করে।')}</p>
             {Object.keys(errors).length > 0 && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"><p className="font-semibold">{t('Please correct these fields:', 'নিচের তথ্যগুলো ঠিক করুন:')}</p>{Object.entries(errors).map(([key, message]) => <p key={key} className="break-words text-xs">{key.replace(/^order_bump\./, `${t('Order Bump', 'অর্ডার বাম্প')} → `).replace(/^thank_you\./, `${t('Thank You', 'ধন্যবাদ বার্তা')} → `)}: {message}</p>)}</div>}
             <fieldset disabled={busy} className="space-y-2 disabled:opacity-60">
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                    <label>
-                        <span className={label}>{t('Linked Product', 'সংযুক্ত পণ্য')}</span>
-                        <select className={control} value={linkedProductId} onChange={e => setLinkedProductId(e.target.value)}>
-                            <option value="">{t('-- No product linked (Standalone) --', '-- কোনো পণ্য সংযুক্ত নয় (স্বতন্ত্র) --')}</option>
-                            {products.map(product => (
-                                <option key={product.id} value={product.id}>
-                                    {product.title}{(product.sale_price ?? product.regular_price) !== undefined ? ` (৳${product.sale_price ?? product.regular_price})` : ''}
-                                </option>
-                            ))}
-                        </select>
-                        <span className="mt-1 block text-[11px] text-slate-500">{t('Automatically syncs with checkout and product selector widgets on this landing page.', 'এই ল্যান্ডিং পেজের চেকআউট ও প্রোডাক্ট উইজেটের সাথে স্বয়ংক্রিয়ভাবে সিঙ্ক হবে।')}</span>
-                    </label>
-                </div>
+                <LinkedProductsPicker
+                    products={products}
+                    selectedIds={linkedProductIds}
+                    onChange={setLinkedProductIds}
+                    accent="indigo"
+                    hint={t('Select one or more products. Syncs automatically with checkout and product widgets on this landing page.', 'এক বা একাধিক পণ্য নির্বাচন করুন। এই ল্যান্ডিং পেজের চেকআউট ও প্রোডাক্ট উইজেটের সাথে স্বয়ংক্রিয়ভাবে সিঙ্ক হবে।')}
+                />
                 <details open className="rounded-xl border border-slate-200"><summary className="cursor-pointer px-4 py-3 text-sm font-bold text-slate-900">1. {t('Shipping', 'ডেলিভারি / শিপিং')}</summary><div className="space-y-3 border-t border-slate-100 p-4">
                     <label><span className={label}>{t('Shipping mode', 'ডেলিভারি পদ্ধতি')}</span><select className={control} value={form.shipping_mode} onChange={e => setForm(old => ({ ...old, shipping_mode: e.target.value as LandingPageFunnelSettings['shipping_mode'] }))}><option value="global">{t('Global methods', 'স্টোরের পদ্ধতি')}</option><option value="free">{t('Free delivery', 'ফ্রি ডেলিভারি')}</option><option value="custom_methods">{t('Specific methods', 'নির্দিষ্ট পদ্ধতি')}</option></select></label>
                     {form.shipping_mode === 'free' && <label><span className={label}>{t('Free delivery label', 'ফ্রি ডেলিভারির নাম')}</span><input className={control} maxLength={120} value={form.free_shipping_label} onChange={e => setForm(old => ({ ...old, free_shipping_label: e.target.value }))} /></label>}

@@ -32,7 +32,6 @@ final class CheckoutFieldDefinitions
      * Validate an ordered list of merchant-managed fields. IDs are stable and
      * never derived from labels, so label changes cannot overwrite old orders.
      *
-     * @param  mixed  $fields
      * @param  array<string, mixed>  $messages
      * @param  array<string, string>  $attributes
      * @return list<array<string, mixed>>
@@ -123,11 +122,13 @@ final class CheckoutFieldDefinitions
             throw ValidationException::withMessages(['values' => 'The submitted checkout fields are invalid.']);
         }
         $valid = Validator::make(['values' => $values], $rules, [], $attributes)->validate()['values'];
+
         return array_map(static function (array $field) use ($valid): array {
             $value = $valid[$field['id']] ?? null;
             if ($field['type'] === 'checkbox') {
                 $value = $value === null ? false : filter_var($value, FILTER_VALIDATE_BOOLEAN);
             }
+
             return ['id' => $field['id'], 'label' => $field['label'], 'type' => $field['type'], 'value' => $value];
         }, $custom);
     }

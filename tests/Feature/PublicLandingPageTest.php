@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Models\LandingPageRevision;
@@ -376,7 +377,7 @@ test('draft landing page returns 404 for public visitor even with preview query 
 });
 
 test('draft landing page returns 200 with preview banner and auto-sync script for authenticated admin', function () {
-    $admin = \App\Models\User::factory()->create([
+    $admin = User::factory()->create([
         'role' => 'super_admin',
     ]);
 
@@ -397,6 +398,6 @@ test('draft landing page returns 200 with preview banner and auto-sync script fo
     $response = $this->actingAs($admin)->get('/p/draft-winter-jacket?preview=1');
     $response->assertOk();
     $response->assertSee('প্রিভিউ মোড (Preview Mode)');
-    $response->assertSee('var pageId = ' . $draftPage->id, false);
+    $response->assertSee('var pageId = '.$draftPage->id, false);
     $response->assertSee('RELOAD_PREVIEW');
 });
