@@ -56,31 +56,42 @@ function buildTemplate(defs: Record<BlockType, BlockDefinition>, initial: Templa
         general: 'এখানে আপনার পণ্যের বিবরণ লিখুন।', fashion: 'পোশাকের ফিট, কাপড় ও সাইজ সম্পর্কে নিজের তথ্য লিখুন।', cosmetics: 'উপাদান, ব্যবহারবিধি ও প্রয়োজনীয় সতর্কতা লিখুন।', electronics: 'প্রযুক্তিগত বৈশিষ্ট্য ও ব্যবহার সম্পর্কে নিজের তথ্য লিখুন।', collection: 'এখানে আপনার কালেকশনের বিবরণ লিখুন।',
     };
     const specLabels = category === 'cosmetics' ? ['উপাদান', 'পরিমাণ', 'ব্যবহারবিধি', 'সতর্কতা'] : category === 'electronics' ? ['মডেল', 'সামঞ্জস্য', 'পাওয়ার', 'বক্সে যা আছে'] : ['উপাদান', 'সাইজ', 'রং', 'অন্যান্য তথ্য'];
+    // Phase 4.4 template showcase: premium designVariant + semantic surface rhythm (light/soft/tinted, dark hero/footer).
+    const heroVariant: Record<Category, string> = {
+        general: 'editorial-split', fashion: 'centered-minimal', cosmetics: 'immersive-banner', electronics: 'spotlight-dark', collection: 'editorial-split',
+    };
+    const surfaces = {
+        light: { surfaceStyle: 'light', backgroundColor: '#ffffff' },
+        soft: { surfaceStyle: 'soft', backgroundColor: '#f8fafc' },
+        tinted: { surfaceStyle: 'tinted', backgroundColor: 'color-mix(in srgb, var(--lc-primary, #16a34a) 7%, #ffffff)' },
+    } as const;
+    const surfaceProps = (tone: keyof typeof surfaces) => ({ surfaceStyle: surfaces[tone].surfaceStyle });
+    const surfaceStyleOf = (tone: keyof typeof surfaces) => ({ backgroundColor: surfaces[tone].backgroundColor });
     const hero = make('HeroBlock', {
-        badgeText: '', headline: name || titles[category], subheadline: descriptions[category], ctaText: 'অর্ডার করতে দেখুন', ctaTarget: '#cod-checkout',
+        designVariant: heroVariant[category], badgeText: '', headline: name || titles[category], subheadline: descriptions[category], ctaText: 'অর্ডার করতে দেখুন', ctaTarget: '#cod-checkout',
         trustNote: '', secondaryCtaText: '', secondaryCtaTarget: '', imageUrl: image, imagePosition: 'right', showImagePlaceholder: !image,
     }, { backgroundColor: category === 'cosmetics' ? '#fff7f8' : category === 'fashion' ? '#faf7f2' : category === 'electronics' ? '#f1f5f9' : '#f8fafc' });
-    const details = make('ImageTextBlock', { title: 'পণ্যের বিস্তারিত', description: descriptions[category], imageUrl: image, altText: image ? imageAlt : '', imagePosition: 'left', mobileImagePosition: 'first', showButton: false, buttonText: '', buttonTarget: '' });
-    const gallery = make('ImageGalleryBlock', { title: 'পণ্যের ছবি', description: '', galleryImages: image ? [{ id: 'product-image', imageUrl: image, altText: imageAlt, caption: '', visible: true }] : [] });
-    const specs = make('ProductSpecificationsBlock', { title: category === 'cosmetics' ? 'উপাদান ও ব্যবহার' : 'পণ্যের তথ্য', description: '', specRows: specLabels.map((label, index) => ({ id: `spec-${index + 1}`, label, value: '', visible: true })) });
+    const details = make('ImageTextBlock', { ...surfaceProps('tinted'), title: 'পণ্যের বিস্তারিত', description: descriptions[category], imageUrl: image, altText: image ? imageAlt : '', imagePosition: 'left', mobileImagePosition: 'first', showButton: false, buttonText: '', buttonTarget: '' }, surfaceStyleOf('tinted'));
+    const gallery = make('ImageGalleryBlock', { ...surfaceProps('soft'), title: 'পণ্যের ছবি', description: '', galleryImages: image ? [{ id: 'product-image', imageUrl: image, altText: imageAlt, caption: '', visible: true }] : [] }, surfaceStyleOf('soft'));
+    const specs = make('ProductSpecificationsBlock', { ...surfaceProps('light'), title: category === 'cosmetics' ? 'উপাদান ও ব্যবহার' : 'পণ্যের তথ্য', description: '', specRows: specLabels.map((label, index) => ({ id: `spec-${index + 1}`, label, value: '', visible: true })) }, surfaceStyleOf('light'));
     const product = category === 'collection'
-        ? make('ProductsBlock', { title: 'পণ্য দেখুন', subtitle: '', source: 'all', productIds: [], categoryIds: [], showCategoryTabs: true, orderButtonText: 'অর্ডার করুন' })
-        : make('ProductSelectorBlock', { usePageProductFallback: false, productId, productIds: resolvedIds, selectionMode: resolvedIds.length > 1 ? 'multiple' : 'single', defaultSelection: 'first', badgeText: '', productBadges: {}, orderButtonText: 'অর্ডার করুন' });
+        ? make('ProductsBlock', { title: 'পণ্য দেখুন', subtitle: '', source: 'all', productIds: [], categoryIds: [], showCategoryTabs: true, orderButtonText: 'অর্ডার করুন', ...surfaceProps('light') }, surfaceStyleOf('light'))
+        : make('ProductSelectorBlock', { usePageProductFallback: false, productId, productIds: resolvedIds, selectionMode: resolvedIds.length > 1 ? 'multiple' : 'single', defaultSelection: 'first', badgeText: '', productBadges: {}, orderButtonText: 'অর্ডার করুন', ...surfaceProps('light') }, surfaceStyleOf('light'));
     const checkout = make('CodCheckoutBlock', {
         usePageProductFallback: false, usePredefinedProducts: category !== 'collection', productId: category === 'collection' ? 0 : productId,
         productIds: category !== 'collection' ? resolvedIds : [], selectionMode: category === 'collection' || resolvedIds.length > 1 ? 'multiple' : 'single',
         defaultSelection: category === 'collection' ? 'none' : 'first', defaultSelectedId: 0,
         buttonText: 'অর্ডার কনফার্ম করুন', headerTitle: 'অর্ডারের তথ্য দিন', showHeaderBadge: false, showHeaderSubtitle: false, showTrustBadges: false,
         showDiscountBadge: false, badgeText: '', productBadges: {}, trustText1: '', trustText2: '', privacyNoticeText: '',
-    });
-    const delivery = make('DeliveryPaymentBlock', { title: 'ডেলিভারি ও পেমেন্ট', items: [
-        { id: 'area', title: 'ডেলিভারি এলাকা', description: '', visible: true }, { id: 'time', title: 'ডেলিভারি সময়', description: '', visible: true },
-        { id: 'charge', title: 'ডেলিভারি চার্জ', description: '', visible: true }, { id: 'payment', title: 'পেমেন্ট পদ্ধতি', description: '', visible: true },
-    ] });
-    const policy = make('DeliveryReturnPolicyBlock', { title: 'ডেলিভারি ও রিটার্ন নীতি', deliveryText: '', returnText: '', deliveryLink: '', returnLink: '', showDelivery: true, showReturn: true });
-    const contact = make('BusinessContactBlock', { title: 'যোগাযোগ করুন', businessName, phone, email, address: '', businessHours: '', websiteUrl: '', contactLinks: [] });
+    }, surfaceStyleOf('soft'));
+    const delivery = make('DeliveryPaymentBlock', { ...surfaceProps('tinted'), title: 'ডেলিভারি ও পেমেন্ট', items: [
+        { id: 'area', title: 'ডেলিভারি এলাকা', description: '', visible: true, icon: 'map-pin' }, { id: 'time', title: 'ডেলিভারি সময়', description: '', visible: true, icon: 'clock' },
+        { id: 'charge', title: 'ডেলিভারি চার্জ', description: '', visible: true, icon: 'banknote' }, { id: 'payment', title: 'পেমেন্ট পদ্ধতি', description: '', visible: true, icon: 'credit-card' },
+    ] }, surfaceStyleOf('tinted'));
+    const policy = make('DeliveryReturnPolicyBlock', { ...surfaceProps('light'), title: 'ডেলিভারি ও রিটার্ন নীতি', deliveryText: '', returnText: '', deliveryLink: '', returnLink: '', showDelivery: true, showReturn: true }, surfaceStyleOf('light'));
+    const contact = make('BusinessContactBlock', { ...surfaceProps('light'), title: 'যোগাযোগ করুন', businessName, phone, email, address: '', businessHours: '', websiteUrl: '', contactLinks: [] }, surfaceStyleOf('light'));
     const footer = make('FooterBlock', { brandName: businessName, phone, email, address: '', copyright: '', groups: [] });
-    const size = category === 'fashion' ? [make('SizeGuideBlock', { title: 'সাইজ গাইড', instructions: '', imageUrl: '', altText: '', sizeUnit: '', sizeChart: { columns: [{ id: 'size', label: 'সাইজ' }, { id: 'measure-1', label: 'মাপ ১' }, { id: 'measure-2', label: 'মাপ ২' }], rows: [{ id: 'row-1', cells: ['', '', ''], visible: true }] } })] : [];
+    const size = category === 'fashion' ? [make('SizeGuideBlock', { title: 'সাইজ গাইড', instructions: '', imageUrl: '', altText: '', sizeUnit: '', sizeChart: { columns: [{ id: 'size', label: 'সাইজ' }, { id: 'measure-1', label: 'মাপ ১' }, { id: 'measure-2', label: 'মাপ ২' }], rows: [{ id: 'row-1', cells: ['', '', ''], visible: true }] } }, surfaceStyleOf('soft'))] : [];
     return [hero, product, gallery, details, specs, ...size, delivery, policy, checkout, contact, footer];
 }
 

@@ -136,6 +136,22 @@ class PublicLandingPageController extends Controller
         $settings = $ast['settings'] ?? [];
         $metaSeo = $landingPage->meta_seo ?? [];
 
+        // Universal `--lc-*` theme tokens for the published page shell. Only the
+        // page-stable primary pair crosses into the shell: legacy campaign colors
+        // win over the AST value so preset recoloring stays isolated. The remaining
+        // tokens are composed in `show.blade.php` from the revision's own AST
+        // settings with this shell's historical literal fallbacks, keeping published
+        // campaigns visually immune to global theme/preset changes
+        // (IndustryThemePresetActionsTest).
+        $tokenPrimary = is_string($context['themePrimaryColor'] ?? null)
+            ? $context['themePrimaryColor']
+            : (is_string($astPrimary) ? $astPrimary : null);
+        $resolvedTokens = app(SettingsService::class)->resolveBuilderThemeTokens($tokenPrimary);
+        $themeTokens = [
+            'primaryColor' => $resolvedTokens['primaryColor'],
+            'primarySoft' => $resolvedTokens['primarySoft'],
+        ];
+
         $trackingService = app(TrackingService::class);
         $resolvedTracking = $trackingService->getResolvedSettings($landingPage);
 
@@ -162,6 +178,7 @@ class PublicLandingPageController extends Controller
             'revision' => $revision,
             'renderedBlocksHtml' => $renderedBlocksHtml,
             'settings' => $settings,
+            'themeTokens' => $themeTokens,
             'metaSeo' => $metaSeo,
             'trackingHead' => $trackingHead,
             'trackingBody' => $trackingBody,

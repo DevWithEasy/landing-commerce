@@ -19,11 +19,11 @@ export function SizeGuideBlock({ props, isEditor = false }: { props: SizeGuideBl
                 {props.guideImagePosition === 'above' && guideImage}
                 {columns.length > 0 && rows.length > 0 && (
                     <div className="mt-5 max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label={`${props.title || 'Size guide'} — scrollable size chart`}>
-                        <table data-lc-el="table" aria-label={props.title || 'Size guide'} className="w-full border-collapse text-left text-sm" style={{ minWidth: `${Math.max(320, columns.length * 120)}px` }}>
-                            <thead><tr>{columns.map((column, index) => <th key={column.id} scope="col" data-lc-el="header" className="border-b border-slate-300 px-3 py-3 text-left font-semibold text-slate-900">{column.label?.trim() || `Column ${index + 1}`}</th>)}</tr></thead>
+                        <table data-lc-el="table" aria-label={props.title || 'Size guide'} className="w-full border-collapse overflow-hidden rounded-2xl border border-slate-200 text-left text-sm shadow-xs" style={{ minWidth: `${Math.max(320, columns.length * 120)}px` }}>
+                            <thead><tr>{columns.map((column, index) => <th key={column.id} scope="col" data-lc-el="header" className="border-b border-slate-300 bg-slate-100/80 px-3 py-3 text-left font-semibold text-slate-900 first:rounded-l-full last:rounded-r-full">{column.label?.trim() || `Column ${index + 1}`}</th>)}</tr></thead>
                             <tbody>{rows.map((row) => <tr key={row.id} data-lc-el="row" className="border-b border-slate-200">
                                 {columns.map((column, index) => index === 0
-                                    ? <th key={column.id} scope="row" data-lc-el="cell" className="whitespace-pre-line break-words px-3 py-3 text-left font-semibold text-slate-800">{row.cells[index]?.trim() ? row.cells[index] : isEditor ? 'সাইজ লিখুন' : '—'}</th>
+                                    ? <th key={column.id} scope="row" data-lc-el="cell" className="whitespace-pre-line break-words px-3 py-3 text-left font-semibold text-slate-800">{row.cells[index]?.trim() ? row.cells[index] : isEditor ? <span className="inline-flex items-center rounded-full border border-dashed border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-500">সাইজ লিখুন</span> : '—'}</th>
                                     : <td key={column.id} data-lc-el="cell" className="whitespace-pre-line break-words px-3 py-3 text-slate-700">{row.cells[index]?.trim() ? row.cells[index] : '—'}</td>)}
                             </tr>)}</tbody>
                         </table>

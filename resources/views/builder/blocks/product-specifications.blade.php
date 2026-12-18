@@ -33,10 +33,10 @@
             </dl>
         @else
             <div class="mt-6 w-full overflow-x-auto">
-                <table aria-label="{{ $title !== '' ? $title : 'Product specifications' }}" class="w-full table-fixed border-collapse text-left text-sm">
+                <table aria-label="{{ $title !== '' ? $title : 'Product specifications' }}" class="w-full table-fixed border-collapse overflow-hidden rounded-2xl border border-slate-200 text-left text-sm shadow-xs">
                     <tbody>
                         @foreach($rows as $row)
-                            <tr data-lc-el="row" class="border-b border-slate-200">
+                            <tr data-lc-el="row" class="border-b border-slate-200 last:border-b-0 odd:bg-white even:bg-slate-50/70">
                                 <th scope="row" data-lc-el="label" class="w-2/5 break-words px-3 py-3 align-top font-semibold text-slate-700">{{ $row['label'] }}</th>
                                 <td data-lc-el="value" class="whitespace-pre-line break-words px-3 py-3 align-top text-slate-900">{{ $row['value'] }}</td>
                             </tr>

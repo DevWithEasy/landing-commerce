@@ -2,6 +2,7 @@ import { BadgeCheck, ChevronLeft, ChevronRight, MapPin, Quote, Star } from 'luci
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { SafeImage } from '@/Shared/SafeImage';
 import { safeCheckoutCss } from './codCheckoutDesign';
+import { surfaceBackground } from './surfaces';
 import { clampTestimonialRating, resolveTestimonialItems } from './testimonialItems';
 import type { BlockStyles, TestimonialBlockProps, TestimonialItem } from '@/types/builder';
 
@@ -91,7 +92,7 @@ function TestimonialCard({
             >
                 {props.showQuoteIcon !== false && (
                     <span
-                        className="flex h-9 w-9 items-center justify-center rounded-full"
+                        className="flex h-9 w-9 items-center justify-center rounded-full shadow-xs ring-1 ring-black/5"
                         style={{ backgroundColor: accentSoft, color: accentColor }}
                     >
                         <Quote className="h-4 w-4" />
@@ -122,7 +123,10 @@ function TestimonialCard({
                 )}
             </div>
 
-            <blockquote style={{ margin: 0 }}>
+            <blockquote
+                style={{ margin: 0, backgroundColor: `color-mix(in srgb, ${accentColor} 4%, transparent)` }}
+                className="rounded-xl px-4 py-3"
+            >
                 <p style={quoteStyle} data-lc-el="quote">
                     &ldquo;{item.quote}&rdquo;
                 </p>
@@ -203,7 +207,7 @@ export function TestimonialBlock({
     const [isPaused, setIsPaused] = useState(false);
 
     const sectionStyle: CSSProperties = {
-        backgroundColor: styles.backgroundColor,
+        backgroundColor: styles.backgroundColor ?? surfaceBackground(props.surfaceStyle, accentColor),
         background: styles.background,
         color: styles.color,
         paddingTop: styles.paddingTop,
@@ -391,7 +395,7 @@ export function TestimonialBlock({
                                 aria-label={`Go to testimonial ${index + 1}`}
                                 aria-current={index === activeIndex}
                                 data-lc-el="dot"
-                                className="h-2 rounded-full transition-all"
+                                className="h-2 rounded-full transition-all duration-300 ease-out"
                                 style={{
                                     width: index === activeIndex ? '24px' : '8px',
                                     backgroundColor:

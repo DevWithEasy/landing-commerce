@@ -21,7 +21,7 @@
     if ($buttonTextColor) $btnCustomStyle .= 'color: ' . e($buttonTextColor) . ';';
 @endphp
 
-<div {!! $styleAttribute !!} class="lc-block-root fixed {{ $isTop ? 'top-0' : 'bottom-0' }} left-0 right-0 z-40 bg-slate-900/95 backdrop-blur-md text-white py-2.5 sm:py-3 px-3 sm:px-4 border-{{ $isTop ? 'b' : 't' }} border-slate-700 shadow-2xl transition-all">
+<div {!! $styleAttribute !!} class="lc-block-root fixed {{ $isTop ? 'top-0' : 'bottom-0' }} left-0 right-0 z-40 bg-slate-900/95 backdrop-blur-md text-white py-2.5 sm:py-3 px-3 sm:px-4 border-{{ $isTop ? 'b' : 't' }} border-slate-700 shadow-[0_-8px_30px_rgba(2,6,23,0.45)] transition-all">
     <div class="max-w-6xl mx-auto flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-4">
         <div class="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
             @if($priceText !== '')

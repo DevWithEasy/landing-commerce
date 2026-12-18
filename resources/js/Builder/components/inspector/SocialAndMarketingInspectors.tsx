@@ -73,6 +73,20 @@ export function ReviewsBlockInspector({
 
     return (
         <div className="space-y-2">
+            <ControlSection title={t("Design")} icon={Palette}>
+                <SelectControl
+                    label={t("Design Variant")}
+                    value={(p.designVariant as string) || ''}
+                    options={[
+                        { label: t("Default (Classic)"), value: '' },
+                        { label: t("Verified Cards"), value: 'verified-cards' },
+                        { label: t("Quote Wall"), value: 'quote-wall' },
+                        { label: t("Compact Strip"), value: 'compact-strip' },
+                    ]}
+                    onChange={(value) => onChange('designVariant', value as ReviewsBlockProps['designVariant'])}
+                />
+            </ControlSection>
+
             <ControlSection title={t("Reviews Header")} icon={Star} defaultOpen>
                 <TextControl
                     label={t("Section Title")}
@@ -543,6 +557,21 @@ export function CountdownTimerBlockInspector({
 
     return (
         <div className="space-y-2">
+            <ControlSection title={t("Design")} icon={Clock} defaultOpen>
+                <SelectControl
+                    label={t("Variant")}
+                    value={p.designVariant === 'clean-pill' || p.designVariant === 'flip-cards' || p.designVariant === 'dark-urgency' ? p.designVariant : ''}
+                    options={[
+                        { label: t("Original"), value: '' },
+                        { label: t("Clean Pill"), value: 'clean-pill' },
+                        { label: t("Flip Cards"), value: 'flip-cards' },
+                        { label: t("Dark Urgency"), value: 'dark-urgency' },
+                    ]}
+                    onChange={(value) =>
+                        onChange('designVariant', value === 'clean-pill' || value === 'flip-cards' || value === 'dark-urgency' ? value : undefined)
+                    }
+                />
+            </ControlSection>
             <ControlSection title={t("Timer & Urgency")} icon={Clock} defaultOpen>
                 <SelectControl
                     label={t("Timer Mode")}

@@ -148,7 +148,7 @@
                     @endphp
 
                     {{-- Traditional E-commerce Product Card --}}
-                    <div data-lc-el="card" class="product-selection-card group/card relative flex flex-col justify-between rounded-2xl border border-gray-200 transition-all p-4 bg-white shadow-xs hover:shadow-lg hover:border-primary-500 h-full"
+                    <div data-lc-el="card" class="product-selection-card group/card relative flex flex-col justify-between rounded-2xl border border-gray-200 transition-all p-4 bg-white shadow-sm hover:shadow-xl hover:border-primary-500 h-full"
                         data-product-id="{{ $item->id }}"
                         data-variant-id="{{ $firstVariantId }}"
                         data-price="{{ $itemEffectivePrice }}"
@@ -221,7 +221,7 @@
 
                                 @if($showPrice)
                                     <div class="flex items-baseline space-x-2 mb-2">
-                                        <span data-lc-el="price" class="selector-card-price text-base font-extrabold text-primary-600">
+                                        <span data-lc-el="price" class="selector-card-price text-base font-extrabold text-primary-600 tabular-nums">
                                             ৳{{ number_format($itemEffectivePrice, 0) }}
                                         </span>
                                         @if($hasDiscount)
@@ -249,7 +249,7 @@
                             <button type="button"
                                 style="{{ $btnCustomStyle }}"
                                 data-lc-el="button"
-                                class="card-order-btn w-full py-2.5 px-4 text-xs font-bold rounded-xl text-white bg-primary-600 hover:bg-primary-700 active:bg-primary-800 shadow-xs transition flex items-center justify-center space-x-1.5 cursor-pointer {{ $buttonPulse ? 'animate-pulse' : '' }}"
+                                class="card-order-btn w-full py-2.5 px-4 text-xs font-bold rounded-xl text-white bg-primary-600 hover:bg-primary-700 active:bg-primary-800 shadow-sm hover:shadow-md transition flex items-center justify-center space-x-1.5 cursor-pointer {{ $buttonPulse ? 'animate-pulse' : '' }}"
                                 data-product-id="{{ $item->id }}"
                                 data-has-variants="{{ $hasVariants ? '1' : '0' }}"
                                 data-is-combo="{{ $isCombo ? '1' : '0' }}">

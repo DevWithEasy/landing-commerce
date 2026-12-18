@@ -45,7 +45,7 @@ export function FloatingChatBlock({
     const [isOpen, setIsOpen] = useState<boolean>(Boolean(props.defaultOpen) || isEditor);
 
     const isLeft = props.position === 'bottom-left';
-    const primaryColor = props.primaryColor || pagePrimaryColor || '#f96d16';
+    const primaryColor = props.primaryColor || pagePrimaryColor || '#22c55e';
     const buttonLabel = (props.buttonLabel ?? 'কথা বলুন').trim();
     const greetingTitle = props.greetingTitle || 'সাহায্য প্রয়োজন?';
     const greetingSubtitle =
@@ -147,7 +147,7 @@ export function FloatingChatBlock({
             {isOpen && (
                 <div
                     data-lc-el="panel"
-                    className="w-72 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+                    className="w-72 overflow-hidden rounded-2xl border border-white/50 bg-white/92 backdrop-blur-md shadow-2xl"
                 >
                     <div
                         className="px-4 py-3 text-white"
@@ -164,7 +164,7 @@ export function FloatingChatBlock({
                                 <X className="h-3.5 w-3.5" />
                             </button>
                         </div>
-                        <p className="mt-0.5 text-[11px] text-white/90 leading-snug">
+                        <p className="mt-1 inline-flex rounded-full bg-white/15 px-2 py-0.5 text-[10.5px] text-white/95 leading-snug">
                             {greetingSubtitle}
                         </p>
                     </div>
@@ -183,7 +183,7 @@ export function FloatingChatBlock({
                                     target={ch.href.startsWith('http') ? '_blank' : undefined}
                                     rel={ch.href.startsWith('http') ? 'noopener noreferrer' : undefined}
                                     onClick={isEditor ? (e) => e.preventDefault() : undefined}
-                                    className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 transition hover:border-slate-200 hover:bg-slate-100"
+                                    className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 min-h-11 transition hover:border-slate-200 hover:bg-slate-100"
                                 >
                                     <span
                                         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full shadow-xs"
@@ -211,7 +211,7 @@ export function FloatingChatBlock({
                 data-lc-el="trigger"
                 onClick={() => setIsOpen((prev) => !prev)}
                 style={{ backgroundColor: primaryColor }}
-                className={`relative inline-flex items-center gap-2 rounded-full px-4 py-3 text-xs font-bold text-white shadow-xl transition hover:opacity-95 active:scale-95 cursor-pointer ${
+                className={`relative inline-flex items-center gap-2 rounded-full px-4 py-3 min-h-11 text-xs font-bold text-white shadow-xl transition hover:opacity-95 active:scale-95 cursor-pointer ${
                     pulse && !isOpen ? 'ring-4 ring-black/10' : ''
                 }`}
             >

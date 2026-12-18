@@ -44,6 +44,7 @@ class LandingPageBuilderController extends Controller
         ]);
 
         $themePrimaryColor = $this->settingsService->resolveBuilderPrimaryColor();
+        $themeTokens = $this->settingsService->resolveBuilderThemeTokens();
         $latestRevision = $landingPage->revisions->first();
         $initialAst = $latestRevision?->ast_content ?? BlockRegistry::generateDefaultAst($landingPage->product_id, [], $themePrimaryColor);
 
@@ -84,6 +85,7 @@ class LandingPageBuilderController extends Controller
             'landingPage' => $landingPage,
             'initialAst' => $initialAst,
             'blockDefinitions' => BlockRegistry::getAllBlockDefinitions($themePrimaryColor),
+            'themeTokens' => $themeTokens,
             'products' => $products,
             'categories' => $categories,
             'ai' => [

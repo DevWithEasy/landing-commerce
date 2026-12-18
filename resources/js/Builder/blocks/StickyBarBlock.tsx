@@ -43,7 +43,7 @@ export function StickyBarBlock({
         <aside
             style={inlineStyles}
             className={`${
-                isEditor ? 'relative' : `fixed ${isTop ? 'top-0' : 'bottom-0'} left-0 right-0`
+                isEditor ? 'relative' : `fixed ${isTop ? 'top-0' : 'bottom-0'} left-0 right-0 backdrop-blur-md shadow-[0_-8px_30px_rgba(2,6,23,0.45)]`
             } lc-block-root w-full py-2.5 @min-[640px]:py-3 px-3 @min-[640px]:px-4 shadow-2xl ${
                 isTop ? 'border-b' : 'border-t'
             } border-slate-800 transition-all`}

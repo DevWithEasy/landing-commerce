@@ -5,6 +5,20 @@
     $primaryColor = $settings['primaryColor'] ?? '#16a34a';
     $backgroundColor = $settings['backgroundColor'] ?? '#ffffff';
     $fontFamily = $settings['fontFamily'] ?? 'Inter, sans-serif';
+
+    // Universal `--lc-*` theme tokens (printed on both the Builder Canvas and this
+    // shell). Safe fallbacks keep older render callers working when the controller
+    // did not pass `$themeTokens`.
+    $lcTokens = array_merge([
+        'primaryColor' => is_string($primaryColor) ? $primaryColor : '#16a34a',
+        'primarySoft' => '#ffffff',
+        'surfaceColor' => '#ffffff',
+        'pageBgColor' => is_string($backgroundColor) ? $backgroundColor : '#ffffff',
+        'inkColor' => '#1c1917',
+        'mutedColor' => '#78716c',
+        'headingFont' => is_string($fontFamily) ? $fontFamily : 'Inter, sans-serif',
+        'bodyFont' => is_string($fontFamily) ? $fontFamily : 'Inter, sans-serif',
+    ], is_array($themeTokens ?? null) ? $themeTokens : []);
 @endphp
 <!DOCTYPE html>
 <html lang="bn" class="scroll-smooth">
@@ -74,6 +88,14 @@
     <style>
         :root {
             --primary-color: {{ e($primaryColor) }};
+            --lc-primary: {{ e($lcTokens['primaryColor']) }};
+            --lc-primary-soft: {{ e($lcTokens['primarySoft']) }};
+            --lc-surface: {{ e($lcTokens['surfaceColor']) }};
+            --lc-page-bg: {{ e($lcTokens['pageBgColor']) }};
+            --lc-ink: {{ e($lcTokens['inkColor']) }};
+            --lc-muted: {{ e($lcTokens['mutedColor']) }};
+            --lc-heading-font: {{ e($lcTokens['headingFont']) }};
+            --lc-body-font: {{ e($lcTokens['bodyFont']) }};
         }
         body {
             background-color: {{ e($backgroundColor) }} !important;
@@ -96,7 +118,10 @@
     @endif
 
     <div class="min-h-screen flex flex-col justify-between">
-        <main>
+        {{-- `container-type` matches the Builder Canvas surface so container-query
+             responsive classes (`@min-[640px]:` etc.) resolve identically on the
+             published page and inside nested Grid/Container blocks. --}}
+        <main style="container-type: inline-size;">
             {!! $renderedBlocksHtml !!}
         </main>
 

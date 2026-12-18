@@ -344,6 +344,20 @@ class BlockRendererService
             unset($defaultProps['items']);
         }
 
+        // Phase 3 design-variant guards: ASTs saved before the variant system
+        // never stored `designVariant` (or the Hero `eyebrowText` pill copy).
+        // Drop those registry defaults so legacy pages keep their exact
+        // pre-variant rendering; blocks saved with an explicit variant keep it.
+        if (in_array($type, ['HeroBlock', 'OfferBundleBlock', 'PriceBoxBlock', 'ReviewsBlock', 'ComparisonTableBlock', 'BenefitsGridBlock', 'CountdownTimerBlock'], true)) {
+            if (! array_key_exists('designVariant', $blockProps)) {
+                unset($defaultProps['designVariant']);
+            }
+
+            if ($type === 'HeroBlock' && ! array_key_exists('eyebrowText', $blockProps)) {
+                unset($defaultProps['eyebrowText']);
+            }
+        }
+
         $props = array_merge($defaultProps, $blockProps);
         $styles = $block['styles'] ?? [];
 
