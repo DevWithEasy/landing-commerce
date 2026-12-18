@@ -133,6 +133,22 @@
         'background-color' => 'color-mix(in srgb, '.$accentColor.' 8%, transparent)',
         'color' => $accentColor,
     ]);
+
+    // Phase 4 surface contrast presets (absence keeps the classic look).
+    $surfaceBg = match (trim((string) ($props['surfaceStyle'] ?? ''))) {
+        'light' => '#ffffff',
+        'soft' => '#f8fafc',
+        'tinted' => 'color-mix(in srgb, '.$accentColor.' 7%, #ffffff)',
+        'dark' => '#0f172a',
+        default => null,
+    };
+    if ($surfaceBg !== null && empty($styles['backgroundColor'] ?? null)) {
+        if (str_starts_with($styleAttribute, 'style="')) {
+            $styleAttribute = 'style="background-color: '.e($surfaceBg).'; '.substr($styleAttribute, 7);
+        } elseif (trim($styleAttribute) === '') {
+            $styleAttribute = 'style="background-color: '.e($surfaceBg).';"';
+        }
+    }
 @endphp
 
 <section id="{{ $id }}" {!! $styleAttribute !!} class="lc-block-root w-full">
@@ -166,7 +182,7 @@
                         <div {!! $cardStyle !!} data-lc-el="card">
                             <div class="flex items-center {{ $isMinimal ? 'justify-center' : 'justify-between' }}">
                                 @if ($showQuoteIcon)
-                                    <span class="flex h-9 w-9 items-center justify-center rounded-full" {!! $iconBoxStyle !!}>
+                                    <span class="flex h-9 w-9 items-center justify-center rounded-full shadow-xs ring-1 ring-black/5" {!! $iconBoxStyle !!}>
                                         <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                             <path d="M9.6 6C6.5 7.4 4.7 10 4.7 13.2c0 2.7 1.6 4.5 3.8 4.5 2 0 3.5-1.5 3.5-3.4 0-1.9-1.3-3.3-3.1-3.3-.3 0-.6 0-.9.1.4-1.4 1.5-2.6 3-3.4L9.6 6Zm9 0c-3.1 1.4-4.9 4-4.9 7.2 0 2.7 1.6 4.5 3.8 4.5 2 0 3.5-1.5 3.5-3.4 0-1.9-1.3-3.3-3.1-3.3-.3 0-.6 0-.9.1.4-1.4 1.5-2.6 3-3.4L18.6 6Z" />
                                         </svg>
@@ -185,7 +201,7 @@
                                 @endif
                             </div>
 
-                            <blockquote style="margin: 0;">
+                            <blockquote style="margin: 0; background-color: color-mix(in srgb, {{ e($accentColor) }} 4%, transparent);" class="rounded-xl px-4 py-3">
                                 <p {!! $quoteStyle !!} data-lc-el="quote">&ldquo;{{ $item['quote'] }}&rdquo;</p>
                             </blockquote>
 

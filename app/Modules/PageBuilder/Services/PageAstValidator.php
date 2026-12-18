@@ -147,6 +147,28 @@ class PageAstValidator
     public const MAX_NESTING_DEPTH = 5;
 
     /**
+     * Per-block allowlist of optional `designVariant` slugs (additive premium
+     * styling presets introduced by the Page Builder Premium Block Upgrade).
+     * Blocks missing from this map accept no `designVariant`. Slugs must match
+     * `/^[a-z0-9-]{1,40}$/` and stay in sync with `resources/js/types/builder.ts`.
+     *
+     * @var array<string, list<string>>
+     */
+    public const DESIGN_VARIANTS = [
+        'HeroBlock' => ['editorial-split', 'centered-minimal', 'immersive-banner', 'spotlight-dark'],
+        'OfferBundleBlock' => ['spotlight-cards', 'clean-horizontal', 'dark-luxury'],
+        'PriceBoxBlock' => ['card', 'ticket', 'banner'],
+        'ButtonBlock' => ['pill-glow', 'soft-glass'],
+        'ReviewsBlock' => ['verified-cards', 'quote-wall', 'compact-strip'],
+        'ComparisonTableBlock' => ['elevated-columns', 'classic-table'],
+        'BenefitsGridBlock' => ['bento-soft', 'accent-top', 'glass'],
+        'CountdownTimerBlock' => ['clean-pill', 'flip-cards', 'dark-urgency'],
+    ];
+
+    /** Allowed semantic surface presets for the optional `surfaceStyle` prop. */
+    public const SURFACE_STYLES = ['light', 'soft', 'tinted', 'dark'];
+
+    /**
      * Validate the entire page AST.
      *
      * @param  array<string, mixed>  $ast
@@ -270,6 +292,82 @@ class PageAstValidator
      */
     protected function validateProps(array $props, string $prefix, string $blockType, array &$errors): void
     {
+        // -----------------------------------------------------------------
+        // Additive premium styling props (optional on every block; absence or
+        // an empty value keeps the block's classic look). See
+        // PAGE_BUILDER_UPGRADE_SPEC.md Phase 1.
+        // -----------------------------------------------------------------
+        if (array_key_exists('designVariant', $props) && $props['designVariant'] !== '') {
+            $variant = $props['designVariant'];
+            $allowedVariants = self::DESIGN_VARIANTS[$blockType] ?? [];
+            if (! is_string($variant) || preg_match('/^[a-z0-9-]{1,40}$/', $variant) !== 1) {
+                $errors["{$prefix}.props.designVariant"] = ['Design variant must be a lowercase alphanumeric slug of at most 40 characters.'];
+            } elseif (! in_array($variant, $allowedVariants, true)) {
+                $errors["{$prefix}.props.designVariant"] = ["Design variant '{$variant}' is not available for {$blockType}."];
+            }
+        }
+
+        if (array_key_exists('surfaceStyle', $props) && $props['surfaceStyle'] !== '') {
+            if (! is_string($props['surfaceStyle']) || ! in_array($props['surfaceStyle'], self::SURFACE_STYLES, true)) {
+                $errors["{$prefix}.props.surfaceStyle"] = ['Surface style must be one of: light, soft, tinted, dark.'];
+            }
+        }
+
+        if (array_key_exists('eyebrowText', $props)) {
+            if (! is_string($props['eyebrowText'])) {
+                $errors["{$prefix}.props.eyebrowText"] = ['Eyebrow text must be a plain text string.'];
+            } elseif (mb_strlen($props['eyebrowText']) > 80) {
+                $errors["{$prefix}.props.eyebrowText"] = ['Eyebrow text may not exceed 80 characters.'];
+            } else {
+                $this->assertSafeString($props['eyebrowText'], "{$prefix}.props.eyebrowText", $errors);
+            }
+        }
+
+        $deliveryPaymentIcons = ['none', 'truck', 'shield-check', 'credit-card', 'package', 'map-pin', 'banknote', 'clock', 'check-circle'];
+        if ($blockType === 'DeliveryPaymentBlock' && isset($props['items']) && is_array($props['items'])) {
+            foreach ($props['items'] as $k => $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+                if (isset($row['icon']) && is_string($row['icon']) && $row['icon'] !== '' && ! in_array($row['icon'], $deliveryPaymentIcons, true)) {
+                    $errors["{$prefix}.props.items.{$k}.icon"] = ['Delivery/payment item icon is not supported.'];
+                }
+            }
+        }
+
+        if ($blockType === 'ImageTextBlock' && isset($props['metrics']) && is_array($props['metrics'])) {
+            foreach ($props['metrics'] as $k => $row) {
+                if (! is_array($row)) {
+                    $errors["{$prefix}.props.metrics.{$k}"] = ['Image/text metric must be an object.'];
+
+                    continue;
+                }
+                foreach (['value', 'label'] as $mk) {
+                    if (array_key_exists($mk, $row) && ! is_string($row[$mk])) {
+                        $errors["{$prefix}.props.metrics.{$k}.{$mk}"] = [$mk === 'value' ? 'Image/text metric value must be text.' : 'Image/text metric label must be text.'];
+                    }
+                }
+            }
+        }
+
+        if ($blockType === 'FaqBlock' && isset($props['layout']) && $props['layout'] !== '' && ! in_array($props['layout'], ['centered', 'split'], true)) {
+            $errors["{$prefix}.props.layout"] = ['FAQ layout must be centered or split.'];
+        }
+
+        if ($blockType === 'StatsCounterBlock' && isset($props['stats']) && is_array($props['stats'])) {
+            foreach ($props['stats'] as $i => $stat) {
+                if (! is_array($stat)) {
+                    continue;
+                }
+                if (array_key_exists('icon', $stat) && $stat['icon'] !== '' && (! is_string($stat['icon']) || ! in_array($stat['icon'], ['none', 'users', 'truck', 'shield-check', 'star', 'map-pin', 'package', 'heart', 'award'], true))) {
+                    $errors["{$prefix}.props.stats.{$i}.icon"] = ['Choose a valid stat icon.'];
+                }
+                if (array_key_exists('showAccentBar', $stat) && ! is_bool($stat['showAccentBar'])) {
+                    $errors["{$prefix}.props.stats.{$i}.showAccentBar"] = ['Accent bar visibility must be true or false.'];
+                }
+            }
+        }
+
         if (in_array($blockType, ['ProductSelectorBlock', 'CodCheckoutBlock'], true) && isset($props['usePageProductFallback']) && ! is_bool($props['usePageProductFallback'])) {
             $errors["{$prefix}.props.usePageProductFallback"] = ['Product fallback must be true or false.'];
         }

@@ -130,3 +130,83 @@ test('validator rejects invalid block alignment and unsafe overlay positioning',
         expect($exception->errors())->toHaveKey('blocks.0.styles.position');
     }
 });
+
+test('validator accepts optional designVariant, surfaceStyle and eyebrowText styling props', function () {
+    $ast = responsiveStyleAst([]);
+    $ast['blocks'][0]['props']['designVariant'] = 'editorial-split';
+    $ast['blocks'][0]['props']['surfaceStyle'] = 'soft';
+    $ast['blocks'][0]['props']['eyebrowText'] = 'সীমিত সময়ের অফার';
+
+    $validated = $this->validator->validate($ast);
+
+    expect($validated['blocks'][0]['props']['designVariant'])->toBe('editorial-split')
+        ->and($validated['blocks'][0]['props']['surfaceStyle'])->toBe('soft')
+        ->and($validated['blocks'][0]['props']['eyebrowText'])->toBe('সীমিত সময়ের অফার');
+});
+
+test('validator keeps backward compatibility when new styling props are absent or empty', function () {
+    $ast = responsiveStyleAst([]);
+    $ast['blocks'][0]['props']['designVariant'] = '';
+    $ast['blocks'][0]['props']['surfaceStyle'] = '';
+
+    $validated = $this->validator->validate($ast);
+
+    expect($validated['blocks'][0]['props']['designVariant'])->toBe('')
+        ->and($validated['blocks'][0]['props'])->not->toHaveKey('eyebrowText');
+});
+
+test('validator rejects unknown or malformed designVariant slugs', function () {
+    $malformed = responsiveStyleAst([]);
+    $malformed['blocks'][0]['props']['designVariant'] = 'Editorial Split!';
+
+    try {
+        $this->validator->validate($malformed);
+        $this->fail('Malformed designVariant slug should have been rejected.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toHaveKey('blocks.0.props.designVariant');
+    }
+
+    $notAllowlisted = responsiveStyleAst([]);
+    $notAllowlisted['blocks'][0]['props']['designVariant'] = 'spotlight-cards';
+
+    try {
+        $this->validator->validate($notAllowlisted);
+        $this->fail('designVariant not allowlisted for HeroBlock should have been rejected.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toHaveKey('blocks.0.props.designVariant');
+    }
+});
+
+test('validator rejects invalid surfaceStyle values', function () {
+    $ast = responsiveStyleAst([]);
+    $ast['blocks'][0]['props']['surfaceStyle'] = 'neon';
+
+    try {
+        $this->validator->validate($ast);
+        $this->fail('Invalid surfaceStyle should have been rejected.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toHaveKey('blocks.0.props.surfaceStyle');
+    }
+});
+
+test('validator enforces eyebrowText safety and maximum length', function () {
+    $tooLong = responsiveStyleAst([]);
+    $tooLong['blocks'][0]['props']['eyebrowText'] = str_repeat('ক', 81);
+
+    try {
+        $this->validator->validate($tooLong);
+        $this->fail('Eyebrow text over 80 characters should have been rejected.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toHaveKey('blocks.0.props.eyebrowText');
+    }
+
+    $unsafe = responsiveStyleAst([]);
+    $unsafe['blocks'][0]['props']['eyebrowText'] = '<script>alert(1)</script>';
+
+    try {
+        $this->validator->validate($unsafe);
+        $this->fail('Unsafe eyebrow text should have been rejected.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toHaveKey('blocks.0.props.eyebrowText');
+    }
+});

@@ -26,15 +26,15 @@ function sanitizeHref(raw: string | undefined, fallback: string): string {
 function renderAnnouncementIcon(icon: AnnouncementBarBlockProps['icon']): ReactNode {
     switch (icon) {
         case 'sparkles':
-            return <Sparkles className="w-3.5 h-3.5 shrink-0 opacity-90" />;
+            return <Sparkles className="w-5 h-5 shrink-0 opacity-95" />;
         case 'truck':
-            return <Truck className="w-3.5 h-3.5 shrink-0 opacity-90" />;
+            return <Truck className="w-5 h-5 shrink-0 opacity-95" />;
         case 'flame':
-            return <Flame className="w-3.5 h-3.5 shrink-0 opacity-90" />;
+            return <Flame className="w-5 h-5 shrink-0 opacity-95" />;
         case 'tag':
-            return <Tag className="w-3.5 h-3.5 shrink-0 opacity-90" />;
+            return <Tag className="w-5 h-5 shrink-0 opacity-95" />;
         case 'gift':
-            return <Gift className="w-3.5 h-3.5 shrink-0 opacity-90" />;
+            return <Gift className="w-5 h-5 shrink-0 opacity-95" />;
         default:
             return null;
     }
@@ -82,7 +82,7 @@ export function AnnouncementBarBlock({
     return (
         <div
             style={inlineStyles}
-            className="lc-block-root w-full py-2.5 px-4 transition-colors"
+            className="lc-block-root lc-ann-shine w-full py-2.5 px-4 transition-colors"
         >
             <div
                 className={`max-w-7xl mx-auto flex flex-wrap items-center gap-x-2.5 gap-y-1 ${alignClass}`}
@@ -100,7 +100,7 @@ export function AnnouncementBarBlock({
 
                 <span
                     data-lc-el="message"
-                    className="inline-flex items-center gap-1.5 font-semibold leading-snug"
+                    className="inline-flex items-center gap-2 font-semibold leading-snug"
                 >
                     {iconNode}
                     <span>
@@ -113,7 +113,7 @@ export function AnnouncementBarBlock({
                     (isEditor ? (
                         <span
                             data-lc-el="link"
-                            className="inline-flex items-center gap-1 font-bold underline underline-offset-2 opacity-95 cursor-pointer shrink-0"
+                            className="inline-flex items-center gap-1 font-bold underline decoration-2 underline-offset-4 opacity-95 cursor-pointer shrink-0"
                         >
                             <span>{props.linkText}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
@@ -122,7 +122,7 @@ export function AnnouncementBarBlock({
                         <a
                             href={linkHref}
                             data-lc-el="link"
-                            className="inline-flex items-center gap-1 font-bold underline underline-offset-2 opacity-95 hover:opacity-100 shrink-0"
+                            className="inline-flex items-center gap-1 font-bold underline decoration-2 underline-offset-4 opacity-95 hover:opacity-100 shrink-0"
                         >
                             <span>{props.linkText}</span>
                             <ArrowRight className="w-3.5 h-3.5" />

@@ -47,6 +47,11 @@ const ICON_COMPONENTS: Record<string, ComponentType<{ className?: string; style?
 export const BENEFIT_ICON_OPTIONS = Object.keys(ICON_COMPONENTS);
 
 export function BenefitsGridBlock({ props, styles = {} }: BenefitsGridBlockComponentProps) {
+    const variant = (props.designVariant ?? '').trim();
+    const isBentoSoft = variant === 'bento-soft';
+    const isAccentTop = variant === 'accent-top';
+    const isGlass = variant === 'glass';
+
     const inlineStyles: CSSProperties = {
         backgroundColor: styles.backgroundColor,
         background: styles.background,
@@ -84,8 +89,9 @@ export function BenefitsGridBlock({ props, styles = {} }: BenefitsGridBlockCompo
     const cardStyle: CSSProperties = isMinimal
         ? {}
         : {
-              backgroundColor: props.cardBgColor || '#ffffff',
-              borderColor: props.cardBorderColor || '#f1f5f9',
+              backgroundColor: isGlass ? 'rgba(255, 255, 255, 0.7)' : props.cardBgColor || '#ffffff',
+              borderColor: isGlass ? 'rgba(255, 255, 255, 0.4)' : props.cardBorderColor || '#f1f5f9',
+              ...(isAccentTop ? { borderTop: '3px solid var(--lc-primary, #16a34a)' } : {}),
           };
 
     const iconBoxStyle: CSSProperties = {
@@ -134,8 +140,8 @@ export function BenefitsGridBlock({ props, styles = {} }: BenefitsGridBlockCompo
                                     isMinimal
                                         ? 'p-4 flex flex-col items-center text-center'
                                         : isIconLeft
-                                          ? 'rounded-2xl p-5 border shadow-sm hover:shadow-md transition-shadow flex items-start gap-4 text-left'
-                                          : 'rounded-2xl p-6 border shadow-sm hover:shadow-md transition-shadow flex flex-col items-center text-center'
+                                          ? `rounded-2xl p-5 border shadow-sm transition-shadow flex items-start gap-4 text-left ${isGlass ? 'bg-white/70 backdrop-blur-md border-white/40 hover:shadow-lg hover:-translate-y-1 duration-200' : isBentoSoft ? 'hover:shadow-md hover:-translate-y-1 duration-200' : 'hover:shadow-md'}`
+                                          : `rounded-2xl p-6 border shadow-sm transition-shadow flex flex-col items-center text-center ${isGlass ? 'bg-white/70 backdrop-blur-md border-white/40 hover:shadow-lg hover:-translate-y-1 duration-200' : isBentoSoft ? 'hover:shadow-md hover:-translate-y-1 duration-200' : 'hover:shadow-md'}`
                                 }
                             >
                                 <div
@@ -143,8 +149,8 @@ export function BenefitsGridBlock({ props, styles = {} }: BenefitsGridBlockCompo
                                     style={iconBoxStyle}
                                     className={`${
                                         isIconLeft ? 'p-3 shrink-0' : 'p-3.5 mb-4'
-                                    } rounded-2xl flex items-center justify-center ${
-                                        !props.iconBgColor ? 'bg-primary-50' : ''
+                                    } ${isBentoSoft || isGlass ? 'rounded-full ring-1' : 'rounded-2xl'} flex items-center justify-center ${
+                                        !props.iconBgColor ? (isGlass ? 'bg-white/70 ring-white/60' : isBentoSoft ? 'bg-primary-50 ring-primary-200/60' : 'bg-primary-50') : ''
                                     } ${!props.iconColor ? 'text-primary-600' : ''}`}
                                 >
                                     <IconComp className={isIconLeft ? 'w-6 h-6' : 'w-8 h-8'} />

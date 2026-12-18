@@ -48,6 +48,7 @@ import type {
     Block,
     BlockDefinition,
     BlockType,
+    BuilderThemeTokens,
     ContainerBlockProps,
     GridBlockProps,
 } from '@/types';
@@ -58,13 +59,14 @@ const DragPlacementContext = createContext<DragPlacement | null>(null);
 
 export interface CanvasProps {
     blockDefinitions: Record<BlockType, BlockDefinition>;
+    themeTokens?: BuilderThemeTokens;
     onAddBlockToContainer?: (containerId: string) => void;
     onOpenTemplates: () => void;
     onOpenAi: () => void;
     onAddSectionNear?: (rootId: string) => void;
 }
 
-export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplates, onOpenAi, onAddSectionNear }: CanvasProps) {
+export function Canvas({ blockDefinitions, themeTokens, onAddBlockToContainer, onOpenTemplates, onOpenAi, onAddSectionNear }: CanvasProps) {
     const bn = useAdminLanguage() === 'bn';
     const [showStartChoices, setShowStartChoices] = useState(true);
     const {
@@ -172,7 +174,17 @@ export function Canvas({ blockDefinitions, onAddBlockToContainer, onOpenTemplate
     }[viewport];
 
     const canvasStyle: CSSProperties & Record<string, string | number | undefined> = {
-        '--primary-color': settings.primaryColor || '#16a34a',
+        '--primary-color': themeTokens?.primaryColor || settings.primaryColor || '#16a34a',
+        // Universal `--lc-*` theme tokens — must mirror show.blade.php exactly so
+        // the Editor Canvas and published page render with zero drift.
+        '--lc-primary': themeTokens?.primaryColor || settings.primaryColor || '#16a34a',
+        '--lc-primary-soft': themeTokens?.primarySoft || 'color-mix(in srgb, var(--lc-primary) 12%, #ffffff)',
+        '--lc-surface': themeTokens?.surfaceColor || '#ffffff',
+        '--lc-page-bg': themeTokens?.pageBgColor || pageBgColor,
+        '--lc-ink': themeTokens?.inkColor || '#1c1917',
+        '--lc-muted': themeTokens?.mutedColor || '#78716c',
+        '--lc-heading-font': themeTokens?.headingFont || pageFontFamily,
+        '--lc-body-font': themeTokens?.bodyFont || pageFontFamily,
         fontFamily: pageFontFamily,
         backgroundColor: pageBgColor,
         containerType: 'inline-size',

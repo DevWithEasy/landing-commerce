@@ -71,8 +71,8 @@ export function StepsTimelineBlock({ props, styles = {} }: StepsTimelineBlockCom
                     <div className="max-w-3xl mx-auto relative">
                         <div
                             aria-hidden="true"
-                            style={{ backgroundColor: cardBorderColor }}
-                            className="absolute left-5 top-5 bottom-5 w-0.5"
+                            style={{ backgroundImage: `linear-gradient(180deg, ${accentColor}44, ${cardBorderColor})` }}
+                            className="absolute left-5 top-5 bottom-5 w-0.5 rounded-full"
                         />
                         <div className="space-y-5">
                             {steps.map((step, index) => (
@@ -90,8 +90,11 @@ export function StepsTimelineBlock({ props, styles = {} }: StepsTimelineBlockCom
                                             backgroundColor: cardBgColor,
                                             borderColor: cardBorderColor,
                                         }}
-                                        className="flex-1 rounded-2xl border p-5 shadow-xs"
+                                        className="relative flex-1 rounded-2xl border p-5 shadow-xs overflow-hidden"
                                     >
+                                        <span aria-hidden="true" className="pointer-events-none absolute top-1.5 right-3 text-4xl font-black leading-none select-none" style={{ color: accentColor, opacity: 0.07 }}>
+                                            {String(index + 1).padStart(2, '0')}
+                                        </span>
                                         {step.badge && (
                                             <span
                                                 style={{
@@ -133,8 +136,11 @@ export function StepsTimelineBlock({ props, styles = {} }: StepsTimelineBlockCom
                                     borderColor: cardBorderColor,
                                     borderTopColor: accentColor,
                                 }}
-                                className="rounded-2xl border border-t-4 p-6 shadow-sm flex flex-col"
+                                className="relative overflow-hidden rounded-2xl border border-t-4 p-6 shadow-sm flex flex-col"
                             >
+                                <span aria-hidden="true" className="pointer-events-none absolute top-2 right-3 text-5xl font-black leading-none select-none" style={{ color: accentColor, opacity: 0.07 }}>
+                                    {String(index + 1).padStart(2, '0')}
+                                </span>
                                 <div className="flex items-center justify-between gap-2 mb-3">
                                     <span
                                         data-lc-el="step-number"
@@ -178,11 +184,14 @@ export function StepsTimelineBlock({ props, styles = {} }: StepsTimelineBlockCom
                                 data-lc-el="card"
                                 className="relative flex flex-col items-center text-center px-2"
                             >
+                                <span aria-hidden="true" className="pointer-events-none absolute top-2 right-3 text-5xl font-black leading-none select-none" style={{ color: accentColor, opacity: 0.07 }}>
+                                    {String(index + 1).padStart(2, '0')}
+                                </span>
                                 {index < steps.length - 1 && (
                                     <div
                                         aria-hidden="true"
-                                        style={{ backgroundColor: cardBorderColor }}
-                                        className="hidden @min-[900px]:block absolute top-6 left-[calc(50%+28px)] w-[calc(100%-32px)] h-0.5"
+                                        style={{ backgroundImage: `linear-gradient(90deg, ${accentColor}44, ${cardBorderColor}, ${accentColor}44)` }}
+                                        className="hidden @min-[900px]:block absolute top-6 left-[calc(50%+28px)] w-[calc(100%-32px)] h-0.5 rounded-full"
                                     />
                                 )}
                                 <div

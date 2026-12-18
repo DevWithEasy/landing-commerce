@@ -1,4 +1,4 @@
-import { Check, X } from 'lucide-react';
+import { Check, Crown, X } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import type { BlockStyles, ComparisonTableBlockProps } from '@/types/builder';
 
@@ -12,6 +12,9 @@ export function ComparisonTableBlock({
     props,
     styles = {},
 }: ComparisonTableBlockComponentProps) {
+    const variant = (props.designVariant ?? '').trim();
+    const isElevated = variant === 'elevated-columns';
+
     const rows = Array.isArray(props.rows) ? props.rows : [];
     const leftAccent = props.leftAccentColor || '#16a34a';
     const rightAccent = props.rightAccentColor || '#64748b';
@@ -30,6 +33,13 @@ export function ComparisonTableBlock({
         borderRadius: styles.borderRadius,
         maxWidth: styles.maxWidth,
     };
+
+    const leftCellClass = isElevated
+        ? 'px-4 py-3.5 text-center font-semibold text-emerald-800 bg-emerald-50/60'
+        : 'px-4 py-3.5 text-center font-semibold text-emerald-800 bg-emerald-50/40';
+    const leftCellStyle: CSSProperties | undefined = isElevated
+        ? { boxShadow: `inset 0 0 0 2px color-mix(in srgb, ${leftAccent} 45%, transparent)` }
+        : undefined;
 
     return (
         <section
@@ -67,16 +77,31 @@ export function ComparisonTableBlock({
                                         বৈশিষ্ট্য
                                     </th>
                                     <th
-                                        className="px-4 py-3.5 font-extrabold text-white text-center w-1/3"
+                                        className={`px-4 py-3.5 font-extrabold text-white text-center w-1/3 ${isElevated ? 'pt-6' : ''}`}
                                         style={{ backgroundColor: leftAccent }}
                                     >
-                                        {props.leftHeader || 'আমাদের প্রোডাক্ট'}
+                                        {isElevated && (
+                                            <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider shadow-sm" style={{ color: leftAccent }}>
+                                                <Crown className="w-3 h-3" />
+                                                সেরা পছন্দ
+                                            </span>
+                                        )}
+                                        {isElevated ? (
+                                            <span className="block">{props.leftHeader || 'আমাদের প্রোডাক্ট'}</span>
+                                        ) : (
+                                            props.leftHeader || 'আমাদের প্রোডাক্ট'
+                                        )}
                                     </th>
                                     <th
-                                        className="px-4 py-3.5 font-bold text-white text-center w-1/3"
+                                        className={`px-4 py-3.5 font-bold text-white text-center w-1/3 ${isElevated ? 'pt-6' : ''}`}
                                         style={{ backgroundColor: rightAccent }}
                                     >
-                                        {props.rightHeader || 'সাধারণ প্রোডাক্ট'}
+                                        {isElevated && <span className="mb-1 block h-4" aria-hidden="true" />}
+                                        {isElevated ? (
+                                            <span className="block">{props.rightHeader || 'সাধারণ প্রোডাক্ট'}</span>
+                                        ) : (
+                                            props.rightHeader || 'সাধারণ প্রোডাক্ট'
+                                        )}
                                     </th>
                                 </tr>
                             </thead>
@@ -86,19 +111,37 @@ export function ComparisonTableBlock({
                                         <td className="px-4 py-3.5 font-semibold text-slate-800">
                                             {row.feature}
                                         </td>
-                                        <td className="px-4 py-3.5 text-center font-semibold text-emerald-800 bg-emerald-50/40">
+                                        <td className={leftCellClass} style={leftCellStyle}>
                                             <span className="inline-flex items-center justify-center gap-1.5">
-                                                <Check
-                                                    className="w-4 h-4 shrink-0 stroke-[2.75]"
-                                                    style={{ color: leftAccent }}
-                                                />
-                                                <span>{row.leftValue}</span>
+                                                {isElevated ? (
+                                                    <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold" style={{ backgroundColor: `color-mix(in srgb, ${leftAccent} 12%, transparent)`, color: leftAccent }}>
+                                                        <Check className="w-3.5 h-3.5 shrink-0 stroke-[2.75]" />
+                                                        <span>{row.leftValue}</span>
+                                                    </span>
+                                                ) : (
+                                                    <>
+                                                        <Check
+                                                            className="w-4 h-4 shrink-0 stroke-[2.75]"
+                                                            style={{ color: leftAccent }}
+                                                        />
+                                                        <span>{row.leftValue}</span>
+                                                    </>
+                                                )}
                                             </span>
                                         </td>
                                         <td className="px-4 py-3.5 text-center text-slate-500">
                                             <span className="inline-flex items-center justify-center gap-1.5">
-                                                <X className="w-4 h-4 shrink-0 text-rose-500 stroke-[2.5]" />
-                                                <span>{row.rightValue}</span>
+                                                {isElevated ? (
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-500">
+                                                        <X className="w-3.5 h-3.5 shrink-0 stroke-[2.5]" />
+                                                        <span>{row.rightValue}</span>
+                                                    </span>
+                                                ) : (
+                                                    <>
+                                                        <X className="w-4 h-4 shrink-0 text-rose-500 stroke-[2.5]" />
+                                                        <span>{row.rightValue}</span>
+                                                    </>
+                                                )}
                                             </span>
                                         </td>
                                     </tr>

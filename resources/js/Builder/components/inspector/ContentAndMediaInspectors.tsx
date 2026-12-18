@@ -52,6 +52,27 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
     const { t } = useInspectorLabels();
     return (
         <div className="space-y-2">
+            <ControlSection title={t("Design")} icon={Sparkles}>
+                <SelectControl
+                    label={t("Design Variant")}
+                    value={(p.designVariant as string) || ''}
+                    options={[
+                        { label: t("Default (Classic)"), value: '' },
+                        { label: t("Editorial Split"), value: 'editorial-split' },
+                        { label: t("Spotlight Dark"), value: 'spotlight-dark' },
+                        { label: t("Centered Minimal"), value: 'centered-minimal' },
+                        { label: t("Immersive Banner"), value: 'immersive-banner' },
+                    ]}
+                    onChange={(value) => onChange('designVariant', value as HeroBlockProps['designVariant'])}
+                />
+                <TextControl
+                    label={t("Eyebrow Text")}
+                    value={p.eyebrowText || ''}
+                    placeholder={t("e.g. আজকের বিশেষ অফার")}
+                    onChange={(value) => onChange('eyebrowText', value)}
+                />
+            </ControlSection>
+
             <ControlSection title={t("Headline")} icon={Type} defaultOpen>
                 <TextareaControl
                     label={t("Text Content")}
@@ -335,6 +356,21 @@ export function BenefitsGridBlockInspector({
 
     return (
         <div className="space-y-2">
+            <ControlSection title={t("Design")} icon={ShieldCheck} defaultOpen>
+                <SelectControl
+                    label={t("Variant")}
+                    value={p.designVariant === 'bento-soft' || p.designVariant === 'accent-top' || p.designVariant === 'glass' ? p.designVariant : ''}
+                    options={[
+                        { label: t("Original"), value: '' },
+                        { label: t("Bento Soft"), value: 'bento-soft' },
+                        { label: t("Accent Top"), value: 'accent-top' },
+                        { label: t("Glass"), value: 'glass' },
+                    ]}
+                    onChange={(value) =>
+                        onChange('designVariant', value === 'bento-soft' || value === 'accent-top' || value === 'glass' ? value : undefined)
+                    }
+                />
+            </ControlSection>
             <ControlSection title={t("Grid Settings")} icon={ShieldCheck} defaultOpen>
                 <TextControl
                     label={t("Section Title")}
@@ -783,6 +819,57 @@ export function FaqBlockInspector({ props: p, onChange }: BlockInspectorProps<Fa
 
     return (
         <div className="space-y-2">
+            <ControlSection title={t("Design & Layout")} icon={HelpCircle} defaultOpen>
+                <SelectControl
+                    label={t("Layout")}
+                    value={p.layout === 'split' ? 'split' : p.layout === 'centered' ? 'centered' : ''}
+                    options={[
+                        { label: t("Original"), value: '' },
+                        { label: t("Centered"), value: 'centered' },
+                        { label: t("Split (Sticky Sidebar)"), value: 'split' },
+                    ]}
+                    onChange={(value) =>
+                        onChange('layout', value === 'split' || value === 'centered' ? value : undefined)
+                    }
+                />
+                {p.layout === 'split' && (
+                    <>
+                        <TextControl
+                            label={t("Eyebrow Text")}
+                            value={p.eyebrowText || ''}
+                            placeholder={t("FAQ / SUPPORT")}
+                            onChange={(value) => onChange('eyebrowText', value)}
+                        />
+                        <TextControl
+                            label={t("Subtitle")}
+                            value={p.subtitle || ''}
+                            onChange={(value) => onChange('subtitle', value)}
+                        />
+                        <TextControl
+                            label={t("Help Card Title")}
+                            value={p.helpCardTitle || ''}
+                            placeholder={t("Need more help?")}
+                            onChange={(value) => onChange('helpCardTitle', value)}
+                        />
+                        <TextControl
+                            label={t("Help Card Text")}
+                            value={p.helpCardText || ''}
+                            onChange={(value) => onChange('helpCardText', value)}
+                        />
+                        <TextControl
+                            label={t("Help Card Button Text")}
+                            value={p.helpCardButtonText || ''}
+                            onChange={(value) => onChange('helpCardButtonText', value)}
+                        />
+                        <TextControl
+                            label={t("Help Card Button Target")}
+                            value={p.helpCardButtonTarget || ''}
+                            placeholder={t("https://wa.me/… or #anchor")}
+                            onChange={(value) => onChange('helpCardButtonTarget', value)}
+                        />
+                    </>
+                )}
+            </ControlSection>
             <ControlSection title={t("FAQ Heading")} icon={HelpCircle} defaultOpen>
                 <TextControl
                     label={t("Section Title")}

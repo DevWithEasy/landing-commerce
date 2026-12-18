@@ -1081,7 +1081,7 @@ export function ProductSelectorBlock({
                                 <div
                                     key={pid}
                                     data-lc-el="card"
-                                    className="group/card relative rounded-2xl border border-gray-200 hover:border-primary-500 hover:shadow-lg transition-all duration-300 bg-white p-4 flex flex-col justify-between h-full"
+                                    className="group/card relative rounded-2xl border border-gray-200 hover:border-primary-500 shadow-sm hover:shadow-xl transition-all duration-300 bg-white p-4 flex flex-col justify-between h-full"
                                 >
                                     <div className="flex-1 flex flex-col">
                                         {/* Badges */}
@@ -1162,7 +1162,7 @@ export function ProductSelectorBlock({
                                             <div className="flex items-baseline space-x-2 mb-2">
                                                 <span
                                                     data-lc-el="price"
-                                                    className="text-base font-extrabold text-primary-600"
+                                                    className="text-base font-extrabold text-primary-600 tabular-nums"
                                                 >
                                                     ৳{effPrice.toLocaleString()}
                                                 </span>
@@ -1202,7 +1202,7 @@ export function ProductSelectorBlock({
                                             }}
                                             style={buttonCustomStyle}
                                             data-lc-el="button"
-                                            className={`w-full py-2.5 px-4 text-xs font-bold text-white bg-primary-600 hover:bg-primary-700 active:bg-primary-800 rounded-xl shadow-xs transition flex items-center justify-center space-x-1.5 cursor-pointer ${buttonPulseClass}`}
+                                            className={`w-full py-2.5 px-4 text-xs font-bold text-white bg-primary-600 hover:bg-primary-700 active:bg-primary-800 rounded-xl shadow-sm hover:shadow-md transition flex items-center justify-center space-x-1.5 cursor-pointer ${buttonPulseClass}`}
                                         >
                                             <ShoppingBag className="w-4 h-4" />
                                             <span>{orderButtonText}</span>

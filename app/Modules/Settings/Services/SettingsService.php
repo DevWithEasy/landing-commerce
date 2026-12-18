@@ -655,6 +655,86 @@ class SettingsService
     }
 
     /**
+     * Resolve the active theme palette tokens shared by the Builder Canvas
+     * (`Editor.tsx` / `Canvas.tsx`) and the published landing page shell
+     * (`resources/views/landing-page/show.blade.php`) as `--lc-*` custom properties.
+     *
+     * When a landing page revision carries an explicit AST `settings.primaryColor`,
+     * pass it as `$astPrimaryColor` so it wins over the store CTA token while the
+     * remaining tokens still follow the active storefront theme.
+     *
+     * @return array{
+     *     primaryColor: string,
+     *     primarySoft: string,
+     *     brandColor: string,
+     *     ctaColor: string,
+     *     pageBgColor: string,
+     *     surfaceColor: string,
+     *     inkColor: string,
+     *     mutedColor: string,
+     *     headingFont: string,
+     *     bodyFont: string
+     * }
+     */
+    public function resolveBuilderThemeTokens(?string $astPrimaryColor = null): array
+    {
+        $colors = $this->getStorefrontColors();
+
+        $hex = static function (string $value, string $fallback): string {
+            $value = strtolower(trim($value));
+
+            return preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/', $value) === 1 ? $value : $fallback;
+        };
+
+        $ctaColor = $hex($colors['cta'] ?? '', self::STOREFRONT_COLOR_DEFAULTS['cta']);
+        $primaryColor = is_string($astPrimaryColor) ? $hex($astPrimaryColor, $ctaColor) : $ctaColor;
+        $brandColor = $hex($colors['brand'] ?? '', self::STOREFRONT_COLOR_DEFAULTS['brand']);
+
+        $bodyFont = trim((string) $this->get('theme.font_family', 'Hind Siliguri, Inter, sans-serif'));
+        if ($bodyFont === '' || preg_match('/[<>{};\\\\]/', $bodyFont) === 1) {
+            $bodyFont = 'Hind Siliguri, Inter, sans-serif';
+        }
+
+        return [
+            'primaryColor' => $primaryColor,
+            'primarySoft' => self::mixHexWithWhite($primaryColor, 0.12),
+            'brandColor' => $brandColor,
+            'ctaColor' => $ctaColor,
+            'pageBgColor' => $hex($colors['page'] ?? '', self::STOREFRONT_COLOR_DEFAULTS['page']),
+            'surfaceColor' => $hex($colors['surface'] ?? '', self::STOREFRONT_COLOR_DEFAULTS['surface']),
+            'inkColor' => $hex($colors['ink'] ?? '', self::STOREFRONT_COLOR_DEFAULTS['ink']),
+            'mutedColor' => $hex($colors['muted'] ?? '', self::STOREFRONT_COLOR_DEFAULTS['muted']),
+            // No separate heading-font setting exists yet; both layers share the body stack.
+            'headingFont' => $bodyFont,
+            'bodyFont' => $bodyFont,
+        ];
+    }
+
+    /**
+     * Blend a hex color with white (`$ratio` = amount of the color, 0..1) to
+     * produce soft tint tokens such as `--lc-primary-soft`.
+     */
+    private static function mixHexWithWhite(string $hex, float $ratio): string
+    {
+        $clean = ltrim($hex, '#');
+        if (strlen($clean) === 3) {
+            $clean = $clean[0].$clean[0].$clean[1].$clean[1].$clean[2].$clean[2];
+        }
+        if (strlen($clean) !== 6) {
+            return '#ffffff';
+        }
+
+        $ratio = max(0.0, min(1.0, $ratio));
+        $out = '#';
+        foreach ([0, 2, 4] as $offset) {
+            $channel = (int) round(hexdec(substr($clean, $offset, 2)) * $ratio + 255 * (1 - $ratio));
+            $out .= str_pad(dechex($channel), 2, '0', STR_PAD_LEFT);
+        }
+
+        return $out;
+    }
+
+    /**
      * Get the default fallback hero configuration (shown when no active sliders exist).
      *
      * @return array<string, string>

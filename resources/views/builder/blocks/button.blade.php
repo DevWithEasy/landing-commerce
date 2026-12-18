@@ -37,6 +37,17 @@
     $effectiveTextColor = ($variant === 'outline' && strtolower($rawTextColor) === '#ffffff') ? $baseBg : $rawTextColor;
     $borderRadius = $cleanCssVal((string) ($props['borderRadius'] ?? '12px')) ?: '12px';
 
+    $designVariant = trim((string) ($props['designVariant'] ?? ''));
+    $isPillGlow = $designVariant === 'pill-glow';
+    $isSoftGlass = $designVariant === 'soft-glass';
+    $hasSheen = $isPillGlow || $isSoftGlass;
+
+    if ($isPillGlow) {
+        $borderRadius = ($borderRadius === '' || $borderRadius === '12px') ? '9999px' : $borderRadius;
+    } elseif ($isSoftGlass) {
+        $borderRadius = ($borderRadius === '' || $borderRadius === '12px') ? '16px' : $borderRadius;
+    }
+
     $btnStyle = '';
     if ($variant === 'solid') {
         $btnStyle .= 'background-color: ' . e($baseBg) . '; ';
@@ -47,6 +58,11 @@
     }
     $btnStyle .= 'color: ' . e($effectiveTextColor) . '; ';
     $btnStyle .= 'border-radius: ' . e($borderRadius) . '; ';
+    if ($isPillGlow) {
+        $btnStyle .= 'box-shadow: 0 0 22px color-mix(in srgb, ' . e($baseBg) . ' 45%, transparent); ';
+    } elseif ($isSoftGlass) {
+        $btnStyle .= 'box-shadow: 0 8px 24px -10px rgba(2, 6, 23, 0.35); border: 1px solid rgba(255, 255, 255, 0.28); ';
+    }
 
     $iconSvg = match($icon) {
         'arrow' => '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>',
@@ -59,7 +75,10 @@
 @endphp
 
 <div id="{{ $id }}" {!! $styleAttribute !!} class="lc-block-root lc-button-wrapper flex {{ $containerAlign }} my-2 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0">
-    <a @if($target !== '') href="{{ $target }}" @else aria-disabled="true" @endif data-lc-el="button"@if($target !== '' && $linkedProductId > 0) data-lc-order-product-id="{{ $linkedProductId }}"@endif style="{{ $btnStyle }}" class="lc-button {{ $sizeClasses }} {{ $widthClass }} items-center justify-center text-center font-bold shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 cursor-pointer active:scale-98 {{ $pulse ? 'animate-pulse' : '' }}">
+    <a @if($target !== '') href="{{ $target }}" @else aria-disabled="true" @endif data-lc-el="button"@if($target !== '' && $linkedProductId > 0) data-lc-order-product-id="{{ $linkedProductId }}"@endif style="{{ $btnStyle }}" class="lc-button {{ $sizeClasses }} {{ $widthClass }} items-center justify-center text-center font-bold shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 cursor-pointer active:scale-98 {{ $hasSheen ? 'group relative overflow-hidden' : '' }} {{ $pulse ? 'animate-pulse' : '' }}">
+        @if($hasSheen)
+            <span aria-hidden="true" class="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 group-hover:translate-x-full"></span>
+        @endif
         <span class="inline-flex flex-col items-center justify-center leading-tight">
             <span class="inline-flex items-center justify-center gap-2">
                 @if($iconSvg !== '' && $iconPosition === 'left')

@@ -43,6 +43,7 @@ export default function Editor({
     landingPage,
     initialAst,
     blockDefinitions,
+    themeTokens,
     products,
     categories,
     ai = { configured: false, enabled: false, model: null },
@@ -583,6 +584,7 @@ export default function Editor({
                         <div className={`${smallScreenPane === 'canvas' ? 'flex' : 'hidden'} min-w-0 flex-1 md:flex`}>
                         {loadedAst === initialAst && <Canvas
                             blockDefinitions={blockDefinitions}
+                            themeTokens={themeTokens}
                             onOpenTemplates={() => setIsTemplatesOpen(true)}
                             onOpenAi={() => setIsAiOpen(true)}
                             onAddSectionNear={(id) => { setSmallScreenPane('panel'); setSectionAnchorId(id); setTargetContainerId(null); setPaletteRequest((count) => count + 1); }}

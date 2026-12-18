@@ -2,7 +2,7 @@
     $cleanCss = static fn (?string $v, string $fallback): string => str_replace(['"', ';', '<', '>'], '', trim((string) $v)) ?: $fallback;
 
     $isLeft = ($props['position'] ?? 'bottom-right') === 'bottom-left';
-    $themeFallback = is_string($context['themePrimaryColor'] ?? null) ? $context['themePrimaryColor'] : '#f96d16';
+    $themeFallback = is_string($context['themePrimaryColor'] ?? null) ? $context['themePrimaryColor'] : '#22c55e';
     $primaryColor = $cleanCss($props['primaryColor'] ?? $themeFallback, $themeFallback);
     $buttonLabel = trim((string) ($props['buttonLabel'] ?? 'কথা বলুন'));
     $greetingTitle = (string) ($props['greetingTitle'] ?? 'সাহায্য প্রয়োজন?');
@@ -109,7 +109,7 @@
 @if(count($channels) > 0)
 <div id="{{ $id }}" data-lc-chaty="{{ $id }}" class="lc-block-root fixed bottom-5 z-40 {{ $isLeft ? 'left-5' : 'right-5' }}">
     <div class="flex flex-col {{ $isLeft ? 'items-start' : 'items-end' }} gap-3">
-        <div data-lc-el="panel" data-lc-chaty-panel class="{{ $defaultOpen ? '' : 'hidden' }} w-72 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <div data-lc-el="panel" data-lc-chaty-panel class="{{ $defaultOpen ? '' : 'hidden' }} w-72 overflow-hidden rounded-2xl border border-white/50 bg-white/92 backdrop-blur-md shadow-2xl">
             <div class="px-4 py-3 text-white" style="background-color: {{ e($primaryColor) }};">
                 <div class="flex items-center justify-between gap-2">
                     <p class="text-sm font-extrabold leading-tight">{{ $greetingTitle }}</p>
@@ -117,7 +117,7 @@
                         <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                 </div>
-                <p class="mt-0.5 text-[11px] text-white/90 leading-snug">{{ $greetingSubtitle }}</p>
+                <p class="mt-1 inline-flex rounded-full bg-white/15 px-2 py-0.5 text-[10.5px] text-white/95 leading-snug">{{ $greetingSubtitle }}</p>
             </div>
 
             <div class="p-2.5 space-y-1.5">
@@ -125,7 +125,7 @@
                     <a data-lc-el="item"
                        href="{{ e($ch['href']) }}"
                        @if($ch['external']) target="_blank" rel="noopener noreferrer" @endif
-                       class="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 transition hover:border-slate-200 hover:bg-slate-100">
+                       class="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 min-h-11 transition hover:border-slate-200 hover:bg-slate-100">
                         <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full shadow-xs" style="background-color: {{ e($ch['bg']) }};">
                             {!! $ch['svg'] !!}
                         </span>
@@ -143,7 +143,7 @@
                 data-lc-chaty-trigger
                 aria-expanded="{{ $defaultOpen ? 'true' : 'false' }}"
                 style="background-color: {{ e($primaryColor) }};"
-                class="relative inline-flex items-center gap-2 rounded-full px-4 py-3 text-xs font-bold text-white shadow-xl transition hover:opacity-95 active:scale-95 cursor-pointer {{ $pulse ? 'ring-4 ring-black/10' : '' }}">
+                class="relative inline-flex items-center gap-2 rounded-full px-4 py-3 min-h-11 text-xs font-bold text-white shadow-xl transition hover:opacity-95 active:scale-95 cursor-pointer {{ $pulse ? 'ring-4 ring-black/10' : '' }}">
             <svg data-lc-chaty-icon-open class="{{ $defaultOpen ? 'hidden' : '' }} h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
             <svg data-lc-chaty-icon-close class="{{ $defaultOpen ? '' : 'hidden' }} h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
             @if($buttonLabel !== '')

@@ -55,6 +55,38 @@ export type DeviceMode = 'desktop' | 'tablet' | 'mobile';
 
 export type ResponsiveStyleMap = Partial<Record<'tablet' | 'mobile', Partial<BlockStyles>>>;
 
+/**
+ * Semantic surface presets for upgraded blocks (see PAGE_BUILDER_UPGRADE_SPEC.md §3.2).
+ * `light` = crisp white canvas, `soft` = warm neutral backdrop, `tinted` = accent
+ * gradient wash, `dark` = high-contrast luxury slate.
+ */
+export type BlockSurfaceStyle = 'light' | 'soft' | 'tinted' | 'dark';
+
+/**
+ * Per-block `designVariant` unions. Slugs must stay in sync with
+ * `App\Modules\PageBuilder\Services\PageAstValidator::DESIGN_VARIANTS`.
+ */
+export type HeroDesignVariant = 'editorial-split' | 'centered-minimal' | 'immersive-banner' | 'spotlight-dark';
+export type OfferBundleDesignVariant = 'spotlight-cards' | 'clean-horizontal' | 'dark-luxury';
+export type PriceBoxDesignVariant = 'card' | 'ticket' | 'banner';
+export type ButtonDesignVariant = 'pill-glow' | 'soft-glass';
+export type ReviewsDesignVariant = 'verified-cards' | 'quote-wall' | 'compact-strip';
+export type ComparisonTableDesignVariant = 'elevated-columns' | 'classic-table';
+export type BenefitsGridDesignVariant = 'bento-soft' | 'accent-top' | 'glass';
+export type CountdownTimerDesignVariant = 'clean-pill' | 'flip-cards' | 'dark-urgency';
+
+/**
+ * Additive premium styling props shared by upgraded blocks. All optional with
+ * safe defaults so previously saved AST revisions without them keep rendering
+ * their classic look (100% backward compatibility).
+ */
+export interface BlockDesignProps {
+    /** Optional semantic surface preset for the block section. */
+    surfaceStyle?: BlockSurfaceStyle;
+    /** Optional kicker pill above the display heading (plain safe string, max 80 chars). */
+    eyebrowText?: string;
+}
+
 export interface BlockStyles {
     // ---------------------------------------------------------------------
     // Layout, sizing and positioning
@@ -185,7 +217,8 @@ export interface BlockStyles {
     elements?: Record<string, Partial<BlockStyles>>;
 }
 
-export interface HeroBlockProps {
+export interface HeroBlockProps extends BlockDesignProps {
+    designVariant?: HeroDesignVariant;
     headline: string;
     subheadline?: string;
     badgeText?: string;
@@ -224,7 +257,7 @@ export interface HtmlBlockProps {
     css?: string;
 }
 
-export interface ProductSelectorBlockProps {
+export interface ProductSelectorBlockProps extends BlockDesignProps {
     usePageProductFallback?: boolean;
     productId?: number;
     productIds?: number[];
@@ -496,7 +529,8 @@ export interface BenefitItem {
     description: string;
 }
 
-export interface BenefitsGridBlockProps {
+export interface BenefitsGridBlockProps extends BlockDesignProps {
+    designVariant?: BenefitsGridDesignVariant;
     title?: string;
     columns?: 2 | 3 | 4;
     layout?: 'centered' | 'icon-left' | 'minimal';
@@ -520,7 +554,8 @@ export interface ReviewItem {
     avatarUrl?: string;
 }
 
-export interface ReviewsBlockProps {
+export interface ReviewsBlockProps extends BlockDesignProps {
+    designVariant?: ReviewsDesignVariant;
     title?: string;
     layout?: 'grid' | 'carousel' | 'list';
     items: ReviewItem[];
@@ -553,7 +588,7 @@ export interface TestimonialItem {
     verifiedPurchase?: boolean;
 }
 
-export interface TestimonialBlockProps {
+export interface TestimonialBlockProps extends BlockDesignProps {
     /**
      * Multi-testimonial carousel items. Legacy single-testimonial props below
      * remain supported so previously published AST revisions keep rendering.
@@ -604,8 +639,15 @@ export interface FaqItem {
     answer: string;
 }
 
-export interface FaqBlockProps {
+export interface FaqBlockProps extends BlockDesignProps {
     title?: string;
+    layout?: 'centered' | 'split';
+    eyebrowText?: string;
+    subtitle?: string;
+    helpCardTitle?: string;
+    helpCardText?: string;
+    helpCardButtonText?: string;
+    helpCardButtonTarget?: string;
     items: FaqItem[];
 }
 
@@ -615,12 +657,13 @@ export interface AccordionItem {
     content: string;
 }
 
-export interface AccordionBlockProps {
+export interface AccordionBlockProps extends BlockDesignProps {
     title?: string;
     items: AccordionItem[];
 }
 
-export interface CountdownTimerBlockProps {
+export interface CountdownTimerBlockProps extends BlockDesignProps {
+    designVariant?: CountdownTimerDesignVariant;
     targetDate: string; // ISO timestamp
     timerMode?: 'fixed' | 'evergreen';
     evergreenMinutes?: number;
@@ -641,7 +684,7 @@ export interface CountdownTimerBlockProps {
     borderColor?: string;
 }
 
-export interface StickyBarBlockProps {
+export interface StickyBarBlockProps extends BlockDesignProps {
     message: string;
     buttonText: string;
     buttonTarget: string; // #anchor or URL
@@ -673,7 +716,7 @@ export interface GridBlockProps {
     justifyItems?: 'stretch' | 'start' | 'center' | 'end';
 }
 
-export interface HeadingBlockProps {
+export interface HeadingBlockProps extends BlockDesignProps {
     text: string;
     tag?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
     align?: 'left' | 'center' | 'right';
@@ -682,7 +725,7 @@ export interface HeadingBlockProps {
     fontWeight?: string;
 }
 
-export interface TextBlockProps {
+export interface TextBlockProps extends BlockDesignProps {
     content: string;
     align?: 'left' | 'center' | 'right' | 'justify';
     color?: string;
@@ -699,7 +742,8 @@ export interface ImageBlockProps {
     align?: 'left' | 'center' | 'right';
 }
 
-export interface ButtonBlockProps {
+export interface ButtonBlockProps extends BlockDesignProps {
+    designVariant?: ButtonDesignVariant;
     text: string;
     subText?: string;
     target?: string;
@@ -722,7 +766,7 @@ export interface IconListItem {
     text: string;
 }
 
-export interface IconListBlockProps {
+export interface IconListBlockProps extends BlockDesignProps {
     title?: string;
     listType?: 'ul' | 'ol';
     showMarkers?: boolean;
@@ -753,7 +797,8 @@ export interface ImageCarouselBlockProps {
     loop?: boolean;
 }
 
-export interface PriceBoxBlockProps {
+export interface PriceBoxBlockProps extends BlockDesignProps {
+    designVariant?: PriceBoxDesignVariant;
     salePrice: string;
     regularPrice?: string;
     discountBadge?: string;
@@ -794,7 +839,8 @@ export interface ComparisonTableRow {
     rightValue: string;
 }
 
-export interface ComparisonTableBlockProps {
+export interface ComparisonTableBlockProps extends BlockDesignProps {
+    designVariant?: ComparisonTableDesignVariant;
     title?: string;
     subtitle?: string;
     leftHeader?: string;
@@ -804,7 +850,7 @@ export interface ComparisonTableBlockProps {
     rows: ComparisonTableRow[];
 }
 
-export interface AnnouncementBarBlockProps {
+export interface AnnouncementBarBlockProps extends BlockDesignProps {
     badgeText?: string;
     message: string;
     linkText?: string;
@@ -837,7 +883,7 @@ export interface StepTimelineItem {
     description: string;
 }
 
-export interface StepsTimelineBlockProps {
+export interface StepsTimelineBlockProps extends BlockDesignProps {
     title?: string;
     subtitle?: string;
     layout?: 'horizontal' | 'vertical' | 'cards';
@@ -854,7 +900,7 @@ export interface GuaranteeHighlightItem {
     text: string;
 }
 
-export interface GuaranteeBannerBlockProps {
+export interface GuaranteeBannerBlockProps extends BlockDesignProps {
     layout?: 'card' | 'banner' | 'trust-strip';
     icon?: 'shield' | 'award' | 'check' | 'refresh' | 'truck';
     sealText?: string;
@@ -868,7 +914,7 @@ export interface GuaranteeBannerBlockProps {
     textColor?: string;
 }
 
-export interface WhatsAppCallCtaBlockProps {
+export interface WhatsAppCallCtaBlockProps extends BlockDesignProps {
     layout?: 'card' | 'compact';
     headline?: string;
     subtitle?: string;
@@ -885,14 +931,18 @@ export interface WhatsAppCallCtaBlockProps {
     whatsappButtonBgColor?: string;
 }
 
+export type StatCounterIcon = 'none' | 'users' | 'truck' | 'shield-check' | 'star' | 'map-pin' | 'package' | 'heart' | 'award';
+
 export interface StatCounterItem {
     id: string;
     value: string;
     label: string;
     sublabel?: string;
+    icon?: StatCounterIcon;
+    showAccentBar?: boolean;
 }
 
-export interface StatsCounterBlockProps {
+export interface StatsCounterBlockProps extends BlockDesignProps {
     title?: string;
     layout?: 'cards' | 'strip' | 'minimal';
     columns?: 2 | 3 | 4;
@@ -929,7 +979,8 @@ export interface OfferBundleItem {
     highlighted?: boolean;
 }
 
-export interface OfferBundleBlockProps {
+export interface OfferBundleBlockProps extends BlockDesignProps {
+    designVariant?: OfferBundleDesignVariant;
     title?: string;
     subtitle?: string;
     accentColor?: string;
@@ -938,7 +989,7 @@ export interface OfferBundleBlockProps {
     bundles: OfferBundleItem[];
 }
 
-export interface FloatingChatBlockProps {
+export interface FloatingChatBlockProps extends BlockDesignProps {
     position?: 'bottom-right' | 'bottom-left';
     offsetBottom?: string;
     offsetSide?: string;
@@ -966,14 +1017,14 @@ export interface FloatingChatBlockProps {
     emailLabel?: string;
 }
 
-export interface DeliveryReturnPolicyBlockProps {
+export interface DeliveryReturnPolicyBlockProps extends BlockDesignProps {
     title?: string; policyLayout?: 'compact' | 'full'; accentColor?: string;
     showDelivery?: boolean; deliveryTitle?: string; deliveryText?: string; deliveryLink?: string; deliveryLinkLabel?: string;
     showReturn?: boolean; returnTitle?: string; returnText?: string; returnLink?: string; returnLinkLabel?: string;
 }
 
 export interface ImageGalleryItem { id: string; imageUrl: string; altText: string; caption: string; visible: boolean }
-export interface ImageGalleryBlockProps {
+export interface ImageGalleryBlockProps extends BlockDesignProps {
     title?: string; description?: string; galleryImages?: ImageGalleryItem[];
     desktopColumns?: '1' | '2' | '3' | '4' | '5' | '6';
     tabletColumns?: '1' | '2' | '3' | '4'; mobileColumns?: '1' | '2';
@@ -982,7 +1033,7 @@ export interface ImageGalleryBlockProps {
 
 export interface FooterLink { id: string; label: string; url: string; visible: boolean }
 export interface FooterLinkGroup { id: string; title: string; visible: boolean; links: FooterLink[] }
-export interface FooterBlockProps {
+export interface FooterBlockProps extends BlockDesignProps {
     brandName?: string; brandDescription?: string; contactHeading?: string;
     address?: string; phone?: string; email?: string; copyright?: string;
     groups?: FooterLinkGroup[]; desktopColumns?: '2' | '3' | '4'; mobileColumns?: '1' | '2';
@@ -1026,7 +1077,7 @@ export interface SizeGuideRow {
     visible: boolean;
 }
 
-export interface SizeGuideBlockProps {
+export interface SizeGuideBlockProps extends BlockDesignProps {
     title?: string;
     instructions?: string;
     sizeUnit?: '' | 'cm' | 'in';
@@ -1044,7 +1095,7 @@ export interface ProductSpecificationRow {
     visible: boolean;
 }
 
-export interface ProductSpecificationsBlockProps {
+export interface ProductSpecificationsBlockProps extends BlockDesignProps {
     title?: string;
     description?: string;
     specLayout?: 'table' | 'cards';
@@ -1052,25 +1103,36 @@ export interface ProductSpecificationsBlockProps {
     specRows?: ProductSpecificationRow[];
 }
 
+export type DeliveryPaymentIcon = 'none' | 'truck' | 'shield-check' | 'credit-card' | 'package' | 'map-pin' | 'banknote' | 'clock' | 'check-circle';
+
 export interface DeliveryPaymentItem {
     id: string;
     title: string;
     description: string;
     visible: boolean;
+    icon?: DeliveryPaymentIcon;
 }
 
-export interface DeliveryPaymentBlockProps {
+export interface DeliveryPaymentBlockProps extends BlockDesignProps {
     title?: string;
     displayLayout?: 'cards' | 'list';
     accentColor?: string;
     items?: DeliveryPaymentItem[];
 }
 
-export interface ImageTextBlockProps {
+export interface ImageTextMetric {
+    id?: string;
+    value: string;
+    label: string;
+}
+
+export interface ImageTextBlockProps extends BlockDesignProps {
     title?: string;
     description?: string;
     imageUrl?: string;
     altText?: string;
+    badgeText?: string;
+    metrics?: ImageTextMetric[];
     imagePosition?: 'left' | 'right';
     mobileImagePosition?: 'first' | 'last';
     showButton?: boolean;
@@ -1208,10 +1270,29 @@ export interface BuilderAiConfig {
     model: string | null;
 }
 
+/**
+ * Active theme palette tokens (`--lc-*`) shared by the Builder Canvas surface
+ * and the published landing page shell. Produced by
+ * `SettingsService::resolveBuilderThemeTokens()`.
+ */
+export interface BuilderThemeTokens {
+    primaryColor: string;
+    primarySoft: string;
+    brandColor: string;
+    ctaColor: string;
+    pageBgColor: string;
+    surfaceColor: string;
+    inkColor: string;
+    mutedColor: string;
+    headingFont: string;
+    bodyFont: string;
+}
+
 export interface BuilderEditorProps {
     landingPage: LandingPageData;
     initialAst: PageAst;
     blockDefinitions: Record<BlockType, BlockDefinition>;
+    themeTokens?: BuilderThemeTokens;
     products: Array<{
         id: number;
         title: string;

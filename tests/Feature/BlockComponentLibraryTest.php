@@ -53,13 +53,13 @@ test('block registry returns all 42 approved blocks with complete schema definit
 test('feature list block defaults to a title and two list items', function () {
     $props = BlockRegistry::getDefaultProps('IconListBlock');
 
-    expect($props['title'])->toBe('Title')
+    expect($props['title'])->toBe('পণ্যের বিশেষ বৈশিষ্ট্য')
         ->and($props['listType'])->toBe('ul')
         ->and($props['showMarkers'])->toBeTrue()
         ->and($props['itemSpacing'])->toBe(12)
         ->and($props['items'])->toHaveCount(2)
-        ->and($props['items'][0]['text'])->toBe('List Item 01')
-        ->and($props['items'][1]['text'])->toBe('List Item 2');
+        ->and($props['items'][0]['text'])->toBe('১০০% অরিজিনাল ও মানসম্মত উপকরণে তৈরি')
+        ->and($props['items'][1]['text'])->toBe('সারা বাংলাদেশে ক্যাশ অন ডেলিভারি সুবিধা');
 });
 
 test('feature list supports adjustable spacing between items', function () {
@@ -85,7 +85,7 @@ test('feature list supports adjustable spacing between items', function () {
 test('accordion block defaults to a title and one editable item', function () {
     $props = BlockRegistry::getDefaultProps('AccordionBlock');
 
-    expect($props['title'])->toBe('Title')
+    expect($props['title'])->toBe('বিস্তারিত জানুন')
         ->and($props['items'])->toHaveCount(1)
         ->and($props['items'][0]['title'])->not->toBeEmpty()
         ->and($props['items'][0]['content'])->not->toBeEmpty();

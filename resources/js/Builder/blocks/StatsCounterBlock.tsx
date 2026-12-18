@@ -1,10 +1,36 @@
-import type { CSSProperties } from 'react';
-import type { BlockStyles, StatsCounterBlockProps } from '@/types/builder';
+import { Award, Heart, MapPin, Package, ShieldCheck, Star, Truck, Users } from 'lucide-react';
+import type { CSSProperties, ReactNode } from 'react';
+import { surfaceBackground } from './surfaces';
+import type { BlockStyles, StatCounterIcon, StatsCounterBlockProps } from '@/types/builder';
 
 export interface StatsCounterBlockComponentProps {
     props: StatsCounterBlockProps;
     styles?: BlockStyles;
     isEditor?: boolean;
+}
+
+function renderStatIcon(icon: StatCounterIcon | undefined, accentColor: string): ReactNode {
+    const shared = { className: 'w-4 h-4', style: { color: accentColor } };
+    switch (icon) {
+        case 'users':
+            return <Users {...shared} />;
+        case 'truck':
+            return <Truck {...shared} />;
+        case 'shield-check':
+            return <ShieldCheck {...shared} />;
+        case 'star':
+            return <Star {...shared} />;
+        case 'map-pin':
+            return <MapPin {...shared} />;
+        case 'package':
+            return <Package {...shared} />;
+        case 'heart':
+            return <Heart {...shared} />;
+        case 'award':
+            return <Award {...shared} />;
+        default:
+            return null;
+    }
 }
 
 export function StatsCounterBlock({ props, styles = {} }: StatsCounterBlockComponentProps) {
@@ -18,7 +44,7 @@ export function StatsCounterBlock({ props, styles = {} }: StatsCounterBlockCompo
     const stats = Array.isArray(props.stats) ? props.stats : [];
 
     const inlineStyles: CSSProperties = {
-        backgroundColor: styles.backgroundColor,
+        backgroundColor: styles.backgroundColor ?? surfaceBackground(props.surfaceStyle, accentColor),
         background: styles.background,
         color: styles.color,
         paddingTop: styles.paddingTop,
@@ -61,81 +87,103 @@ export function StatsCounterBlock({ props, styles = {} }: StatsCounterBlockCompo
                         style={{ backgroundColor: cardBgColor, borderColor: cardBorderColor }}
                         className={`rounded-2xl border shadow-xs grid ${gridColsClass} divide-y @min-[640px]:divide-y-0 @min-[640px]:divide-x`}
                     >
-                        {stats.map((stat, idx) => (
-                            <div
-                                key={stat.id || idx}
-                                style={{ borderColor: cardBorderColor }}
-                                className="px-6 py-6 text-center flex flex-col items-center justify-center"
-                            >
-                                <span
-                                    data-lc-el="value"
-                                    style={{ color: accentColor }}
-                                    className="text-3xl @min-[640px]:text-4xl font-black tracking-tight leading-none"
+                        {stats.map((stat, idx) => {
+                            const iconNode = renderStatIcon(stat.icon, accentColor);
+                            return (
+                                <div
+                                    key={stat.id || idx}
+                                    style={{ borderColor: cardBorderColor }}
+                                    className="px-6 py-6 text-center flex flex-col items-center justify-center"
                                 >
-                                    {stat.value}
-                                </span>
-                                <span
-                                    data-lc-el="label"
-                                    style={{ color: labelColor }}
-                                    className="mt-2 text-sm @min-[640px]:text-base font-bold"
-                                >
-                                    {stat.label}
-                                </span>
-                                {stat.sublabel && (
+                                    {stat.showAccentBar && (
+                                        <span aria-hidden="true" className="mb-3 h-1 w-12 rounded-full" style={{ backgroundColor: accentColor }} />
+                                    )}
+                                    {iconNode && (
+                                        <span className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-primary-50 ring-1 ring-primary-200/60">
+                                            {iconNode}
+                                        </span>
+                                    )}
                                     <span
-                                        style={{ color: sublabelColor }}
-                                        className="mt-0.5 text-xs"
+                                        data-lc-el="value"
+                                        style={{ color: accentColor }}
+                                        className="text-4xl @min-[640px]:text-5xl font-black tracking-tight leading-none tabular-nums"
                                     >
-                                        {stat.sublabel}
+                                        {stat.value}
                                     </span>
-                                )}
-                            </div>
-                        ))}
+                                    <span
+                                        data-lc-el="label"
+                                        style={{ color: labelColor }}
+                                        className="mt-2 text-sm @min-[640px]:text-base font-bold"
+                                    >
+                                        {stat.label}
+                                    </span>
+                                    {stat.sublabel && (
+                                        <span
+                                            style={{ color: sublabelColor }}
+                                            className="mt-0.5 text-xs"
+                                        >
+                                            {stat.sublabel}
+                                        </span>
+                                    )}
+                                </div>
+                            );
+                        })}
                     </div>
                 ) : (
                     <div className={`grid gap-5 ${gridColsClass}`}>
-                        {stats.map((stat, idx) => (
-                            <div
-                                key={stat.id || idx}
-                                data-lc-el="card"
-                                style={
-                                    layout === 'minimal'
-                                        ? undefined
-                                        : {
-                                              backgroundColor: cardBgColor,
-                                              borderColor: cardBorderColor,
-                                          }
-                                }
-                                className={
-                                    layout === 'minimal'
-                                        ? 'px-4 py-4 text-center flex flex-col items-center justify-center'
-                                        : 'rounded-2xl border p-6 shadow-xs text-center flex flex-col items-center justify-center'
-                                }
-                            >
-                                <span
-                                    data-lc-el="value"
-                                    style={{ color: accentColor }}
-                                    className="text-3xl @min-[640px]:text-4xl font-black tracking-tight leading-none"
+                        {stats.map((stat, idx) => {
+                            const iconNode = renderStatIcon(stat.icon, accentColor);
+                            return (
+                                <div
+                                    key={stat.id || idx}
+                                    data-lc-el="card"
+                                    style={
+                                        layout === 'minimal'
+                                            ? undefined
+                                            : {
+                                                  backgroundColor: cardBgColor,
+                                                  borderColor: cardBorderColor,
+                                              }
+                                    }
+                                    className={
+                                        layout === 'minimal'
+                                            ? 'px-4 py-4 text-center flex flex-col items-center justify-center'
+                                            : 'rounded-2xl border p-6 shadow-xs text-center flex flex-col items-center justify-center'
+                                    }
                                 >
-                                    {stat.value}
-                                </span>
-                                <span
-                                    data-lc-el="label"
-                                    style={{ color: labelColor }}
-                                    className="mt-2 text-sm @min-[640px]:text-base font-bold"
-                                >
-                                    {stat.label}
-                                </span>
-                                {stat.sublabel && (
+                                    {stat.showAccentBar && (
+                                        <span aria-hidden="true" className="mb-3 h-1 w-12 rounded-full" style={{ backgroundColor: accentColor }} />
+                                    )}
+                                    {iconNode && (
+                                        <span className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-primary-50 ring-1 ring-primary-200/60">
+                                            {iconNode}
+                                        </span>
+                                    )}
                                     <span
-                                        style={{ color: sublabelColor }}
-                                        className="mt-1 text-xs leading-relaxed"
+                                        data-lc-el="value"
+                                        style={{ color: accentColor }}
+                                        className="text-4xl @min-[640px]:text-5xl font-black tracking-tight leading-none tabular-nums"
                                     >
-                                        {stat.sublabel}
+                                        {stat.value}
                                     </span>
-                                )}
-                            </div>
-                        ))}
+                                    <span
+                                        data-lc-el="label"
+                                        style={{ color: labelColor }}
+                                        className="mt-2 text-sm @min-[640px]:text-base font-bold"
+                                    >
+                                        {stat.label}
+                                    </span>
+                                    {stat.sublabel && (
+                                        <span
+                                            style={{ color: sublabelColor }}
+                                            className="mt-1 text-xs leading-relaxed"
+                                        >
+                                            {stat.sublabel}
+                                        </span>
+                                    )}
+                                </div>
+                            );
+                        })}
                     </div>
                 )}
             </div>

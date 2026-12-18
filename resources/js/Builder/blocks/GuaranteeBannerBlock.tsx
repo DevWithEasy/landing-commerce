@@ -101,6 +101,7 @@ export function GuaranteeBannerBlock({ props, styles = {} }: GuaranteeBannerBloc
                     data-lc-el="card"
                     style={{
                         backgroundColor: bgColor,
+                        backgroundImage: `radial-gradient(120% 140% at 85% 10%, color-mix(in srgb, ${accentColor} 8%, ${bgColor}), ${bgColor})`,
                         borderColor,
                         borderLeftColor: isBanner ? accentColor : borderColor,
                     }}
@@ -115,6 +116,8 @@ export function GuaranteeBannerBlock({ props, styles = {} }: GuaranteeBannerBloc
                                 style={{
                                     backgroundColor: accentColor,
                                     color: '#ffffff',
+                                    outline: `1.5px solid color-mix(in srgb, ${accentColor} 45%, transparent)`,
+                                    outlineOffset: '3px',
                                 }}
                                 className="w-16 h-16 @min-[640px]:w-20 @min-[640px]:h-20 rounded-2xl flex items-center justify-center shadow-lg ring-4 ring-white/60"
                             >
@@ -155,7 +158,10 @@ export function GuaranteeBannerBlock({ props, styles = {} }: GuaranteeBannerBloc
                             )}
 
                             {highlights.length > 0 && (
-                                <div className="mt-4 flex flex-wrap items-center justify-center @min-[700px]:justify-start gap-2">
+                                <div aria-hidden="true" className="mt-4 border-t border-dashed" style={{ borderColor }} />
+                            )}
+                            {highlights.length > 0 && (
+                                <div className="mt-3 flex flex-wrap items-center justify-center @min-[700px]:justify-start gap-2">
                                     {highlights.map((item, idx) => (
                                         <span
                                             key={item.id || idx}

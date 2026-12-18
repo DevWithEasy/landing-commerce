@@ -401,3 +401,22 @@ test('draft landing page returns 200 with preview banner and auto-sync script fo
     $response->assertSee('var pageId = '.$draftPage->id, false);
     $response->assertSee('RELOAD_PREVIEW');
 });
+
+test('published landing page shell prints universal lc theme tokens and container context', function () {
+    $response = $this->get('/p/smartwatch-deal');
+
+    $response->assertStatus(200);
+
+    // The revision AST primary color wins over the store CTA token.
+    $response->assertSee('--lc-primary: #059669', false);
+    $response->assertSee('--lc-primary-soft:', false);
+    $response->assertSee('--lc-surface:', false);
+    $response->assertSee('--lc-page-bg:', false);
+    $response->assertSee('--lc-ink:', false);
+    $response->assertSee('--lc-muted:', false);
+    $response->assertSee('--lc-heading-font:', false);
+    $response->assertSee('--lc-body-font:', false);
+
+    // The page shell provides the same container-query context as the Builder Canvas.
+    $response->assertSee('container-type: inline-size', false);
+});

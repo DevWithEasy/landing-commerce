@@ -40,6 +40,22 @@ export function DeliveryPaymentInspector({ props, onChange }: { props: DeliveryP
                         </div>
                         <ToggleControl label={bn ? `তথ্য ${index + 1} দেখান` : `Show item ${index + 1}`} checked={item.visible !== false} onChange={(value) => update(index, { visible: value })} />
                         <TextControl label={bn ? `তথ্য ${index + 1}-এর শিরোনাম` : `Item ${index + 1} heading`} value={item.title || ''} onChange={(value) => update(index, { title: value.slice(0, 120) })} />
+                        <SelectControl
+                            label={bn ? `তথ্য ${index + 1}-এর আইকন` : `Item ${index + 1} icon`}
+                            value={item.icon && item.icon !== 'none' ? item.icon : 'none'}
+                            options={[
+                                { label: bn ? 'আইকন নেই' : 'No icon', value: 'none' },
+                                { label: bn ? 'ট্রাক' : 'Truck', value: 'truck' },
+                                { label: bn ? 'শিল্ড' : 'Shield check', value: 'shield-check' },
+                                { label: bn ? 'কার্ড' : 'Credit card', value: 'credit-card' },
+                                { label: bn ? 'প্যাকেজ' : 'Package', value: 'package' },
+                                { label: bn ? 'লোকেশন' : 'Map pin', value: 'map-pin' },
+                                { label: bn ? 'টাকা' : 'Banknote', value: 'banknote' },
+                                { label: bn ? 'সময়' : 'Clock', value: 'clock' },
+                                { label: bn ? 'চেক' : 'Check circle', value: 'check-circle' },
+                            ]}
+                            onChange={(value) => update(index, { icon: value as DeliveryPaymentItem['icon'] })}
+                        />
                         <TextareaControl label={bn ? `তথ্য ${index + 1}-এর বিবরণ` : `Item ${index + 1} information`} value={item.description || ''} rows={3} onChange={(value) => update(index, { description: value.slice(0, 2000) })} />
                     </div>
                 ))}

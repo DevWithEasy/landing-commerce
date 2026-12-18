@@ -23,11 +23,11 @@
         @if($imageAbove && $image !== '')<img data-lc-el="image" src="{{ $image }}" alt="{{ $altText }}" class="my-5 h-auto max-w-full rounded-xl object-contain" loading="lazy" />@endif
         @if(count($columns) > 0 && count($rows) > 0)
             <div class="mt-5 max-w-full overflow-x-auto" tabindex="0" role="region" aria-label="{{ ($title !== '' ? $title : 'Size guide').' — scrollable size chart' }}">
-                <table data-lc-el="table" aria-label="{{ $title !== '' ? $title : 'Size guide' }}" class="w-full border-collapse text-left text-sm" style="min-width: {{ max(320, count($columns) * 120) }}px">
+                <table data-lc-el="table" aria-label="{{ $title !== '' ? $title : 'Size guide' }}" class="w-full border-collapse overflow-hidden rounded-2xl border border-slate-200 text-left text-sm shadow-xs" style="min-width: {{ max(320, count($columns) * 120) }}px">
                     <thead><tr>
                         @foreach($columns as $index => $column)
                             @php $label = is_array($column) && is_string($column['label'] ?? null) ? trim($column['label']) : ''; @endphp
-                            <th scope="col" data-lc-el="header" class="border-b border-slate-300 px-3 py-3 text-left font-semibold text-slate-900">{{ $label !== '' ? $label : 'Column '.($index + 1) }}</th>
+                            <th scope="col" data-lc-el="header" class="border-b border-slate-300 bg-slate-100/80 px-3 py-3 text-left font-semibold text-slate-900 first:rounded-l-full last:rounded-r-full">{{ $label !== '' ? $label : 'Column '.($index + 1) }}</th>
                         @endforeach
                     </tr></thead>
                     <tbody>

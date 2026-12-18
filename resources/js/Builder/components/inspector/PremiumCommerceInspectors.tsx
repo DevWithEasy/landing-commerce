@@ -95,6 +95,20 @@ export function PriceBoxBlockInspector({
             </div>
 
             <div>
+                <label className={labelClass}>{t("Design Variant")}</label>
+                <select
+                    value={(props.designVariant as string) || ''}
+                    onChange={(e) => onChange('designVariant', e.target.value)}
+                    className={inputClass}
+                >
+                    <option value="">{t("Default (Classic)")}</option>
+                    <option value="card">{t("Card")}</option>
+                    <option value="ticket">{t("Ticket")}</option>
+                    <option value="banner">{t("Banner")}</option>
+                </select>
+            </div>
+
+            <div>
                 <label className={labelClass}>{t("Offer / Delivery Note")}</label>
                 <textarea
                     rows={2}
@@ -358,6 +372,19 @@ export function ComparisonTableBlockInspector({
 
     return (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div>
+                <label className={labelClass}>{t("Design Variant")}</label>
+                <select
+                    value={(props.designVariant as string) || ''}
+                    onChange={(e) => onChange('designVariant', e.target.value)}
+                    className={inputClass}
+                >
+                    <option value="">{t("Default (Classic)")}</option>
+                    <option value="elevated-columns">{t("Elevated Columns")}</option>
+                    <option value="classic-table">{t("Classic Table")}</option>
+                </select>
+            </div>
+
             <div>
                 <label className={labelClass}>{t("Section Title")}</label>
                 <input
@@ -1285,7 +1312,7 @@ export function StatsCounterBlockInspector({
     const { t } = useInspectorLabels();
     const stats: StatCounterItem[] = Array.isArray(props.stats) ? props.stats : [];
 
-    const updateStat = (index: number, field: keyof StatCounterItem, value: string) => {
+    const updateStat = (index: number, field: keyof StatCounterItem, value: unknown) => {
         const next = stats.map((s, i) => (i === index ? { ...s, [field]: value } : s));
         onChange('stats', next);
     };
@@ -1342,6 +1369,21 @@ export function StatsCounterBlockInspector({
                         <option value="4">{t("4 Columns")}</option>
                     </select>
                 </div>
+            </div>
+
+            <div>
+                <label className={labelClass}>{t("Surface Style")}</label>
+                <select
+                    value={(props.surfaceStyle as string) || ''}
+                    onChange={(e) => onChange('surfaceStyle', e.target.value)}
+                    className={inputClass}
+                >
+                    <option value="">{t("Default (Classic)")}</option>
+                    <option value="light">{t("Light")}</option>
+                    <option value="soft">{t("Soft")}</option>
+                    <option value="tinted">{t("Tinted")}</option>
+                    <option value="dark">{t("Dark")}</option>
+                </select>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -1422,6 +1464,32 @@ export function StatsCounterBlockInspector({
                             placeholder={t("Optional sub-caption")}
                             className={inputClass}
                         />
+                        <div className="flex items-center gap-2">
+                            <select
+                                value={stat.icon || 'none'}
+                                onChange={(e) => updateStat(idx, 'icon', e.target.value)}
+                                className={inputClass}
+                                aria-label={t("Metric Icon")}
+                            >
+                                <option value="none">{t("No Icon")}</option>
+                                <option value="users">{t("Users")}</option>
+                                <option value="truck">{t("Truck")}</option>
+                                <option value="shield-check">{t("Shield Check")}</option>
+                                <option value="star">{t("Star")}</option>
+                                <option value="map-pin">{t("Map Pin")}</option>
+                                <option value="package">{t("Package")}</option>
+                                <option value="heart">{t("Heart")}</option>
+                                <option value="award">{t("Award")}</option>
+                            </select>
+                            <label className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600">
+                                <input
+                                    type="checkbox"
+                                    checked={stat.showAccentBar === true}
+                                    onChange={(e) => updateStat(idx, 'showAccentBar', e.target.checked)}
+                                />
+                                {t("Top Accent Bar")}
+                            </label>
+                        </div>
                     </div>
                 ))}
             </div>
@@ -1584,6 +1652,20 @@ export function OfferBundleBlockInspector({
 
     return (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div>
+                <label className={labelClass}>{t("Design Variant")}</label>
+                <select
+                    value={(props.designVariant as string) || ''}
+                    onChange={(e) => onChange('designVariant', e.target.value)}
+                    className={inputClass}
+                >
+                    <option value="">{t("Default (Classic)")}</option>
+                    <option value="spotlight-cards">{t("Spotlight Cards")}</option>
+                    <option value="clean-horizontal">{t("Clean Horizontal")}</option>
+                    <option value="dark-luxury">{t("Dark Luxury")}</option>
+                </select>
+            </div>
+
             <div>
                 <label className={labelClass}>{t("Section Title")}</label>
                 <input

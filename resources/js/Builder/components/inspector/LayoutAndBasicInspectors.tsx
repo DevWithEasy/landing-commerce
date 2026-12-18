@@ -6,7 +6,9 @@ import {
     LayoutGrid,
     MousePointerClick,
     Palette,
+    Plus,
     Sparkles,
+    Trash2,
     Type,
 } from 'lucide-react';
 import { DEVICE_LABELS } from '../../styleSystem';
@@ -47,6 +49,11 @@ export interface BlockInspectorProps<TProps> {
 
 
 const basicLabels: Record<string, string> = {
+    "Design": "ডিজাইন",
+    "Design Variant": "ডিজাইন ভ্যারিয়েন্ট",
+    "Default (Classic)": "ডিফল্ট (ক্লাসিক)",
+    "Pill Glow": "পিল গ্লো",
+    "Soft Glass": "সফট গ্লাস",
     "Container Layout": "কন্টেইনার লেআউট",
     "Flex Direction & Wrap": "ফ্লেক্সের দিক ও র‍্যাপ",
     "Direction": "দিক",
@@ -503,6 +510,7 @@ export function TextBlockInspector({ props: p, onChange }: BlockInspectorProps<T
 
 export function ImageTextBlockInspector({ props: p, onChange }: BlockInspectorProps<ImageTextBlockProps>) {
     const { t } = useBasicLabels();
+    const bn = useAdminLanguage() === 'bn';
     return (
         <div className="space-y-2">
             <ControlSection title={t("Content")} icon={Type} defaultOpen>
@@ -512,6 +520,35 @@ export function ImageTextBlockInspector({ props: p, onChange }: BlockInspectorPr
             <ControlSection title={t("Image")} icon={ImageIcon}>
                 <MediaField label={t("Choose image")} value={p.imageUrl || ''} onChange={(value) => onChange('imageUrl', value)} />
                 <TextControl label={t("Image description (alt text)")} value={p.altText || ''} onChange={(value) => onChange('altText', value)} />
+                <TextControl label={t("Badge Text")} value={p.badgeText || ''} placeholder={t("Best seller")} onChange={(value) => onChange('badgeText', value)} />
+            </ControlSection>
+            <ControlSection title={t("Mini Metrics")} icon={LayoutGrid}>
+                {(p.metrics ?? []).map((metric, idx) => (
+                    <div key={metric.id || idx} className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-2">
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs font-semibold">{bn ? 'মেট্রিক' : 'Metric'} {idx + 1}</span>
+                            <button
+                                type="button"
+                                aria-label={`${t('Metric')} ${idx + 1} ${t('remove')}`}
+                                onClick={() => onChange('metrics', (p.metrics ?? []).filter((_, i) => i !== idx))}
+                                className="rounded p-1 text-rose-600 hover:bg-white"
+                            >
+                                <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                        </div>
+                        <TextControl label={t("Value")} value={metric.value || ''} onChange={(value) => onChange('metrics', (p.metrics ?? []).map((m, i) => (i === idx ? { ...m, value } : m)))} />
+                        <TextControl label={t("Label")} value={metric.label || ''} onChange={(value) => onChange('metrics', (p.metrics ?? []).map((m, i) => (i === idx ? { ...m, label: value } : m)))} />
+                    </div>
+                ))}
+                <button
+                    type="button"
+                    disabled={(p.metrics ?? []).length >= 4}
+                    onClick={() => onChange('metrics', [...(p.metrics ?? []), { value: '', label: '' }])}
+                    className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold disabled:opacity-40"
+                >
+                    <Plus className="h-4 w-4" />
+                    {t("Add metric")}
+                </button>
             </ControlSection>
             <ControlSection title={t("Layout")} icon={LayoutGrid}>
                 <SelectControl label={t("Image on desktop / tablet")} value={p.imagePosition || 'left'} options={[{ label: t("Left"), value: 'left' }, { label: t("Right"), value: 'right' }]} onChange={(value) => onChange('imagePosition', value)} />
@@ -596,6 +633,19 @@ export function ButtonBlockInspector({
 
     return (
         <div className="space-y-2">
+            <ControlSection title={t("Design")} icon={MousePointerClick}>
+                <SelectControl
+                    label={t("Design Variant")}
+                    value={(p.designVariant as string) || ''}
+                    options={[
+                        { label: t("Default (Classic)"), value: '' },
+                        { label: t("Pill Glow"), value: 'pill-glow' },
+                        { label: t("Soft Glass"), value: 'soft-glass' },
+                    ]}
+                    onChange={(value) => onChange('designVariant', value as ButtonBlockProps['designVariant'])}
+                />
+            </ControlSection>
+
             <ControlSection title={t("Button Content & Action")} icon={MousePointerClick} defaultOpen>
                 <TextControl
                     label={t("Button Text")}

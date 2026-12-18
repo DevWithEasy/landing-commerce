@@ -30,16 +30,38 @@
     </style>
     <div class="lc-image-text-container mx-auto max-w-7xl px-4 py-8">
         <div class="lc-image-text-layout lc-image-text-desktop-{{ $desktopPosition }} {{ $mobileLast ? 'lc-image-text-mobile-last' : '' }}">
-            <div class="lc-image-text-media">
+            <div class="lc-image-text-media relative">
                 @if($imageUrl !== '')
                     <img src="{{ $imageUrl }}" alt="{{ $props['altText'] ?? '' }}" data-lc-el="image" loading="lazy" class="w-full h-auto rounded-2xl object-cover" />
                 @else
-                    <div data-lc-el="image" class="flex min-h-64 items-center justify-center rounded-2xl bg-slate-100 text-slate-500"><span>{{ __('Add image') }}</span></div>
+                    <div data-lc-el="image" class="flex min-h-64 items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-gradient-to-br from-slate-50 to-slate-100 text-slate-500">
+                        <span class="flex flex-col items-center gap-2 text-sm">
+                            <svg class="h-8 w-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                            <span>{{ __('Add image') }}</span>
+                        </span>
+                    </div>
                 @endif
+                    @if(!empty($props['badgeText']))
+                        <span data-lc-el="badge" class="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-white/92 px-3 py-1.5 text-xs font-extrabold text-slate-900 shadow-md backdrop-blur-sm">
+                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
+                            <span>{{ $props['badgeText'] }}</span>
+                        </span>
+                    @endif
             </div>
             <div class="lc-image-text-content space-y-4">
                 @if(!empty($props['title']))<h2 data-lc-el="title" class="text-3xl font-bold leading-tight text-slate-900">{{ $props['title'] }}</h2>@endif
                 @if(!empty($props['description']))<p data-lc-el="description" class="whitespace-pre-line text-base leading-relaxed text-slate-600">{{ $props['description'] }}</p>@endif
+                @php($itMetrics = array_values(array_filter(is_array($props['metrics'] ?? null) ? $props['metrics'] : [], fn ($m) => is_array($m) && trim((string) ($m['value'] ?? '')) . trim((string) ($m['label'] ?? '')) !== '')))
+                @if(count($itMetrics) > 0)
+                    <div data-lc-el="metrics" class="flex flex-wrap items-stretch gap-2.5">
+                        @foreach($itMetrics as $metric)
+                            <div class="min-w-24 flex-1 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
+                                @if(trim((string) ($metric['value'] ?? '')) !== '')<div class="text-lg font-extrabold leading-tight text-slate-900">{{ $metric['value'] }}</div>@endif
+                                @if(trim((string) ($metric['label'] ?? '')) !== '')<div class="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{{ $metric['label'] }}</div>@endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
                 @if(($props['showButton'] ?? true) && !empty($props['buttonText']))
                     @if($target !== '')<a data-lc-el="button" href="{{ $target }}" style="background-color: {{ $buttonBg }}; color: {{ $buttonTextColor }}" class="inline-flex items-center justify-center rounded-xl px-6 py-3 font-bold transition hover:opacity-90">{{ $props['buttonText'] }}</a>
                     @else<span data-lc-el="button" aria-disabled="true" style="background-color: {{ $buttonBg }}; color: {{ $buttonTextColor }}" class="inline-flex items-center justify-center rounded-xl px-6 py-3 font-bold transition hover:opacity-90">{{ $props['buttonText'] }}</span>@endif
