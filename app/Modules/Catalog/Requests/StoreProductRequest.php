@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Requests;
 
 use App\Modules\Catalog\Models\Product;
-use Illuminate\Contracts\Validation\ValidationRule;
 use App\Support\AdminValidationLanguage;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreProductRequest extends FormRequest
@@ -47,6 +47,7 @@ class StoreProductRequest extends FormRequest
             'regular_price' => ['required', 'numeric', 'min:0'],
             'sale_price' => ['nullable', 'numeric', 'min:0'],
             'has_variants' => ['boolean'],
+            'is_free_shipping' => ['nullable', 'boolean'],
             'combo_pack_size' => ['nullable', 'integer', 'min:1', 'max:12'],
             'combo_colors' => ['nullable', 'array'],
             'combo_colors.*.name' => ['nullable', 'string', 'max:100'],

@@ -41,6 +41,7 @@ test('uninstalled application renders the responsive first-run installer wizard'
     $response->assertSee('System Preflight & MySQL Database', false);
     $response->assertSee('MySQL Host');
     $response->assertSee('Database Name');
+    $response->assertDontSee('Critical Requirements Unmet');
 });
 
 test('uninstalled visitors are redirected to installer when enforcement is enabled', function () {
@@ -489,4 +490,31 @@ test('manual env view is shown when server filesystem prevents writing .env', fu
     $response->assertSee('cPanel &gt; File Manager', false);
     // Ensure actual password is not displayed
     $response->assertDontSee('secret_pass');
+});
+
+test('pre-install runtime bootstrap initializes ephemeral app key and file sessions when .env and APP_KEY are missing', function () {
+    $tempKeyFile = storage_path('framework/.installer_key');
+    if (is_file($tempKeyFile)) {
+        @unlink($tempKeyFile);
+    }
+
+    Config::set('app.key', '');
+    Config::set('session.driver', 'database');
+    Config::set('cache.default', 'database');
+    app()->forgetInstance('encrypter');
+
+    try {
+        InstallationService::bootstrapPreInstallRuntime();
+
+        expect((string) config('app.key'))->toStartWith('base64:')
+            ->and(config('session.driver'))->toBe('file')
+            ->and(config('cache.default'))->toBe('file')
+            ->and(is_file($tempKeyFile))->toBeTrue();
+
+        $this->get('/install')->assertStatus(200);
+    } finally {
+        if (is_file($tempKeyFile)) {
+            @unlink($tempKeyFile);
+        }
+    }
 });

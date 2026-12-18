@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Settings\Models;
 
+use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
@@ -11,6 +12,17 @@ use Throwable;
 
 class Setting extends Model
 {
+    protected static function booted(): void
+    {
+        static::saved(static function (): void {
+            app(SettingsService::class)->flushMemoryCache();
+        });
+
+        static::deleted(static function (): void {
+            app(SettingsService::class)->flushMemoryCache();
+        });
+    }
+
     /**
      * @var list<string>
      */

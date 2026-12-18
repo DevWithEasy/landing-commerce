@@ -24,8 +24,17 @@ function formatBdt(amount: number | string): string {
     })}`;
 }
 
-export default function ThankYou({ order, merchantWhatsapp }: ThankYouProps) {
-    // Track Purchase event exactly once per order (with client-side deduplication)
+export default function ThankYou({ order, merchantWhatsapp, thankYouOverride }: ThankYouProps) {
+    const statusLabelMap: Record<string, string> = {
+        pending: 'পেন্ডিং (Pending)',
+        confirmed: 'কনফার্মড (Confirmed)',
+        processing: 'প্রসেসিং (Processing)',
+        shipped: 'পাঠানো হয়েছে (Shipped)',
+        delivered: 'ডেলিভার্ড (Delivered)',
+        cancelled: 'বাতিল (Cancelled)',
+        returned: 'রিটার্নড (Returned)',
+    };
+    const localizedStatus = statusLabelMap[order.status] || order.status;
     useEffect(() => {
         if (order) {
             trackPurchase({
@@ -53,11 +62,13 @@ export default function ThankYou({ order, merchantWhatsapp }: ThankYouProps) {
         }
 
         const message = encodeURIComponent(
-            `আসসালামু আলাইকুম, আমি আমার অর্ডার #${order.order_number} সম্পর্কে জানতে চাই। মোট টাকা: ৳${order.total}`
+            thankYouOverride?.whatsapp_message_prefix
+                ? `${thankYouOverride.whatsapp_message_prefix} #${order.order_number} — ৳${order.total}`
+                : `আসসালামু আলাইকুম, আমি আমার অর্ডার #${order.order_number} সম্পর্কে জানতে চাই। মোট টাকা: ৳${order.total}`
         );
 
         return `https://wa.me/${cleanNumber}?text=${message}`;
-    }, [merchantWhatsapp, order.order_number, order.total]);
+    }, [merchantWhatsapp, order.order_number, order.total, thankYouOverride?.whatsapp_message_prefix]);
 
     return (
         <StorefrontLayout>
@@ -79,12 +90,11 @@ export default function ThankYou({ order, merchantWhatsapp }: ThankYouProps) {
                     </span>
 
                     <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-                        ধন্যবাদ, {order.customer_name}!
+                        {thankYouOverride?.custom_title || `ধন্যবাদ, ${order.customer_name}!`}
                     </h1>
 
                     <p className="text-sm text-body mt-2 max-w-md mx-auto">
-                        আপনার অর্ডারটি প্রক্রিয়াধীন রয়েছে। আমাদের প্রতিনিধি শীঘ্রই আপনার সাথে ফোনে
-                        যোগাযোগ করে অর্ডারটি কনফার্ম করবেন।
+                        {thankYouOverride?.custom_message || 'আপনার অর্ডারটি প্রক্রিয়াধীন রয়েছে। আমাদের প্রতিনিধি শীঘ্রই আপনার সাথে ফোনে যোগাযোগ করে অর্ডারটি কনফার্ম করবেন।'}
                     </p>
 
                     <div className="mt-5 p-3.5 bg-page rounded-xl border border-line/80 inline-flex items-center gap-3">
@@ -98,7 +108,7 @@ export default function ThankYou({ order, merchantWhatsapp }: ThankYouProps) {
                         </div>
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-50 text-price border border-orange-200/70">
                             <Clock className="w-3.5 h-3.5" />
-                            <span>পেন্ডিং (Pending)</span>
+                            <span>{localizedStatus}</span>
                         </span>
                     </div>
 
@@ -110,10 +120,10 @@ export default function ThankYou({ order, merchantWhatsapp }: ThankYouProps) {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={() => trackContact('WhatsApp')}
-                                className="inline-flex items-center justify-center gap-2.5 w-full sm:w-auto h-11 px-6 rounded-lg bg-brand hover:bg-brand-hover text-white font-semibold text-sm transition-all cursor-pointer"
+                                className="inline-flex items-center justify-center gap-2.5 w-full sm:w-auto h-11 px-6 rounded-lg bg-brand hover:bg-brand-hover text-brand-text font-semibold text-sm transition-all cursor-pointer"
                             >
                                 <MessageCircle className="w-5 h-5 fill-current" />
-                                <span>হোয়াটসঅ্যাপে অর্ডার সম্পর্কে জানুন</span>
+                                <span>{thankYouOverride?.whatsapp_button_text || 'হোয়াটসঅ্যাপে অর্ডার সম্পর্কে জানুন'}</span>
                             </a>
                         </div>
                     )}
@@ -168,7 +178,9 @@ export default function ThankYou({ order, merchantWhatsapp }: ThankYouProps) {
                         <div className="flex justify-between text-body">
                             <span>ডেলিভারি চার্জ</span>
                             <span className="font-semibold text-ink">
-                                {formatBdt(order.shipping_fee)}
+                                {parseFloat(String(order.shipping_fee)) === 0
+                                    ? `${order.shipping_method_name || 'ফ্রি ডেলিভারি'} (৳0)`
+                                    : formatBdt(order.shipping_fee)}
                             </span>
                         </div>
 
@@ -185,7 +197,13 @@ export default function ThankYou({ order, merchantWhatsapp }: ThankYouProps) {
                                     সর্বমোট প্রদেয়
                                 </span>
                                 <span className="text-[11px] text-heading font-medium">
-                                    ক্যাশ অন ডেলিভারি (পণ্য হাতে পেয়ে টাকা দিন)
+                                    {!order.payment_method || order.payment_method === 'cod'
+                                        ? 'ক্যাশ অন ডেলিভারি (পণ্য হাতে পেয়ে টাকা দিন)'
+                                        : `${order.payment_details?.name || order.payment_method.toUpperCase()}${
+                                              order.payment_status === 'paid'
+                                                  ? ' — পরিশোধিত'
+                                                  : ' — পেমেন্ট যাচাই সাপেক্ষে'
+                                          }`}
                                 </span>
                             </div>
                             <span className="text-xl font-bold text-price">

@@ -33,7 +33,7 @@ import {
     getComboSlotsForProduct,
     getProductFallbackImage,
     isComboProduct,
-    resolveBlockProductIds,
+    resolveBlockProductIdsWithPageFallback,
 } from './commerceComboHelpers';
 
 export interface CodCheckoutBlockComponentProps {
@@ -48,6 +48,7 @@ export function CodCheckoutBlock({
     isEditor = false,
 }: CodCheckoutBlockComponentProps) {
     const availableProducts = useBuilderStore((state) => state.availableProducts);
+    const pageProductIds = useBuilderStore((state) => state.pageProductIds);
     const pageData = usePage().props;
     const pageFields = pageData.checkoutFields as CheckoutField[] | undefined;
     const useBlockDefaults = pageData.checkoutUsesBlockDefaults === true;
@@ -62,7 +63,12 @@ export function CodCheckoutBlock({
 
     const usePredefinedProducts = props.usePredefinedProducts !== false;
     const productIds = usePredefinedProducts
-        ? resolveBlockProductIds(props.productIds, props.productId)
+        ? resolveBlockProductIdsWithPageFallback(
+              props.productIds,
+              props.productId,
+              pageProductIds,
+              props.usePageProductFallback !== false
+          )
         : [];
 
     const [selectedProductIds, setSelectedProductIds] = useState<number[]>(() => {

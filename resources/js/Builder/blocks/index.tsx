@@ -40,6 +40,7 @@ import type {
     StepsTimelineBlockProps,
     StickyBarBlockProps,
     TestimonialBlockProps,
+    ScreenshotReviewCarouselBlockProps,
     TextBlockProps,
     VideoBlockProps,
     WhatsAppCallCtaBlockProps,
@@ -83,6 +84,7 @@ import { SizeGuideBlock } from './SizeGuideBlock';
 import { StepsTimelineBlock } from './StepsTimelineBlock';
 import { StickyBarBlock } from './StickyBarBlock';
 import { TestimonialBlock } from './TestimonialBlock';
+import { ScreenshotReviewCarouselBlock } from './ScreenshotReviewCarouselBlock';
 import { TextBlock } from './TextBlock';
 import { VideoBlock } from './VideoBlock';
 import { WhatsAppCallCtaBlock } from './WhatsAppCallCtaBlock';
@@ -125,6 +127,7 @@ export const BLOCK_COMPONENTS = {
     IconListBlock,
     ImageCarouselBlock,
     TestimonialBlock,
+    ScreenshotReviewCarouselBlock,
     PriceBoxBlock,
     FeatureBadgeListBlock,
     ComparisonTableBlock,
@@ -287,6 +290,9 @@ export function renderAstBlock(
                     isEditor={isEditor}
                 />
             );
+        case 'ScreenshotReviewCarouselBlock':
+            return <ScreenshotReviewCarouselBlock props={block.props as unknown as ScreenshotReviewCarouselBlockProps} styles={block.styles} isEditor={isEditor} />;
+
         case 'TestimonialBlock':
             return (
                 <TestimonialBlock
@@ -507,6 +513,7 @@ export {
     ProductSelectorBlock,
     ProductsBlock,
     ReviewsBlock,
+    ScreenshotReviewCarouselBlock,
     StatsCounterBlock,
     StepsTimelineBlock,
     StickyBarBlock,

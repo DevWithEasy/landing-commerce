@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Models\LandingPageRevision;
 use Illuminate\Database\Seeder;
@@ -16,7 +18,18 @@ class DemoLandingPageSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1. Create or retrieve demo product
+        // 1. Create or retrieve 1 sample category
+        $category = Category::firstOrCreate(
+            ['slug' => 'smart-gadgets'],
+            [
+                'name' => 'Smart Gadgets',
+                'description' => 'Featured electronics and daily smart essentials.',
+                'sort_order' => 1,
+                'is_active' => true,
+            ]
+        );
+
+        // 2. Create or retrieve 1 sample product + 1 default variant so checkout/cart work out of the box
         $product = Product::firstOrCreate(
             ['slug' => 'titanium-smartwatch-pro'],
             [
@@ -29,11 +42,28 @@ class DemoLandingPageSeeder extends Seeder
             ]
         );
 
-        // 2. Create or retrieve demo landing page
+        $product->categories()->syncWithoutDetaching([$category->id]);
+
+        ProductVariant::firstOrCreate(
+            [
+                'product_id' => $product->id,
+                'sku' => 'DEMO-WATCH-01',
+            ],
+            [
+                'name' => 'Default',
+                'regular_price' => 5500.00,
+                'sale_price' => 4500.00,
+                'stock_quantity' => 50,
+                'manage_stock' => true,
+            ]
+        );
+
+        // 3. Create or retrieve 1 sample landing page linked to the demo product
         $landingPage = LandingPage::firstOrCreate(
             ['slug' => 'smartwatch-deal'],
             [
                 'product_id' => $product->id,
+                'product_ids' => [$product->id],
                 'title' => 'Titanium Smartwatch Pro Campaign',
                 'is_default' => true,
                 'status' => 'published',

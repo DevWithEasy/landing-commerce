@@ -1,27 +1,46 @@
 import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { formatAdminDate } from '@/Shared/i18n/adminDate';
+import type { FormDataConvertible } from '@inertiajs/core';
 import { Head, router } from '@inertiajs/react';
 import {
     CheckCircle2,
     Copy,
     ExternalLink,
+    Eye,
     FileText,
     Layers,
     Palette,
     Pencil,
     Plus,
     Search,
+    Settings,
     Sparkles,
     Trash2,
     X,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { AdminLayout } from '@/Layouts/AdminLayout';
 import { Button } from '@/Shared/Button';
 import { Pagination } from '@/Shared/Pagination';
+import { safeGalleryImageUrl } from '@/Builder/blocks/galleryImageUrl';
+import {
+    LANDING_PAGE_TEMPLATE_LABELS,
+    LANDING_PAGE_TEMPLATES,
+} from '@/Builder/templates/landingPageTemplates';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
-import type { LandingPageData, PaginatedData } from '@/types';
+import type {
+    BlockDefinition,
+    BlockType,
+    LandingPageData,
+    LandingPageFunnelSettings,
+    PaginatedData,
+} from '@/types';
+import FunnelSettingsModal from './components/FunnelSettingsModal';
+import type { FunnelVariant, FunnelShipping, FunnelPayment } from './components/FunnelSettingsModal';
+import { LinkedProductsPicker } from './components/LinkedProductsPicker';
+
+const TemplateLivePreviewModal = lazy(() => import('@/Builder/components/TemplateLivePreviewModal'));
 
 interface ProductOption {
     id: number;
@@ -29,6 +48,10 @@ interface ProductOption {
     slug: string;
     regular_price: string | number;
     sale_price: string | number | null;
+    primary_image?: { url?: string | null } | null;
+    primaryImage?: { url?: string | null } | null;
+    images?: Array<{ url?: string | null }>;
+    variants?: FunnelVariant[];
 }
 
 interface LandingPagesIndexProps {
@@ -38,12 +61,20 @@ interface LandingPagesIndexProps {
         status: string;
     };
     products: ProductOption[];
+    blockDefinitions?: Record<BlockType, BlockDefinition>;
+    shippingMethods: FunnelShipping[];
+    paymentMethods: FunnelPayment[];
+    funnelDefaults: LandingPageFunnelSettings;
 }
 
 export default function LandingPagesIndex({
     landingPages,
     filters,
     products,
+    blockDefinitions,
+    shippingMethods,
+    paymentMethods,
+    funnelDefaults,
 }: LandingPagesIndexProps) {
     const language = useAdminLanguage();
     const bn = language === 'bn';
@@ -51,11 +82,15 @@ export default function LandingPagesIndex({
     const [search, setSearch] = useState(filters.search || '');
     const [statusFilter, setStatusFilter] = useState(filters.status || '');
 
+    const [funnelPage, setFunnelPage] = useState<LandingPageData | null>(null);
+
     // Create Modal State
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [createTitle, setCreateTitle] = useState('');
     const [createSlug, setCreateSlug] = useState('');
-    const [createProductId, setCreateProductId] = useState<string>('');
+    const [createProductIds, setCreateProductIds] = useState<number[]>([]);
+    const [createTemplateId, setCreateTemplateId] = useState<string>('');
+    const [previewTemplateId, setPreviewTemplateId] = useState<string | null>(null);
     const [createStatus, setCreateStatus] = useState<'draft' | 'published'>('draft');
     const [createIsDefault, setCreateIsDefault] = useState(false);
     const [createPrimaryColor, setCreatePrimaryColor] = useState('#16a34a');
@@ -84,7 +119,7 @@ export default function LandingPagesIndex({
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState<Record<string, string>>({});
     const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
-    const createDialog = useAdminDialogFocus(isCreateOpen, () => { if (!isSubmitting) setIsCreateOpen(false); });
+    const createDialog = useAdminDialogFocus(isCreateOpen, () => { if (!isSubmitting && !previewTemplateId) setIsCreateOpen(false); });
     const editDialog = useAdminDialogFocus(isEditOpen, () => { if (!isSubmitting) { setIsEditOpen(false); setEditingPage(null); } });
     const deleteDialog = useAdminDialogFocus(isDeleteOpen, () => { if (!isSubmitting) { setIsDeleteOpen(false); setDeletingPage(null); } });
 
@@ -134,7 +169,9 @@ export default function LandingPagesIndex({
     const openCreate = () => {
         setCreateTitle('');
         setCreateSlug('');
-        setCreateProductId(products[0]?.id ? String(products[0].id) : '');
+        setCreateProductIds(products[0]?.id ? [products[0].id] : []);
+        setCreateTemplateId('');
+        setPreviewTemplateId(null);
         setCreateStatus('draft');
         setCreateIsDefault(false);
         setCreatePrimaryColor('#16a34a');
@@ -166,17 +203,46 @@ export default function LandingPagesIndex({
         setIsDeleteOpen(true);
     };
 
+    const buildBlocksForTemplateId = (templateId: string) => {
+        const selectedTemplate = LANDING_PAGE_TEMPLATES.find((template) => template.id === templateId);
+        if (!selectedTemplate) {
+            return undefined;
+        }
+        const selectedProduct = createProductIds[0]
+            ? products.find((product) => product.id === createProductIds[0])
+            : undefined;
+        const imageUrl = safeGalleryImageUrl(
+            selectedProduct?.primary_image?.url ||
+                selectedProduct?.primaryImage?.url ||
+                selectedProduct?.images?.[0]?.url ||
+                ''
+        );
+
+        return selectedTemplate.buildBlocks(
+            (blockDefinitions || {}) as Record<BlockType, BlockDefinition>,
+            {
+                productId: selectedTemplate.usesSelectedProduct && selectedProduct ? selectedProduct.id : 0,
+                productIds: selectedTemplate.usesSelectedProduct ? createProductIds : [],
+                productTitle: selectedTemplate.usesSelectedProduct && selectedProduct ? selectedProduct.title : '',
+                imageUrl: selectedTemplate.usesSelectedProduct ? imageUrl : '',
+            }
+        );
+    };
+
     const handleCreateSubmit = (e: FormEvent) => {
         e.preventDefault();
         setIsSubmitting(true);
         setFormErrors({});
+
+        const templateBlocks = createTemplateId ? buildBlocksForTemplateId(createTemplateId) : undefined;
 
         router.post(
             '/admin/landing-pages',
             {
                 title: createTitle,
                 slug: createSlug,
-                product_id: createProductId ? parseInt(createProductId, 10) : null,
+                product_id: createProductIds[0] ?? null,
+                product_ids: createProductIds,
                 status: createStatus,
                 is_default: createIsDefault,
                 meta_seo: {
@@ -188,6 +254,7 @@ export default function LandingPagesIndex({
                     fontFamily: createFontFamily,
                 },
                 open_builder: createOpenBuilder,
+                ...(templateBlocks ? { template_blocks: JSON.parse(JSON.stringify(templateBlocks)) as FormDataConvertible } : {}),
             },
             {
                 onSuccess: () => {
@@ -270,10 +337,10 @@ export default function LandingPagesIndex({
             <Head title={bn ? 'ল্যান্ডিং পেজ ব্যবস্থাপনা - অ্যাডমিন' : 'Landing Pages Management - Admin'} />
 
             {/* Filter and Search Bar */}
-            <div className="bg-white rounded-xl shadow-xs border border-gray-200 p-4 mb-6">
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="bg-white rounded-xl shadow-xs border border-gray-200 p-3.5 sm:p-4 mb-5">
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
                     {/* Status Tabs */}
-                    <div className="flex items-center space-x-1 bg-gray-100 p-1 rounded-lg self-start">
+                    <div className="flex items-center space-x-1 bg-gray-100 p-1 rounded-lg self-start max-w-full overflow-x-auto">
                         {[
                             { key: '', label: bn ? 'সব পেজ' : 'All Pages' },
                             { key: 'published', label: bn ? 'প্রকাশিত' : 'Published' },
@@ -284,7 +351,7 @@ export default function LandingPagesIndex({
                                 type="button"
                                 onClick={() => handleStatusFilterChange(tab.key)}
                                 aria-pressed={statusFilter === tab.key}
-                                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition ${
+                                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition whitespace-nowrap ${
                                     statusFilter === tab.key
                                         ? 'bg-white text-gray-900 shadow-xs'
                                         : 'text-gray-600 hover:text-gray-900'
@@ -296,8 +363,8 @@ export default function LandingPagesIndex({
                     </div>
 
                     {/* Search Form */}
-                    <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 max-w-md w-full">
-                        <div className="relative flex-1">
+                    <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 lg:max-w-sm xl:max-w-md w-full">
+                        <div className="relative flex-1 min-w-0">
                             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                             <input
                                 type="text"
@@ -308,7 +375,7 @@ export default function LandingPagesIndex({
                                 className="w-full pl-9 pr-4 py-1.5 text-sm rounded-lg border border-gray-300 focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                             />
                         </div>
-                        <Button type="submit" variant="secondary" className="px-3 py-1.5 text-xs">
+                        <Button type="submit" variant="secondary" className="px-3 py-1.5 text-xs shrink-0">
                             {bn ? "খুঁজুন" : "Search"}
                         </Button>
                         {search && (
@@ -322,7 +389,7 @@ export default function LandingPagesIndex({
                                         { preserveState: true }
                                     );
                                 }}
-                                className="text-gray-400 hover:text-gray-600 p-1 text-xs"
+                                className="text-gray-400 hover:text-gray-600 p-1 text-xs shrink-0"
                                 title={bn ? 'অনুসন্ধান মুছুন' : 'Clear search'}
                             >
                                 {bn ? "মুছুন" : "Clear"}
@@ -332,119 +399,124 @@ export default function LandingPagesIndex({
                 </div>
             </div>
 
-            {/* Landing Pages Table */}
+            {/* Landing Pages Responsive List / Table */}
             <div className="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm text-gray-700">
-                        <thead className="bg-gray-50 border-b border-gray-200 text-xs uppercase font-semibold text-gray-500">
-                            <tr>
-                                <th scope="col" className="px-6 py-3.5">
-                                    {bn ? "ল্যান্ডিং পেজ" : "Landing Page"}
-                                </th>
-                                <th scope="col" className="px-6 py-3.5">
-                                    {bn ? "সংযুক্ত পণ্য" : "Linked Product"}
-                                </th>
-                                <th scope="col" className="px-6 py-3.5">
-                                    {bn ? "অবস্থা" : "Status"}
-                                </th>
-                                <th scope="col" className="px-6 py-3.5">
-                                    {bn ? "সংস্করণ" : "Revisions"}
-                                </th>
-                                <th scope="col" className="px-6 py-3.5">
-                                    {bn ? "সর্বশেষ আপডেট" : "Last Updated"}
-                                </th>
-                                <th scope="col" className="px-6 py-3.5 text-right">
-                                    {bn ? "কার্যক্রম" : "Actions"}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-200">
-                            {landingPages.data.length === 0 ? (
-                                <tr>
-                                    <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
-                                        <div className="max-w-sm mx-auto flex flex-col items-center">
-                                            <div className="w-12 h-12 rounded-full bg-primary-50 text-primary-600 flex items-center justify-center mb-3">
-                                                <Layers className="w-6 h-6" />
-                                            </div>
-                                            <h3 className="text-base font-bold text-gray-900 mb-1">
-                                                {bn ? "কোনো ল্যান্ডিং পেজ পাওয়া যায়নি" : "No landing pages found"}
-                                            </h3>
-                                            <p className="text-xs text-gray-500 mb-4">
-                                                {search || statusFilter
-                                                    ? (bn ? 'আপনার অনুসন্ধানে কোনো ল্যান্ডিং পেজ পাওয়া যায়নি।' : 'No landing pages match your search criteria.')
-                                                    : (bn ? 'শুরু করতে আপনার প্রথম ল্যান্ডিং পেজ তৈরি করুন।' : 'Create your first high-converting landing page to boost sales.')}
-                                            </p>
-                                            <Button onClick={openCreate} className="text-xs">
-                                                <Plus className="w-3.5 h-3.5 mr-1" />
-                                                {bn ? "ল্যান্ডিং পেজ তৈরি করুন" : "Create Landing Page"}
-                                            </Button>
+                {/* Desktop Column Headers (pixel-locked tracks: only col 1 is 1fr so headers align 100% with rows) */}
+                <div className="hidden xl:grid xl:grid-cols-[minmax(0,1fr)_120px_155px_245px] xl:items-center xl:gap-4 px-5 py-3 bg-gray-50 border-b border-gray-200 text-[11px] uppercase tracking-wider font-semibold text-gray-500">
+                    <div>{bn ? 'ল্যান্ডিং পেজ' : 'Landing Page'}</div>
+                    <div>{bn ? 'অবস্থা' : 'Status'}</div>
+                    <div>{bn ? 'আপডেট ও সংস্করণ' : 'Updated'}</div>
+                    <div className="text-right">{bn ? 'কার্যক্রম' : 'Actions'}</div>
+                </div>
+
+                {landingPages.data.length === 0 ? (
+                    <div className="px-6 py-12 text-center text-gray-500">
+                        <div className="max-w-sm mx-auto flex flex-col items-center">
+                            <div className="w-12 h-12 rounded-full bg-primary-50 text-primary-600 flex items-center justify-center mb-3">
+                                <Layers className="w-6 h-6" />
+                            </div>
+                            <h3 className="text-base font-bold text-gray-900 mb-1">
+                                {bn ? 'কোনো ল্যান্ডিং পেজ পাওয়া যায়নি' : 'No landing pages found'}
+                            </h3>
+                            <p className="text-xs text-gray-500 mb-4">
+                                {search || statusFilter
+                                    ? (bn ? 'আপনার অনুসন্ধানে কোনো ল্যান্ডিং পেজ পাওয়া যায়নি।' : 'No landing pages match your search criteria.')
+                                    : (bn ? 'শুরু করতে আপনার প্রথম ল্যান্ডিং পেজ তৈরি করুন।' : 'Create your first high-converting landing page to boost sales.')}
+                            </p>
+                            <Button onClick={openCreate} className="text-xs">
+                                <Plus className="w-3.5 h-3.5 mr-1" />
+                                {bn ? 'ল্যান্ডিং পেজ তৈরি করুন' : 'Create Landing Page'}
+                            </Button>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="divide-y divide-gray-200">
+                        {landingPages.data.map((page) => {
+                            const hasCustomFunnel = Boolean(
+                                page.funnel_settings?.shipping_mode !== 'global' ||
+                                    page.funnel_settings?.payment_mode !== 'global' ||
+                                    page.funnel_settings?.order_bump?.enabled ||
+                                    page.funnel_settings?.thank_you?.custom_title ||
+                                    page.funnel_settings?.thank_you?.custom_message
+                            );
+                            const revisionsCount = page.revisions_count ?? page.revisions?.length ?? 1;
+
+                            return (
+                                <div
+                                    key={page.id}
+                                    className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_120px_155px_245px] gap-3.5 xl:gap-4 xl:items-center px-4 py-4 sm:px-5 hover:bg-gray-50/70 transition"
+                                >
+                                    {/* Column 1: Landing Page Title, Slug & Metrics */}
+                                    <div className="flex items-start gap-3 min-w-0">
+                                        <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 shrink-0 mt-0.5 border border-emerald-100">
+                                            <FileText className="w-4 h-4" />
                                         </div>
-                                    </td>
-                                </tr>
-                            ) : (
-                                landingPages.data.map((page) => (
-                                    <tr key={page.id} className="hover:bg-gray-50/70 transition">
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-start space-x-3">
-                                                <div className="p-2 rounded-lg bg-emerald-50 text-emerald-700 mt-0.5">
-                                                    <FileText className="w-4 h-4" />
-                                                </div>
-                                                <div>
-                                                    <div className="flex items-center space-x-2">
-                                                        <a
-                                                            href={`/admin/landing-pages/${page.id}/builder`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="font-bold text-gray-900 hover:text-primary-600 transition"
-                                                        >
-                                                            {page.title}
-                                                        </a>
-                                                        {page.is_default && (
-                                                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 uppercase tracking-wide">
-                                                                {bn ? "ডিফল্ট" : "Default"}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <div className="flex items-center space-x-2 mt-0.5 text-xs text-gray-500">
-                                                        <span className="font-mono text-gray-600">/p/{page.slug}</span>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleCopyUrl(page.slug)}
-                                                            className="text-gray-400 hover:text-gray-600 transition"
-                                                            title={bn ? 'পাবলিক URL কপি করুন' : 'Copy public URL'}
-                                                            aria-label={`${bn ? 'পাবলিক URL কপি করুন' : 'Copy public URL'}: ${page.title}`}
-                                                        >
-                                                            {copiedSlug === page.slug ? (
-                                                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                                                            ) : (
-                                                                <Copy className="w-3.5 h-3.5" />
-                                                            )}
-                                                        </button>
-                                                    </div>
-                                                </div>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <a
+                                                    href={`/admin/landing-pages/${page.id}/builder`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="font-bold text-[15px] text-gray-900 hover:text-primary-600 transition truncate"
+                                                >
+                                                    {page.title}
+                                                </a>
+                                                {page.is_default && (
+                                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 uppercase tracking-wide shrink-0">
+                                                        {bn ? 'ডিফল্ট' : 'Default'}
+                                                    </span>
+                                                )}
                                             </div>
-                                        </td>
 
-                                        <td className="px-6 py-4">
-                                            {page.product ? (
-                                                <div>
-                                                    <span className="font-medium text-gray-900 block truncate max-w-xs">
-                                                        {page.product.title}
-                                                    </span>
-                                                    <span className="text-xs text-gray-500">
-                                                        ৳{localizedDigits(page.product.sale_price ?? page.product.regular_price)}
-                                                    </span>
-                                                </div>
-                                            ) : (
-                                                <span className="text-xs text-gray-400 italic">{bn ? "কোনো পণ্য সংযুক্ত নেই" : "No product linked"}</span>
-                                            )}
-                                        </td>
+                                            <div className="flex items-center gap-1.5 mt-0.5 text-xs text-gray-500 min-w-0">
+                                                <span className="font-mono text-gray-600 truncate">/p/{page.slug}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleCopyUrl(page.slug)}
+                                                    className="text-gray-400 hover:text-gray-600 transition shrink-0 p-0.5 rounded"
+                                                    title={bn ? 'পাবলিক URL কপি করুন' : 'Copy public URL'}
+                                                    aria-label={`${bn ? 'পাবলিক URL কপি করুন' : 'Copy public URL'}: ${page.title}`}
+                                                >
+                                                    {copiedSlug === page.slug ? (
+                                                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                                    ) : (
+                                                        <Copy className="w-3.5 h-3.5" />
+                                                    )}
+                                                </button>
+                                            </div>
 
-                                        <td className="px-6 py-4">
+                                            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-medium tabular-nums">
+                                                <span className="rounded-full bg-slate-100/90 border border-slate-200/70 px-2.5 py-0.5 text-slate-700 whitespace-nowrap">
+                                                    {bn ? 'অর্ডার' : 'Orders'}: {localizedDigits(page.orders_count ?? 0)}
+                                                </span>
+                                                <a
+                                                    href="/admin/incomplete-orders"
+                                                    title={bn ? 'সব অসম্পূর্ণ অর্ডার দেখুন' : 'View all incomplete orders'}
+                                                    className="rounded-full bg-amber-50 border border-amber-200/70 px-2.5 py-0.5 text-amber-800 hover:bg-amber-100 underline whitespace-nowrap transition"
+                                                >
+                                                    {bn ? 'অসম্পূর্ণ' : 'Incomplete'}: {localizedDigits(page.incomplete_orders_count ?? 0)}
+                                                </a>
+                                                <span
+                                                    title={bn ? 'Cancelled, returned ও spam অর্ডার বাদে' : 'Excludes cancelled, returned and spam orders'}
+                                                    className="rounded-full bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 text-emerald-800 whitespace-nowrap"
+                                                >
+                                                    {bn ? 'আয়' : 'Revenue'}: ৳{localizedDigits(Number(page.orders_revenue ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Columns 2 & 3: Status & Updated (paired cleanly on mobile/tablet, exact 120px & 155px columns on xl+) */}
+                                    <div className="flex items-center justify-between gap-4 rounded-lg bg-gray-50/70 px-3 py-2 xl:contents xl:rounded-none xl:bg-transparent xl:p-0">
+                                        {/* Column 2: Status */}
+                                        <div className="flex flex-col items-start">
+                                            <span className="xl:hidden block text-[10px] font-semibold uppercase tracking-wider text-gray-400 mb-1">
+                                                {bn ? 'অবস্থা' : 'Status'}
+                                            </span>
                                             <button
                                                 type="button"
                                                 onClick={() => handleTogglePublish(page)}
-                                                className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
+                                                className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
                                                     page.status === 'published'
                                                         ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
                                                         : 'bg-amber-100 text-amber-800 hover:bg-amber-200'
@@ -455,102 +527,122 @@ export default function LandingPagesIndex({
                                                 {page.status === 'published' ? (
                                                     <>
                                                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5" />
-                                                        {bn ? "প্রকাশিত" : "Published"}
+                                                        {bn ? 'প্রকাশিত' : 'Published'}
                                                     </>
                                                 ) : (
                                                     <>
                                                         <span className="w-1.5 h-1.5 rounded-full bg-amber-600 mr-1.5" />
-                                                        {bn ? "খসড়া" : "Draft"}
+                                                        {bn ? 'খসড়া' : 'Draft'}
                                                     </>
                                                 )}
                                             </button>
-                                        </td>
+                                        </div>
 
-                                        <td className="px-6 py-4 text-xs text-gray-600">
-                                            <div className="flex items-center space-x-1">
-                                                <Layers className="w-3.5 h-3.5 text-gray-400" />
+                                        {/* Column 3: Updated & Revisions */}
+                                        <div className="text-right xl:text-left text-xs">
+                                            <span className="xl:hidden block text-[10px] font-semibold uppercase tracking-wider text-gray-400 mb-0.5">
+                                                {bn ? 'আপডেট ও সংস্করণ' : 'Updated'}
+                                            </span>
+                                            <div className="font-medium text-gray-700 whitespace-nowrap">
+                                                {formatAdminDate(page.updated_at, bn ? 'bn-BD' : 'en-US', {
+                                                    month: 'short',
+                                                    day: 'numeric',
+                                                    year: 'numeric',
+                                                }, true)}
+                                            </div>
+                                            <div className="inline-flex items-center gap-1 text-gray-500 mt-0.5 whitespace-nowrap">
+                                                <Layers className="w-3 h-3 text-gray-400 shrink-0" />
                                                 <span>
                                                     {bn
-                                                        ? `${localizedDigits(page.revisions_count ?? page.revisions?.length ?? 1)}টি সংস্করণ`
-                                                        : `${page.revisions_count ?? page.revisions?.length ?? 1} revision${(page.revisions_count ?? page.revisions?.length ?? 1) > 1 ? 's' : ''}`}
+                                                        ? `${localizedDigits(revisionsCount)}টি সংস্করণ`
+                                                        : `${revisionsCount} revision${revisionsCount > 1 ? 's' : ''}`}
                                                 </span>
                                             </div>
-                                        </td>
+                                        </div>
+                                    </div>
 
-                                        <td className="px-6 py-4 text-xs text-gray-500">
-                                            {formatAdminDate(page.updated_at, bn ? 'bn-BD' : 'en-US', {
-                                                month: 'short',
-                                                day: 'numeric',
-                                                year: 'numeric',
-                                            }, true)}
-                                        </td>
+                                    {/* Column 4: Actions */}
+                                    <div className="pt-2.5 border-t border-gray-100 xl:pt-0 xl:border-0 flex items-center justify-between xl:justify-end gap-2">
+                                        {/* Open Visual Builder */}
+                                        <a
+                                            href={`/admin/landing-pages/${page.id}/builder`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="flex-1 sm:flex-initial inline-flex items-center justify-center px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-primary-600 hover:bg-primary-700 shadow-xs transition whitespace-nowrap"
+                                            title={bn ? 'ভিজ্যুয়াল বিল্ডারে ডিজাইন করুন' : 'Design in Visual Builder'}
+                                        >
+                                            <Palette className="w-3.5 h-3.5 mr-1.5 shrink-0" />
+                                            <span>{bn ? 'বিল্ডার' : 'Builder'}</span>
+                                        </a>
 
-                                        <td className="px-6 py-4 text-right">
-                                            <div className="flex items-center justify-end space-x-1.5">
-                                                {/* Open Visual Builder */}
-                                                <a
-                                                    href={`/admin/landing-pages/${page.id}/builder`}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-bold text-white bg-primary-600 hover:bg-primary-700 shadow-xs transition"
-                                                    title={bn ? 'ভিজ্যুয়াল বিল্ডারে ডিজাইন করুন' : 'Design in Visual Builder'}
-                                                >
-                                                    <Palette className="w-3.5 h-3.5 mr-1" />
-                                                    <span>{bn ? "বিল্ডার" : "Builder"}</span>
-                                                </a>
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                            {/* Preview / Live link */}
+                                            <a
+                                                href={`/p/${page.slug}`}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className={`p-1.5 rounded-lg border transition ${
+                                                    page.status === 'published'
+                                                        ? 'border-gray-200 text-gray-700 hover:bg-gray-100 hover:text-primary-600'
+                                                        : 'border-dashed border-gray-200 text-gray-400 hover:bg-gray-50 hover:text-gray-600'
+                                                }`}
+                                                aria-label={`${bn ? 'ল্যান্ডিং পেজ দেখুন' : 'View landing page'}: ${page.title}`}
+                                                title={
+                                                    page.status === 'published'
+                                                        ? (bn ? 'প্রকাশিত ল্যান্ডিং পেজ দেখুন' : 'View live landing page')
+                                                        : (bn ? 'প্রিভিউ (পেজটি খসড়া; দর্শক 404 দেখবেন)' : 'Preview (Page is currently draft - 404 for visitors)')
+                                                }
+                                            >
+                                                <ExternalLink className="w-4 h-4" />
+                                            </a>
 
-                                                {/* Preview / Live link */}
-                                                <a
-                                                    href={`/p/${page.slug}`}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    className={`p-1.5 rounded-lg border transition ${
-                                                        page.status === 'published'
-                                                            ? 'border-gray-200 text-gray-700 hover:bg-gray-100 hover:text-primary-600'
-                                                            : 'border-dashed border-gray-200 text-gray-400 hover:bg-gray-50'
-                                                    }`}
-                                                    aria-label={`${bn ? 'ল্যান্ডিং পেজ দেখুন' : 'View landing page'}: ${page.title}`}
-                                                    title={
-                                                        page.status === 'published'
-                                                            ? (bn ? 'প্রকাশিত ল্যান্ডিং পেজ দেখুন' : 'View live landing page')
-                                                            : (bn ? 'প্রিভিউ (পেজটি খসড়া; দর্শক 404 দেখবেন)' : 'Preview (Page is currently draft - 404 for visitors)')
-                                                    }
-                                                >
-                                                    <ExternalLink className="w-3.5 h-3.5" />
-                                                </a>
+                                            {/* Funnel / Checkout Settings (Gear Icon) */}
+                                            <button
+                                                type="button"
+                                                onClick={() => setFunnelPage(page)}
+                                                className={`p-1.5 rounded-lg border transition ${
+                                                    hasCustomFunnel
+                                                        ? 'border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                                                        : 'border-gray-200 text-gray-600 hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-700'
+                                                }`}
+                                                title={bn ? 'ফানেল / চেকআউট সেটিংস' : 'Funnel / Checkout Settings'}
+                                                aria-label={`${bn ? 'ফানেল সেটিংস' : 'Funnel / Checkout'}: ${page.title}`}
+                                            >
+                                                <Settings className="w-4 h-4" />
+                                                <span className="sr-only">{bn ? 'ফানেল সেটিংস' : 'Funnel / Checkout'}</span>
+                                            </button>
 
-                                                {/* Settings / Edit Info */}
-                                                <button
-                                                    type="button"
-                                                    onClick={() => openEdit(page)}
-                                                    className="p-1.5 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-100 transition"
-                                                    title={bn ? 'পেজ সেটিংস সম্পাদনা' : 'Edit page settings'}
-                                                    aria-label={`${bn ? 'পেজ সেটিংস সম্পাদনা' : 'Edit page settings'}: ${page.title}`}
-                                                >
-                                                    <Pencil className="w-3.5 h-3.5" />
-                                                </button>
+                                            {/* Settings / Edit Info */}
+                                            <button
+                                                type="button"
+                                                onClick={() => openEdit(page)}
+                                                className="p-1.5 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-100 transition"
+                                                title={bn ? 'পেজ সেটিংস সম্পাদনা' : 'Edit page settings'}
+                                                aria-label={`${bn ? 'পেজ সেটিংস সম্পাদনা' : 'Edit page settings'}: ${page.title}`}
+                                            >
+                                                <Pencil className="w-4 h-4" />
+                                            </button>
 
-                                                {/* Delete */}
-                                                <button
-                                                    type="button"
-                                                    onClick={() => openDelete(page)}
-                                                    className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition"
-                                                    title={bn ? 'ল্যান্ডিং পেজ মুছুন' : 'Delete landing page'}
-                                                    aria-label={`${bn ? 'ল্যান্ডিং পেজ মুছুন' : 'Delete landing page'}: ${page.title}`}
-                                                >
-                                                    <Trash2 className="w-3.5 h-3.5" />
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                                            {/* Delete */}
+                                            <button
+                                                type="button"
+                                                onClick={() => openDelete(page)}
+                                                className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition"
+                                                title={bn ? 'ল্যান্ডিং পেজ মুছুন' : 'Delete landing page'}
+                                                aria-label={`${bn ? 'ল্যান্ডিং পেজ মুছুন' : 'Delete landing page'}: ${page.title}`}
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
 
                 {/* Pagination */}
-                <div className="px-6 py-4 bg-gray-50/50 border-t border-gray-200">
+                <div className="px-4 sm:px-5 py-3.5 bg-gray-50/50 border-t border-gray-200">
                     <Pagination
                         links={landingPages.links}
                         from={landingPages.from}
@@ -564,9 +656,9 @@ export default function LandingPagesIndex({
 
             {/* Create Landing Page Modal */}
             {isCreateOpen && (
-                <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
-                    <div ref={createDialog} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby="landing-create-title" className="bg-white rounded-2xl max-w-lg max-h-[90vh] overflow-y-auto w-full p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-150">
-                        <div className="flex items-center justify-between pb-3 border-b border-gray-200 mb-4">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4">
+                    <div ref={createDialog} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby="landing-create-title" className="bg-white rounded-2xl max-w-2xl max-h-[90vh] w-full shadow-xl relative flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-gray-200">
                             <div className="flex items-center space-x-2">
                                 <Sparkles className="w-5 h-5 text-primary-600" />
                                 <h3 id="landing-create-title" className="text-lg font-bold text-gray-900">{bn ? "নতুন ল্যান্ডিং পেজ তৈরি করুন" : "Create New Landing Page"}</h3>
@@ -581,7 +673,8 @@ export default function LandingPagesIndex({
                             </button>
                         </div>
 
-                        <form onSubmit={handleCreateSubmit} className="space-y-4">
+                        <form onSubmit={handleCreateSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4 space-y-4">
                             <div>
                                 <label htmlFor="landing-create-title-input" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
                                     {bn ? "পেজের শিরোনাম *" : "Page Title *"}
@@ -629,25 +722,101 @@ export default function LandingPagesIndex({
                                 )}
                             </div>
 
+                            <LinkedProductsPicker
+                                products={products}
+                                selectedIds={createProductIds}
+                                onChange={setCreateProductIds}
+                                accent="primary"
+                                hint={bn ? "এক বা একাধিক পণ্য নির্বাচন করুন। চেকআউট ও প্রোডাক্ট উইজেটে পণ্যগুলো আগে থেকে যুক্ত হবে।" : "Select one or more products to prepopulate checkout and product widgets on the canvas."}
+                            />
+
                             <div>
-                                <label htmlFor="landing-create-product" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
-                                    {bn ? "সংযুক্ত পণ্য" : "Linked Product"}
-                                </label>
-                                <select id="landing-create-product"
-                                    value={createProductId}
-                                    onChange={(e) => setCreateProductId(e.target.value)}
-                                    className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 focus:outline-hidden focus:ring-2 focus:ring-primary-500 bg-white"
-                                >
-                                    <option value="">{bn ? "-- কোনো পণ্য সংযুক্ত নয় (স্বতন্ত্র) --" : "-- No product linked (Standalone) --"}</option>
-                                    {products.map((p) => (
-                                        <option key={p.id} value={p.id}>
-                                            {p.title} (৳{p.sale_price ?? p.regular_price})
-                                        </option>
-                                    ))}
-                                </select>
-                                <p className="text-[11px] text-gray-500 mt-1">
-                                    {bn ? "ল্যান্ডিং পেজ ক্যানভাসে চেকআউট ও ভ্যারিয়েন্ট নির্বাচনে পণ্যটি আগে থেকে যুক্ত হবে।" : "Prepopulates checkout and variant selectors on the landing page canvas."}
-                                </p>
+                                <div className="flex items-center justify-between mb-1.5">
+                                    <span className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
+                                        {bn ? 'শুরুর ডিজাইন / টেমপ্লেট (ঐচ্ছিক)' : 'Starting Design / Template (Optional)'}
+                                    </span>
+                                    <span className="text-[11px] text-gray-400">
+                                        {bn ? 'পরে বিল্ডার থেকেও বদলাতে পারবেন' : 'Change anytime inside Builder'}
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="radiogroup" aria-label={bn ? 'শুরুর ডিজাইন' : 'Starting design'}>
+                                    <button
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={createTemplateId === ''}
+                                        onClick={() => setCreateTemplateId('')}
+                                        className={`rounded-xl border p-2.5 text-left transition ${
+                                            createTemplateId === ''
+                                                ? 'border-primary-600 bg-primary-50/70 ring-1 ring-primary-500'
+                                                : 'border-gray-200 bg-white hover:border-gray-300'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-xs font-bold text-gray-900">
+                                                {bn ? 'খালি / বিল্ডারে বাছাই করুন' : 'Blank / Choose in Builder'}
+                                            </span>
+                                            <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">
+                                                {bn ? 'ডিফল্ট' : 'Default'}
+                                            </span>
+                                        </div>
+                                        <p className="mt-1 text-[11px] text-gray-500 line-clamp-2">
+                                            {bn ? 'বিল্ডারে গিয়ে AI, টেমপ্লেট বা খালি পেজ বেছে নিন।' : 'Pick AI design, template, or blank canvas in Builder.'}
+                                        </p>
+                                    </button>
+
+                                    {LANDING_PAGE_TEMPLATES.map((template) => {
+                                        const labelInfo = LANDING_PAGE_TEMPLATE_LABELS[template.id];
+                                        const selected = createTemplateId === template.id;
+                                        const templateTitle = bn ? labelInfo?.bnName ?? template.name : template.name;
+                                        return (
+                                            <div
+                                                key={template.id}
+                                                className={`rounded-xl border transition flex flex-col justify-between ${
+                                                    selected
+                                                        ? 'border-primary-600 bg-primary-50/70 ring-1 ring-primary-500'
+                                                        : 'border-gray-200 bg-white hover:border-gray-300'
+                                                }`}
+                                            >
+                                                <button
+                                                    type="button"
+                                                    role="radio"
+                                                    aria-checked={selected}
+                                                    onClick={() => setCreateTemplateId(template.id)}
+                                                    className="w-full p-2.5 text-left cursor-pointer"
+                                                >
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span className="text-xs font-bold text-gray-900 truncate">
+                                                            {templateTitle}
+                                                        </span>
+                                                        <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                                            {bn ? template.badge : labelInfo?.enBadge ?? template.badge}
+                                                        </span>
+                                                    </div>
+                                                    <p className="mt-1 text-[11px] text-gray-500 line-clamp-2">
+                                                        {bn ? template.description : labelInfo?.enDescription ?? template.description}
+                                                    </p>
+                                                </button>
+                                                <div className="flex items-center justify-between border-t border-gray-100 px-2.5 py-1.5">
+                                                    <span className="text-[10px] text-gray-400">
+                                                        {template.sections.length} {bn ? 'টি সেকশন' : 'sections'}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setPreviewTemplateId(template.id)}
+                                                        aria-label={`${bn ? 'টেমপ্লেট প্রিভিউ' : 'Preview template'}: ${templateTitle}`}
+                                                        className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50 transition cursor-pointer"
+                                                    >
+                                                        <Eye className="h-3 w-3" />
+                                                        <span>{bn ? 'প্রিভিউ দেখুন' : 'Preview'}</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                                {formErrors.template_blocks && (
+                                    <p className="text-xs text-rose-600 mt-1">{formErrors.template_blocks}</p>
+                                )}
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
@@ -763,7 +932,9 @@ export default function LandingPagesIndex({
                                 </span>
                             </label>
 
-                            <div className="flex items-center justify-end space-x-3 pt-3 border-t border-gray-200">
+                            </div>
+
+                            <div className="shrink-0 flex items-center justify-end space-x-3 px-6 py-4 border-t border-gray-200 bg-gray-50/70">
                                 <Button
                                     type="button"
                                     variant="secondary"
@@ -783,9 +954,9 @@ export default function LandingPagesIndex({
 
             {/* Edit Landing Page Info Modal */}
             {isEditOpen && editingPage && (
-                <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
-                    <div ref={editDialog} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby="landing-edit-title" className="bg-white rounded-2xl max-w-lg max-h-[90vh] overflow-y-auto w-full p-6 shadow-xl relative animate-in fade-in zoom-in-95 duration-150">
-                        <div className="flex items-center justify-between pb-3 border-b border-gray-200 mb-4">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4">
+                    <div ref={editDialog} role="dialog" aria-modal="true" tabIndex={-1} aria-labelledby="landing-edit-title" className="bg-white rounded-2xl max-w-lg max-h-[90vh] w-full shadow-xl relative flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+                        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-gray-200">
                             <div className="flex items-center space-x-2">
                                 <Pencil className="w-5 h-5 text-gray-700" />
                                 <h3 id="landing-edit-title" className="text-lg font-bold text-gray-900">{bn ? "ল্যান্ডিং পেজের তথ্য সম্পাদনা" : "Edit Landing Page Details"}</h3>
@@ -803,7 +974,8 @@ export default function LandingPagesIndex({
                             </button>
                         </div>
 
-                        <form onSubmit={handleEditSubmit} className="space-y-4">
+                        <form onSubmit={handleEditSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4 space-y-4">
                             <div>
                                 <label htmlFor="landing-edit-title-input" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
                                     {bn ? "পেজের শিরোনাম *" : "Page Title *"}
@@ -921,7 +1093,9 @@ export default function LandingPagesIndex({
                                 </div>
                             </div>
 
-                            <div className="flex items-center justify-end space-x-3 pt-3 border-t border-gray-200">
+                            </div>
+
+                            <div className="shrink-0 flex items-center justify-end space-x-3 px-6 py-4 border-t border-gray-200 bg-gray-50/70">
                                 <Button
                                     type="button"
                                     variant="secondary"
@@ -942,6 +1116,41 @@ export default function LandingPagesIndex({
                 </div>
             )}
 
+            {funnelPage && <FunnelSettingsModal key={funnelPage.id} page={funnelPage} defaults={funnelDefaults} products={products} shippingMethods={shippingMethods} paymentMethods={paymentMethods} onClose={() => setFunnelPage(null)} />}
+
+            {previewTemplateId && (() => {
+                const tpl = LANDING_PAGE_TEMPLATES.find((item) => item.id === previewTemplateId);
+                if (!tpl) return null;
+                const labelInfo = LANDING_PAGE_TEMPLATE_LABELS[tpl.id];
+                const blocks = buildBlocksForTemplateId(tpl.id) ?? [];
+                return (
+                    <Suspense fallback={null}>
+                        <TemplateLivePreviewModal
+                            isOpen
+                            onClose={() => setPreviewTemplateId(null)}
+                            title={bn ? (labelInfo?.bnName ?? tpl.name) : tpl.name}
+                            badge={bn ? tpl.badge : (labelInfo?.enBadge ?? tpl.badge)}
+                            subtitle={bn ? tpl.description : (labelInfo?.enDescription ?? tpl.description)}
+                            blocks={blocks}
+                            primaryColor={createPrimaryColor}
+                            fontFamily={createFontFamily}
+                            products={products}
+                            actions={[
+                                {
+                                    label: bn ? 'এই ডিজাইন বেছে নিন' : 'Select This Design',
+                                    variant: 'primary',
+                                    icon: 'select',
+                                    onClick: () => {
+                                        setCreateTemplateId(tpl.id);
+                                        setPreviewTemplateId(null);
+                                    },
+                                },
+                            ]}
+                        />
+                    </Suspense>
+                );
+            })()}
+
             {/* Delete Confirmation Modal */}
             {isDeleteOpen && deletingPage && (
                 <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
@@ -956,7 +1165,7 @@ export default function LandingPagesIndex({
                         <p className="text-sm text-gray-600 mb-4">
                             {bn ? 'আপনি কি মুছে ফেলতে চান' : 'Are you sure you want to delete'}{' '}
                             <span className="font-bold text-gray-900">"{deletingPage.title}"</span> (
-                            <span className="font-mono text-xs">/{deletingPage.slug}</span>)?
+                            <span className="font-mono text-xs">/p/{deletingPage.slug}</span>)?
                         </p>
 
                         <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 mb-6 space-y-1">

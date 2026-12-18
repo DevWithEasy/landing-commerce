@@ -2,7 +2,7 @@
 const names: Record<string, string> = {
     HeroBlock: 'হিরো ব্যানার', ProductSelectorBlock: 'পণ্য প্রদর্শনী', ProductsBlock: 'পণ্যসমূহ',
     CodCheckoutBlock: 'ক্যাশ অন ডেলিভারি চেকআউট', BenefitsGridBlock: 'আস্থা ও সুবিধা', ReviewsBlock: 'গ্রাহকের রিভিউ',
-    TestimonialBlock: 'মতামত ক্যারোজেল', VideoBlock: 'ভিডিও প্রদর্শনী', FaqBlock: 'সাধারণ প্রশ্নোত্তর', AccordionBlock: 'অ্যাকর্ডিয়ন',
+    ScreenshotReviewCarouselBlock: 'স্ক্রিনশট রিভিউ ক্যারোজেল', TestimonialBlock: 'মতামত ক্যারোজেল', VideoBlock: 'ভিডিও প্রদর্শনী', FaqBlock: 'সাধারণ প্রশ্নোত্তর', AccordionBlock: 'অ্যাকর্ডিয়ন',
     CountdownTimerBlock: 'কাউন্টডাউন', StickyBarBlock: 'স্থির নিচের বার', HtmlBlock: 'কাস্টম HTML / CSS', ContainerBlock: 'কনটেইনার',
     GridBlock: 'গ্রিড', HeadingBlock: 'শিরোনাম', TextBlock: 'টেক্সট ব্লক', ImageBlock: 'ছবি', ImageTextBlock: 'ছবি ও লেখা',
     DeliveryPaymentBlock: 'ডেলিভারি ও পেমেন্ট', ProductSpecificationsBlock: 'পণ্যের বৈশিষ্ট্য', SizeGuideBlock: 'সাইজ গাইড',

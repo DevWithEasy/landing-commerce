@@ -18,9 +18,13 @@ use App\Modules\PageBuilder\Controllers\LandingPageRevisionController;
 use App\Modules\PageBuilder\Controllers\PolicyPageController;
 use App\Modules\Payments\Controllers\PaymentMethodController;
 use App\Modules\Settings\Controllers\AppearanceController;
+use App\Modules\Settings\Controllers\HeaderFooterController;
 use App\Modules\Settings\Controllers\SettingController;
+use App\Modules\Settings\Controllers\StorefrontCustomizerController;
+use App\Modules\Settings\Controllers\ThemePresetController;
 use App\Modules\Shipping\Controllers\ShippingMethodController;
 use App\Modules\Sms\Controllers\OrderSmsController;
+use App\Modules\SystemUpdate\Controllers\AdminSystemUpdateController;
 use App\Modules\Tracking\Controllers\TrackingSettingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -93,6 +97,7 @@ Route::middleware(['web', 'auth:web'])->prefix('admin')->name('admin.')->group(f
         ->name('landing-pages.revisions.store');
     Route::post('landing-pages/{landing_page}/revisions/{revision}/restore', [LandingPageRevisionController::class, 'restore'])
         ->name('landing-pages.revisions.restore');
+    Route::patch('landing-pages/{landing_page}/funnel', [LandingPageController::class, 'updateFunnel'])->name('landing-pages.funnel.update');
     Route::resource('landing-pages', LandingPageController::class)->except(['create', 'show', 'edit']);
 
     // AI Design Generator (customer-owned Gemini key; returns validated blocks only)
@@ -106,6 +111,15 @@ Route::middleware(['web', 'auth:web'])->prefix('admin')->name('admin.')->group(f
     Route::resource('pages', PolicyPageController::class)->except(['create', 'show', 'edit']);
 
     // Appearance & Storefront Theme Customization
+    Route::get('appearance/header-footer', [HeaderFooterController::class, 'edit'])->name('appearance.header-footer.edit');
+    Route::post('appearance/header-footer', [HeaderFooterController::class, 'update'])->name('appearance.header-footer.update');
+    Route::post('appearance/header-footer/reset', [HeaderFooterController::class, 'reset'])->name('appearance.header-footer.reset');
+    Route::get('appearance/storefront', [StorefrontCustomizerController::class, 'edit'])->name('appearance.storefront.edit');
+    Route::post('appearance/storefront', [StorefrontCustomizerController::class, 'update'])->name('appearance.storefront.update');
+    Route::post('appearance/storefront/reset', [StorefrontCustomizerController::class, 'reset'])->name('appearance.storefront.reset');
+    Route::get('appearance/presets', [ThemePresetController::class, 'index'])->name('appearance.presets.index');
+    Route::post('appearance/presets/apply', [ThemePresetController::class, 'apply'])->name('appearance.presets.apply');
+    Route::post('appearance/presets/undo', [ThemePresetController::class, 'undo'])->name('appearance.presets.undo');
     Route::get('appearance/theme', [AppearanceController::class, 'index'])->name('appearance.theme');
     Route::post('appearance/theme', [AppearanceController::class, 'update'])->name('appearance.theme.update');
 
@@ -147,4 +161,18 @@ Route::middleware(['web', 'auth:web'])->prefix('admin')->name('admin.')->group(f
     Route::post('payment-methods/{payment_method}/toggle', [PaymentMethodController::class, 'toggle'])
         ->name('payment-methods.toggle');
     Route::resource('payment-methods', PaymentMethodController::class)->except(['create', 'show', 'edit']);
+
+    // Zero-SSH System Backup, Database Migration & cPanel Package Update Center
+    Route::get('system-update', [AdminSystemUpdateController::class, 'index'])
+        ->name('system-update.index');
+    Route::post('system-update/backup', [AdminSystemUpdateController::class, 'createBackup'])
+        ->name('system-update.backup');
+    Route::get('system-update/backups/{filename}', [AdminSystemUpdateController::class, 'downloadBackup'])
+        ->name('system-update.backups.download');
+    Route::post('system-update/migrate', [AdminSystemUpdateController::class, 'runMigrations'])
+        ->name('system-update.migrate');
+    Route::post('system-update/upload', [AdminSystemUpdateController::class, 'uploadPackage'])
+        ->name('system-update.upload');
+    Route::post('system-update/storage-link', [AdminSystemUpdateController::class, 'ensureStorageLink'])
+        ->name('system-update.storage-link');
 });

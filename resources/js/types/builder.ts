@@ -37,6 +37,7 @@ export type BlockType =
     | 'IconListBlock'
     | 'ImageCarouselBlock'
     | 'TestimonialBlock'
+    | 'ScreenshotReviewCarouselBlock'
     | 'PriceBoxBlock'
     | 'FeatureBadgeListBlock'
     | 'ComparisonTableBlock'
@@ -531,6 +532,14 @@ export interface ReviewsBlockProps {
     showRatingSummary?: boolean;
     ratingSummaryText?: string;
     ratingSummaryColor?: string;
+}
+
+export interface ScreenshotReviewItem { id: string; imageUrl?: string | null; authorName?: string | null; source?: string | null; label?: string | null; }
+export interface ScreenshotReviewCarouselBlockProps {
+    title?: string; subtitle?: string; showTitle?: boolean; showSubtitle?: boolean; items?: ScreenshotReviewItem[];
+    titleColor?: string; subtitleColor?: string; cardColor?: string; textColor?: string;
+    accentColor?: string; labelColor?: string; cardRadius?: string; titleSize?: string;
+    autoplay?: boolean; autoplayInterval?: number;
 }
 
 export interface TestimonialItem {
@@ -1099,6 +1108,7 @@ export type BlockProps =
     | ButtonBlockProps
     | IconListBlockProps
     | ImageCarouselBlockProps
+    | ScreenshotReviewCarouselBlockProps
     | TestimonialBlockProps
     | PriceBoxBlockProps
     | FeatureBadgeListBlockProps
@@ -1155,9 +1165,20 @@ export interface LandingPageRevisionSummary {
     created_at: string;
 }
 
+export interface LandingPageFunnelSettings {
+    shipping_mode: 'global' | 'free' | 'custom_methods';
+    free_shipping_label: string;
+    shipping_method_ids: number[];
+    payment_mode: 'global' | 'cod_only' | 'custom_methods';
+    payment_method_codes: string[];
+    order_bump: { enabled: boolean; product_id: number | null; variant_id: number | null; badge_text: string; headline: string; description: string; offer_price: string | number | null; highlight_color: string };
+    thank_you: { custom_title: string; custom_message: string; whatsapp_button_text: string; whatsapp_message_prefix: string };
+}
+
 export interface LandingPageData {
     id: number;
     product_id: number | null;
+    product_ids?: number[] | null;
     title: string;
     slug: string;
     is_default: boolean;
@@ -1173,6 +1194,10 @@ export interface LandingPageData {
         regular_price: string | number;
         sale_price: string | number | null;
     } | null;
+    funnel_settings?: LandingPageFunnelSettings | null;
+    orders_count?: number;
+    incomplete_orders_count?: number;
+    orders_revenue?: number | string | null;
     revisions_count?: number;
     revisions?: LandingPageRevisionSummary[];
 }

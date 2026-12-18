@@ -1,6 +1,6 @@
 export * from './cart';
 import type { CartSummary } from './cart';
-import type { StorefrontTheme } from './storefront';
+import type { StorefrontTheme, StorefrontHeaderConfig, StorefrontFooterConfig, StorefrontProductCardConfig, StorefrontHomepageConfig, StorefrontProductCheckoutConfig } from './storefront';
 
 export interface User {
     id: number;
@@ -33,6 +33,16 @@ export interface SharedProps extends Record<string, unknown> {
     cart?: CartSummary | null;
     navCategories?: Category[];
     storefrontTheme?: StorefrontTheme | null;
+    storefrontHeaderConfigured?: boolean;
+    storefrontFooterConfigured?: boolean;
+    storefrontHeader?: StorefrontHeaderConfig | null;
+    storefrontFooter?: StorefrontFooterConfig | null;
+    storefrontProductCardConfigured?: boolean;
+    storefrontHomepageConfigured?: boolean;
+    storefrontProductCheckoutConfigured?: boolean;
+    storefrontProductCard?: StorefrontProductCardConfig | null;
+    storefrontHomepage?: StorefrontHomepageConfig | null;
+    storefrontProductCheckout?: StorefrontProductCheckoutConfig | null;
     errors: Record<string, string>;
 }
 
@@ -149,6 +159,7 @@ export interface Product {
     regular_price: string | number;
     sale_price: string | number | null;
     has_variants: boolean;
+    is_free_shipping?: boolean;
     combo_pack_size?: number;
     combo_colors?: ComboColorConfig[] | null;
     combo_sizes?: string[] | null;
@@ -360,6 +371,7 @@ export interface CheckoutShowProps extends SharedProps {
 export interface ThankYouProps extends SharedProps {
     order: Order;
     merchantWhatsapp: string | null;
+    thankYouOverride?: { custom_title: string; custom_message: string; whatsapp_button_text: string; whatsapp_message_prefix: string } | null;
 }
 
 export interface CourierConfig {

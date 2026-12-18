@@ -33,12 +33,21 @@ class PreflightCheckService
      *     }>
      * }
      */
-    public function runAllChecks(): array
+    public function runAllChecks(bool $requireDatabase = true): array
     {
         $checks = [
             $this->checkPhpVersion(),
             ...$this->checkExtensions(),
-            $this->checkDatabaseConnectionAndPrivileges(),
+            $requireDatabase
+                ? $this->checkDatabaseConnectionAndPrivileges()
+                : [
+                    'id' => 'database_connection',
+                    'category' => 'database',
+                    'name' => 'Database Connection & Privileges',
+                    'status' => 'WARN',
+                    'message' => 'Awaiting MySQL credentials below (verified when you click Test Connection & Proceed).',
+                    'remediation' => null,
+                ],
             $this->checkDocumentRootIsolation(),
             $this->checkFilePermissions(),
             $this->checkHttpsAndCookies(),

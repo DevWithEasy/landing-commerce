@@ -9,6 +9,8 @@ use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Checkout\Rules\BdPhoneRule;
 use App\Modules\Orders\Models\IncompleteOrder;
 use App\Modules\Orders\Models\IncompleteOrderStatus;
+use App\Modules\PageBuilder\Models\LandingPage;
+use App\Modules\PageBuilder\Support\LandingPageFunnelConfig;
 use App\Modules\Payments\Models\PaymentMethod;
 use App\Modules\Shipping\Models\ShippingMethod;
 
@@ -47,17 +49,50 @@ class CaptureIncompleteOrderAction
             return $existing;
         }
 
-        $itemsSnapshot = $this->resolveItemsSnapshot(is_array($data['items'] ?? null) ? $data['items'] : []);
+        $landingPage = ! empty($data['landing_page_id']) ? LandingPage::find((int) $data['landing_page_id']) : null;
+        $funnel = LandingPageFunnelConfig::sanitize(is_array($landingPage?->funnel_settings) ? $landingPage->funnel_settings : []);
+
+        [$itemsSnapshot, $hasFreeShippingProduct] = $this->resolveItemsSnapshot(is_array($data['items'] ?? null) ? $data['items'] : []);
+        if ($landingPage && ! empty($data['accept_order_bump']) && $funnel['order_bump']['enabled'] && $funnel['order_bump']['product_id'] && $funnel['order_bump']['variant_id']) {
+            $bumpProduct = Product::query()->with('primaryImage')->find($funnel['order_bump']['product_id']);
+            $bumpVariant = ProductVariant::query()->find($funnel['order_bump']['variant_id']);
+            if ($bumpProduct && $bumpProduct->status === 'active' && $bumpVariant && (int) $bumpVariant->product_id === $bumpProduct->id) {
+                $bumpVariant->setRelation('product', $bumpProduct);
+                $resolvedBump = LandingPageFunnelConfig::resolveOrderBump($landingPage, $bumpVariant);
+                if ($resolvedBump !== null) {
+                    $bumpPrice = (float) $resolvedBump['offer_price'];
+                    if ($bumpProduct->is_free_shipping) {
+                        $hasFreeShippingProduct = true;
+                    }
+                    $itemsSnapshot[] = [
+                        'product_id' => $bumpProduct->id,
+                        'variant_id' => $bumpVariant->id,
+                        'product_title' => (string) $bumpProduct->title,
+                        'variant_name' => $bumpVariant->name ? (string) $bumpVariant->name : null,
+                        'sku' => $bumpVariant->sku ? (string) $bumpVariant->sku : null,
+                        'quantity' => 1,
+                        'unit_price' => round($bumpPrice, 2),
+                        'line_total' => round($bumpPrice, 2),
+                        'combo_summary' => null,
+                    ];
+                }
+            }
+        }
+
         $subtotal = 0.0;
         foreach ($itemsSnapshot as $item) {
             $subtotal += (float) $item['line_total'];
         }
 
         $shippingMethod = null;
-        if (! empty($data['shipping_method_id']) && is_numeric($data['shipping_method_id'])) {
-            $shippingMethod = ShippingMethod::where('is_active', true)->find((int) $data['shipping_method_id']);
+        if ($funnel['shipping_mode'] === 'free' || $hasFreeShippingProduct) {
+            $shippingFee = 0.0;
+        } else {
+            if (! empty($data['shipping_method_id']) && is_numeric($data['shipping_method_id'])) {
+                $shippingMethod = ShippingMethod::where('is_active', true)->find((int) $data['shipping_method_id']);
+            }
+            $shippingFee = $shippingMethod ? (float) $shippingMethod->rate : 0.0;
         }
-        $shippingFee = $shippingMethod ? (float) $shippingMethod->rate : 0.0;
 
         $paymentMethod = null;
         if (! empty($data['payment_method_id']) && is_numeric($data['payment_method_id'])) {
@@ -107,11 +142,12 @@ class CaptureIncompleteOrderAction
      * Resolve submitted variant/product IDs into server-authoritative item snapshots.
      *
      * @param  array<int, mixed>  $rawItems
-     * @return list<array<string, mixed>>
+     * @return array{0: list<array<string, mixed>>, 1: bool}
      */
     private function resolveItemsSnapshot(array $rawItems): array
     {
         $resolved = [];
+        $hasFreeShipping = false;
 
         foreach (array_slice($rawItems, 0, 30) as $entry) {
             if (! is_array($entry)) {
@@ -135,6 +171,10 @@ class CaptureIncompleteOrderAction
                 continue;
             }
 
+            if ($product->is_free_shipping) {
+                $hasFreeShipping = true;
+            }
+
             $unitPrice = (float) (
                 $variant?->sale_price
                 ?? $variant?->regular_price
@@ -156,7 +196,7 @@ class CaptureIncompleteOrderAction
             ];
         }
 
-        return $resolved;
+        return [$resolved, $hasFreeShipping];
     }
 
     /**

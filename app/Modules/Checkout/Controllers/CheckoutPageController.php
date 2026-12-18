@@ -6,11 +6,12 @@ namespace App\Modules\Checkout\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Cart\Services\CartManagerService;
-use App\Modules\Checkout\Services\CheckoutFields;
-use App\Modules\Checkout\Support\CheckoutFormToken;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Checkout\Services\CheckoutFields;
+use App\Modules\Checkout\Support\CheckoutFormToken;
 use App\Modules\Orders\Models\Order;
+use App\Modules\PageBuilder\Support\LandingPageFunnelConfig;
 use App\Modules\Payments\Models\PaymentMethod;
 use App\Modules\Settings\Services\SettingsService;
 use App\Modules\Shipping\Models\ShippingMethod;
@@ -145,15 +146,22 @@ class CheckoutPageController extends Controller
      */
     public function thankYou(string $orderNumber): Response
     {
-        $order = Order::with('items')
+        $order = Order::with(['items', 'landingPage:id,title,slug,funnel_settings'])
             ->where('order_number', $orderNumber)
             ->firstOrFail();
+
+        $rawFunnel = $order->landingPage?->funnel_settings;
+        $thankYou = LandingPageFunnelConfig::sanitize(is_array($rawFunnel) ? $rawFunnel : [])['thank_you'];
+        $thankYouOverride = array_filter($thankYou, static fn (string $value): bool => $value !== '') !== [] ? $thankYou : null;
+        // Send only the sanitized thank-you copy, not the page's private funnel configuration.
+        $order->unsetRelation('landingPage');
 
         $merchantWhatsapp = (string) config('services.whatsapp.merchant_phone', '');
 
         return Inertia::render('Checkout/ThankYou', [
             'order' => $order,
             'merchantWhatsapp' => $merchantWhatsapp !== '' ? $merchantWhatsapp : null,
+            'thankYouOverride' => $thankYouOverride,
         ]);
     }
 }

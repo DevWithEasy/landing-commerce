@@ -65,7 +65,7 @@ class StorefrontHomeController extends Controller
             // New Arrivals (active, with images & variants)
             $newArrivals = Product::query()
                 ->active()
-                ->with(['primaryImage', 'variants' => fn ($q) => $q->with('images')->orderBy('id')])
+                ->with(['primaryImage', 'categories:id,name,slug', 'variants' => fn ($q) => $q->with('images')->orderBy('id')])
                 ->latest('created_at')
                 ->take(8)
                 ->get();
@@ -103,7 +103,7 @@ class StorefrontHomeController extends Controller
             $otherProducts = Product::query()
                 ->active()
                 ->whereDoesntHave('categories')
-                ->with(['primaryImage', 'variants' => fn ($v) => $v->with('images')->orderBy('id')])
+                ->with(['primaryImage', 'categories:id,name,slug', 'variants' => fn ($v) => $v->with('images')->orderBy('id')])
                 ->latest('id')
                 ->take(8)
                 ->get();
@@ -197,7 +197,7 @@ class StorefrontHomeController extends Controller
         $products = Product::query()
             ->active()
             ->whereHas('categories', fn ($q) => $q->whereIn('categories.id', $familyCategoryIds))
-            ->with(['primaryImage', 'variants' => fn ($v) => $v->orderBy('id')])
+            ->with(['primaryImage', 'categories:id,name,slug', 'variants' => fn ($v) => $v->orderBy('id')])
             ->latest('id')
             ->take(8)
             ->get();

@@ -20,6 +20,7 @@ final class CheckoutFieldSettingsController extends Controller
     public function index(Request $request, CheckoutFields $fields)
     {
         Gate::authorize('manage-settings');
+
         return Inertia::render('Admin/CheckoutFields/Index', [
             'globalFields' => $fields->global(),
             'initialPageId' => $request->integer('page') ?: null,
@@ -46,9 +47,12 @@ final class CheckoutFieldSettingsController extends Controller
             $page = LandingPage::query()->findOrFail($input['landing_page_id']);
             $page->checkout_fields_mode = $input['mode'];
             // Retain a previously customised configuration while temporarily using global settings.
-            if ($input['mode'] === 'custom') $page->checkout_fields = CheckoutFieldDefinitions::validate($input['fields'] ?? null, $messages, $attributes, $bengali);
+            if ($input['mode'] === 'custom') {
+                $page->checkout_fields = CheckoutFieldDefinitions::validate($input['fields'] ?? null, $messages, $attributes, $bengali);
+            }
             $page->save();
         }
+
         return back()->with('success', $bengali ? 'চেকআউট ফিল্ড সফলভাবে সংরক্ষণ করা হয়েছে।' : 'Checkout fields saved successfully.');
     }
 }

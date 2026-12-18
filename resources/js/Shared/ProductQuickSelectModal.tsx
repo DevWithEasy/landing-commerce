@@ -33,6 +33,7 @@ export interface ProductQuickSelectModalProps {
     onSelectForCheckout?: (payload: QuickSelectCheckoutPayload) => void;
     ctaLabel?: string;
     accentColor?: string;
+    initialQuantity?: number;
 }
 
 function formatBdt(amount: number | string): string {
@@ -51,6 +52,7 @@ export function ProductQuickSelectModal({
     onSelectForCheckout,
     ctaLabel,
     accentColor,
+    initialQuantity = 1,
 }: ProductQuickSelectModalProps) {
     const isCombo = isComboProduct(product);
     const packSize = getComboPackSize(product);
@@ -81,9 +83,9 @@ export function ProductQuickSelectModal({
         setComboSlots(Array.from({ length: packSize }, () => null));
         setActiveSlotIndex(0);
         setSelectedSize(comboSizes[0] || '');
-        setQuantity(1);
+        setQuantity(Math.max(1, Math.min(20, Math.floor(initialQuantity) || 1)));
         setErrorMsg(null);
-    }, [isOpen, product.id, packSize, firstInStockVariant?.id, comboSizes]);
+    }, [isOpen, product.id, packSize, firstInStockVariant?.id, comboSizes, initialQuantity]);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -103,10 +105,12 @@ export function ProductQuickSelectModal({
     const regularPrice = activeVariant
         ? Number(activeVariant.regular_price)
         : Number(product.regular_price);
-    const salePrice = activeVariant?.sale_price
-        ? Number(activeVariant.sale_price)
-        : product.sale_price
-          ? Number(product.sale_price)
+    const variantSale = activeVariant?.sale_price;
+    const productSale = product.sale_price;
+    const salePrice = variantSale !== null && variantSale !== undefined && variantSale !== ''
+        ? Number(variantSale)
+        : productSale !== null && productSale !== undefined && productSale !== ''
+          ? Number(productSale)
           : null;
     const effectivePrice =
         salePrice !== null && salePrice < regularPrice ? salePrice : regularPrice;
@@ -172,6 +176,11 @@ export function ProductQuickSelectModal({
                 setErrorMsg('এই ভ্যারিয়েন্টটি বর্তমানে স্টক আউট। অন্যটি বাছাই করুন।');
                 return;
             }
+        }
+
+        if (activeVariant?.manage_stock && quantity > activeVariant.stock_quantity) {
+            setErrorMsg('নির্বাচিত পরিমাণ পর্যাপ্ত স্টকে নেই। পরিমাণ কমান অথবা অন্য ভ্যারিয়েন্ট বাছুন।');
+            return;
         }
 
         const comboSummary = isCombo

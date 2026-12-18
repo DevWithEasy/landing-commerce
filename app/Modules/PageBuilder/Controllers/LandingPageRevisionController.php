@@ -42,6 +42,7 @@ class LandingPageRevisionController extends Controller
             if ($request->has('base_revision_id') && (int) $request->input('base_revision_id') !== (int) ($latest?->id ?? 0)) {
                 abort(409, $this->usesBengaliAdminLanguage($request) ? 'আরও নতুন খসড়া আছে। সেটি প্রতিস্থাপন এড়াতে সংরক্ষণের আগে বিল্ডার আবার লোড করুন।' : 'A newer draft exists. Reload the builder before saving to avoid overwriting it.');
             }
+
             return LandingPageRevision::create([
                 'landing_page_id' => $page->id,
                 'revision_number' => ($latest?->revision_number ?? 0) + 1,
@@ -72,6 +73,7 @@ class LandingPageRevisionController extends Controller
             if ($request->has('base_revision_id') && (int) $request->input('base_revision_id') !== (int) ($latest?->id ?? 0)) {
                 abort(409, $this->usesBengaliAdminLanguage($request) ? 'আরও নতুন খসড়া আছে। পুনরুদ্ধারের আগে বিল্ডার আবার লোড করুন।' : 'A newer draft exists. Reload the builder before restoring.');
             }
+
             return LandingPageRevision::create([
                 'landing_page_id' => $page->id,
                 'revision_number' => ($latest?->revision_number ?? 0) + 1,
@@ -79,6 +81,7 @@ class LandingPageRevisionController extends Controller
                 'created_by' => $request->user()?->name ?? 'System',
             ]);
         });
+
         return response()->json([
             'success' => true,
             'message' => $this->usesBengaliAdminLanguage($request) ? "সংস্করণ #{$revision->revision_number} খসড়া #{$newRevision->revision_number} হিসেবে ফেরানো হয়েছে। লাইভ পেজ অপরিবর্তিত।" : "Revision #{$revision->revision_number} restored as draft #{$newRevision->revision_number}. Live content is unchanged.",
@@ -86,5 +89,4 @@ class LandingPageRevisionController extends Controller
             'published_revision_id' => $landingPage->published_revision_id,
         ]);
     }
-
 }

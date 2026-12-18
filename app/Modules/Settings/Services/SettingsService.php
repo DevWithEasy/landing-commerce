@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace App\Modules\Settings\Services;
 
 use App\Modules\Settings\Models\Setting;
+use App\Modules\Settings\Support\HeaderFooterConfig;
+use App\Modules\Settings\Support\StorefrontCustomizerConfig;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 class SettingsService
 {
     public const SECRET_MASK = '••••••••';
+
+    /** @var array<string, ?string>|null */
+    private ?array $memoryCache = null;
 
     /**
      * Customer-facing storefront color tokens and their Velure defaults.
@@ -94,6 +99,73 @@ class SettingsService
         'store.whatsapp' => 'services.whatsapp.merchant_phone',
     ];
 
+    /** @return array<string, mixed> */
+    public function getHeaderConfig(): array
+    {
+        $raw = $this->get('storefront.header_config');
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+
+        return HeaderFooterConfig::sanitizeHeaderConfig(is_array($decoded) ? $decoded : [], $this);
+    }
+
+    /** @return array<string, mixed> */
+    public function getFooterConfig(): array
+    {
+        $raw = $this->get('storefront.footer_config');
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+
+        return HeaderFooterConfig::sanitizeFooterConfig(is_array($decoded) ? $decoded : [], $this);
+    }
+
+    /** @return array<string, mixed> */
+    public function getProductCardConfig(): array
+    {
+        $raw = $this->get('storefront.product_card_config');
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+
+        return StorefrontCustomizerConfig::sanitizeProductCardConfig(is_array($decoded) ? $decoded : [], $this);
+    }
+
+    /** @return array<string, mixed> */
+    public function getHomepageConfig(): array
+    {
+        $raw = $this->get('storefront.homepage_config');
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+
+        return is_array($decoded) ? StorefrontCustomizerConfig::sanitizeHomepageConfig($decoded) : $this->getDefaultHomepageConfig();
+    }
+
+    /** Editor defaults respect the existing homepage switches until a custom config is saved. @return array<string, mixed> */
+    public function getDefaultHomepageConfig(): array
+    {
+        $defaults = StorefrontCustomizerConfig::defaultHomepageConfig();
+        $legacy = [
+            'hero_slider' => 'homepage.hero_slider_enabled',
+            'categories' => 'homepage.categories_enabled',
+            'new_arrivals' => 'homepage.new_arrivals_enabled',
+            'category_sections' => 'homepage.category_sections_enabled',
+        ];
+        foreach ($defaults['sections'] as &$section) {
+            if (isset($legacy[$section['key']])) {
+                $section['enabled'] = filter_var((string) $this->get($legacy[$section['key']], '1'), FILTER_VALIDATE_BOOLEAN);
+            } elseif ($section['key'] === 'promo_banners') {
+                $section['enabled'] = filter_var((string) $this->get('homepage.promo_banners.enabled', '1'), FILTER_VALIDATE_BOOLEAN);
+            }
+        }
+        unset($section);
+
+        return $defaults;
+    }
+
+    /** @return array<string, mixed> */
+    public function getProductCheckoutConfig(): array
+    {
+        $raw = $this->get('storefront.product_checkout_config');
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+
+        return StorefrontCustomizerConfig::sanitizeProductCheckoutConfig(is_array($decoded) ? $decoded : [], $this);
+    }
+
     /**
      * Determine if a setting key contains sensitive secrets.
      */
@@ -102,26 +174,45 @@ class SettingsService
         return in_array($key, static::$secretKeys, true);
     }
 
+    public function flushMemoryCache(): void
+    {
+        $this->memoryCache = null;
+    }
+
+    /** @return array<string, ?string>|null */
+    private function loadSettingsMap(): ?array
+    {
+        if ($this->memoryCache !== null) {
+            return $this->memoryCache;
+        }
+
+        try {
+            if (! Schema::hasTable('settings')) {
+                return null;
+            }
+
+            $map = [];
+            foreach (Setting::query()->get(['key', 'value', 'is_encrypted']) as $setting) {
+                $map[$setting->key] = $setting->getDecryptedValue();
+            }
+
+            return $this->memoryCache = $map;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
     /**
      * Retrieve a setting value by key, with optional fallback to default or config.
      */
     public function get(string $key, mixed $default = null): mixed
     {
-        try {
-            if (! Schema::hasTable('settings')) {
-                return $default;
+        $map = $this->loadSettingsMap();
+        if ($map !== null && array_key_exists($key, $map)) {
+            $val = $map[$key];
+            if ($val !== null && $val !== '') {
+                return $val;
             }
-
-            $setting = Setting::query()->where('key', $key)->first();
-
-            if ($setting !== null) {
-                $val = $setting->getDecryptedValue();
-                if ($val !== null && $val !== '') {
-                    return $val;
-                }
-            }
-        } catch (Throwable) {
-            // In case of database or table readiness issues
         }
 
         // Fall back to config if mapped
@@ -155,6 +246,10 @@ class SettingsService
         $setting->setEncryptedValue($value, $shouldEncrypt);
         $setting->save();
 
+        if ($this->memoryCache !== null) {
+            $this->memoryCache[$key] = $value;
+        }
+
         return $setting;
     }
 
@@ -177,7 +272,10 @@ class SettingsService
             return false;
         }
 
-        return (bool) Setting::query()->where('key', $key)->delete();
+        $deleted = (bool) Setting::query()->where('key', $key)->delete();
+        $this->flushMemoryCache();
+
+        return $deleted;
     }
 
     /**
@@ -437,9 +535,10 @@ class SettingsService
      */
     public function renderStorefrontColorCss(): string
     {
+        $colors = $this->getStorefrontColors();
         $declarations = [];
 
-        foreach ($this->getStorefrontColors() as $key => $value) {
+        foreach ($colors as $key => $value) {
             if ($value === self::STOREFRONT_COLOR_DEFAULTS[$key]) {
                 continue;
             }
@@ -449,7 +548,35 @@ class SettingsService
             }
         }
 
+        $brand = $colors['brand'] ?? self::STOREFRONT_COLOR_DEFAULTS['brand'];
+        if (preg_match(self::HEX_COLOR_PATTERN, $brand) === 1) {
+            $brandText = self::contrastingTextColor($brand);
+            if ($brand !== self::STOREFRONT_COLOR_DEFAULTS['brand'] || $brandText !== '#ffffff') {
+                $declarations[] = "--color-brand-text:{$brandText}";
+            }
+        }
+
         return $declarations === [] ? '' : ':root{'.implode(';', $declarations).'}';
+    }
+
+    private static function contrastingTextColor(string $hex): string
+    {
+        $clean = ltrim($hex, '#');
+        if (strlen($clean) !== 6) {
+            return '#ffffff';
+        }
+
+        $r = hexdec(substr($clean, 0, 2)) / 255;
+        $g = hexdec(substr($clean, 2, 2)) / 255;
+        $b = hexdec(substr($clean, 4, 2)) / 255;
+
+        $linearize = static fn (float $c): float => $c <= 0.03928
+            ? $c / 12.92
+            : (($c + 0.055) / 1.055) ** 2.4;
+
+        $luminance = 0.2126 * $linearize($r) + 0.7152 * $linearize($g) + 0.0722 * $linearize($b);
+
+        return $luminance > 0.42 ? '#18181b' : '#ffffff';
     }
 
     /**

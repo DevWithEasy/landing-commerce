@@ -6,23 +6,25 @@ namespace App\Modules\Checkout\Requests;
 
 use App\Modules\Cart\Services\CartManagerService;
 use App\Modules\Checkout\Rules\BdPhoneRule;
+use App\Modules\Checkout\Services\BlacklistService;
 use App\Modules\Checkout\Services\CheckoutFields;
 use App\Modules\Checkout\Support\CheckoutFieldDefinitions;
 use App\Modules\Checkout\Support\CheckoutFormToken;
-use App\Modules\PageBuilder\Models\LandingPage;
-use Illuminate\Validation\ValidationException;
-use App\Modules\Checkout\Services\BlacklistService;
 use App\Modules\Orders\Models\Order;
+use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\Payments\Models\PaymentMethod;
 use App\Modules\Shipping\Models\ShippingMethod;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
 
 class StoreCodOrderRequest extends FormRequest
 {
     private array $checkoutFieldSnapshot = [];
+
     private ?int $checkoutLandingPageId = null;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -90,12 +92,12 @@ class StoreCodOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'customer_name' => ['sometimes', 'required', 'string', 'max:255'],
-            'phone' => ['sometimes', 'required', new BdPhoneRule],
-            'customer_phone' => ['sometimes', 'required', new BdPhoneRule],
-            'address' => ['sometimes', 'required', 'string'],
-            'delivery_address' => ['sometimes', 'required', 'string'],
+            'name' => ['required_without:customer_name', 'nullable', 'string', 'max:255'],
+            'customer_name' => ['required_without:name', 'nullable', 'string', 'max:255'],
+            'phone' => ['required_without:customer_phone', 'nullable', new BdPhoneRule],
+            'customer_phone' => ['required_without:phone', 'nullable', new BdPhoneRule],
+            'address' => ['required_without:delivery_address', 'nullable', 'string'],
+            'delivery_address' => ['required_without:address', 'nullable', 'string'],
             'district' => ['required', 'string', 'max:100'],
             'upazila' => ['nullable', 'string', 'max:100'],
             'idempotency_key' => ['required', 'string', 'max:255'],
@@ -103,7 +105,7 @@ class StoreCodOrderRequest extends FormRequest
             'notes' => ['nullable', 'string'],
             'checkout_form' => ['nullable', 'string', 'max:65536'],
             'custom_fields' => ['nullable', 'array', 'max:20'],
-            'discount' => ['nullable', 'numeric', 'min:0'],
+            'accept_order_bump' => ['sometimes', 'boolean'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.variant_id' => ['required', 'integer', 'exists:product_variants,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
@@ -170,7 +172,10 @@ class StoreCodOrderRequest extends FormRequest
                     if (is_string($token) && $token !== '') {
                         $form = CheckoutFormToken::verify($token);
                         $definitions = $form['fields'];
-                        if ($form['landing_page_id'] !== null && LandingPage::whereKey($form['landing_page_id'])->exists()) {
+                        if ($form['landing_page_id'] !== null) {
+                            if (! LandingPage::whereKey($form['landing_page_id'])->exists()) {
+                                throw ValidationException::withMessages(['checkout_form' => 'This checkout page is no longer available. Please refresh the page.']);
+                            }
                             $this->checkoutLandingPageId = $form['landing_page_id'];
                         }
                     } else {
@@ -189,24 +194,26 @@ class StoreCodOrderRequest extends FormRequest
                 }
             }
 
-            // Shipping method validation
-            $shippingMethodId = $this->input('shipping_method_id');
-            if ($shippingMethodId) {
-                $method = ShippingMethod::active()->find($shippingMethodId);
-                if (! $method) {
-                    $validator->errors()->add('shipping_method_id', 'The selected shipping method is inactive or unavailable.');
+            if (! $isRetry) {
+                // Shipping method validation
+                $shippingMethodId = $this->input('shipping_method_id');
+                if ($shippingMethodId) {
+                    $method = ShippingMethod::active()->find($shippingMethodId);
+                    if (! $method) {
+                        $validator->errors()->add('shipping_method_id', 'The selected shipping method is inactive or unavailable.');
+                    }
                 }
-            }
 
-            // Payment method validation
-            $paymentCode = (string) ($this->input('payment_method') ?: 'cod');
-            $paymentMethod = PaymentMethod::where('code', $paymentCode)->first();
-            if ($paymentMethod && ! $paymentMethod->is_active) {
-                $validator->errors()->add('payment_method', 'The selected payment method is unavailable.');
-            } elseif ($paymentMethod && $paymentMethod->requires_transaction_id) {
-                $trx = trim((string) $this->input('payment_transaction_id'));
-                if (empty($trx)) {
-                    $validator->errors()->add('payment_transaction_id', 'Transaction ID (TrxID) is required for '.$paymentMethod->name.'.');
+                // Payment method validation
+                $paymentCode = (string) ($this->input('payment_method') ?: 'cod');
+                $paymentMethod = PaymentMethod::where('code', $paymentCode)->first();
+                if ($paymentMethod && ! $paymentMethod->is_active) {
+                    $validator->errors()->add('payment_method', 'The selected payment method is unavailable.');
+                } elseif ($paymentMethod && $paymentMethod->requires_transaction_id) {
+                    $trx = trim((string) $this->input('payment_transaction_id'));
+                    if (empty($trx)) {
+                        $validator->errors()->add('payment_transaction_id', 'Transaction ID (TrxID) is required for '.$paymentMethod->name.'.');
+                    }
                 }
             }
         });
@@ -223,7 +230,7 @@ class StoreCodOrderRequest extends FormRequest
      *     upazila: string|null,
      *     idempotency_key: string,
      *     notes: string|null,
-     *     discount: float|null,
+     *     accept_order_bump: bool,
      *     shipping_method_id: int|null,
      *     payment_method: string,
      *     payment_transaction_id: string|null,
@@ -245,7 +252,7 @@ class StoreCodOrderRequest extends FormRequest
             'upazila' => isset($validated['upazila']) ? (string) $validated['upazila'] : null,
             'idempotency_key' => (string) $validated['idempotency_key'],
             'notes' => isset($validated['notes']) ? (string) $validated['notes'] : null,
-            'discount' => isset($validated['discount']) ? (float) $validated['discount'] : null,
+            'accept_order_bump' => $this->boolean('accept_order_bump'),
             'shipping_method_id' => isset($validated['shipping_method_id']) ? (int) $validated['shipping_method_id'] : null,
             'payment_method' => (string) ($validated['payment_method'] ?? 'cod'),
             'payment_transaction_id' => isset($validated['payment_transaction_id']) && trim((string) $validated['payment_transaction_id']) !== ''

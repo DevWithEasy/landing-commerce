@@ -42,6 +42,7 @@ class BlockRegistry
         'IconListBlock',
         'ImageCarouselBlock',
         'TestimonialBlock',
+        'ScreenshotReviewCarouselBlock',
         'PriceBoxBlock',
         'FeatureBadgeListBlock',
         'ComparisonTableBlock',
@@ -456,6 +457,18 @@ class BlockRegistry
                         'verifiedPurchase' => true,
                     ],
                 ],
+            ],
+            'ScreenshotReviewCarouselBlock' => [
+                'title' => 'Customer Reviews', 'subtitle' => 'See what our customers are saying.',
+                'showTitle' => true, 'showSubtitle' => true,
+                'items' => [
+                    ['id' => 'review_1', 'imageUrl' => '', 'authorName' => '', 'source' => '', 'label' => ''],
+                    ['id' => 'review_2', 'imageUrl' => '', 'authorName' => '', 'source' => '', 'label' => ''],
+                    ['id' => 'review_3', 'imageUrl' => '', 'authorName' => '', 'source' => '', 'label' => ''],
+                ],
+                'titleColor' => '#b94026', 'subtitleColor' => '#6b625d', 'cardColor' => '#ffffff',
+                'textColor' => '#302019', 'accentColor' => '#b94026', 'labelColor' => '#f4e8a8',
+                'cardRadius' => '14px', 'titleSize' => '48px', 'autoplay' => false, 'autoplayInterval' => 5000,
             ],
             'TestimonialBlock' => [
                 'items' => [
@@ -1044,6 +1057,9 @@ class BlockRegistry
                 'paddingLeft' => '16px',
                 'paddingRight' => '16px',
             ],
+            'ScreenshotReviewCarouselBlock' => [
+                'backgroundColor' => '#ffffff', 'paddingTop' => '24px', 'paddingBottom' => '24px',
+            ],
             'TestimonialBlock' => [
                 'backgroundColor' => '#f8fafc',
                 'paddingTop' => '48px',
@@ -1165,6 +1181,11 @@ class BlockRegistry
                 'description' => 'Verified buyer testimonials and star ratings for social proof.',
                 'category' => 'Social Proof',
                 'icon' => 'Star',
+            ],
+            'ScreenshotReviewCarouselBlock' => [
+                'name' => 'Screenshot Review Carousel',
+                'description' => 'Fan-style carousel for customer review screenshots with expandable images.',
+                'category' => 'Social Proof', 'icon' => 'Images',
             ],
             'TestimonialBlock' => [
                 'name' => 'Testimonial Carousel',
@@ -1386,11 +1407,16 @@ class BlockRegistry
      * Generate a complete, valid initial AST document for a new or unrevised landing page.
      *
      * @param  array<string, mixed>  $settings
+     * @param  list<int>  $productIds
      * @return array<string, mixed>
      */
-    public static function generateDefaultAst(?int $productId = null, array $settings = [], ?string $themePrimaryColor = null): array
+    public static function generateDefaultAst(?int $productId = null, array $settings = [], ?string $themePrimaryColor = null, array $productIds = []): array
     {
         $primary = self::normalizeHexColor($themePrimaryColor) ?? '#16a34a';
+        $resolvedIds = $productIds !== []
+            ? array_values(array_unique(array_filter(array_map('intval', $productIds), static fn (int $id): bool => $id > 0)))
+            : ($productId ? [$productId] : []);
+        $primaryProductId = $resolvedIds[0] ?? 0;
 
         return [
             'version' => 1,
@@ -1410,8 +1436,8 @@ class BlockRegistry
                     'id' => 'blk_product_'.bin2hex(random_bytes(4)),
                     'type' => 'ProductSelectorBlock',
                     'props' => array_merge(self::getDefaultProps('ProductSelectorBlock', $themePrimaryColor), [
-                        'productId' => $productId ?? 0,
-                        'productIds' => $productId ? [$productId] : [],
+                        'productId' => $primaryProductId,
+                        'productIds' => $resolvedIds,
                         'selectionMode' => 'single',
                     ]),
                     'styles' => self::getDefaultStyles('ProductSelectorBlock', $themePrimaryColor),
@@ -1420,9 +1446,9 @@ class BlockRegistry
                     'id' => 'blk_cod_'.bin2hex(random_bytes(4)),
                     'type' => 'CodCheckoutBlock',
                     'props' => array_merge(self::getDefaultProps('CodCheckoutBlock', $themePrimaryColor), [
-                        'productId' => $productId ?? 0,
-                        'productIds' => $productId ? [$productId] : [],
-                        'selectionMode' => 'single',
+                        'productId' => $primaryProductId,
+                        'productIds' => $resolvedIds,
+                        'selectionMode' => count($resolvedIds) > 1 ? 'multiple' : 'single',
                     ]),
                     'styles' => self::getDefaultStyles('CodCheckoutBlock', $themePrimaryColor),
                 ],

@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\PageBuilder\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Catalog\Models\Product;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Services\BlockRendererService;
 use App\Modules\PageBuilder\Services\PrimaryProductFromAst;
-use App\Modules\Catalog\Models\Product;
+use App\Modules\Settings\Actions\ApplyIndustryThemePresetAction;
+use App\Modules\Settings\Actions\UndoIndustryThemePresetAction;
+use App\Modules\Settings\Services\SettingsService;
 use App\Modules\Tracking\Services\TrackingService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -24,6 +27,7 @@ class PublicLandingPageController extends Controller
         'admin',
         'checkout',
         'login',
+        'system-update',
         'api',
         'storage',
         'build',
@@ -82,18 +86,51 @@ class PublicLandingPageController extends Controller
         }
 
         $ast = $revision->ast_content;
+        $linkedProducts = $landingPage->resolvedProducts();
         if ($isPreview) {
-            $previewProductId = PrimaryProductFromAst::extract($ast['blocks'] ?? []);
-            if ($previewProductId !== null && $previewProductId !== $landingPage->product_id) {
-                $landingPage->setRelation('product', Product::with(['variants.images', 'images', 'primaryImage'])->find($previewProductId));
+            $previewProductIds = PrimaryProductFromAst::extractAll($ast['blocks'] ?? []);
+            if ($previewProductIds !== [] && $previewProductIds !== $landingPage->resolvedProductIds()) {
+                $linkedProducts = Product::with(['variants.images', 'images', 'primaryImage'])
+                    ->whereIn('id', $previewProductIds)
+                    ->get()
+                    ->sortBy(static fn (Product $p): int => (int) array_search((int) $p->id, $previewProductIds, true))
+                    ->values();
+                $landingPage->setRelation('product', $linkedProducts->first());
             }
         }
 
         // 4. Render blocks through BlockRendererService
         $context = [
             'landingPage' => $landingPage,
-            'product' => $landingPage->product,
+            'product' => $linkedProducts->first() ?? $landingPage->product,
+            'products' => $linkedProducts,
         ];
+
+        // A previously published revision without an explicit color used the store CTA as a
+        // fallback. Presets must not silently recolor those existing campaign revisions.
+        $astPrimary = $ast['settings']['primaryColor'] ?? null;
+        if (! is_string($astPrimary) || preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i', trim($astPrimary)) !== 1) {
+            $undoRaw = app(SettingsService::class)->get(UndoIndustryThemePresetAction::CAMPAIGN_UNDO_FALLBACK_KEY);
+            $undoRanges = is_string($undoRaw) ? json_decode($undoRaw, true) : null;
+            if (is_array($undoRanges) && array_is_list($undoRanges)) {
+                foreach ($undoRanges as $range) {
+                    if (is_array($range) && is_int($range['from'] ?? null) && is_int($range['until'] ?? null) && $revision->id >= $range['from'] && $revision->id <= $range['until'] && is_string($range['color'] ?? null) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i', $range['color'])) {
+                        $context['themePrimaryColor'] = strtolower($range['color']);
+                        break;
+                    }
+                }
+            }
+            $raw = app(SettingsService::class)->get(ApplyIndustryThemePresetAction::LEGACY_CAMPAIGN_KEY);
+            $history = is_string($raw) ? json_decode($raw, true) : null;
+            if (! isset($context['themePrimaryColor']) && is_array($history) && array_is_list($history)) {
+                foreach ($history as $entry) {
+                    if (is_array($entry) && is_int($entry['until'] ?? null) && $revision->id <= $entry['until'] && is_string($entry['color'] ?? null) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i', $entry['color'])) {
+                        $context['themePrimaryColor'] = strtolower($entry['color']);
+                        break;
+                    }
+                }
+            }
+        }
 
         $renderedBlocksHtml = $renderer->renderAst($ast, $context);
         $settings = $ast['settings'] ?? [];

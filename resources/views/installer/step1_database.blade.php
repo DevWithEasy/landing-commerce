@@ -1,9 +1,9 @@
 @extends('installer.layout', ['title' => 'Step 1: Database Setup - Landing Commerce', 'step' => 1])
 
 @section('content')
-    <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 8px;">System Preflight & MySQL Database</h2>
-    <p style="font-size: 13px; color: #94a3b8; margin-bottom: 20px;">
-        Before proceeding, verify that your cPanel hosting environment satisfies all requirements and configure your MySQL database credentials.
+    <h2 class="step-title">System Preflight & MySQL Database</h2>
+    <p class="step-subtitle">
+        Before proceeding, verify that your hosting environment satisfies all requirements and configure your MySQL database credentials.
     </p>
 
     <table class="preflight-table">
@@ -23,7 +23,7 @@
                             {{ $check['status'] }}
                         </span>
                     </td>
-                    <td style="color: #cbd5e1;">{{ $check['message'] }}</td>
+                    <td style="color: #57534e;">{{ $check['message'] }}</td>
                 </tr>
             @endforeach
         </tbody>

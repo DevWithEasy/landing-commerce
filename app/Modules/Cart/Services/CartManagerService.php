@@ -106,8 +106,7 @@ class CartManagerService
         ?int $variantId = null,
         int $quantity = 1,
         ?string $comboSummary = null
-    ): CartItem
-    {
+    ): CartItem {
         if ($quantity < 1) {
             throw new InvalidArgumentException('Quantity must be at least 1.');
         }

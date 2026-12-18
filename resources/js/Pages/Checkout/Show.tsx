@@ -19,6 +19,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { StorefrontLayout } from '@/Layouts/StorefrontLayout';
 import { SafeImage } from '@/Shared/SafeImage';
 import { trackAddPaymentInfo, trackInitiateCheckout } from '@/Shared/Tracking';
+import { safeStorefrontColor } from '@/Shared/Storefront/safeLinks';
 import type { CheckoutShowProps, PaymentMethod, ProductVariant, ShippingMethod } from '@/types';
 
 function generateUuid(): string {
@@ -52,7 +53,13 @@ export default function CheckoutShow({
     categories = [],
     checkoutFields = [],
     checkoutFormToken,
+    storefrontProductCheckoutConfigured, storefrontProductCheckout,
 }: CheckoutShowProps) {
+    const custom = storefrontProductCheckoutConfigured ? storefrontProductCheckout?.checkout : null;
+    const checkoutLayout = custom?.checkout_layout === 'express_single_column' || custom?.checkout_layout === 'compact_boxed' ? custom.checkout_layout : 'two_column_classic';
+    const isExpress = checkoutLayout === 'express_single_column';
+    const isCompact = checkoutLayout === 'compact_boxed';
+    const SummaryContainer = isExpress ? 'details' : 'div';
     const isCartMode = mode === 'cart' && !!cart && cart.items.length > 0;
 
     // 1. Variant & Quantity selection (for direct mode)
@@ -117,12 +124,20 @@ export default function CheckoutShow({
         return shippingMethods.find((method) => method.id === selectedShippingMethodId) ?? null;
     }, [shippingMethods, selectedShippingMethodId]);
 
+    const hasFreeShipping = isCartMode
+        ? Boolean(cart?.has_free_shipping || cart?.items?.some((item) => item.is_free_shipping))
+        : Boolean(product?.is_free_shipping);
+
     // The selected method's rate is authoritative for display; the server
-    // recalculates the final fee from shipping_method_id during checkout.
-    const shippingFee = selectedShippingMethod
-        ? parseFloat(String(selectedShippingMethod.rate)) || 0
-        : defaultShippingFee || 0;
-    const selectedMethodName = selectedShippingMethod?.name ?? defaultZoneName;
+    // recalculates the final fee from shipping_method_id (or free shipping product) during checkout.
+    const shippingFee = hasFreeShipping
+        ? 0
+        : selectedShippingMethod
+          ? parseFloat(String(selectedShippingMethod.rate)) || 0
+          : defaultShippingFee || 0;
+    const selectedMethodName = hasFreeShipping
+        ? 'Free Delivery'
+        : (selectedShippingMethod?.name ?? defaultZoneName);
     const deliveryTime = selectedShippingMethod?.delivery_time ?? '24-48 hours';
 
     // 5. Payment Methods State (only methods activated in the admin panel)
@@ -214,7 +229,7 @@ export default function CheckoutShow({
             customer_name: customerName.trim() || null,
             customer_phone: customerPhone.trim() || null,
             delivery_address: deliveryAddress.trim() || null,
-            shipping_method_id: selectedShippingMethodId || null,
+            shipping_method_id: hasFreeShipping ? null : selectedShippingMethodId || null,
             payment_method: selectedPaymentMethod || null,
             custom_fields: Object.keys(customFields).length > 0 ? customFields : null,
             items:
@@ -308,7 +323,7 @@ export default function CheckoutShow({
             customer_phone: customerPhone,
             delivery_address: deliveryAddress,
             notes: notes || null,
-            shipping_method_id: selectedShippingMethodId || undefined,
+            shipping_method_id: hasFreeShipping ? undefined : selectedShippingMethodId || undefined,
             payment_method: selectedPaymentMethod,
             payment_transaction_id: transactionId || undefined,
             idempotency_key: idempotencyKey,
@@ -404,22 +419,22 @@ export default function CheckoutShow({
             </Head>
 
             <div className="bg-page py-8 px-4 sm:px-6 lg:px-8">
-                <div className="max-w-7xl mx-auto">
+                <div data-checkout-layout={checkoutLayout} className={isExpress ? 'max-w-2xl mx-auto' : 'max-w-7xl mx-auto'}>
                 {/* Top Header & 3-Step Progress Stepper matching Velure Reference */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-7">
                     <div>
                         <h1 className="font-serif text-3xl sm:text-4xl font-bold text-gray-900 tracking-tight">
-                            Checkout
+                            {custom?.page_title ?? 'Checkout'}
                         </h1>
                         <p className="text-xs sm:text-sm text-gray-500 mt-1">
-                            Complete your order in a few simple steps.
+                            {custom?.page_subtitle ?? 'Complete your order in a few simple steps.'}
                         </p>
                     </div>
 
                     {/* 3-Step Progress Stepper */}
-                    <div className="flex items-center gap-2 sm:gap-3">
+                    <div className={isExpress ? 'hidden' : 'flex items-center gap-2 sm:gap-3'}>
                         <div className="flex flex-col items-center">
-                            <div className="w-8 h-8 rounded-full bg-brand text-white flex items-center justify-center shadow-xs">
+                            <div className="w-8 h-8 rounded-full bg-brand text-brand-text flex items-center justify-center shadow-xs">
                                 <ShoppingCart className="w-4 h-4" />
                             </div>
                             <span className="text-[11px] font-semibold text-heading mt-1">Cart</span>
@@ -467,10 +482,10 @@ export default function CheckoutShow({
                     </div>
                 )}
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-                    {/* Left Column: Unified 4-Step Checkout Form Card */}
-                    <div className="lg:col-span-8 bg-surface rounded-xl border border-line/80 p-6 sm:p-8">
-                        <form onSubmit={handleSubmit} className="space-y-7">
+                <div className={isExpress ? 'flex flex-col gap-4' : `grid grid-cols-1 lg:grid-cols-12 items-start ${isCompact ? 'gap-4' : 'gap-7'}`}>
+                    {/* Shared checkout form and submit logic for all layouts */}
+                    <div className={`${isExpress ? 'w-full order-2' : isCompact ? 'lg:col-span-7' : 'lg:col-span-8'} bg-surface rounded-xl border border-line/80 ${isCompact ? 'p-4 sm:p-5' : 'p-6 sm:p-8'}`}>
+                        <form onSubmit={handleSubmit} className={isCompact ? 'space-y-5' : 'space-y-7'}>
                             {/* Invisible Honeypot Field */}
                             <input
                                 type="text"
@@ -488,8 +503,8 @@ export default function CheckoutShow({
                             />
 
                             <div>
-                                <div className="flex items-center gap-2.5 mb-4"><span className="w-6 h-6 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center">1</span><h2 className="font-serif text-lg font-bold text-gray-900">Contact & Delivery Information</h2></div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="flex items-center gap-2.5 mb-4"><span className="w-6 h-6 rounded-full bg-brand text-brand-text text-xs font-bold flex items-center justify-center">1</span><h2 className="font-serif text-lg font-bold text-gray-900">Contact & Delivery Information</h2></div>
+                                <div className={isCompact ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-4'}>
                                     {checkoutFields.map((field) => {
                                         const id = `checkout_${field.id}`;
                                         const errorKey = field.type === 'builtin' ? ({ name: 'customer_name', phone: 'customer_phone', address: 'delivery_address' } as Record<string, string>)[field.id] : `values.${field.id}`;
@@ -516,25 +531,55 @@ export default function CheckoutShow({
                             </div>
 
                             {/* Step 3: Delivery Method */}
-                            {shippingMethods.length > 0 && (
+                            {(hasFreeShipping || shippingMethods.length > 0) && (
                                 <div className="pt-2 border-t border-stone-100">
                                     <div className="flex items-center gap-2.5 mb-4 pt-3">
-                                        <span className="w-6 h-6 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center shrink-0">
-                                            3
+                                        <span className="w-6 h-6 rounded-full bg-brand text-brand-text text-xs font-bold flex items-center justify-center shrink-0">
+                                            2
                                         </span>
                                         <h2 className="font-serif text-lg font-bold text-gray-900">
                                             Delivery Method
                                         </h2>
                                     </div>
 
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        {shippingMethods.map((method: ShippingMethod) => {
+                                    {hasFreeShipping ? (
+                                        <div className="p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50/60 flex items-center justify-between gap-3">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                                                    <Check className="w-3.5 h-3.5" />
+                                                </div>
+                                                <Truck className="w-5 h-5 text-emerald-700 shrink-0" />
+                                                <div>
+                                                    <div className="text-sm font-bold text-emerald-950">
+                                                        ফ্রি ডেলিভারি (Free Delivery)
+                                                    </div>
+                                                    <div className="text-xs text-emerald-700">
+                                                        এই প্রোডাক্টে সারাদেশে সম্পূর্ণ ফ্রি ডেলিভারি প্রযোজ্য
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <span className="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-xs font-extrabold shrink-0">
+                                                ৳0 Free
+                                            </span>
+                                        </div>
+                                    ) : (
+                                        <div role="radiogroup" aria-label="Delivery Method" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            {shippingMethods.map((method: ShippingMethod) => {
                                             const isSelected = selectedShippingMethodId === method.id;
                                             return (
                                                 <div
                                                     key={method.id}
+                                                    role="radio"
+                                                    aria-checked={isSelected}
+                                                    tabIndex={0}
                                                     onClick={() => setSelectedShippingMethodId(method.id)}
-                                                    className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-3 ${
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === ' ' || e.key === 'Enter') {
+                                                            e.preventDefault();
+                                                            setSelectedShippingMethodId(method.id);
+                                                        }
+                                                    }}
+                                                    className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-3 focus:outline-none focus:ring-2 focus:ring-highlight/50 ${
                                                         isSelected
                                                             ? 'border-highlight bg-orange-50/30 ring-1 ring-highlight'
                                                             : 'border-line hover:border-stone-300 bg-surface'
@@ -566,7 +611,8 @@ export default function CheckoutShow({
                                                 </div>
                                             );
                                         })}
-                                    </div>
+                                        </div>
+                                    )}
                                     {errors.shipping_method_id && (
                                         <p className="text-xs text-rose-600 mt-1">{errors.shipping_method_id}</p>
                                     )}
@@ -576,25 +622,35 @@ export default function CheckoutShow({
                             {/* Step 4: Payment Method */}
                             <div className="pt-2 border-t border-stone-100">
                                 <div className="flex items-center gap-2.5 mb-4 pt-3">
-                                    <span className="w-6 h-6 rounded-full bg-brand text-white text-xs font-bold flex items-center justify-center shrink-0">
-                                        {shippingMethods.length > 0 ? '4' : '3'}
+                                    <span className="w-6 h-6 rounded-full bg-brand text-brand-text text-xs font-bold flex items-center justify-center shrink-0">
+                                        {hasFreeShipping || shippingMethods.length > 0 ? '3' : '2'}
                                     </span>
                                     <h2 className="font-serif text-lg font-bold text-gray-900">
                                         Payment Method
                                     </h2>
                                 </div>
 
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                <div role="radiogroup" aria-label="Payment Method" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                                     {activePaymentMethods.map((pm: PaymentMethod) => {
                                         const isSelected = selectedPaymentMethod === pm.code;
                                         return (
                                             <div
                                                 key={pm.id}
+                                                role="radio"
+                                                aria-checked={isSelected}
+                                                tabIndex={0}
                                                 onClick={() => {
                                                     setSelectedPaymentMethod(pm.code);
                                                     trackAddPaymentInfo(pm.code, grandTotal);
                                                 }}
-                                                className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-start gap-2.5 ${
+                                                onKeyDown={(e) => {
+                                                    if (e.key === ' ' || e.key === 'Enter') {
+                                                        e.preventDefault();
+                                                        setSelectedPaymentMethod(pm.code);
+                                                        trackAddPaymentInfo(pm.code, grandTotal);
+                                                    }
+                                                }}
+                                                className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-start gap-2.5 focus:outline-none focus:ring-2 focus:ring-highlight/50 ${
                                                     isSelected
                                                         ? 'border-highlight bg-orange-50/30 ring-1 ring-highlight'
                                                         : 'border-line hover:border-stone-300 bg-surface'
@@ -682,7 +738,7 @@ export default function CheckoutShow({
                             </div>
 
                             {/* Bottom Terms & Place Order Row */}
-                            <div className="pt-4 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className={isExpress ? 'pt-4 border-t border-stone-100 flex flex-col gap-4' : 'pt-4 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4'}>
                                 <label className="flex items-center gap-2.5 text-xs text-gray-600 cursor-pointer">
                                     <input
                                         type="checkbox"
@@ -705,17 +761,18 @@ export default function CheckoutShow({
 
                                 <button
                                     type="submit"
+                                    style={custom ? {backgroundColor:safeStorefrontColor(custom.submit_button_bg, '#f96d16'),color:safeStorefrontColor(custom.submit_button_text, '#ffffff')} : undefined}
                                     disabled={isSubmitting || activePaymentMethods.length === 0 || !agreedTerms}
-                                    className="inline-flex items-center justify-center gap-2 h-11 px-7 bg-cta hover:bg-cta-hover text-cta-text font-semibold text-sm rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
+                                    className={`inline-flex items-center justify-center gap-2 h-11 px-7 bg-cta hover:bg-cta-hover text-cta-text font-semibold text-sm rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0 ${isExpress ? 'w-full' : ''}`}
                                 >
                                     {isSubmitting ? (
                                         <>
-                                            <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                                            <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                                             <span>Processing...</span>
                                         </>
                                     ) : (
                                         <>
-                                            <span>Place Order ({formatBdt(grandTotal)})</span>
+                                            <span>{custom?.submit_button_label || 'Place Order'} ({formatBdt(grandTotal)})</span>
                                             <ArrowRight className="w-4 h-4" />
                                         </>
                                     )}
@@ -725,15 +782,22 @@ export default function CheckoutShow({
                     </div>
 
                     {/* Right Column: Order Summary & Trust Card (4 cols) */}
-                    <div className="lg:col-span-4 space-y-5">
-                        {/* Unified Order Summary Card */}
-                        <div className="bg-surface rounded-xl border border-line/80 p-6">
-                            <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-stone-100">
-                                <h3 className="font-serif text-lg font-bold text-gray-900">Order Summary</h3>
-                                <span className="text-xs font-medium text-gray-500">
-                                    {isCartMode && cart ? `${cart.total_items} Items` : `${quantity} Item${quantity > 1 ? 's' : ''}`}
-                                </span>
-                            </div>
+                    <div className={`${isExpress ? 'w-full order-1' : isCompact ? 'lg:col-span-5 lg:sticky lg:top-4' : 'lg:col-span-4 lg:sticky lg:top-4'} space-y-5`}>
+                        {/* One summary instance shared across all layouts */}
+                        <SummaryContainer open={isExpress ? true : undefined} className={`bg-surface rounded-xl border border-line/80 ${isCompact ? 'p-4' : 'p-6'}`}>
+                            {isExpress ? (
+                                <summary className="flex cursor-pointer items-center justify-between gap-3 text-sm font-bold text-ink pb-3 mb-4 border-b border-stone-100">
+                                    <span>Order Summary · {(isCartMode && cart ? cart.total_items : quantity)} {(isCartMode && cart ? cart.total_items : quantity) === 1 ? 'item' : 'items'}</span>
+                                    <span>{formatBdt(grandTotal)}</span>
+                                </summary>
+                            ) : (
+                                <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-stone-100">
+                                    <h3 className="font-serif text-lg font-bold text-gray-900">Order Summary</h3>
+                                    <span className="text-xs font-medium text-gray-500">
+                                        {isCartMode && cart ? `${cart.total_items} Items` : `${quantity} Item${quantity > 1 ? 's' : ''}`}
+                                    </span>
+                                </div>
+                            )}
 
                             {isCartMode && cart ? (
                                 <div className="space-y-3.5 divide-y divide-stone-100">
@@ -895,10 +959,12 @@ export default function CheckoutShow({
                                     </span>
                                 </div>
                             </div>
-                        </div>
+                        </SummaryContainer>
 
                         {/* Soft Green Trust Card matching Velure Reference */}
+                        {(custom?.show_trust_note ?? true) && (
                         <div className="bg-emerald-50/70 border border-emerald-200/70 rounded-2xl p-5 space-y-3.5">
+                            {custom?.trust_note_text && <p className="text-xs text-gray-700">{custom.trust_note_text}</p>}
                             <div className="flex items-start gap-3">
                                 <Truck className="w-5 h-5 text-heading shrink-0 mt-0.5" />
                                 <div>
@@ -928,6 +994,7 @@ export default function CheckoutShow({
                                 </div>
                             </div>
                         </div>
+                        )}
                     </div>
                 </div>
                 </div>

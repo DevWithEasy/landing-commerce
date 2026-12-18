@@ -18,6 +18,7 @@ use App\Modules\Storefront\Controllers\SitemapController;
 use App\Modules\Storefront\Controllers\StorefrontHomeController;
 use App\Modules\Storefront\Controllers\StorefrontProductController;
 use App\Modules\Storefront\Controllers\StorefrontShopController;
+use App\Modules\SystemUpdate\Controllers\SystemUpdateController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [StorefrontHomeController::class, 'index'])->name('home');
@@ -79,6 +80,15 @@ Route::middleware([EnsureNotInstalledMiddleware::class])
         Route::post('/admin', [WebInstallerController::class, 'postAdmin'])->name('admin.post');
     });
 
+// WordPress-style standalone Database Update runner (zero Inertia/DB assumption)
+Route::prefix('system-update')
+    ->name('system-update.')
+    ->group(function () {
+        Route::get('/', [SystemUpdateController::class, 'index'])->name('index');
+        Route::post('/authenticate', [SystemUpdateController::class, 'authenticate'])->name('authenticate');
+        Route::post('/run', [SystemUpdateController::class, 'run'])->name('run');
+    });
+
 Route::get('/checkout/{product:slug?}', [CheckoutPageController::class, 'show'])->name('checkout.show');
 Route::post('/checkout/shipping-fee', [CheckoutPageController::class, 'shippingFee'])->name('checkout.shipping-fee');
 Route::post('/checkout/cod', [CodCheckoutController::class, 'store'])->name('checkout.cod.store');
@@ -108,4 +118,4 @@ Route::get('/{slug}', function (string $slug) {
     }
 
     abort(404);
-})->where('slug', '^(?!admin|checkout|login|install|pages|cart|shop|product|category|customer|track-order|wishlist|sitemap|robots|api|storage|build|_debugbar).*$');
+})->where('slug', '^(?!admin|checkout|login|install|system-update|pages|cart|shop|product|category|customer|track-order|wishlist|sitemap|robots|api|storage|build|_debugbar).*$');

@@ -1,4 +1,5 @@
 import type { Product } from '@/types';
+import type { Block } from '@/types/builder';
 
 export interface ComboColorOption {
     name: string;
@@ -11,6 +12,84 @@ export function resolveBlockProductIds(productIds?: number[], productId?: number
     }
 
     return productId ? [productId] : [];
+}
+
+function normalizeProductIdList(input?: number[] | number | null): number[] {
+    if (Array.isArray(input)) {
+        return [...new Set(input.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0))];
+    }
+
+    const numeric = Number(input || 0);
+    return Number.isInteger(numeric) && numeric > 0 ? [numeric] : [];
+}
+
+/** Resolve block product IDs, falling back to the landing page linked products unless opted out. */
+export function resolveBlockProductIdsWithPageFallback(
+    productIds?: number[],
+    productId?: number,
+    pageProductIds?: number[] | number | null,
+    usePageProductFallback = true
+): number[] {
+    const explicit = resolveBlockProductIds(productIds, productId);
+    if (explicit.length > 0) {
+        return explicit;
+    }
+
+    return usePageProductFallback ? normalizeProductIdList(pageProductIds) : [];
+}
+
+/** Fill landing page linked products on newly inserted commerce blocks that lack an explicit selection. */
+export function syncDefaultProductInBlockTree(
+    blocks: Block[],
+    defaultProductIds?: number[] | number | null
+): Block[] {
+    const resolved = normalizeProductIdList(defaultProductIds);
+    if (resolved.length === 0) {
+        return blocks;
+    }
+
+    return blocks.map((block) => {
+        let nextBlock = block;
+        const isCommerceTarget =
+            block.type === 'ProductSelectorBlock' || block.type === 'CodCheckoutBlock';
+
+        if (isCommerceTarget) {
+            const props = block.props as {
+                productId?: number;
+                productIds?: number[];
+                selectionMode?: 'single' | 'multiple';
+                usePageProductFallback?: boolean;
+                usePredefinedProducts?: boolean;
+            };
+            const usePredefined =
+                block.type !== 'CodCheckoutBlock' || props.usePredefinedProducts !== false;
+            const fallbackAllowed = props.usePageProductFallback !== false;
+            const existing = resolveBlockProductIds(props.productIds, props.productId);
+
+            if (usePredefined && fallbackAllowed && existing.length === 0) {
+                nextBlock = {
+                    ...nextBlock,
+                    props: {
+                        ...nextBlock.props,
+                        productId: resolved[0],
+                        productIds: resolved,
+                        ...(block.type === 'CodCheckoutBlock' && resolved.length > 1 && !props.selectionMode
+                            ? { selectionMode: 'multiple' }
+                            : {}),
+                    },
+                };
+            }
+        }
+
+        if (nextBlock.children && nextBlock.children.length > 0) {
+            nextBlock = {
+                ...nextBlock,
+                children: syncDefaultProductInBlockTree(nextBlock.children, resolved),
+            };
+        }
+
+        return nextBlock;
+    });
 }
 
 export function getComboPackSize(prod?: Product | null): number {

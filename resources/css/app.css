@@ -26,6 +26,7 @@
     --color-line: #e7e5e4;
     --color-brand: #0b3b2e;
     --color-brand-hover: #082b21;
+    --color-brand-text: #ffffff;
     --color-heading: #0b3b2e;
     --color-ink: #1c1917;
     --color-body: #57534e;
@@ -165,3 +166,39 @@
     width: 1.5rem;
     background-color: #0f172a;
 }
+
+/* Screenshot review fan: shared by the builder and the published Blade renderer. */
+.lc-screenshot-reviews { overflow: hidden; text-align: center; container-type: inline-size; background-color: #ffffff; }
+.lc-sr-heading { padding: 0 20px; }
+.lc-sr-heading h2 { margin: 0; line-height: 1.15; font-weight: 700; }
+.lc-sr-heading p { margin: 14px auto 0; line-height: 1.5; }
+.lc-sr-heading p:first-child { margin-top: 0; }
+.lc-sr-stage { position: relative; height: 430px; width: min(100%, 1100px); margin: 34px auto 30px; }
+.lc-sr-card { position: absolute; top: 0; left: 50%; width: min(245px, 55%); height: 405px; display: flex; flex-direction: column; padding: 10px; text-align: left; background: var(--sr-card); color: var(--sr-text); border: 1px solid #d8d0c9; border-radius: var(--sr-radius); box-shadow: 0 15px 28px #39291c25; transform: translateX(calc(-50% + var(--sr-x, 0px))) translateY(var(--sr-y, 0px)) rotate(var(--sr-rotate, 0deg)); transition: transform .35s ease; cursor: pointer; }
+.lc-sr-card[hidden] { display: none; }
+.lc-sr-card[data-position="1"] { --sr-x: min(11cqw, 118px); --sr-y: 9px; --sr-rotate: 5deg; }
+.lc-sr-card[data-position="-1"] { --sr-x: calc(0px - min(11cqw, 118px)); --sr-y: 9px; --sr-rotate: -5deg; }
+.lc-sr-card[data-position="2"] { --sr-x: min(22cqw, 236px); --sr-y: 18px; --sr-rotate: 10deg; }
+.lc-sr-card[data-position="-2"] { --sr-x: calc(0px - min(22cqw, 236px)); --sr-y: 18px; --sr-rotate: -10deg; }
+.lc-sr-card[data-position="3"] { --sr-x: min(33cqw, 354px); --sr-y: 27px; --sr-rotate: 15deg; }
+.lc-sr-card[data-position="-3"] { --sr-x: calc(0px - min(33cqw, 354px)); --sr-y: 27px; --sr-rotate: -15deg; }
+
+.lc-sr-card:focus-visible, .lc-sr-nav button:focus-visible { outline: 3px solid var(--sr-accent); outline-offset: 3px; }
+.lc-sr-image { min-height: 0; flex: 1; width: 100%; overflow: hidden; border-radius: 8px; background: #f4f3f1; display: grid; place-items: center; color: #777; font-size: 12px; text-align: center; }
+.lc-sr-image img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.lc-sr-meta { min-height: 48px; display: flex; gap: 4px; justify-content: space-between; align-items: end; padding: 8px 2px 0; font-size: 12px; line-height: 1.3; }
+.lc-sr-meta strong, .lc-sr-meta small { display: block; overflow-wrap: anywhere; }
+.lc-sr-meta small { opacity: .7; margin-top: 3px; }
+.lc-sr-meta > span { background: var(--sr-label); border-radius: 999px; padding: 3px 8px; font-size: 10px; font-weight: 700; }
+.lc-sr-nav { display: inline-flex; align-items: center; gap: 12px; padding: 5px 10px; border: 1px solid #ddd2c7; border-radius: 999px; background: #ffffffb8; color: var(--sr-accent); font-size: 12px; font-weight: 700; }
+.lc-sr-nav > button { width: 34px; height: 34px; border: 1px solid #ddd; border-radius: 50%; background: #fff; color: var(--sr-text); font-size: 22px; line-height: 1; }
+.lc-sr-dots { display: flex; gap: 3px; align-items: center; }
+.lc-sr-dots button { background: #cfc7bf; width: 3px; height: 11px; border: 0; border-radius: 2px; padding: 0; }
+.lc-sr-dots button[aria-current="true"] { background: var(--sr-accent); height: 18px; }
+.lc-sr-overlay[open] { position: fixed; inset: 0; z-index: 1000; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; background: #000d; display: flex; justify-content: center; align-items: center; padding: 48px 16px 16px; }
+.lc-sr-overlay::backdrop { background: #000d; }
+.lc-sr-overlay img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.lc-sr-overlay > button { position: absolute; right: 20px; top: 8px; font-size: 36px; color: white; background: transparent; border: 0; }
+.lc-sr-overlay > button:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; border-radius: 9999px; }
+@container (max-width: 600px) { .lc-sr-heading h2 { font-size: min(32px, 9cqw) !important; } .lc-sr-stage { height: 340px; margin: 28px auto; } .lc-sr-card { height: 320px; } }
+@media (prefers-reduced-motion: reduce) { .lc-sr-card { transition: none; } }

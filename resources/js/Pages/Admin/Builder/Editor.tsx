@@ -1,5 +1,6 @@
 import { editorFeedbackText, type EditorFeedback } from '@/Builder/editorFeedback';
 import { applyTemplateChoice } from '@/Builder/applyTemplate';
+import { syncDefaultProductInBlockTree } from '@/Builder/blocks/commerceComboHelpers';
 import { sectionInsertionIndex } from '@/Builder/presets/sectionInsertion';
 import { dragPlacementFromEvent } from '@/Builder/dragPlacement';
 import { findBlockPath } from '@/Builder/treeRules';
@@ -50,6 +51,7 @@ export default function Editor({
     const {
         ast,
         setAst,
+        setPageProductIds,
         setAvailableProducts,
         setAvailableCategories,
         addBlock,
@@ -151,6 +153,17 @@ export default function Editor({
         setAst(initialAst);
         setLoadedAst(initialAst);
     }, [initialAst, setAst]);
+
+    const linkedProductIds = useMemo(() => {
+        if (Array.isArray(landingPage.product_ids) && landingPage.product_ids.length > 0) {
+            return landingPage.product_ids.map((id) => Number(id)).filter((id) => id > 0);
+        }
+        return landingPage.product_id ? [landingPage.product_id] : [];
+    }, [landingPage.product_id, landingPage.product_ids]);
+
+    useEffect(() => {
+        setPageProductIds(linkedProductIds);
+    }, [linkedProductIds, setPageProductIds]);
 
     useEffect(() => {
         setAvailableProducts(products as unknown as import('@/types').Product[]);
@@ -345,10 +358,16 @@ export default function Editor({
 
         let initialProps = { ...def.defaultProps };
 
-        // Pre-fill target product for commerce blocks
+        // Pre-fill target product(s) for commerce blocks
         if (blockType === 'ProductSelectorBlock' || blockType === 'CodCheckoutBlock') {
-            const defaultProdId = landingPage.product_id || (products[0]?.id ?? 0);
-            initialProps = { ...initialProps, productId: defaultProdId };
+            const defaultProdIds = linkedProductIds.length > 0
+                ? linkedProductIds
+                : (products[0]?.id ? [products[0].id] : []);
+            initialProps = {
+                ...initialProps,
+                productId: defaultProdIds[0] ?? 0,
+                productIds: defaultProdIds,
+            };
         }
 
         const isContainer = blockType === 'ContainerBlock' || blockType === 'GridBlock';
@@ -374,7 +393,8 @@ export default function Editor({
 
     // Ready sections are inserted at page level so their nested blocks stay within AST depth limits.
     const insertSection = (id: SectionPresetId, index?: number) => {
-        const block = buildSectionPreset(id, blockDefinitions);
+        const built = buildSectionPreset(id, blockDefinitions);
+        const [block] = syncDefaultProductInBlockTree([built], linkedProductIds);
         if (addBlock(block, null, index)) {
             // Select the purpose-built content block so its controls open immediately.
             setSelectedBlockId(block.children?.[block.children.length - 1]?.id ?? block.id);
@@ -485,7 +505,8 @@ export default function Editor({
 
     const handleInsertAiDesign = (generatedBlocks: Block[]) => {
         // Insert the reviewed design at the page root in either generation mode.
-        if (addBlocks(generatedBlocks, null)) { setIsAiOpen(false); return; }
+        const syncedBlocks = syncDefaultProductInBlockTree(generatedBlocks, linkedProductIds);
+        if (addBlocks(syncedBlocks, null)) { setIsAiOpen(false); return; }
         return useBuilderStore.getState().operationError || (bn ? 'ডিজাইন যোগ করা যায়নি।' : 'Could not add the design.');
     };
 

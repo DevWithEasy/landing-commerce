@@ -12,9 +12,11 @@ export function useAdminDialogFocus(open: boolean, onClose: () => void) {
         const element = dialog.current;
         if (!element) return;
         const focusable = () => [...element.querySelectorAll<HTMLElement>(
-            'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
+            'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
         )].filter(item => {
             if (item.closest('[hidden], [aria-hidden="true"]') || (item.tagName === 'INPUT' && item.getAttribute('type') === 'hidden')) return false;
+            const closedDetails = item.closest('details:not([open])');
+            if (closedDetails && !(item.tagName === 'SUMMARY' && item.parentElement === closedDetails)) return false;
             // Respect responsive visibility rather than treating every Tailwind `hidden` class as permanent.
             for (let current: HTMLElement | null = item; current && current !== element; current = current.parentElement) {
                 const style = window.getComputedStyle(current);

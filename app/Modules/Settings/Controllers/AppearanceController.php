@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Settings\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Support\AdminValidationLanguage;
 use App\Modules\Media\Services\MediaUploadService;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\Settings\Services\SettingsService;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -95,6 +95,8 @@ class AppearanceController extends Controller
 
             'logo' => ['nullable', 'file', 'mimes:jpeg,png,webp', 'max:5120'],
             'favicon' => ['nullable', 'file', 'mimes:jpeg,png,webp', 'max:2048'],
+            'remove_logo' => ['nullable', 'boolean'],
+            'remove_favicon' => ['nullable', 'boolean'],
         ], $this->adminValidationMessages($request), []);
 
         // Save Storefront Mode
@@ -110,18 +112,22 @@ class AppearanceController extends Controller
         $this->settingsService->set('store.phone', $validated['support_phone'] ?? null, 'general');
         $this->settingsService->set('store.whatsapp', $validated['support_whatsapp'] ?? null, 'general');
 
-        // Handle Logo Upload
+        // Handle Logo Upload or Removal
         if ($request->hasFile('logo')) {
             $upload = $this->mediaUploadService->upload($request->file('logo'), 'branding');
             $logoUrl = Storage::disk('public')->url($upload['file_path']);
             $this->settingsService->set('store.logo_url', $logoUrl, 'branding');
+        } elseif ($request->boolean('remove_logo')) {
+            $this->settingsService->forget('store.logo_url');
         }
 
-        // Handle Favicon Upload
+        // Handle Favicon Upload or Removal
         if ($request->hasFile('favicon')) {
             $upload = $this->mediaUploadService->upload($request->file('favicon'), 'branding');
             $faviconUrl = Storage::disk('public')->url($upload['file_path']);
             $this->settingsService->set('store.favicon_url', $faviconUrl, 'branding');
+        } elseif ($request->boolean('remove_favicon')) {
+            $this->settingsService->forget('store.favicon_url');
         }
 
         // Save Theme Colors & Styling
@@ -131,7 +137,7 @@ class AppearanceController extends Controller
         $this->settingsService->set('theme.background_color', $validated['background_color'] ?? '#f8fafc', 'theme');
         $this->settingsService->set('theme.text_color', $validated['text_color'] ?? '#0f172a', 'theme');
         $this->settingsService->set('theme.font_family', $validated['font_family'] ?? 'Hind Siliguri, Inter, sans-serif', 'theme');
-        $this->settingsService->set('theme.custom_css', $validated['custom_css'] ?? null, 'theme');
+        $this->settingsService->set('theme.custom_css', self::sanitizeCustomCss($validated['custom_css'] ?? null), 'theme');
 
         // Save customer-facing storefront color tokens (allowlisted keys only)
         if (array_key_exists('storefront_colors', $validated)) {
@@ -141,5 +147,20 @@ class AppearanceController extends Controller
         return redirect()
             ->route('admin.appearance.theme')
             ->with('success', $this->usesBengaliAdminLanguage($request) ? 'Appearance ও Theme সেটিংস আপডেট হয়েছে।' : 'Appearance and Theme settings updated successfully.');
+    }
+
+    /** Strip HTML tags, CSS import/script vectors, and unsafe overlay directives from theme custom CSS. */
+    private static function sanitizeCustomCss(?string $css): ?string
+    {
+        if ($css === null) {
+            return null;
+        }
+
+        $clean = str_replace("\0", '', $css);
+        $clean = preg_replace('/<\/?\s*(?:style|script)\b[^>]*>/i', '', $clean) ?? $clean;
+        $clean = str_ireplace(['@import', 'expression(', 'javascript:', 'vbscript:', 'behavior:'], '', $clean);
+        $clean = trim($clean);
+
+        return $clean === '' ? null : $clean;
     }
 }

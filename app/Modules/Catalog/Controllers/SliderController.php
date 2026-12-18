@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Support\AdminValidationLanguage;
 use App\Modules\Catalog\Models\Slider;
 use App\Modules\Catalog\Requests\StoreSliderRequest;
 use App\Modules\Catalog\Requests\UpdateSliderRequest;
 use App\Modules\Media\Services\MediaUploadService;
 use App\Modules\Settings\Services\SettingsService;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;

@@ -52,7 +52,6 @@ test('english and unknown preferences retain original validation messages', func
         ->assertSessionHasErrors(['images' => 'Please choose at least one image to upload.']);
 });
 
-
 test('product image and matrix controller validation use the admin language without changing authorization', function () {
     $admin = User::factory()->create(['role' => 'super_admin']);
     $agent = User::factory()->create(['role' => 'fulfillment_agent']);

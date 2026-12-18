@@ -7,6 +7,7 @@ namespace App\Modules\Orders\Models;
 use App\Models\User;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Orders\Services\OrderStateMachine;
+use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\Shipping\Models\ShippingMethod;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -80,6 +81,12 @@ class Order extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    /** @return BelongsTo<LandingPage, $this> */
+    public function landingPage(): BelongsTo
+    {
+        return $this->belongsTo(LandingPage::class, 'landing_page_id');
     }
 
     /**

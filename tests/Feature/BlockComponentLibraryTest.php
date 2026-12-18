@@ -2,10 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\PageBuilder\Services\BlockRegistry;
 use App\Modules\PageBuilder\Services\BlockRendererService;
+use App\Modules\PageBuilder\Services\CtaLinks;
+use App\Modules\PageBuilder\Services\PageAstValidator;
+use App\Modules\Shipping\Models\ShippingMethod;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
 
@@ -23,12 +29,12 @@ beforeEach(function () {
     ]);
 });
 
-test('block registry returns all 41 approved blocks with complete schema definitions', function () {
+test('block registry returns all 42 approved blocks with complete schema definitions', function () {
     $blocks = BlockRegistry::APPROVED_BLOCKS;
-    expect($blocks)->toHaveCount(41);
+    expect($blocks)->toHaveCount(42);
 
     $definitions = BlockRegistry::getAllBlockDefinitions();
-    expect($definitions)->toHaveCount(41);
+    expect($definitions)->toHaveCount(42);
 
     foreach ($blocks as $blockType) {
         expect(BlockRegistry::isApproved($blockType))->toBeTrue();
@@ -1233,7 +1239,7 @@ test('button block renders linked product data attribute without inline onclick 
 });
 
 test('cod checkout block supports starting without predefined products while hydrating page product catalog', function () {
-    $product = \App\Modules\Catalog\Models\Product::create([
+    $product = Product::create([
         'title' => 'Water Filter Jumbo 20 Inch',
         'slug' => 'water-filter-jumbo-20',
         'regular_price' => 4500.00,
@@ -1241,7 +1247,7 @@ test('cod checkout block supports starting without predefined products while hyd
         'has_variants' => true,
         'status' => 'active',
     ]);
-    $variant = \App\Modules\Catalog\Models\ProductVariant::create([
+    $variant = ProductVariant::create([
         'product_id' => $product->id,
         'name' => 'Standard',
         'sku' => 'WF-JUMBO-20',
@@ -1315,18 +1321,18 @@ test('cod checkout block renders all customizable section, summary, payment, and
 });
 
 test('products block filters by categories, manual slugs/ids, limit, order, and hydrates checkout catalog', function () {
-    $catTop = \App\Modules\Catalog\Models\Category::create([
+    $catTop = Category::create([
         'name' => 'টপ সেলস আইটেম',
         'slug' => 'top-sales',
         'is_active' => true,
     ]);
-    $catOther = \App\Modules\Catalog\Models\Category::create([
+    $catOther = Category::create([
         'name' => 'অন্যান্য',
         'slug' => 'others',
         'is_active' => true,
     ]);
 
-    $prodA = \App\Modules\Catalog\Models\Product::create([
+    $prodA = Product::create([
         'title' => 'Alpha Hoodie',
         'slug' => 'alpha-hoodie',
         'regular_price' => 2000.00,
@@ -1334,7 +1340,7 @@ test('products block filters by categories, manual slugs/ids, limit, order, and 
         'has_variants' => false,
         'status' => 'active',
     ]);
-    $prodB = \App\Modules\Catalog\Models\Product::create([
+    $prodB = Product::create([
         'title' => 'Beta Jacket',
         'slug' => 'beta-jacket',
         'regular_price' => 3000.00,
@@ -1342,7 +1348,7 @@ test('products block filters by categories, manual slugs/ids, limit, order, and 
         'has_variants' => false,
         'status' => 'active',
     ]);
-    $prodC = \App\Modules\Catalog\Models\Product::create([
+    $prodC = Product::create([
         'title' => 'Gamma Cap',
         'slug' => 'gamma-cap',
         'regular_price' => 800.00,
@@ -1409,13 +1415,13 @@ test('products block filters by categories, manual slugs/ids, limit, order, and 
 });
 
 test('products block renders category filter tabs and quick-select metadata for multi-variant and combo products', function () {
-    $cat = \App\Modules\Catalog\Models\Category::create([
+    $cat = Category::create([
         'name' => 'ফ্যাশন কম্বো',
         'slug' => 'fashion-combo',
         'is_active' => true,
     ]);
 
-    $multiProd = \App\Modules\Catalog\Models\Product::create([
+    $multiProd = Product::create([
         'title' => 'Premium Polo Shirt',
         'slug' => 'premium-polo-shirt',
         'regular_price' => 1200.00,
@@ -1423,7 +1429,7 @@ test('products block renders category filter tabs and quick-select metadata for 
         'has_variants' => true,
         'status' => 'active',
     ]);
-    \App\Modules\Catalog\Models\ProductVariant::create([
+    ProductVariant::create([
         'product_id' => $multiProd->id,
         'name' => 'Medium - Navy',
         'sku' => 'POLO-M-NAVY',
@@ -1431,7 +1437,7 @@ test('products block renders category filter tabs and quick-select metadata for 
         'sale_price' => 950.00,
         'stock_quantity' => 10,
     ]);
-    \App\Modules\Catalog\Models\ProductVariant::create([
+    ProductVariant::create([
         'product_id' => $multiProd->id,
         'name' => 'Large - Black',
         'sku' => 'POLO-L-BLK',
@@ -1516,7 +1522,7 @@ test('floating chat block renders sanitized call, whatsapp, messenger, telegram,
 });
 
 test('checkout and delivery layouts are independent and preserve old defaults', function () {
-    \App\Modules\Shipping\Models\ShippingMethod::create([
+    ShippingMethod::create([
         'name' => 'Inside Dhaka',
         'code' => 'inside_dhaka_layout_test',
         'zone_code' => 'inside_dhaka',
@@ -1573,12 +1579,11 @@ test('image text block can hide its button', function () {
     expect($html)->not->toContain('data-lc-el="button"');
 });
 
-
 test('image text defaults inherit the builder primary color and pass AST validation', function () {
     $props = BlockRegistry::getDefaultProps('ImageTextBlock', '#e11d48');
     expect($props['buttonBgColor'])->toBe('#e11d48');
     $ast = ['version' => 1, 'blocks' => [['id' => 'it-1', 'type' => 'ImageTextBlock', 'props' => $props, 'styles' => []]]];
-    expect(app(\App\Modules\PageBuilder\Services\PageAstValidator::class)->validate($ast))->toBeArray();
+    expect(app(PageAstValidator::class)->validate($ast))->toBeArray();
 });
 
 test('delivery payment block renders only merchant supplied visible information', function () {
@@ -1596,17 +1601,17 @@ test('delivery payment block renders only merchant supplied visible information'
 });
 
 test('delivery payment validates item shape while accepting plain text with colons', function () {
-    $validator = app(\App\Modules\PageBuilder\Services\PageAstValidator::class);
+    $validator = app(PageAstValidator::class);
     $props = BlockRegistry::getDefaultProps('DeliveryPaymentBlock', '#e11d48');
     $props['items'][0]['description'] = 'Area: Dhaka';
     $ast = ['version' => 1, 'blocks' => [['id' => 'delivery-1', 'type' => 'DeliveryPaymentBlock', 'props' => $props, 'styles' => []]]];
     expect($props['accentColor'])->toBe('#e11d48')
         ->and($validator->validate($ast))->toBeArray();
     $ast['blocks'][0]['props']['items'][0]['description'] = '<script>alert(1)</script>';
-    expect(fn () => $validator->validate($ast))->toThrow(\Illuminate\Validation\ValidationException::class);
+    expect(fn () => $validator->validate($ast))->toThrow(ValidationException::class);
     $ast['blocks'][0]['props']['items'][0]['description'] = 'OK';
     $ast['blocks'][0]['props']['items'][0]['visible'] = 'yes';
-    expect(fn () => $validator->validate($ast))->toThrow(\Illuminate\Validation\ValidationException::class);
+    expect(fn () => $validator->validate($ast))->toThrow(ValidationException::class);
 });
 
 test('delivery payment output escapes untrusted text and CSS if validation was bypassed', function () {
@@ -1635,20 +1640,20 @@ test('product specifications display only complete visible rows with responsive 
 });
 
 test('product specifications validate rows and allow plain text with colons', function () {
-    $validator = app(\App\Modules\PageBuilder\Services\PageAstValidator::class);
+    $validator = app(PageAstValidator::class);
     $props = BlockRegistry::getDefaultProps('ProductSpecificationsBlock', '#e11d48');
     $props['specRows'][0]['value'] = 'Fabric: Cotton';
     $ast = ['version' => 1, 'blocks' => [['id' => 'specs-1', 'type' => 'ProductSpecificationsBlock', 'props' => $props, 'styles' => []]]];
     expect($props['accentColor'])->toBe('#e11d48')
         ->and($validator->validate($ast))->toBeArray();
     $ast['blocks'][0]['props']['specRows'][0]['value'] = '<script>alert(1)</script>';
-    expect(fn () => $validator->validate($ast))->toThrow(\Illuminate\Validation\ValidationException::class);
+    expect(fn () => $validator->validate($ast))->toThrow(ValidationException::class);
     $ast['blocks'][0]['props']['specRows'][0]['value'] = 'Cotton';
     $ast['blocks'][0]['props']['specRows'][0]['visible'] = 'yes';
-    expect(fn () => $validator->validate($ast))->toThrow(\Illuminate\Validation\ValidationException::class);
+    expect(fn () => $validator->validate($ast))->toThrow(ValidationException::class);
     $ast['blocks'][0]['props']['specRows'][0]['visible'] = true;
     $ast['blocks'][0]['props']['specRows'][1]['id'] = $ast['blocks'][0]['props']['specRows'][0]['id'];
-    expect(fn () => $validator->validate($ast))->toThrow(\Illuminate\Validation\ValidationException::class);
+    expect(fn () => $validator->validate($ast))->toThrow(ValidationException::class);
 });
 
 test('product specifications escape unsafe text and color even without validation', function () {
@@ -1675,26 +1680,26 @@ test('size guide renders merchant measurements and accessible scrollable chart',
 });
 
 test('size guide validation rejects invalid chart shapes and unsafe input', function () {
-    $validator = app(\App\Modules\PageBuilder\Services\PageAstValidator::class);
+    $validator = app(PageAstValidator::class);
     $props = BlockRegistry::getDefaultProps('SizeGuideBlock', '#e11d48');
     $props['sizeChart']['rows'][0]['cells'] = ['Size: M', '38', '28'];
     $ast = ['version' => 1, 'blocks' => [['id' => 'size-guide', 'type' => 'SizeGuideBlock', 'props' => $props, 'styles' => []]]];
     expect($props['accentColor'])->toBe('#e11d48')->and($validator->validate($ast))->toBeArray();
     $invalid = $ast;
     $invalid['blocks'][0]['props']['sizeChart']['rows'][0]['cells'] = ['M'];
-    expect(fn () => $validator->validate($invalid))->toThrow(\Illuminate\Validation\ValidationException::class);
+    expect(fn () => $validator->validate($invalid))->toThrow(ValidationException::class);
     $invalid = $ast;
     $invalid['blocks'][0]['props']['sizeChart']['columns'][1]['id'] = 'size';
-    expect(fn () => $validator->validate($invalid))->toThrow(\Illuminate\Validation\ValidationException::class);
+    expect(fn () => $validator->validate($invalid))->toThrow(ValidationException::class);
     $invalid = $ast;
     $invalid['blocks'][0]['props']['sizeChart']['columns'] = 'not a list';
-    expect(fn () => $validator->validate($invalid))->toThrow(\Illuminate\Validation\ValidationException::class);
+    expect(fn () => $validator->validate($invalid))->toThrow(ValidationException::class);
     $invalid = $ast;
     $invalid['blocks'][0]['props']['sizeChart']['rows'][0]['cells'][0] = '<script>alert(1)</script>';
-    expect(fn () => $validator->validate($invalid))->toThrow(\Illuminate\Validation\ValidationException::class);
+    expect(fn () => $validator->validate($invalid))->toThrow(ValidationException::class);
     $invalid = $ast;
     $invalid['blocks'][0]['props']['imageUrl'] = 'javascript:alert(1)';
-    expect(fn () => $validator->validate($invalid))->toThrow(\Illuminate\Validation\ValidationException::class);
+    expect(fn () => $validator->validate($invalid))->toThrow(ValidationException::class);
 });
 
 test('size guide escapes text and rejects unsafe image URLs even without validation', function () {
@@ -1718,20 +1723,25 @@ test('business contact displays merchant data and hides empty or disabled fields
 });
 
 test('business contact validation enforces safe destinations and link structure', function () {
-    $validator = app(\App\Modules\PageBuilder\Services\PageAstValidator::class);
+    $validator = app(PageAstValidator::class);
     $props = BlockRegistry::getDefaultProps('BusinessContactBlock', '#e11d48');
-    $props['phone'] = '+880 1700-000000'; $props['email'] = 'a@example.com'; $props['websiteUrl'] = 'https://example.com';
+    $props['phone'] = '+880 1700-000000';
+    $props['email'] = 'a@example.com';
+    $props['websiteUrl'] = 'https://example.com';
     $props['contactLinks'] = [['id' => 'one', 'label' => 'Social', 'url' => 'https://example.com/path', 'visible' => true]];
     $ast = ['version' => 1, 'blocks' => [['id' => 'contact', 'type' => 'BusinessContactBlock', 'props' => $props, 'styles' => []]]];
     expect($validator->validate($ast))->toBeArray();
     foreach (['javascript:alert(1)', 'https://example.com\\@evil.com', 'https://example.com:99999'] as $url) {
-        $bad = $ast; $bad['blocks'][0]['props']['contactLinks'][0]['url'] = $url;
-        expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+        $bad = $ast;
+        $bad['blocks'][0]['props']['contactLinks'][0]['url'] = $url;
+        expect(fn () => $validator->validate($bad))->toThrow(ValidationException::class);
     }
-    $bad = $ast; $bad['blocks'][0]['props']['phone'] = '123" onclick=bad';
-    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
-    $bad = $ast; $bad['blocks'][0]['props']['contactLinks'][] = $props['contactLinks'][0];
-    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $bad = $ast;
+    $bad['blocks'][0]['props']['phone'] = '123" onclick=bad';
+    expect(fn () => $validator->validate($bad))->toThrow(ValidationException::class);
+    $bad = $ast;
+    $bad['blocks'][0]['props']['contactLinks'][] = $props['contactLinks'][0];
+    expect(fn () => $validator->validate($bad))->toThrow(ValidationException::class);
 });
 
 test('business contact renderer escapes input and rejects unsafe links without validation', function () {
@@ -1756,21 +1766,25 @@ test('footer renders brand, contact, responsive columns and safe policy links', 
 });
 
 test('footer AST validates safe links, shapes and responsive layout', function () {
-    $validator = app(\App\Modules\PageBuilder\Services\PageAstValidator::class);
+    $validator = app(PageAstValidator::class);
     $props = BlockRegistry::getDefaultProps('FooterBlock');
     $props['groups'] = [['id' => 'p', 'title' => 'Policies', 'visible' => true, 'links' => [['id' => 'l', 'label' => 'Privacy', 'url' => '/privacy', 'visible' => true]]]];
     $ast = ['version' => 1, 'blocks' => [['id' => 'footer', 'type' => 'FooterBlock', 'props' => $props, 'styles' => []]]];
     expect($validator->validate($ast))->toBeArray();
     foreach (['//evil.com', '/\\evil.com', 'javascript:alert(1)', 'https://example.com:99999'] as $url) {
-        $bad = $ast; $bad['blocks'][0]['props']['groups'][0]['links'][0]['url'] = $url;
-        expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+        $bad = $ast;
+        $bad['blocks'][0]['props']['groups'][0]['links'][0]['url'] = $url;
+        expect(fn () => $validator->validate($bad))->toThrow(ValidationException::class);
     }
-    $bad = $ast; $bad['blocks'][0]['props']['groups'][0]['links'][] = $props['groups'][0]['links'][0];
-    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
-    $bad = $ast; $bad['blocks'][0]['props']['mobileColumns'] = '99';
-    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
-    $bad = $ast; $bad['blocks'][0]['props']['backgroundColor'] = 'red;display:none';
-    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $bad = $ast;
+    $bad['blocks'][0]['props']['groups'][0]['links'][] = $props['groups'][0]['links'][0];
+    expect(fn () => $validator->validate($bad))->toThrow(ValidationException::class);
+    $bad = $ast;
+    $bad['blocks'][0]['props']['mobileColumns'] = '99';
+    expect(fn () => $validator->validate($bad))->toThrow(ValidationException::class);
+    $bad = $ast;
+    $bad['blocks'][0]['props']['backgroundColor'] = 'red;display:none';
+    expect(fn () => $validator->validate($bad))->toThrow(ValidationException::class);
 });
 
 test('footer escapes text and rejects unsafe destinations without validation', function () {
@@ -1796,23 +1810,28 @@ test('image gallery renders ordered images with captions, alt text and responsiv
 });
 
 test('image gallery AST validates image lists, destinations and device options', function () {
-    $validator = app(\App\Modules\PageBuilder\Services\PageAstValidator::class);
+    $validator = app(PageAstValidator::class);
     $props = BlockRegistry::getDefaultProps('ImageGalleryBlock');
     $props['galleryImages'] = [['id' => 'a', 'imageUrl' => '/media/a.jpg', 'altText' => 'Front', 'caption' => 'Details', 'visible' => true]];
     $ast = ['version' => 1, 'blocks' => [['id' => 'gallery', 'type' => 'ImageGalleryBlock', 'props' => $props, 'styles' => []]]];
     expect($validator->validate($ast))->toBeArray();
     foreach (['#image', '//evil.com/a.jpg', '/\\evil.com', 'javascript:alert(1)', 'https://example.com:99999/x'] as $url) {
-        $bad = $ast; $bad['blocks'][0]['props']['galleryImages'][0]['imageUrl'] = $url;
-        expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+        $bad = $ast;
+        $bad['blocks'][0]['props']['galleryImages'][0]['imageUrl'] = $url;
+        expect(fn () => $validator->validate($bad))->toThrow(ValidationException::class);
     }
-    $bad = $ast; $bad['blocks'][0]['props']['galleryImages'][] = $props['galleryImages'][0];
-    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
-    $bad = $ast; $bad['blocks'][0]['props']['galleryImages'] = array_fill(0, 25, $props['galleryImages'][0]);
-    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
-    $bad = $ast; $bad['blocks'][0]['props']['tabletColumns'] = '99';
-    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
-    $bad = $ast; $bad['blocks'][0]['props']['galleryImages'][0]['altText'] = '<script>alert(1)</script>';
-    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $bad = $ast;
+    $bad['blocks'][0]['props']['galleryImages'][] = $props['galleryImages'][0];
+    expect(fn () => $validator->validate($bad))->toThrow(ValidationException::class);
+    $bad = $ast;
+    $bad['blocks'][0]['props']['galleryImages'] = array_fill(0, 25, $props['galleryImages'][0]);
+    expect(fn () => $validator->validate($bad))->toThrow(ValidationException::class);
+    $bad = $ast;
+    $bad['blocks'][0]['props']['tabletColumns'] = '99';
+    expect(fn () => $validator->validate($bad))->toThrow(ValidationException::class);
+    $bad = $ast;
+    $bad['blocks'][0]['props']['galleryImages'][0]['altText'] = '<script>alert(1)</script>';
+    expect(fn () => $validator->validate($bad))->toThrow(ValidationException::class);
 });
 
 test('image gallery escapes text and ignores unsafe image destinations without validation', function () {
@@ -1835,23 +1854,29 @@ test('delivery return policy renders merchant terms and safe links responsively'
 });
 
 test('policy validation enforces length, visibility and safe URLs', function () {
-    $validator = app(\App\Modules\PageBuilder\Services\PageAstValidator::class);
+    $validator = app(PageAstValidator::class);
     $props = BlockRegistry::getDefaultProps('DeliveryReturnPolicyBlock');
-    $props['deliveryText'] = 'Delivery details.'; $props['returnLink'] = '#returns';
+    $props['deliveryText'] = 'Delivery details.';
+    $props['returnLink'] = '#returns';
     $ast = ['version' => 1, 'blocks' => [['id' => 'policy', 'type' => 'DeliveryReturnPolicyBlock', 'props' => $props, 'styles' => []]]];
     expect($validator->validate($ast))->toBeArray();
     foreach (['//evil.com', '/\\evil.com', 'javascript:alert(1)', 'https://example.com:99999'] as $url) {
-        $bad = $ast; $bad['blocks'][0]['props']['deliveryLink'] = $url;
-        expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+        $bad = $ast;
+        $bad['blocks'][0]['props']['deliveryLink'] = $url;
+        expect(fn () => $validator->validate($bad))->toThrow(ValidationException::class);
     }
-    $bad = $ast; $bad['blocks'][0]['props']['showReturn'] = 'yes';
-    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
-    $bad = $ast; $bad['blocks'][0]['props']['returnText'] = str_repeat('x', 3001);
-    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
-    $bad = $ast; $bad['blocks'][0]['props']['policyLayout'] = 'invalid';
-    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
-    $bad = $ast; $bad['blocks'][0]['props']['deliveryText'] = '<script>alert(1)</script>';
-    expect(fn () => $validator->validate($bad))->toThrow(\Illuminate\Validation\ValidationException::class);
+    $bad = $ast;
+    $bad['blocks'][0]['props']['showReturn'] = 'yes';
+    expect(fn () => $validator->validate($bad))->toThrow(ValidationException::class);
+    $bad = $ast;
+    $bad['blocks'][0]['props']['returnText'] = str_repeat('x', 3001);
+    expect(fn () => $validator->validate($bad))->toThrow(ValidationException::class);
+    $bad = $ast;
+    $bad['blocks'][0]['props']['policyLayout'] = 'invalid';
+    expect(fn () => $validator->validate($bad))->toThrow(ValidationException::class);
+    $bad = $ast;
+    $bad['blocks'][0]['props']['deliveryText'] = '<script>alert(1)</script>';
+    expect(fn () => $validator->validate($bad))->toThrow(ValidationException::class);
 });
 
 test('policy renderer hides blank and disabled policies and escapes unsafe content without validation', function () {
@@ -1865,7 +1890,7 @@ test('policy renderer hides blank and disabled policies and escapes unsafe conte
 });
 
 test('ready sections composed of native blocks validate and publish their edited inner content', function () {
-    $validator = app(\App\Modules\PageBuilder\Services\PageAstValidator::class);
+    $validator = app(PageAstValidator::class);
     $cases = [
         'ImageTextBlock' => [['title' => '', 'imageUrl' => '/media/product.jpg', 'altText' => 'Product', 'description' => 'Actual product detail', 'showButton' => false], 'Actual product detail'],
         'DeliveryPaymentBlock' => [['title' => '', 'items' => [['id' => 'delivery', 'title' => 'Delivery', 'description' => 'Actual delivery detail', 'visible' => true]]], 'Actual delivery detail'],
@@ -1879,8 +1904,11 @@ test('ready sections composed of native blocks validate and publish their edited
     foreach ($cases as $type => [$overrides, $expected]) {
         $leadType = $type === 'FooterBlock' ? 'DividerBlock' : 'HeadingBlock';
         $leadProps = BlockRegistry::getDefaultProps($leadType);
-        if ($leadType === 'HeadingBlock') $leadProps['text'] = 'Editable heading';
-        else $leadProps = array_replace($leadProps, ['label' => '', 'spacingY' => 8, 'mobileSpacingY' => 8]);
+        if ($leadType === 'HeadingBlock') {
+            $leadProps['text'] = 'Editable heading';
+        } else {
+            $leadProps = array_replace($leadProps, ['label' => '', 'spacingY' => 8, 'mobileSpacingY' => 8]);
+        }
         $section = [
             'id' => 'section-'.$type, 'type' => 'ContainerBlock',
             'props' => array_replace(BlockRegistry::getDefaultProps('ContainerBlock'), ['direction' => 'column', 'gap' => '0px']), 'styles' => ['padding' => '0px'],
@@ -1893,7 +1921,9 @@ test('ready sections composed of native blocks validate and publish their edited
         expect($validator->validate($ast))->toBeArray();
         $html = $this->renderer->renderBlock($section);
         expect($html)->toContain($expected, 'lc-container', 'lc-block-root', 'padding: 0px');
-        if ($leadType === 'HeadingBlock') expect($html)->toContain('Editable heading');
+        if ($leadType === 'HeadingBlock') {
+            expect($html)->toContain('Editable heading');
+        }
     }
 });
 
@@ -1910,11 +1940,11 @@ test('container base styles render safely alongside layout and preserve responsi
 test('CTA destination allowlist and phone normalization match the editor', function () {
     $vectors = json_decode(file_get_contents(base_path('tests/fixtures/cta-targets.json')), true, flags: JSON_THROW_ON_ERROR);
     foreach ($vectors as [$input, $expected]) {
-        expect(\App\Modules\PageBuilder\Services\CtaLinks::target($input))->toBe($expected, $input);
+        expect(CtaLinks::target($input))->toBe($expected, $input);
     }
-    expect(\App\Modules\PageBuilder\Services\CtaLinks::whatsappTarget('+880 1700 000000', 'Hi! (test)'))
+    expect(CtaLinks::whatsappTarget('+880 1700 000000', 'Hi! (test)'))
         ->toBe('https://wa.me/8801700000000?text=Hi%21%20%28test%29')
-        ->and(\App\Modules\PageBuilder\Services\CtaLinks::whatsappTarget('01700000000'))->toBe('');
+        ->and(CtaLinks::whatsappTarget('01700000000'))->toBe('');
 });
 
 test('published CTA blocks preserve safe destinations and disable unsafe links', function () {
@@ -1961,7 +1991,7 @@ test('template product selectors can explicitly opt out of page product fallback
 });
 
 test('checkout without configured shipping never invents a shipping method', function () {
-    \App\Modules\Shipping\Models\ShippingMethod::query()->update(['is_active' => false]);
+    ShippingMethod::query()->update(['is_active' => false]);
     $html = $this->renderer->renderBlock([
         'id' => 'template-checkout', 'type' => 'CodCheckoutBlock',
         'props' => ['productIds' => [$this->product->id], 'showTrustBadges' => false],
@@ -1973,7 +2003,7 @@ test('checkout without configured shipping never invents a shipping method', fun
 });
 
 test('logo strip and audience compositions validate and render editable real content safely', function () {
-    $validator = app(\App\Modules\PageBuilder\Services\PageAstValidator::class);
+    $validator = app(PageAstValidator::class);
     $logoProps = array_replace(BlockRegistry::getDefaultProps('ImageGalleryBlock'), [
         'title' => '', 'description' => '', 'desktopColumns' => '5', 'tabletColumns' => '3', 'mobileColumns' => '2',
         'imageRatio' => 'wide', 'imageFit' => 'contain', 'galleryGap' => '16',
@@ -1999,7 +2029,7 @@ test('logo strip and audience compositions validate and render editable real con
     $audience = $this->renderer->renderBlock($blocks[1]);
     expect($audience)->toContain('কাদের জন্য', 'People seeking daily use')->not->toContain('New list item', 'List Item 01');
     $ast['blocks'][0]['children'][1]['props']['galleryImages'][0]['imageUrl'] = 'javascript:alert(1)';
-    expect(fn () => $validator->validate($ast))->toThrow(\Illuminate\Validation\ValidationException::class);
+    expect(fn () => $validator->validate($ast))->toThrow(ValidationException::class);
     $blocks[1]['children'][1]['props']['items'][0]['text'] = '<img src=x onerror=alert(1)>';
     expect($this->renderer->renderBlock($blocks[1]))->toContain('&lt;img')->not->toContain('<img src=x');
 });

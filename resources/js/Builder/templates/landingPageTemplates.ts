@@ -3,6 +3,7 @@ import { safeGalleryImageUrl } from '../blocks/galleryImageUrl';
 
 export interface TemplateSetup {
     productId: number;
+    productIds?: number[];
     productTitle?: string;
     imageUrl?: string;
     businessName?: string;
@@ -31,7 +32,16 @@ function makeBlock(definitions: Record<BlockType, BlockDefinition>, type: BlockT
 
 function buildTemplate(defs: Record<BlockType, BlockDefinition>, initial: TemplateSetup | number, category: Category): Block[] {
     const setup: TemplateSetup = typeof initial === 'number' ? { productId: initial } : initial;
-    const productId = Number.isSafeInteger(setup.productId) && setup.productId > 0 ? setup.productId : 0;
+    const explicitIds = Array.isArray(setup.productIds)
+        ? [...new Set(setup.productIds.map(Number).filter((id) => Number.isInteger(id) && id > 0))]
+        : [];
+    const resolvedIds =
+        explicitIds.length > 0
+            ? explicitIds
+            : Number.isSafeInteger(setup.productId) && setup.productId > 0
+              ? [setup.productId]
+              : [];
+    const productId = resolvedIds[0] ?? 0;
     const name = category === 'collection' ? '' : (setup.productTitle || '').trim();
     const image = category === 'collection' ? '' : safeGalleryImageUrl(setup.imageUrl);
     const imageAlt = [...name].slice(0, 200).join('');
@@ -55,10 +65,10 @@ function buildTemplate(defs: Record<BlockType, BlockDefinition>, initial: Templa
     const specs = make('ProductSpecificationsBlock', { title: category === 'cosmetics' ? 'উপাদান ও ব্যবহার' : 'পণ্যের তথ্য', description: '', specRows: specLabels.map((label, index) => ({ id: `spec-${index + 1}`, label, value: '', visible: true })) });
     const product = category === 'collection'
         ? make('ProductsBlock', { title: 'পণ্য দেখুন', subtitle: '', source: 'all', productIds: [], categoryIds: [], showCategoryTabs: true, orderButtonText: 'অর্ডার করুন' })
-        : make('ProductSelectorBlock', { usePageProductFallback: false, productId, productIds: productId ? [productId] : [], selectionMode: 'single', defaultSelection: 'first', badgeText: '', productBadges: {}, orderButtonText: 'অর্ডার করুন' });
+        : make('ProductSelectorBlock', { usePageProductFallback: false, productId, productIds: resolvedIds, selectionMode: resolvedIds.length > 1 ? 'multiple' : 'single', defaultSelection: 'first', badgeText: '', productBadges: {}, orderButtonText: 'অর্ডার করুন' });
     const checkout = make('CodCheckoutBlock', {
         usePageProductFallback: false, usePredefinedProducts: category !== 'collection', productId: category === 'collection' ? 0 : productId,
-        productIds: category !== 'collection' && productId ? [productId] : [], selectionMode: category === 'collection' ? 'multiple' : 'single',
+        productIds: category !== 'collection' ? resolvedIds : [], selectionMode: category === 'collection' || resolvedIds.length > 1 ? 'multiple' : 'single',
         defaultSelection: category === 'collection' ? 'none' : 'first', defaultSelectedId: 0,
         buttonText: 'অর্ডার কনফার্ম করুন', headerTitle: 'অর্ডারের তথ্য দিন', showHeaderBadge: false, showHeaderSubtitle: false, showTrustBadges: false,
         showDiscountBadge: false, badgeText: '', productBadges: {}, trustText1: '', trustText2: '', privacyNoticeText: '',
@@ -75,6 +85,42 @@ function buildTemplate(defs: Record<BlockType, BlockDefinition>, initial: Templa
 }
 
 const commonSections = ['Hero', 'পণ্য', 'ছবির গ্যালারি', 'পণ্যের বিস্তারিত', 'তথ্য ও বৈশিষ্ট্য', 'ডেলিভারি ও পেমেন্ট', 'ডেলিভারি ও রিটার্ন', 'Checkout', 'যোগাযোগ', 'Footer'];
+export const LANDING_PAGE_TEMPLATE_LABELS: Record<
+    string,
+    { bnName: string; enBadge: string; enDescription: string; enBestFor: string }
+> = {
+    'single-product-cod-funnel': {
+        bnName: 'একক পণ্য',
+        enBadge: 'General product',
+        enDescription: 'A simple, complete page for one product.',
+        enBestFor: 'Single products and general campaigns',
+    },
+    'fashion-combo-pack': {
+        bnName: 'ফ্যাশন ও পোশাক',
+        enBadge: 'Fashion',
+        enDescription: 'A page with clothing details and a size guide.',
+        enBestFor: 'Clothing, fashion and apparel',
+    },
+    'cosmetics-product': {
+        bnName: 'কসমেটিকস ও সৌন্দর্য',
+        enBadge: 'Cosmetics',
+        enDescription: 'Space for ingredients, directions and cautions.',
+        enBestFor: 'Cosmetics and beauty products',
+    },
+    'electronics-product': {
+        bnName: 'ইলেকট্রনিকস ও গ্যাজেট',
+        enBadge: 'Electronics',
+        enDescription: 'Space for model and technical details.',
+        enBestFor: 'Gadgets and electronic products',
+    },
+    'multi-product-offer-page': {
+        bnName: 'একাধিক পণ্যের কালেকশন',
+        enBadge: 'Multiple products',
+        enDescription: 'A page for selecting and checking out multiple products.',
+        enBestFor: 'Multi-product collections',
+    },
+};
+
 export const LANDING_PAGE_TEMPLATES: LandingPageTemplate[] = [
     { id: 'single-product-cod-funnel', name: 'Single Product', badge: 'সাধারণ পণ্য', description: 'একটি পণ্যের জন্য সহজ ও সম্পূর্ণ পেজ।', bestFor: 'একক পণ্য ও সাধারণ ক্যাম্পেইন', sections: commonSections, usesSelectedProduct: true, buildBlocks: (defs, setup) => buildTemplate(defs, setup, 'general') },
     { id: 'fashion-combo-pack', name: 'Fashion & Clothing', badge: 'ফ্যাশন', description: 'পোশাকের বিবরণ ও সাইজ গাইডসহ পেজ।', bestFor: 'পোশাক, ফ্যাশন ও অ্যাপারেল', sections: [...commonSections.slice(0, 5), 'সাইজ গাইড', ...commonSections.slice(5)], usesSelectedProduct: true, buildBlocks: (defs, setup) => buildTemplate(defs, setup, 'fashion') },

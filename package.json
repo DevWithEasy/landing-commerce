@@ -45,6 +45,7 @@
         "@dnd-kit/utilities": "^3.2.2",
         "@inertiajs/react": "^3.9.1",
         "@lezer/highlight": "^1.2.5",
+        "dompurify": "^3.5.1",
         "lucide-react": "^1.59.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",

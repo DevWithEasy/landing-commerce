@@ -1,5 +1,78 @@
 # Project Status & Session Handover: Landing Commerce Starter Kit
 
+## Current Project Snapshot & Verified Baseline (2026-12-17)
+
+**Active Branch:** `arena/8b5e8f6a-landing-commerce` (local Laragon workspace: `I:\coding_world\laragon\www\landing-commerce`)
+
+### What Was Recently Delivered (Post-Phase 12 Updates)
+1. **Multi-Layout Storefront System (Phases 1–6):** Added configurable homepage hero/category/promo/section-heading variants, 5 product card variants (`classic`, `editorial_minimal`, `tech_spec`, `grocery_quick_qty`, `bazaar_express`), 3 shop catalog layouts + breadcrumb headers, 3 product detail layouts + info styles (with DOMPurify-allowlisted descriptions), and 3 storefront checkout layouts. Wired all 6 Industry Theme Presets (`IndustryThemePresets.php`) to coordinate these layout variants.
+2. **Storefront Customizer, Header/Footer Customizer & Industry Theme Presets Hub:**
+   - Consolidated 5 separate Appearance/Hero Slider sidebar links into one **Storefront Design** (`স্টোর ডিজাইন`) navigation hub (`AppearanceNav.tsx` linking `Theme Presets`, `Theme & Colors`, `Header & Footer`, `Storefront Customizer`, and `Hero Sliders`).
+   - Simplified `Presets.tsx` top layout (compact heading + inline `Undo Last Preset` trigger, removing the tall intro/undo cards so preset designs sit immediately above the fold).
+3. **Independent Landing Page Funnels & Multi-Product Builder Sync (Working Tree + `a31964d`):**
+   - Added per-landing-page `funnel_settings` (global/free/allowlisted shipping, global/COD-only/allowlisted payment, variant-specific order bump, custom Thank You copy), plus `product_ids` multi-product linking (`2026_12_17_000001_add_product_ids_to_landing_pages_table.php`, `LinkedProductsPicker.tsx`) synced automatically into Builder `ProductSelectorBlock` and `CodCheckoutBlock` defaults.
+   - Cleaned up `Admin/LandingPages/Index.tsx` (moved Linked Products & Funnel settings into the Gear/Settings `FunnelSettingsModal.tsx`), added starting template selector to Create Landing Page modal, and added `TemplateLivePreviewModal.tsx` (interactive Desktop/Mobile preview) to both Create and Builder Template modals.
+4. **Admin & Storefront UI/UX Bug Fixes (Working Tree):**
+   - Fixed double vertical scrollbars on `Admin/Sliders/Index.tsx` by adding `relative` overflow containment in `AdminLayout.tsx` and on image upload `<label>` wrappers.
+   - Fixed mobile header horizontal overflow across `StorefrontLayout.tsx` (truncating brand, compact mobile padding/icons, `overflow-x-clip`), `AppearanceNav.tsx` (`flex-wrap`), and `AdminLayout.tsx` (`min-h-16` responsive header).
+
+### Live Verification Results (Executed 2026-12-17)
+- `npm run type-check`: **PASSED** (0 TypeScript errors)
+- `node --test --test-concurrency=4 tests/js/*.test.mjs`: **185/185 PASSED** (0 failed, 0 skipped)
+- `npm run lint`: **PASSED with 0 errors**, 5 pre-existing `react-hooks/exhaustive-deps` warnings (`CodCheckoutBlock.tsx`, `Checkout/Show.tsx`)
+- `npm run build`: **PASSED** (`built in 12.99s`; large-chunk warning on `Editor-CDpq81AI.js` ~1,004.75 kB)
+- `vendor/bin/pest --compact` (SQLite `:memory:`): **770/770 PASSED** (6,177 assertions, 396.9s; 0 failed)
+- `vendor/bin/pint --test`: **PASSED** (0 style violations across PHP codebase)
+
+### Remaining Gaps & Next Action Items (What Is Still Missing)
+1. **Live MySQL Concurrency & Migration Verification:** Run MySQL-only concurrency tests (`CodConcurrencyMysqlTest`, `OrderFsmTest`) and verify `LandingPageFunnelCheckoutTest` bump locking + recent additive migrations against live MySQL 8.4.3.
+2. **Real Browser E2E, Visual Polish & Deployment Workflow:**
+   - No Playwright E2E suite (`tests/e2e` / `playwright.config.*`) exists yet; real mobile/browser touch, keyboard, and screen-reader accessibility passes remain manual.
+   - Pre-defined landing page templates (`landingPageTemplates.ts`) need richer visual design polish; `npm` reports dependency audit vulnerabilities; multi-client release/update packaging workflow is pending visual QA sign-off.
+   - Optionally address 5 pre-existing React Hook `exhaustive-deps` warnings (`CodCheckoutBlock.tsx`, `Checkout/Show.tsx`) and Vite large-chunk warning (`Editor` ~1 MB).
+
+---
+
+## Historical Handover Notes (Archived Arena Sessions)
+
+## Industry theme presets — Phase 1
+
+Six bilingual industry preset definitions and transactional apply/one-level undo actions are implemented; admin routes and gallery are **not yet implemented**. The action snapshots exact present/missing raw rows and metadata, preserves merchant text/menu/links and legacy homepage visibility, updates only visual settings, and applies existing sanitizers. A bounded, snapshotted fallback history prevents an existing campaign revision without an explicit AST primary color from being recolored by a preset; new revisions resolve the then-current builder theme. Undo restores that history as well. Review this behavior during the Phase 4 Laravel and browser verification pass.
+
+The spec's original white-on-orange Fashion/Bazaar CTA, Bazaar announcement, and Bazaar hover combination fail the requested 4.5:1 contrast: CTA/announcement text was changed to dark and Bazaar CTA hover to `#f97316` to meet AA without altering the main CTA background. PHP-WASM syntax, standalone preset/sanitizer/CTA+hover contrast checks and an in-memory apply/undo simulation passed. Full JS suite passed 168/168 (bounded concurrency), type-check and build passed (large-chunk warning). The new Pest action tests, transactional database behavior, campaign Blade integration, Pint, and real-browser testing remain unverified because PHP CLI, Composer and vendor are unavailable. `npm ci --ignore-scripts` reported 12 vulnerabilities (10 moderate, 1 high, 1 critical); no automatic fixes were applied. Continue with Phase 2 on the user's next instruction.
+
+## Screenshot review carousel builder block
+
+The block heading now has independent Show title and Show subtitle controls; hidden text is retained and previously saved blocks remain visible by default. React preview and Blade rendering use the same visibility semantics. Bounded JS suite 168/168, type-check, targeted ESLint, build and PHP-WASM syntax/standalone visibility checks passed; Laravel feature tests and real browser verification remain unrun here.
+
+New screenshot carousel blocks default to 24px top and bottom padding (previously 48px); existing saved block styles remain unchanged and can be adjusted in Style.
+
+**Save regression fix:** Laravel request middleware converts empty screenshot review fields to null. The block validator now accepts null or missing optional review text and image fields while retaining length, type and safe-image checks; the blank default block can therefore be saved and published. Newly inserted blocks default to a white background; existing saved block styles are not overwritten. JS suite 167/167, type-check, targeted ESLint, build and standalone PHP-WASM normalized-default/security checks passed. New save/publish HTTP feature tests were added but Laravel/Pest and browser testing remain unavailable in this environment.
+
+`ScreenshotReviewCarouselBlock` is available under Social Proof. Merchants can add up to 20 image screenshots, edit names/source/product labels, reorder or remove items, customize heading, colors, card radius, section/responsive styles, and enable optional autoplay. React canvas preview and the published Blade view share fan styling and support arrows, indicators, touch swipes and a full-image dialog. Autoplay pauses on focus/hover, respects reduced motion, and is off by default. Empty image slots are placeholders, not invented testimonials. AI editable mode includes the block but starts with an empty item list.
+
+Verification here: full bounded JS suite 167/167, type-check, targeted ESLint, production build, PHP-WASM syntax and a standalone registry/defaults and unsafe-URL validation check passed. PHP CLI, Composer and vendor are unavailable, so the new Laravel/Pest feature tests and Pint were not run. Real desktop/mobile browser, touch, keyboard, screen reader, published page image delivery and save/publish behavior still require verification in a PHP-enabled environment; jsdom is not a browser rendering test. Build reports the existing large-chunk warning.
+
+## Store favicon rendering fix
+
+The Appearance & Theme upload previously saved `store.favicon_url` but neither the Inertia root HTML nor campaign Blade HTML emitted a favicon link. Both now include a shared, escaped and URL-validated favicon partial; each upload already uses a unique filename, so replacements receive a fresh browser cache key. Without a setting, no custom icon is emitted. Existing public-storage links must be configured and reachable on the deployment. `tests/Feature/StoreFaviconTest.php` covers storefront/admin/campaign HTML, replacement and unsafe URLs but could not be run here because PHP CLI, Composer and vendor are absent. PHP-WASM syntax and standalone URL checks passed; verify in a real browser after deployment, including the storage symlink and any CDN/browser cache.
+
+## Current handoff: Storefront Customizer (Phases 1–5)
+
+`STOREFRONT_CUSTOMIZER_PLAN.md` implementation and verification/documentation pass are complete, subject to the remaining verification and user approval. The bilingual three-tab editor saves/resets each config independently; configured product cards, homepage, shop, product detail and storefront checkout use those settings, while unconfigured/reset areas use the original presentation. Editor defaults reflect legacy homepage switches. Homepage lazy category loading and ordering were regression-tested, including waiting for pending category sections before a later Other Products section. Campaign landing pages were not changed.
+
+**Verified here:** `npm run type-check`, targeted ESLint (0 errors, one existing checkout effect dependency warning), `npm run build` (large-chunk warning), and `node --test --test-concurrency=4 tests/js/*.test.mjs` (164/164). PHP-WASM syntax checks and standalone settings/sanitizer checks passed. jsdom tests include the real quick-selection component for variant, combo and cart/checkout handoff, with Inertia/network stubs; they are not real browser, backend checkout or device tests.
+
+**Still required:** PHP CLI, Composer and `vendor/autoload.php` are unavailable here, so Laravel/Pest and Pint were not run; the newly added PHP feature/unit tests are unverified. On an isolated test environment with dependencies installed, run `php artisan test tests/Unit/StorefrontCustomizerConfigTest.php tests/Feature/StorefrontCustomizerDefaultsTest.php tests/Feature/StorefrontCustomizerTest.php tests/Feature/StorefrontHomeSectionsTest.php tests/Feature/StorefrontShopTest.php tests/Feature/StorefrontProductDetailTest.php tests/Feature/UnifiedCheckoutTest.php tests/Feature/PublicLandingPageTest.php` and `./vendor/bin/pint --test`. Also verify the UI and complete real checkout on desktop/mobile, including keyboard and screen-reader use. Do not run `migrate:fresh` or use production data for tests. Keep the plan until verification and user approval.
+
+## Current handoff: Header & Footer Customizer
+
+The main-storefront Header & Footer customizer is implemented through the Phase 5 verification/documentation pass. Its editor now uses compact collapsible setting sections and menu/footer items, a sticky action bar, and a side-by-side sticky preview on wide screens (below the controls on smaller screens). Settings are independently saved/reset, with original rendering retained for an unconfigured side; `/p/{slug}` campaign pages are not modified. The admin editor has English/Bengali controls and a simplified desktop/mobile preview. The previous builder language test failures were caused by tests targeting a switcher removed in a later branch change; those tests now use the existing shared preference API without restoring or altering that newer UI decision.
+
+**Verified in this Arena environment:** `npm run type-check`, targeted ESLint, `node --test --test-concurrency=4 tests/js/*.test.mjs` (158/158) and `npm run build` passed; standalone PHP-WASM sanitizer security checks and PHP syntax checks passed. The build reports a large-chunk warning. A prior unconstrained concurrent JS run received SIGKILL; the bounded-concurrency full rerun passed.
+
+**Not verified here:** PHP CLI, Composer, `vendor/autoload.php` and Pint are unavailable; the Laravel feature/unit tests added for this feature have not been executed. Real browser/mobile and screen-reader verification also remains outstanding. Do not interpret older broad production-readiness claims below as verification of this newer feature. Keep `HEADER_FOOTER_CUSTOMIZER_PLAN.md` until these checks and approval are complete.
+
 ## 1. Project Purpose & Architecture Summary
 - **Purpose:** An enterprise-grade, single-tenant, self-hosted e-commerce application designed for single-product and high-converting campaign landing pages in Bangladesh (Cash on Delivery, 64-district delivery rates, local courier/SMS integrations).
 - **Architecture:** Modular Monolith using **Laravel 13.x (PHP ^8.3)** backend, **React + TypeScript via Inertia.js** for admin/page builder workflows, and a **Server-Side Blade AST Component Renderer** for customer-facing landing pages with zero runtime JS overhead.
@@ -187,3 +260,95 @@ All AI coding agents operating on this repository must strictly adhere to the fo
 4. **Do not repeat completed audits or previous work** unless explicitly requested by the user.
 5. **Work one step at a time** and keep reports clear and concise.
 6. **Never assume a task is completed** without inspecting terminal logs and verifying relevant evidence.
+
+
+## Industry Theme Presets — Phase 2
+
+Admin index/apply/undo endpoints now enforce `manage-appearance`, validate preset IDs and return bilingual feedback. Authorized sidebar and Appearance links lead to a compact functional bilingual selector with apply/undo confirmation; unsaved Appearance changes prompt before navigation. Phase 3 will replace/extend this with the planned premium visual gallery. PHP-WASM syntax, TypeScript, targeted ESLint, production build, 168 existing JS tests and a new selector interaction test passed. Laravel/Pest, Pint and real-browser E2E could not be run in this environment; added feature tests remain unexecuted.
+
+
+## Industry Theme Presets — Phase 3
+
+The responsive bilingual gallery provides illustrative, preset-specific storefront previews, palette and layout details, active indicators, safe-content information, confirmation and one-level undo. It uses the store name/logo and preset data without changing merchant content. TypeScript, targeted ESLint, build and selector interaction test passed; the full JS suite passed 169/169 before final minor dialog refinements, followed by a successful targeted rerun. Laravel/Pest, Pint and real-browser, keyboard and screen-reader verification remain outstanding. Phase 4 is the final verification gate.
+
+
+## Industry Theme Presets — Phase 4 verification and handoff
+
+Phase 4 expanded feature tests for endpoint RBAC, bilingual validation, actual visual settings, merchant content preservation and exact raw-row undo, plus campaign fallback preservation for revisions created between apply and undo. The undo action records such revisions in a separate bounded internal range history, preserving the original snapshot and avoiding recoloring those campaigns on subsequent preset changes. Added gallery tests check six cards and palettes, active state, language changes while a dialog is open, focus, Escape, error and request behavior.
+
+Final results: `npm run type-check`, targeted ESLint, `npm run build`, and `node --test --test-concurrency=4 tests/js/*.test.mjs` (169/169) passed. PHP-WASM lint passed on both actions, registry, controllers, routes and feature tests; a mocked standalone undo-range simulation passed. The requested Laravel tests could not start (`php: command not found`); Pint could not start (`./vendor/bin/pint: No such file or directory`). No native PHP, Composer or vendor dependencies are available. The standalone checks are not Laravel integration tests. Real-browser/mobile/keyboard/screen-reader testing and concurrent campaign publication versus preset changes on MySQL remain outstanding. The implementation plan is retained pending user approval; no production database or migration was touched.
+
+
+## Independent Landing Page Funnel — Phase 1
+
+Added an additive nullable `landing_pages.funnel_settings` migration, model cast and order/incomplete-order relationships, defensive settings sanitizer and shipping/order-bump preview resolvers. Defaults do not change current checkout behavior. Money is sanitized as canonical decimal strings without binary arithmetic. The optional preloaded method/variant inputs allow Phase 3 to reuse existing data; enabled bump lookup must be batched/reused when integrating rendering to satisfy the plan's public-query constraint. Added foundation feature tests for data persistence, shipping filtering, no-query disabled paths, safe text/money, active products, price caps and stock.
+
+PHP-WASM syntax checks and a standalone sanitizer simulation passed; `npm run type-check`, `npm run build` and the full bounded JavaScript suite passed (169/169). `php artisan test tests/Feature/LandingPageFunnelFoundationTest.php` could not start (`php: command not found`); Pint was unavailable (`vendor/bin/pint` missing). No migration was run. Laravel/database integration, MySQL migration and genuine concurrent stock tests remain outstanding. `npm ci` reported 12 vulnerabilities. Await approval for Phase 2; no shipping/payment enforcement, bump checkout or thank-you changes are active yet.
+
+
+## Independent Landing Page Funnel — Phase 2
+
+Checkout now resolves landing page context from the signed form token, applies free/custom shipping and payment restrictions server-side, rejects unconfigured accepted bumps, and prices/locks bump variants in the existing order transaction. Items are locked in sorted ID order, stock uses the existing restock mechanism, money is calculated in integer cents, and client discounts are ignored. Empty custom lists fail closed. The shared Thank You page receives sanitized optional text only and displays non-COD payment appropriately. These backend rules are not yet exposed by the public funnel checkout UI (Phase 3) or admin editor (Phase 4).
+
+Added checkout feature tests and a JS Thank You test. TypeScript, targeted ESLint, build, PHP-WASM syntax and standalone integer-money checks passed; the bounded JS suite passed 170/170 before a final Thank You label refinement, followed by a targeted passing rerun. `php artisan test` cannot start because PHP is absent; vendor/Pint also absent. No migration or live database operation was performed. Laravel integration, MySQL concurrent inventory testing, and browser verification remain essential before deployment. Await approval for Phase 3.
+
+
+## Independent Landing Page Funnel — Phase 3
+
+The public landing checkout now has free/allowlisted shipping, active custom-payment radios and conditional transaction ID, plus an escaped opt-in order-bump card with accurate live summary and signed form submission. It disables ordering when required options are unavailable. The broken incomplete-order token parser reference was replaced by signature verification. Payment and shipping are batched into a single combined method query for custom payment; bump products are included in the renderer's existing batch. Enabling the first referenced bump product or first product with variant images can still introduce catalog queries, so absolute zero-extra-query performance is not guaranteed.
+
+PHP-WASM lint, `npm run type-check`, build and the full bounded JS suite (173/173) passed, including public form interaction tests. Laravel/Pest could not run (`php: command not found`); Blade compilation, the combined query on SQLite/MySQL, real query counts, mobile/browser and MySQL stock concurrency remain unverified. No migration or production database changes were run. Phase 4 will provide the admin funnel editor and statistics.
+
+
+## Independent Landing Page Funnel — Phase 4
+
+The bilingual landing-page admin list now exposes per-page order/incomplete counts and revenue, plus an accessible Funnel / Checkout editor for shipping, payment, bump and Thank You settings. The incomplete-order link opens the overall list, not a page-filtered view. The gated PATCH validates and sanitizes settings and checks current method/product/variant availability and price. A new composite order index migration is included but was not applied.
+
+TypeScript, targeted ESLint, build, PHP-WASM syntax and bounded JS suite (174/174) passed; the modal interaction test passed again after final label changes. Laravel/Pest and Pint cannot run without native PHP/vendor, and migrations, query plans, real browser and assistive-technology behavior remain unverified. Proceed to Phase 5 after approval.
+
+
+## Independent Landing Page Funnel — Phase 5 verification handoff
+
+Added explicit public published-page bump on/off, signed global-page spoofing and English admin JSON response cases; corrected assertions for Laravel's dotted validation-error keys. The plan's feature coverage is split across four focused `LandingPageFunnel*Test.php` files. TypeScript, full ESLint (0 errors, 4 hook warnings), production build, dedicated modal JS test and bounded JS suite (174/174) passed. PHP-WASM checked syntax for the edited tests only. Laravel/Pest could not start (`php: command not found`) and Pint was absent (`./vendor/bin/pint: No such file or directory`); no migrations or database operations were run.
+
+This is not a fully verified release: compare public query counts in the bump-only and first variant-image cases (absolute zero extra queries remains unmet/unverified), run Laravel/Blade tests and database migrations on an isolated compatible environment, and verify genuine concurrent MySQL stock/idempotency plus real browser/mobile/accessibility. The plan is retained pending user approval and review of these gaps.
+
+
+## Multi-Layout Storefront — Phase 1 foundation
+
+Centralized and validated the layout enum contract for homepage, product cards, shop, product detail and checkout. Defaults preserve the existing appearance; the existing Inertia shared props obtain sanitized data without additional settings queries. No new layouts or admin controls are rendered in Phase 1. Added unit and feature tests for defaults, allowed and malformed values, per-tab persistence, bilingual validation and public props.
+
+Verification: `npm run type-check`, production build, full bounded JS suite (174/174), full ESLint (0 errors, 5 warnings), PHP-WASM syntax and standalone sanitizer checks (92 assertions) passed. Native `php artisan test --filter=StorefrontCustomizer` and full suite could not start (`php: command not found`); `vendor/bin/pint` is absent. Phase 1 verification gate is therefore **not fully passed**; run Laravel/Pest and Pint with PHP 8.3+ and dependencies before Phase 2. No migration or database changes were performed.
+
+
+## Multi-Layout Storefront — Phase 2 homepage
+
+With user approval to defer unavailable Phase 1 PHP verification, implemented homepage hero, category, promo and section-heading layouts with bilingual admin selectors and schematic preview. Default layout remains in place, and category lazy loading is preserved. New JS interaction tests cover variants, empty data, carousel navigation, safe new-layout links and observer behavior. TypeScript, build, targeted lint and the full bounded JS suite (176/176) passed; targeted tests were rerun after the final test assertion. Full ESLint reported 0 errors and 5 existing warnings. Browser/mobile and screen-reader checks remain outstanding. PHP/vendor remain unavailable, so Phase 1 Laravel tests are still unverified.
+
+
+## Multi-Layout Storefront — Phase 3 product cards
+
+Added editorial, tech, grocery quick-quantity and express-COD card variants alongside the unchanged classic design, with bilingual selection and an illustrative admin preview. Cart, stock and selection logic remain shared; grocery quantity is carried into the real quick-select modal and checked against selected variant stock before submission, while server enforcement remains authoritative. The existing cart endpoint is `/cart/items`. Added tests cover all variants, zero-price and discounts, out-of-stock, simple cart/direct order, and real variant/combo selection.
+
+TypeScript, build and the bounded JS suite (178/178) passed; targeted interaction tests, lint and build passed again after a final style refinement. Full ESLint had 0 errors and 5 existing warnings. Real browser/mobile/accessibility checks remain outstanding, as do Phase 1 Laravel/Pest tests (native PHP/vendor unavailable).
+
+
+## Multi-Layout Storefront — Phase 4 shop catalog
+
+Added sidebar, top-filter and compact catalog variants; brand, minimal and compact breadcrumb headers; compact default view; bilingual controls and schematic preview. Existing query-backed filters and pagination are reused, and category navigation retains applied search, price, availability and sort. Compact cards/list show SKU and stock; mobile filter dialog supports Escape and focus restoration.
+
+TypeScript, build and bounded JS suite (180/180) passed; targeted JS, ESLint and build were rerun after final accessibility attributes. Full ESLint reported 0 errors and 5 existing warnings. Real mobile/browser/screen-reader and Phase 1 Laravel/Pest verification remain outstanding.
+
+
+## Multi-Layout Storefront — Phase 5 product and checkout
+
+Implemented Product Detail split, editorial lookbook and spec-first layouts; accordion, tabs and stacked information cards; and classic, express and compact checkout layouts. Admin controls include bilingual labels and schematic previews. Product description HTML now uses DOMPurify with an explicit allowlist. Shared purchase and checkout logic is retained, with zero-configuration product tabs preserved. Quick Specs shows actual variant/stock/delivery/return data rather than inventing warranty claims.
+
+Type-check, production build, full bounded JS suite (182/182) and ESLint passed (0 errors, 5 existing hook warnings); targeted tests and build were repeated after the final compatibility adjustment. Tests exercise pagehide lead capture and submit failure/retry/success for each checkout layout in JSDOM with mocked network responses, not a live Laravel backend. Laravel/Pest/Pint and real browser, mobile and assistive-technology verification remain outstanding. npm reported 12 dependency vulnerabilities (10 moderate, 1 high, 1 critical); no force audit fix was applied. Phase 6 awaits user approval.
+
+
+## Multi-Layout Storefront — Phase 6 preset integration and handoff
+
+All six industry presets now carry the planned Hero, Category, Promo, Product Card, Shop, Product Detail and Checkout variants, plus coordinated heading, tabs and shop-header choices. The preset action merges presentation-only fields while preserving merchant copy, menus, logos and trust badges; existing snapshot keys cover the changed settings. The preset gallery now illustrates hero/card architecture and lists layout choices in the bilingual details dialog. Feature tests were extended for all six target matrices, text preservation and undo, but are not executed in this environment.
+
+TypeScript, 182/182 bounded JS tests, production build and ESLint passed (0 errors, 5 pre-existing hook warnings). PHP-WASM syntax checks passed for four changed PHP files; all 66 enum choices and all six preset sanitizer paths passed standalone. This is not a Laravel/database integration test. `php artisan test` and `php artisan optimize:clear` failed to start (`php: command not found`); Composer vendor, Pint and real-browser/mobile/screen-reader checks remain unavailable/unverified. Build has the existing large-chunk warning; npm previously reported 12 dependency vulnerabilities. The multi-layout plan is retained pending full verification and user approval.

@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 use App\Modules\Ai\Exceptions\AiGenerationException;
 use App\Modules\Ai\Services\GeminiClient;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as ClientRequest;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -112,8 +113,8 @@ test('availableModels ranks standard numbered Flash models ahead of gemini-omni 
     $models = (new GeminiClient)->availableModels($secret);
 
     expect($models)->toBe([
-        'gemini-3.8-flash',
         'gemini-2.5-flash',
+        'gemini-3.8-flash',
         'gemini-omni-1.2-flash',
         'gemini-omni-1.1-flash',
     ]);
@@ -190,7 +191,7 @@ test('timed-out model is cooled down, fails over to next model, and caches prefe
             $attemptedModels[] = $m[1];
         }
         if (str_contains($request->url(), '/models/gemini-3.8-flash:generateContent')) {
-            throw new Illuminate\Http\Client\ConnectionException('Operation timed out after 15000ms');
+            throw new ConnectionException('Operation timed out after 15000ms');
         }
 
         return Http::response(geminiTextResponse('{"ok":true}'), 200);

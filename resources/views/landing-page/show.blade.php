@@ -11,6 +11,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @include('partials.store-favicon')
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     {{-- SEO Meta Tags --}}
@@ -105,6 +106,10 @@
             </div>
         </footer>
     </div>
+
+    @if(str_contains($renderedBlocksHtml, 'data-sr-carousel'))
+        @include('partials.screenshot-review-scripts')
+    @endif
 
     {{-- Page builder image carousel interactions --}}
     @if(str_contains($renderedBlocksHtml, 'data-lc-carousel'))

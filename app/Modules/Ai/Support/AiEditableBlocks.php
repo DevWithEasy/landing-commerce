@@ -71,6 +71,7 @@ class AiEditableBlocks
         'IconListBlock' => ['title', 'listType', 'items'],
         'ImageCarouselBlock' => ['title', 'images'],
         'TestimonialBlock' => [],
+        'ScreenshotReviewCarouselBlock' => ['title', 'subtitle'],
         'PriceBoxBlock' => ['salePrice', 'regularPrice', 'discountBadge', 'offerNote', 'layout', 'align', 'salePriceColor', 'salePriceFontSize', 'regularPriceColor', 'badgeBgColor', 'badgeTextColor', 'cardBgColor', 'cardBorderColor', 'borderRadius'],
         'FeatureBadgeListBlock' => ['layout', 'iconType', 'iconColor', 'textColor', 'pillStyle', 'pillBgColor', 'fontSize', 'gap', 'items'],
         'ComparisonTableBlock' => ['title', 'subtitle', 'leftHeader', 'rightHeader', 'leftAccentColor', 'rightAccentColor', 'rows'],
@@ -368,6 +369,7 @@ class AiEditableBlocks
 
                 if (($value === '' || $value === []) && isset($knownPropNames[$key])) {
                     unset($props[$key]);
+
                     continue;
                 }
 
@@ -549,6 +551,7 @@ class AiEditableBlocks
             if (in_array($node['type'], ['ContainerBlock', 'GridBlock'], true)) {
                 $node['children'] = array_map($build, $children[$index] ?? []);
             }
+
             return $node;
         };
         $blocks = array_map($build, $roots);
@@ -598,6 +601,7 @@ class AiEditableBlocks
                 $item['icon'] = 'CheckCircle2';
             }
         }
+
         return $items;
     }
 
@@ -611,12 +615,14 @@ class AiEditableBlocks
     private function safeDefaults(string $type): array
     {
         $defaults = BlockRegistry::getDefaultProps($type);
+
         return match ($type) {
             'FloatingChatBlock' => array_replace($defaults, ['showCall' => false, 'showWhatsApp' => false, 'showMessenger' => false, 'phoneNumber' => '', 'whatsappNumber' => '', 'messengerUsername' => '']),
             'HeroBlock' => array_replace($defaults, ['subheadline' => '', 'badgeText' => '', 'ctaText' => 'Order now']),
             'ProductSelectorBlock' => array_replace($defaults, ['showDiscountBadge' => false, 'badgeText' => '']),
             'CodCheckoutBlock' => array_replace($defaults, ['showDiscountBadge' => false, 'showTrustBadges' => false, 'showHeaderBadge' => false, 'headerTitle' => 'Place your order', 'headerSubtitle' => '', 'trustText1' => '', 'trustText2' => '']),
             'ReviewsBlock' => array_replace($defaults, ['items' => [], 'showRatingSummary' => false, 'ratingSummaryText' => '']),
+            'ScreenshotReviewCarouselBlock' => array_replace($defaults, ['items' => []]),
             'TestimonialBlock' => array_replace($defaults, ['items' => [], 'quote' => 'Add a real customer testimonial', 'authorName' => 'Customer', 'verifiedPurchase' => false, 'showRating' => false]),
             'VideoBlock' => array_replace($defaults, ['videoUrl' => '']),
             'ImageCarouselBlock' => array_replace($defaults, ['images' => []]),

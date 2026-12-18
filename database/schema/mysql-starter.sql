@@ -1,89 +1,266 @@
--- Landing Commerce Starter Kit - Official MySQL Schema Dump
--- Tested for MySQL 8.0+ / 8.4+ / MariaDB 10.5+
+-- Landing Commerce Starter Kit - Official MySQL/MariaDB Schema & Baseline Seed Dump
+-- Generated At: 2026-12-17 17:32:52
+-- Compatible with MySQL 8.0+ / 8.4+ / MariaDB 10.5+
 
 SET FOREIGN_KEY_CHECKS = 0;
 SET SQL_MODE = 'NO_AUTO_VALUE_ON_ZERO';
 
--- --------------------------------------------------------
--- Table structure for users
--- --------------------------------------------------------
-DROP TABLE IF EXISTS `users`;
-CREATE TABLE `users` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `email_verified_at` timestamp NULL DEFAULT NULL,
-  `password` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `role` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'fulfillment_agent',
-  `remember_token` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `users_email_unique` (`email`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- --------------------------------------------------------
--- Table structure for password_reset_tokens
--- --------------------------------------------------------
-DROP TABLE IF EXISTS `password_reset_tokens`;
-CREATE TABLE `password_reset_tokens` (
-  `email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `token` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`email`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- --------------------------------------------------------
--- Table structure for sessions
--- --------------------------------------------------------
-DROP TABLE IF EXISTS `sessions`;
-CREATE TABLE `sessions` (
-  `id` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `user_id` bigint unsigned DEFAULT NULL,
-  `ip_address` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `user_agent` text COLLATE utf8mb4_unicode_ci,
-  `payload` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
-  `last_activity` int NOT NULL,
-  PRIMARY KEY (`id`),
-  KEY `sessions_user_id_index` (`user_id`),
-  KEY `sessions_last_activity_index` (`last_activity`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- --------------------------------------------------------
 -- Table structure for cache
--- --------------------------------------------------------
 DROP TABLE IF EXISTS `cache`;
 CREATE TABLE `cache` (
   `key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `value` mediumtext COLLATE utf8mb4_unicode_ci NOT NULL,
-  `expiration` int NOT NULL,
-  PRIMARY KEY (`key`)
+  `expiration` bigint NOT NULL,
+  PRIMARY KEY (`key`),
+  KEY `cache_expiration_index` (`expiration`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Table structure for cache_locks
 DROP TABLE IF EXISTS `cache_locks`;
 CREATE TABLE `cache_locks` (
   `key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `owner` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `expiration` int NOT NULL,
-  PRIMARY KEY (`key`)
+  `expiration` bigint NOT NULL,
+  PRIMARY KEY (`key`),
+  KEY `cache_locks_expiration_index` (`expiration`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
--- Table structure for jobs & queues
--- --------------------------------------------------------
-DROP TABLE IF EXISTS `jobs`;
-CREATE TABLE `jobs` (
+-- Table structure for cart_items
+DROP TABLE IF EXISTS `cart_items`;
+CREATE TABLE `cart_items` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `cart_id` bigint unsigned NOT NULL,
+  `product_id` bigint unsigned NOT NULL,
+  `variant_id` bigint unsigned NOT NULL,
+  `combo_summary` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `quantity` int unsigned NOT NULL DEFAULT '1',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `cart_items_cart_variant_unique` (`cart_id`,`variant_id`),
+  KEY `fk_cart_items_product_id` (`product_id`),
+  KEY `fk_cart_items_variant_id` (`variant_id`),
+  CONSTRAINT `fk_cart_items_cart_id` FOREIGN KEY (`cart_id`) REFERENCES `carts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_cart_items_product_id` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_cart_items_variant_id` FOREIGN KEY (`variant_id`) REFERENCES `product_variants` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for carts
+DROP TABLE IF EXISTS `carts`;
+CREATE TABLE `carts` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `token` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `carts_token_unique` (`token`),
+  KEY `fk_carts_user_id` (`user_id`),
+  CONSTRAINT `fk_carts_user_id` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for categories
+DROP TABLE IF EXISTS `categories`;
+CREATE TABLE `categories` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `slug` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text COLLATE utf8mb4_unicode_ci,
+  `image_path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `parent_id` bigint unsigned DEFAULT NULL,
+  `sort_order` int NOT NULL DEFAULT '0',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `categories_slug_unique` (`slug`),
+  KEY `categories_sort_order_index` (`sort_order`),
+  KEY `categories_is_active_index` (`is_active`),
+  KEY `categories_parent_id_index` (`parent_id`),
+  CONSTRAINT `categories_parent_id_foreign` FOREIGN KEY (`parent_id`) REFERENCES `categories` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `categories` (`id`, `name`, `slug`, `description`, `image_path`, `parent_id`, `sort_order`, `is_active`, `created_at`, `updated_at`) VALUES
+(1, 'Smart Gadgets', 'smart-gadgets', 'Featured electronics and daily smart essentials.', NULL, NULL, 1, 1, '2026-12-17 17:32:51', '2026-12-17 17:32:51');
+
+-- Table structure for category_product
+DROP TABLE IF EXISTS `category_product`;
+CREATE TABLE `category_product` (
+  `category_id` bigint unsigned NOT NULL,
+  `product_id` bigint unsigned NOT NULL,
+  PRIMARY KEY (`category_id`,`product_id`),
+  KEY `category_product_product_id_foreign` (`product_id`),
+  CONSTRAINT `category_product_category_id_foreign` FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `category_product_product_id_foreign` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `category_product` (`category_id`, `product_id`) VALUES
+(1, 1);
+
+-- Table structure for customers
+DROP TABLE IF EXISTS `customers`;
+CREATE TABLE `customers` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `phone` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `password` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `address` text COLLATE utf8mb4_unicode_ci,
+  `district` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `upazila` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `email_verified_at` timestamp NULL DEFAULT NULL,
+  `remember_token` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `customers_email_unique` (`email`),
+  KEY `customers_phone_index` (`phone`),
+  KEY `customers_is_active_index` (`is_active`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for districts
+DROP TABLE IF EXISTS `districts`;
+CREATE TABLE `districts` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `bn_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `lat` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `lon` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `shipping_zone_id` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `districts_name_unique` (`name`),
+  KEY `districts_shipping_zone_id_foreign` (`shipping_zone_id`),
+  CONSTRAINT `districts_shipping_zone_id_foreign` FOREIGN KEY (`shipping_zone_id`) REFERENCES `shipping_zones` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=65 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `districts` (`id`, `name`, `bn_name`, `lat`, `lon`, `shipping_zone_id`, `created_at`, `updated_at`) VALUES
+(1, 'Comilla', 'কুমিল্লা', '23.4682747', '91.1788135', 3, '2026-12-17 17:32:47', '2026-12-17 17:32:47'),
+(2, 'Feni', 'ফেনী', '23.023231', '91.3840844', 3, '2026-12-17 17:32:47', '2026-12-17 17:32:47'),
+(3, 'Brahmanbaria', 'ব্রাহ্মণবাড়িয়া', '23.9570904', '91.1119286', 3, '2026-12-17 17:32:47', '2026-12-17 17:32:47'),
+(4, 'Rangamati', 'রাঙ্গামাটি', '22.65561018', '92.17541121', 3, '2026-12-17 17:32:47', '2026-12-17 17:32:47'),
+(5, 'Noakhali', 'নোয়াখালী', '22.869563', '91.099398', 3, '2026-12-17 17:32:47', '2026-12-17 17:32:47'),
+(6, 'Chandpur', 'চাঁদপুর', '23.2332585', '90.6712912', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(7, 'Lakshmipur', 'লক্ষ্মীপুর', '22.942477', '90.841184', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(8, 'Chattogram', 'চট্টগ্রাম', '22.335109', '91.834073', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(9, 'Coxsbazar', 'কক্সবাজার', '21.44315751', '91.97381741', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(10, 'Khagrachhari', 'খাগড়াছড়ি', '23.119285', '91.984663', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(11, 'Bandarban', 'বান্দরবান', '22.1953275', '92.2183773', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(12, 'Sirajganj', 'সিরাজগঞ্জ', '24.4533978', '89.7006815', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(13, 'Pabna', 'পাবনা', '23.998524', '89.233645', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(14, 'Bogura', 'বগুড়া', '24.8465228', '89.377755', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(15, 'Rajshahi', 'রাজশাহী', '24.37230298', '88.56307623', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(16, 'Natore', 'নাটোর', '24.420556', '89.000282', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(17, 'Joypurhat', 'জয়পুরহাট', '25.09636876', '89.04004280', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(18, 'Chapainawabganj', 'চাঁপাইনবাবগঞ্জ', '24.5965034', '88.2775122', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(19, 'Naogaon', 'নওগাঁ', '24.83256191', '88.92485205', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(20, 'Jashore', 'যশোর', '23.16643', '89.2081126', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(21, 'Satkhira', 'সাতক্ষীরা', '22.7180905', '89.0687033', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(22, 'Meherpur', 'মেহেরপুর', '23.762213', '88.631821', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(23, 'Narail', 'নড়াইল', '23.172534', '89.512672', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(24, 'Chuadanga', 'চুয়াডাঙ্গা', '23.6401961', '88.841841', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(25, 'Kushtia', 'কুষ্টিয়া', '23.901258', '89.120482', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(26, 'Magura', 'মাগুরা', '23.487337', '89.419956', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(27, 'Khulna', 'খুলনা', '22.815774', '89.568679', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(28, 'Bagerhat', 'বাগেরহাট', '22.651568', '89.785938', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(29, 'Jhenaidah', 'ঝিনাইদহ', '23.5448176', '89.1539213', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(30, 'Jhalakathi', 'ঝালকাঠি', '22.6422689', '90.2003932', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(31, 'Patuakhali', 'পটুয়াখালী', '22.3596316', '90.3298712', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(32, 'Pirojpur', 'পিরোজপুর', '22.5781398', '89.9983909', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(33, 'Barisal', 'বরিশাল', '22.7004179', '90.3731568', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(34, 'Bhola', 'ভোলা', '22.685923', '90.648179', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(35, 'Barguna', 'বরগুনা', '22.159182', '90.125581', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(36, 'Sylhet', 'সিলেট', '24.8897956', '91.8697894', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(37, 'Moulvibazar', 'মৌলভীবাজার', '24.482934', '91.777417', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(38, 'Habiganj', 'হবিগঞ্জ', '24.374945', '91.41553', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(39, 'Sunamganj', 'সুনামগঞ্জ', '25.0658042', '91.3950115', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(40, 'Narsingdi', 'নরসিংদী', '23.932233', '90.71541', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(41, 'Gazipur', 'গাজীপুর', '24.0022858', '90.4264283', 2, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(42, 'Shariatpur', 'শরীয়তপুর', '23.2060195', '90.3477725', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(43, 'Narayanganj', 'নারায়ণগঞ্জ', '23.63366', '90.496482', 2, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(44, 'Tangail', 'টাঙ্গাইল', '24.264145', '89.918029', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(45, 'Kishoreganj', 'কিশোরগঞ্জ', '24.444937', '90.776575', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(46, 'Manikganj', 'মানিকগঞ্জ', '23.8602262', '90.0018293', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(47, 'Dhaka', 'ঢাকা', '23.7115253', '90.4111451', 1, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(48, 'Munshiganj', 'মুন্সিগঞ্জ', '23.5435742', '90.5354327', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(49, 'Rajbari', 'রাজবাড়ী', '23.7574305', '89.6444665', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(50, 'Madaripur', 'মাদারীপুর', '23.164102', '90.1896805', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(51, 'Gopalganj', 'গোপালগঞ্জ', '23.0050857', '89.8266059', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(52, 'Faridpur', 'ফরিদপুর', '23.6070822', '89.8429406', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(53, 'Panchagarh', 'পঞ্চগড়', '26.3411', '88.5541606', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(54, 'Dinajpur', 'দিনাজপুর', '25.6217061', '88.6354504', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(55, 'Lalmonirhat', 'লালমনিরহাট', '25.9165451', '89.4532409', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(56, 'Nilphamari', 'নীলফামারী', '25.931794', '88.856006', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(57, 'Gaibandha', 'গাইবান্ধা', '25.328751', '89.528088', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(58, 'Thakurgaon', 'ঠাকুরগাঁও', '26.0336945', '88.4616834', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(59, 'Rangpur', 'রংপুর', '25.7558096', '89.244462', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(60, 'Kurigram', 'কুড়িগ্রাম', '25.805445', '89.636174', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(61, 'Sherpur', 'শেরপুর', '25.0204933', '90.0152966', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(62, 'Mymensingh', 'ময়মনসিংহ', '24.7465670', '90.4072093', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(63, 'Jamalpur', 'জামালপুর', '24.937533', '89.937775', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(64, 'Netrokona', 'নেত্রকোণা', '24.870955', '90.727887', 3, '2026-12-17 17:32:48', '2026-12-17 17:32:48');
+
+-- Table structure for failed_jobs
+DROP TABLE IF EXISTS `failed_jobs`;
+CREATE TABLE `failed_jobs` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `uuid` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `connection` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `queue` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `payload` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
-  `attempts` tinyint unsigned NOT NULL,
-  `reserved_at` int unsigned DEFAULT NULL,
-  `available_at` int unsigned NOT NULL,
-  `created_at` int unsigned NOT NULL,
+  `exception` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `failed_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `jobs_queue_index` (`queue`)
+  UNIQUE KEY `failed_jobs_uuid_unique` (`uuid`),
+  KEY `failed_jobs_connection_queue_failed_at_index` (`connection`,`queue`,`failed_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Table structure for incomplete_orders
+DROP TABLE IF EXISTS `incomplete_orders`;
+CREATE TABLE `incomplete_orders` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `draft_token` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `status` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'new',
+  `source` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'landing_page',
+  `landing_page_id` bigint unsigned DEFAULT NULL,
+  `customer_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `customer_phone` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `delivery_address` text COLLATE utf8mb4_unicode_ci,
+  `district` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `upazila` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `shipping_method_id` bigint unsigned DEFAULT NULL,
+  `payment_method_id` bigint unsigned DEFAULT NULL,
+  `items_snapshot` json DEFAULT NULL,
+  `custom_fields` json DEFAULT NULL,
+  `estimated_subtotal` decimal(12,2) NOT NULL DEFAULT '0.00',
+  `estimated_shipping_fee` decimal(12,2) NOT NULL DEFAULT '0.00',
+  `estimated_total` decimal(12,2) NOT NULL DEFAULT '0.00',
+  `admin_notes` text COLLATE utf8mb4_unicode_ci,
+  `converted_order_id` bigint unsigned DEFAULT NULL,
+  `ip_address` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `user_agent` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `last_activity_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `incomplete_orders_draft_token_unique` (`draft_token`),
+  KEY `incomplete_orders_landing_page_id_foreign` (`landing_page_id`),
+  KEY `incomplete_orders_shipping_method_id_foreign` (`shipping_method_id`),
+  KEY `incomplete_orders_payment_method_id_foreign` (`payment_method_id`),
+  KEY `incomplete_orders_converted_order_id_foreign` (`converted_order_id`),
+  KEY `incomplete_orders_status_index` (`status`),
+  KEY `incomplete_orders_source_index` (`source`),
+  KEY `incomplete_orders_customer_phone_index` (`customer_phone`),
+  KEY `incomplete_orders_last_activity_at_index` (`last_activity_at`),
+  CONSTRAINT `incomplete_orders_converted_order_id_foreign` FOREIGN KEY (`converted_order_id`) REFERENCES `orders` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `incomplete_orders_landing_page_id_foreign` FOREIGN KEY (`landing_page_id`) REFERENCES `landing_pages` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `incomplete_orders_payment_method_id_foreign` FOREIGN KEY (`payment_method_id`) REFERENCES `payment_methods` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `incomplete_orders_shipping_method_id_foreign` FOREIGN KEY (`shipping_method_id`) REFERENCES `shipping_methods` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for job_batches
 DROP TABLE IF EXISTS `job_batches`;
 CREATE TABLE `job_batches` (
   `id` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -99,57 +276,298 @@ CREATE TABLE `job_batches` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `failed_jobs`;
-CREATE TABLE `failed_jobs` (
+-- Table structure for jobs
+DROP TABLE IF EXISTS `jobs`;
+CREATE TABLE `jobs` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `uuid` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `connection` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `queue` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `queue` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `payload` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
-  `exception` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
-  `failed_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `attempts` smallint unsigned NOT NULL,
+  `reserved_at` int unsigned DEFAULT NULL,
+  `available_at` int unsigned NOT NULL,
+  `created_at` int unsigned NOT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `failed_jobs_uuid_unique` (`uuid`)
+  KEY `jobs_queue_index` (`queue`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
--- Table structure for products & catalog
--- --------------------------------------------------------
-DROP TABLE IF EXISTS `products`;
-CREATE TABLE `products` (
+-- Table structure for landing_page_revisions
+DROP TABLE IF EXISTS `landing_page_revisions`;
+CREATE TABLE `landing_page_revisions` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `landing_page_id` bigint unsigned NOT NULL,
+  `revision_number` int NOT NULL,
+  `ast_content` json NOT NULL,
+  `created_by` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `landing_page_revisions_landing_page_id_revision_number_index` (`landing_page_id`,`revision_number`),
+  CONSTRAINT `landing_page_revisions_landing_page_id_foreign` FOREIGN KEY (`landing_page_id`) REFERENCES `landing_pages` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `landing_page_revisions` (`id`, `landing_page_id`, `revision_number`, `ast_content`, `created_by`, `created_at`, `updated_at`) VALUES
+(1, 1, 1, '{\"blocks\": [{\"id\": \"hero_blk_1\", \"type\": \"HeroBlock\", \"props\": {\"ctaText\": \"অর্ডার করতে ক্লিক করুন\", \"headline\": \"Next-Gen Titanium Smartwatch Pro\", \"badgeText\": \"লিমিটেড স্টক অফার\", \"ctaTarget\": \"#cod-checkout\", \"subheadline\": \"Super AMOLED display, 7-day battery, and Bluetooth calling.\"}, \"styles\": {\"paddingTop\": \"60px\", \"paddingBottom\": \"60px\", \"backgroundColor\": \"#0f172a\"}}, {\"id\": \"benefits_blk_1\", \"type\": \"BenefitsGridBlock\", \"props\": {\"items\": [{\"icon\": \"ShieldCheck\", \"title\": \"১ বছরের ওয়ারেন্টি\", \"description\": \"অফিসিয়াল রিপ্লেসমেন্ট সুবিধা।\"}, {\"icon\": \"Truck\", \"title\": \"সারা দেশে ক্যাশ অন ডেলিভারি\", \"description\": \"পণ্য হাতে পেয়ে মূল্য পরিশোধ করুন।\"}, {\"icon\": \"BatteryCharging\", \"title\": \"৭ দিনের ব্যাটারি ব্যাকআপ\", \"description\": \"দ্রুত চার্জ ও দীর্ঘস্থায়ী স্থায়িত্ব।\"}], \"title\": \"কেন আমাদের এই ঘড়িটি বেছে নেবেন?\", \"columns\": 3}, \"styles\": {\"paddingTop\": \"40px\", \"paddingBottom\": \"40px\"}}, {\"id\": \"checkout_blk_1\", \"type\": \"CodCheckoutBlock\", \"props\": {\"title\": \"ক্যাশ অন ডেলিভারিতে অর্ডার করুন\", \"subtitle\": \"সঠিক নাম, মোবাইল নম্বর ও ঠিকানা দিয়ে অর্ডার নিশ্চিত করুন\", \"productId\": 1, \"buttonText\": \"অর্ডার সম্পূর্ণ করুন\"}, \"styles\": {\"paddingTop\": \"40px\", \"paddingBottom\": \"40px\", \"backgroundColor\": \"#ffffff\"}}], \"version\": 1, \"settings\": {\"fontFamily\": \"Outfit, sans-serif\", \"primaryColor\": \"#059669\", \"backgroundColor\": \"#f8fafc\"}}', NULL, '2026-12-17 17:32:51', '2026-12-17 17:32:51');
+
+-- Table structure for landing_pages
+DROP TABLE IF EXISTS `landing_pages`;
+CREATE TABLE `landing_pages` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `product_id` bigint unsigned DEFAULT NULL,
+  `product_ids` json DEFAULT NULL,
+  `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `slug` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `is_default` tinyint(1) NOT NULL DEFAULT '0',
+  `status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
+  `meta_seo` json DEFAULT NULL,
+  `tracking_settings` json DEFAULT NULL,
+  `published_revision_id` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `checkout_fields_mode` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'global',
+  `checkout_fields` json DEFAULT NULL,
+  `funnel_settings` json DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `landing_pages_slug_unique` (`slug`),
+  KEY `landing_pages_product_id_foreign` (`product_id`),
+  KEY `landing_pages_status_slug_index` (`status`,`slug`),
+  CONSTRAINT `landing_pages_product_id_foreign` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `landing_pages` (`id`, `product_id`, `product_ids`, `title`, `slug`, `is_default`, `status`, `meta_seo`, `tracking_settings`, `published_revision_id`, `created_at`, `updated_at`, `checkout_fields_mode`, `checkout_fields`, `funnel_settings`) VALUES
+(1, 1, '[1]', 'Titanium Smartwatch Pro Campaign', 'smartwatch-deal', 1, 'published', '{\"title\": \"Special Launch - Titanium Smartwatch Pro ৳4,500\", \"keywords\": \"smartwatch, bangladesh, cod, eid offer\", \"description\": \"Fast cash on delivery across 64 districts of Bangladesh with 1-year official warranty.\"}', NULL, 1, '2026-12-17 17:32:51', '2026-12-17 17:32:52', 'global', NULL, NULL);
+
+-- Table structure for media_assets
+DROP TABLE IF EXISTS `media_assets`;
+CREATE TABLE `media_assets` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `file_path` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `original_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `mime_type` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'image/webp',
+  `size_bytes` bigint unsigned NOT NULL DEFAULT '0',
+  `width` int unsigned DEFAULT NULL,
+  `height` int unsigned DEFAULT NULL,
+  `alt_text` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `uploaded_by` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `media_assets_file_path_unique` (`file_path`),
+  KEY `media_assets_uploaded_by_foreign` (`uploaded_by`),
+  KEY `media_assets_created_at_index` (`created_at`),
+  CONSTRAINT `media_assets_uploaded_by_foreign` FOREIGN KEY (`uploaded_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for migrations
+DROP TABLE IF EXISTS `migrations`;
+CREATE TABLE `migrations` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `migration` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `batch` int NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=40 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES
+(1, '0001_01_01_000000_create_users_table', 1),
+(2, '0001_01_01_000001_create_cache_table', 1),
+(3, '0001_01_01_000002_create_jobs_table', 1),
+(4, '2026_10_17_190001_create_products_table', 1),
+(5, '2026_10_17_190002_create_product_variants_table', 1),
+(6, '2026_10_17_190003_create_product_images_table', 1),
+(7, '2026_10_17_200000_add_role_to_users_table', 1),
+(8, '2026_10_17_210001_create_shipping_zones_table', 1),
+(9, '2026_10_17_210002_create_districts_table', 1),
+(10, '2026_10_17_210003_create_upazilas_table', 1),
+(11, '2026_10_17_220001_create_orders_table', 1),
+(12, '2026_10_17_220002_create_order_items_table', 1),
+(13, '2026_10_17_220003_create_order_histories_table', 1),
+(14, '2026_10_17_230001_create_phone_blacklists_table', 1),
+(15, '2026_10_17_240001_create_landing_pages_tables', 1),
+(16, '2026_10_18_000001_add_courier_tracking_url_to_orders_table', 1),
+(17, '2026_10_18_010001_create_settings_table', 1),
+(18, '2026_10_18_020001_create_shipping_methods_table', 1),
+(19, '2026_10_18_020002_create_payment_methods_table', 1),
+(20, '2026_10_18_020003_add_shipping_and_payment_fields_to_orders_table', 1),
+(21, '2026_10_18_030001_add_tracking_settings_to_landing_pages_table', 1),
+(22, '2026_10_18_040001_create_categories_table', 1),
+(23, '2026_10_18_040002_create_policy_pages_table', 1),
+(24, '2026_10_18_040003_create_sliders_table', 1),
+(25, '2026_10_19_000001_create_carts_and_cart_items_tables', 1),
+(26, '2026_10_19_100001_create_customers_table', 1),
+(27, '2026_10_19_100002_create_wishlists_table', 1),
+(28, '2026_10_19_100003_add_tracking_token_hash_to_orders_table', 1),
+(29, '2026_10_19_100004_add_description_to_settings_table', 1),
+(30, '2026_10_21_000001_create_media_assets_table', 1),
+(31, '2026_10_21_000002_add_protection_and_defaults_to_policy_pages_table', 1),
+(32, '2026_11_14_000001_add_combo_pack_support_to_products_and_carts', 1),
+(33, '2026_12_14_000001_add_checkout_field_configuration', 1),
+(34, '2026_12_15_000001_pin_existing_published_revisions', 1),
+(35, '2026_12_16_000001_create_incomplete_orders_table', 1),
+(36, '2026_12_16_000002_add_funnel_settings_to_landing_pages_table', 1),
+(37, '2026_12_16_000003_add_landing_page_order_stats_index', 1),
+(38, '2026_12_16_000004_add_is_free_shipping_to_products_table', 1),
+(39, '2026_12_17_000001_add_product_ids_to_landing_pages_table', 1);
+
+-- Table structure for order_histories
+DROP TABLE IF EXISTS `order_histories`;
+CREATE TABLE `order_histories` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `order_id` bigint unsigned NOT NULL,
+  `from_status` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `to_status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `comment` text COLLATE utf8mb4_unicode_ci,
+  `user_id` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `order_histories_order_id_foreign` (`order_id`),
+  KEY `order_histories_user_id_foreign` (`user_id`),
+  CONSTRAINT `order_histories_order_id_foreign` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `order_histories_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for order_items
+DROP TABLE IF EXISTS `order_items`;
+CREATE TABLE `order_items` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `order_id` bigint unsigned NOT NULL,
+  `product_id` bigint unsigned NOT NULL,
+  `variant_id` bigint unsigned NOT NULL,
+  `product_title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `variant_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `unit_price` decimal(12,2) NOT NULL,
+  `quantity` int unsigned NOT NULL DEFAULT '1',
+  `total_price` decimal(12,2) NOT NULL,
+  `is_restocked` tinyint(1) NOT NULL DEFAULT '0',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `order_items_product_id_foreign` (`product_id`),
+  KEY `order_items_variant_id_foreign` (`variant_id`),
+  KEY `order_items_order_id_is_restocked_index` (`order_id`,`is_restocked`),
+  CONSTRAINT `order_items_order_id_foreign` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `order_items_product_id_foreign` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`),
+  CONSTRAINT `order_items_variant_id_foreign` FOREIGN KEY (`variant_id`) REFERENCES `product_variants` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for orders
+DROP TABLE IF EXISTS `orders`;
+CREATE TABLE `orders` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `order_number` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `idempotency_key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `tracking_token_hash` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `landing_page_id` bigint unsigned DEFAULT NULL,
+  `customer_id` bigint unsigned DEFAULT NULL,
+  `customer_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `customer_phone` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `delivery_address` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `district` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `upazila` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `subtotal` decimal(12,2) NOT NULL,
+  `shipping_fee` decimal(12,2) NOT NULL DEFAULT '0.00',
+  `shipping_method_id` bigint unsigned DEFAULT NULL,
+  `shipping_method_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `discount` decimal(12,2) NOT NULL DEFAULT '0.00',
+  `total` decimal(12,2) NOT NULL,
+  `payment_method` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'cod',
+  `payment_status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'unpaid',
+  `payment_transaction_id` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `payment_details` json DEFAULT NULL,
+  `status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
+  `courier_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `courier_tracking_id` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `courier_tracking_url` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `notes` text COLLATE utf8mb4_unicode_ci,
+  `ip_address` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `checkout_field_snapshot` json DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `orders_order_number_unique` (`order_number`),
+  UNIQUE KEY `orders_idempotency_key_unique` (`idempotency_key`),
+  KEY `orders_customer_phone_created_at_index` (`customer_phone`,`created_at`),
+  KEY `orders_status_index` (`status`),
+  KEY `orders_shipping_method_id_foreign` (`shipping_method_id`),
+  KEY `orders_customer_id_created_at_index` (`customer_id`,`created_at`),
+  KEY `orders_tracking_token_hash_index` (`tracking_token_hash`),
+  KEY `orders_landing_funnel_stats_idx` (`landing_page_id`,`status`),
+  CONSTRAINT `orders_shipping_method_id_foreign` FOREIGN KEY (`shipping_method_id`) REFERENCES `shipping_methods` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for password_reset_tokens
+DROP TABLE IF EXISTS `password_reset_tokens`;
+CREATE TABLE `password_reset_tokens` (
+  `email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `token` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for payment_methods
+DROP TABLE IF EXISTS `payment_methods`;
+CREATE TABLE `payment_methods` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `code` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text COLLATE utf8mb4_unicode_ci,
+  `instructions` text COLLATE utf8mb4_unicode_ci,
+  `account_number` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT '0',
+  `is_online` tinyint(1) NOT NULL DEFAULT '0',
+  `requires_transaction_id` tinyint(1) NOT NULL DEFAULT '0',
+  `sort_order` int NOT NULL DEFAULT '0',
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `payment_methods_code_unique` (`code`),
+  KEY `payment_methods_is_active_sort_order_index` (`is_active`,`sort_order`)
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `payment_methods` (`id`, `name`, `code`, `description`, `instructions`, `account_number`, `is_active`, `is_online`, `requires_transaction_id`, `sort_order`, `deleted_at`, `created_at`, `updated_at`) VALUES
+(1, 'Cash on Delivery (ক্যাশ অন ডেলিভারি)', 'cod', 'পণ্য হাতে পেয়ে মূল্য পরিশোধ করুন (Pay with cash upon delivery)', 'ডেলিভারি ম্যানের কাছ থেকে পার্সেল বুঝে নিয়ে সম্পূর্ণ মূল্য নগদে পরিশোধ করুন।', NULL, 1, 0, 0, 1, NULL, '2026-12-17 17:32:51', '2026-12-17 17:32:51'),
+(2, 'bKash (বিকাশ ম্যানুয়াল)', 'bkash', 'বিকাশ পার্সোনাল নাম্বারে সেন্ড মানি করুন', 'আমাদের বিকাশ পার্সোনাল নাম্বারে মোট টাকা সেন্ড মানি করে নিচের বক্সে আপনার TrxID লিখুন।', '01700000000', 0, 0, 1, 2, NULL, '2026-12-17 17:32:51', '2026-12-17 17:32:51'),
+(3, 'Nagad (নগদ ম্যানুয়াল)', 'nagad', 'নগদ নাম্বারে টাকা পাঠিয়ে ট্রানজেকশন আইডি দিন', 'আমাদের নগদ একাউন্টে টাকা পাঠিয়ে প্রাপ্ত TrxID নিচে লিখুন।', '01700000000', 0, 0, 1, 3, NULL, '2026-12-17 17:32:51', '2026-12-17 17:32:51'),
+(4, 'Rocket (রকেট ম্যানুয়াল)', 'rocket', 'রকেট একাউন্টে টাকা পাঠান', 'রকেট নাম্বারে টাকা পাঠিয়ে TrxID লিখুন।', '01700000000', 0, 0, 1, 4, NULL, '2026-12-17 17:32:51', '2026-12-17 17:32:51');
+
+-- Table structure for phone_blacklists
+DROP TABLE IF EXISTS `phone_blacklists`;
+CREATE TABLE `phone_blacklists` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `phone` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `reason` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `phone_blacklists_phone_unique` (`phone`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for policy_pages
+DROP TABLE IF EXISTS `policy_pages`;
+CREATE TABLE `policy_pages` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `slug` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `description` text COLLATE utf8mb4_unicode_ci,
-  `regular_price` decimal(12,2) NOT NULL,
-  `sale_price` decimal(12,2) DEFAULT NULL,
-  `has_variants` tinyint(1) NOT NULL DEFAULT '0',
-  `status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'active',
+  `content` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `meta_seo` json DEFAULT NULL,
+  `is_published` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `is_protected` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `products_slug_unique` (`slug`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  UNIQUE KEY `policy_pages_slug_unique` (`slug`),
+  KEY `policy_pages_is_published_index` (`is_published`),
+  KEY `policy_pages_slug_index` (`slug`)
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `product_variants`;
-CREATE TABLE `product_variants` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `product_id` bigint unsigned NOT NULL,
-  `sku` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `attributes` json DEFAULT NULL,
-  `regular_price` decimal(12,2) NOT NULL,
-  `sale_price` decimal(12,2) DEFAULT NULL,
-  `stock_quantity` int NOT NULL DEFAULT '0',
-  `manage_stock` tinyint(1) NOT NULL DEFAULT '1',
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `product_variants_sku_unique` (`sku`),
-  KEY `product_variants_product_id_foreign` (`product_id`),
-  CONSTRAINT `product_variants_product_id_foreign` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO `policy_pages` (`id`, `title`, `slug`, `content`, `meta_seo`, `is_published`, `created_at`, `updated_at`, `is_protected`) VALUES
+(1, 'আমাদের সম্পর্কে', 'about', '<p>আমরা গ্রাহকদের জন্য মানসম্পন্ন পণ্য, নিরাপদ ক্যাশ অন ডেলিভারি এবং আন্তরিক গ্রাহকসেবা নিশ্চিত করতে প্রতিশ্রুতিবদ্ধ। আমাদের লক্ষ্য হলো সারা দেশে দ্রুত ও নির্ভরযোগ্য ডেলিভারির মাধ্যমে সেরা কেনাকাটার অভিজ্ঞতা প্রদান করা।</p><p>কোনো প্রশ্ন, পরামর্শ বা সহায়তা প্রয়োজন হলে আমাদের সাথে যোগাযোগ করুন।</p>', NULL, 1, '2026-12-17 17:32:37', '2026-12-17 17:32:37', 1),
+(2, 'যোগাযোগ', 'contact', '<p>আমাদের সাথে যোগাযোগ করতে আপনি নিচের মাধ্যমগুলো ব্যবহার করতে পারেন। আমাদের গ্রাহকসেবা দল আপনার প্রশ্নের উত্তর দিতে সর্বদা প্রস্তুত।</p><ul><li>হটলাইন: ওয়েবসাইটে উল্লেখিত নম্বরে কল করুন</li><li>ইমেইল: ওয়েবসাইটে উল্লেখিত ইমেইল ঠিকানায় মেসেজ পাঠান</li><li>অফিস সময়: প্রতিদিন সকাল ৯টা থেকে রাত ১১টা</li></ul>', NULL, 1, '2026-12-17 17:32:37', '2026-12-17 17:32:37', 1),
+(3, 'গোপনীয়তা নীতি', 'privacy-policy', '<p>আপনার ব্যক্তিগত তথ্যের গোপনীয়তা আমাদের কাছে অত্যন্ত গুরুত্বপূর্ণ। অর্ডার প্রক্রিয়াকরণ, ডেলিভারি এবং গ্রাহকসেবা প্রদানের জন্য আমরা প্রয়োজনীয় তথ্য সংগ্রহ করি।</p><p>আমরা আপনার তথ্য কোনো তৃতীয় পক্ষের কাছে বিক্রি করি না। আইনগত বাধ্যবাধকতা বা ডেলিভারি সম্পন্ন করার প্রয়োজনে শুধুমাত্র সংশ্লিষ্ট সেবা প্রদানকারীর সাথে তথ্য শেয়ার করা হতে পারে।</p>', NULL, 1, '2026-12-17 17:32:37', '2026-12-17 17:32:37', 1),
+(4, 'ব্যবহারের শর্তাবলী', 'terms', '<p>আমাদের ওয়েবসাইট ব্যবহার করে অর্ডার করার মাধ্যমে আপনি আমাদের ব্যবহারের শর্তাবলী মেনে নিচ্ছেন। পণ্যের মূল্য, স্টক, ডেলিভারি সময় এবং অন্যান্য তথ্য সময়ে সময়ে পরিবর্তিত হতে পারে।</p><p>ভুল মূল্য, অসঙ্গত তথ্য বা স্টক না থাকার কারণে আমরা যেকোনো অর্ডার বাতিল বা সংশোধনের অধিকার সংরক্ষণ করি।</p>', NULL, 1, '2026-12-17 17:32:37', '2026-12-17 17:32:37', 1),
+(5, 'রিটার্ন ও রিফান্ড নীতি', 'refund-policy', '<p>পণ্য গ্রহণের সময় প্যাকেজ খুলে যাচাই করার অনুমতি রয়েছে। পণ্যে উল্লেখযোগ্য ত্রুটি বা ভুল পণ্য পাওয়া গেলে নির্ধারিত সময়ের মধ্যে আমাদের গ্রাহকসেবা দলে যোগাযোগ করুন।</p><p>রিটার্ন অনুমোদনের জন্য পণ্য অব্যবহৃত, অক্ষত এবং মূল প্যাকেজসহ থাকতে হবে। রিফান্ড সাধারণত পণ্য ফেরত পাওয়ার ও যাচাইয়ের পর প্রক্রিয়া করা হয়।</p>', NULL, 1, '2026-12-17 17:32:37', '2026-12-17 17:32:37', 1);
 
+-- Table structure for product_images
 DROP TABLE IF EXISTS `product_images`;
 CREATE TABLE `product_images` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
@@ -164,19 +582,126 @@ CREATE TABLE `product_images` (
   PRIMARY KEY (`id`),
   KEY `product_images_product_id_foreign` (`product_id`),
   KEY `product_images_variant_id_foreign` (`variant_id`),
+  KEY `product_images_sort_order_index` (`sort_order`),
   CONSTRAINT `product_images_product_id_foreign` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE,
   CONSTRAINT `product_images_variant_id_foreign` FOREIGN KEY (`variant_id`) REFERENCES `product_variants` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
--- Table structure for shipping
--- --------------------------------------------------------
+-- Table structure for product_variants
+DROP TABLE IF EXISTS `product_variants`;
+CREATE TABLE `product_variants` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `product_id` bigint unsigned NOT NULL,
+  `sku` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `attributes` json DEFAULT NULL,
+  `regular_price` decimal(12,2) NOT NULL DEFAULT '0.00',
+  `sale_price` decimal(12,2) DEFAULT NULL,
+  `stock_quantity` int NOT NULL DEFAULT '0',
+  `manage_stock` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `product_variants_sku_unique` (`sku`),
+  KEY `product_variants_product_id_foreign` (`product_id`),
+  CONSTRAINT `product_variants_product_id_foreign` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `product_variants` (`id`, `product_id`, `sku`, `name`, `attributes`, `regular_price`, `sale_price`, `stock_quantity`, `manage_stock`, `created_at`, `updated_at`) VALUES
+(1, 1, 'DEMO-WATCH-01', 'Default', NULL, '5500.00', '4500.00', 50, 1, '2026-12-17 17:32:51', '2026-12-17 17:32:51');
+
+-- Table structure for products
+DROP TABLE IF EXISTS `products`;
+CREATE TABLE `products` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `slug` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text COLLATE utf8mb4_unicode_ci,
+  `regular_price` decimal(12,2) NOT NULL DEFAULT '0.00',
+  `sale_price` decimal(12,2) DEFAULT NULL,
+  `has_variants` tinyint(1) NOT NULL DEFAULT '0',
+  `is_free_shipping` tinyint(1) NOT NULL DEFAULT '0',
+  `combo_pack_size` tinyint unsigned NOT NULL DEFAULT '1',
+  `combo_colors` json DEFAULT NULL,
+  `combo_sizes` json DEFAULT NULL,
+  `status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `products_slug_unique` (`slug`),
+  KEY `products_status_index` (`status`)
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `products` (`id`, `title`, `slug`, `description`, `regular_price`, `sale_price`, `has_variants`, `is_free_shipping`, `combo_pack_size`, `combo_colors`, `combo_sizes`, `status`, `created_at`, `updated_at`) VALUES
+(1, 'Titanium Smartwatch Pro', 'titanium-smartwatch-pro', 'Military grade titanium smartwatch with AMOLED display, Bluetooth calling, and 7-day battery life.', '5500.00', '4500.00', 0, 0, 1, NULL, NULL, 'active', '2026-12-17 17:32:51', '2026-12-17 17:32:51');
+
+-- Table structure for sessions
+DROP TABLE IF EXISTS `sessions`;
+CREATE TABLE `sessions` (
+  `id` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` bigint unsigned DEFAULT NULL,
+  `ip_address` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `user_agent` text COLLATE utf8mb4_unicode_ci,
+  `payload` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `last_activity` int NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `sessions_user_id_index` (`user_id`),
+  KEY `sessions_last_activity_index` (`last_activity`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for settings
+DROP TABLE IF EXISTS `settings`;
+CREATE TABLE `settings` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `group` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'general',
+  `key` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `value` text COLLATE utf8mb4_unicode_ci,
+  `is_encrypted` tinyint(1) NOT NULL DEFAULT '0',
+  `description` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `settings_key_unique` (`key`),
+  KEY `settings_group_index` (`group`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table structure for shipping_methods
+DROP TABLE IF EXISTS `shipping_methods`;
+CREATE TABLE `shipping_methods` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `code` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` text COLLATE utf8mb4_unicode_ci,
+  `shipping_zone_id` bigint unsigned DEFAULT NULL,
+  `zone_code` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `rate` decimal(12,2) NOT NULL DEFAULT '0.00',
+  `delivery_time` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `is_default` tinyint(1) NOT NULL DEFAULT '0',
+  `sort_order` int NOT NULL DEFAULT '0',
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `shipping_methods_code_unique` (`code`),
+  KEY `shipping_methods_shipping_zone_id_foreign` (`shipping_zone_id`),
+  KEY `shipping_methods_zone_code_is_active_index` (`zone_code`,`is_active`),
+  CONSTRAINT `shipping_methods_shipping_zone_id_foreign` FOREIGN KEY (`shipping_zone_id`) REFERENCES `shipping_zones` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `shipping_methods` (`id`, `name`, `code`, `description`, `shipping_zone_id`, `zone_code`, `rate`, `delivery_time`, `is_active`, `is_default`, `sort_order`, `deleted_at`, `created_at`, `updated_at`) VALUES
+(1, 'Inside Dhaka Standard Delivery', 'inside_dhaka_standard', 'Regular home delivery within Dhaka City corporation areas.', 1, 'inside_dhaka', '70.00', '24-48 hours', 1, 1, 1, NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(2, 'Inside Dhaka Express (Same Day / 12 Hours)', 'inside_dhaka_express', 'Priority same day rush delivery inside Dhaka.', 1, 'inside_dhaka', '120.00', '12-24 hours', 1, 0, 2, NULL, '2026-12-17 17:32:51', '2026-12-17 17:32:51'),
+(3, 'Dhaka Suburbs (Sub-Dhaka) Delivery', 'sub_dhaka_standard', 'Home delivery in Gazipur, Narayanganj, Savar, and Keraniganj.', 2, 'sub_dhaka', '100.00', '24-48 hours', 1, 1, 1, NULL, '2026-12-17 17:32:51', '2026-12-17 17:32:51'),
+(4, 'Outside Dhaka Delivery', 'outside_dhaka_standard', 'Courier home delivery across all other 61 districts in Bangladesh.', 3, 'outside_dhaka', '130.00', '48-72 hours', 1, 1, 1, NULL, '2026-12-17 17:32:51', '2026-12-17 17:32:51');
+
+-- Table structure for shipping_zones
 DROP TABLE IF EXISTS `shipping_zones`;
 CREATE TABLE `shipping_zones` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `code` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `rate` decimal(12,2) NOT NULL,
+  `rate` decimal(12,2) NOT NULL DEFAULT '0.00',
   `delivery_time` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `is_default` tinyint(1) NOT NULL DEFAULT '0',
@@ -184,169 +709,579 @@ CREATE TABLE `shipping_zones` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `shipping_zones_code_unique` (`code`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `districts`;
-CREATE TABLE `districts` (
+INSERT INTO `shipping_zones` (`id`, `name`, `code`, `rate`, `delivery_time`, `is_active`, `is_default`, `created_at`, `updated_at`) VALUES
+(1, 'Inside Dhaka', 'inside_dhaka', '70.00', '24-48 hours', 1, 0, '2026-12-17 17:32:47', '2026-12-17 17:32:47'),
+(2, 'Dhaka Suburbs (Sub-Dhaka)', 'sub_dhaka', '100.00', '24-48 hours', 1, 0, '2026-12-17 17:32:47', '2026-12-17 17:32:47'),
+(3, 'Outside Dhaka', 'outside_dhaka', '130.00', '48-72 hours', 1, 1, '2026-12-17 17:32:47', '2026-12-17 17:32:47');
+
+-- Table structure for sliders
+DROP TABLE IF EXISTS `sliders`;
+CREATE TABLE `sliders` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `shipping_zone_id` bigint unsigned NOT NULL,
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `bn_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `lat` decimal(10,8) DEFAULT NULL,
-  `lon` decimal(11,8) DEFAULT NULL,
+  `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `subtitle` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `image_path` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `mobile_image_path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `link_url` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `button_text` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `sort_order` int NOT NULL DEFAULT '0',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `districts_name_unique` (`name`),
-  KEY `districts_shipping_zone_id_foreign` (`shipping_zone_id`),
-  CONSTRAINT `districts_shipping_zone_id_foreign` FOREIGN KEY (`shipping_zone_id`) REFERENCES `shipping_zones` (`id`) ON DELETE CASCADE
+  KEY `sliders_sort_order_index` (`sort_order`),
+  KEY `sliders_is_active_index` (`is_active`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Table structure for upazilas
 DROP TABLE IF EXISTS `upazilas`;
 CREATE TABLE `upazilas` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `district_id` bigint unsigned NOT NULL,
   `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `bn_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `shipping_zone_id` bigint unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
-  KEY `upazilas_district_id_foreign` (`district_id`),
-  CONSTRAINT `upazilas_district_id_foreign` FOREIGN KEY (`district_id`) REFERENCES `districts` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  KEY `upazilas_shipping_zone_id_foreign` (`shipping_zone_id`),
+  KEY `upazilas_district_id_name_index` (`district_id`,`name`),
+  CONSTRAINT `upazilas_district_id_foreign` FOREIGN KEY (`district_id`) REFERENCES `districts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `upazilas_shipping_zone_id_foreign` FOREIGN KEY (`shipping_zone_id`) REFERENCES `shipping_zones` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB AUTO_INCREMENT=495 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
--- Table structure for orders & checkout
--- --------------------------------------------------------
-DROP TABLE IF EXISTS `orders`;
-CREATE TABLE `orders` (
+INSERT INTO `upazilas` (`id`, `district_id`, `name`, `bn_name`, `shipping_zone_id`, `created_at`, `updated_at`) VALUES
+(1, 1, 'Debidwar', 'দেবিদ্বার', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(2, 1, 'Barura', 'বরুড়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(3, 1, 'Brahmanpara', 'ব্রাহ্মণপাড়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(4, 1, 'Chandina', 'চান্দিনা', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(5, 1, 'Chauddagram', 'চৌদ্দগ্রাম', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(6, 1, 'Daudkandi', 'দাউদকান্দি', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(7, 1, 'Homna', 'হোমনা', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(8, 1, 'Laksam', 'লাকসাম', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(9, 1, 'Muradnagar', 'মুরাদনগর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(10, 1, 'Nangalkot', 'নাঙ্গলকোট', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(11, 1, 'Comilla Sadar', 'কুমিল্লা সদর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(12, 1, 'Meghna', 'মেঘনা', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(13, 1, 'Monohargonj', 'মনোহরগঞ্জ', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(14, 1, 'Sadarsouth', 'সদর দক্ষিণ', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(15, 1, 'Titas', 'তিতাস', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(16, 1, 'Burichang', 'বুড়িচং', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(17, 1, 'Lalmai', 'লালমাই', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(18, 2, 'Chhagalnaiya', 'ছাগলনাইয়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(19, 2, 'Feni Sadar', 'ফেনী সদর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(20, 2, 'Sonagazi', 'সোনাগাজী', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(21, 2, 'Fulgazi', 'ফুলগাজী', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(22, 2, 'Parshuram', 'পরশুরাম', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(23, 2, 'Daganbhuiyan', 'দাগনভূঞা', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(24, 3, 'Brahmanbaria Sadar', 'ব্রাহ্মণবাড়িয়া সদর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(25, 3, 'Kasba', 'কসবা', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(26, 3, 'Nasirnagar', 'নাসিরনগর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(27, 3, 'Sarail', 'সরাইল', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(28, 3, 'Ashuganj', 'আশুগঞ্জ', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(29, 3, 'Akhaura', 'আখাউড়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(30, 3, 'Nabinagar', 'নবীনগর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(31, 3, 'Bancharampur', 'বাঞ্ছারামপুর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(32, 3, 'Bijoynagar', 'বিজয়নগর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(33, 4, 'Rangamati Sadar', 'রাঙ্গামাটি সদর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(34, 4, 'Kaptai', 'কাপ্তাই', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(35, 4, 'Kawkhali', 'কাউখালী', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(36, 4, 'Baghaichari', 'বাঘাইছড়ি', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(37, 4, 'Barkal', 'বরকল', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(38, 4, 'Langadu', 'লংগদু', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(39, 4, 'Rajasthali', 'রাজস্থলী', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(40, 4, 'Belaichari', 'বিলাইছড়ি', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(41, 4, 'Juraichari', 'জুরাছড়ি', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(42, 4, 'Naniarchar', 'নানিয়ারচর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(43, 5, 'Noakhali Sadar', 'নোয়াখালী সদর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(44, 5, 'Companiganj', 'কোম্পানীগঞ্জ', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(45, 5, 'Begumganj', 'বেগমগঞ্জ', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(46, 5, 'Hatia', 'হাতিয়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(47, 5, 'Subarnachar', 'সুবর্ণচর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(48, 5, 'Kabirhat', 'কবিরহাট', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(49, 5, 'Senbug', 'সেনবাগ', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(50, 5, 'Chatkhil', 'চাটখিল', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(51, 5, 'Sonaimori', 'সোনাইমুড়ী', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(52, 6, 'Haimchar', 'হাইমচর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(53, 6, 'Kachua', 'কচুয়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(54, 6, 'Shahrasti', 'শাহরাস্তি	', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(55, 6, 'Chandpur Sadar', 'চাঁদপুর সদর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(56, 6, 'Matlab South', 'মতলব দক্ষিণ', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(57, 6, 'Hajiganj', 'হাজীগঞ্জ', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(58, 6, 'Matlab North', 'মতলব উত্তর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(59, 6, 'Faridgonj', 'ফরিদগঞ্জ', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(60, 7, 'Lakshmipur Sadar', 'লক্ষ্মীপুর সদর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(61, 7, 'Kamalnagar', 'কমলনগর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(62, 7, 'Raipur', 'রায়পুর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(63, 7, 'Ramgati', 'রামগতি', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(64, 7, 'Ramganj', 'রামগঞ্জ', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(65, 8, 'Rangunia', 'রাঙ্গুনিয়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(66, 8, 'Sitakunda', 'সীতাকুন্ড', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(67, 8, 'Mirsharai', 'মীরসরাই', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(68, 8, 'Patiya', 'পটিয়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(69, 8, 'Sandwip', 'সন্দ্বীপ', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(70, 8, 'Banshkhali', 'বাঁশখালী', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(71, 8, 'Boalkhali', 'বোয়ালখালী', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(72, 8, 'Anwara', 'আনোয়ারা', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(73, 8, 'Chandanaish', 'চন্দনাইশ', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(74, 8, 'Satkania', 'সাতকানিয়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(75, 8, 'Lohagara', 'লোহাগাড়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(76, 8, 'Hathazari', 'হাটহাজারী', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(77, 8, 'Fatikchhari', 'ফটিকছড়ি', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(78, 8, 'Raozan', 'রাউজান', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(79, 8, 'Karnafuli', 'কর্ণফুলী', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(80, 9, 'Coxsbazar Sadar', 'কক্সবাজার সদর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(81, 9, 'Chakaria', 'চকরিয়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(82, 9, 'Kutubdia', 'কুতুবদিয়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(83, 9, 'Ukhiya', 'উখিয়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(84, 9, 'Moheshkhali', 'মহেশখালী', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(85, 9, 'Pekua', 'পেকুয়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(86, 9, 'Ramu', 'রামু', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(87, 9, 'Teknaf', 'টেকনাফ', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(88, 10, 'Khagrachhari Sadar', 'খাগড়াছড়ি সদর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(89, 10, 'Dighinala', 'দিঘীনালা', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(90, 10, 'Panchari', 'পানছড়ি', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(91, 10, 'Laxmichhari', 'লক্ষীছড়ি', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(92, 10, 'Mohalchari', 'মহালছড়ি', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(93, 10, 'Manikchari', 'মানিকছড়ি', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(94, 10, 'Ramgarh', 'রামগড়', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(95, 10, 'Matiranga', 'মাটিরাঙ্গা', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(96, 10, 'Guimara', 'গুইমারা', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(97, 11, 'Bandarban Sadar', 'বান্দরবান সদর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(98, 11, 'Alikadam', 'আলীকদম', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(99, 11, 'Naikhongchhari', 'নাইক্ষ্যংছড়ি', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(100, 11, 'Rowangchhari', 'রোয়াংছড়ি', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(101, 11, 'Lama', 'লামা', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(102, 11, 'Ruma', 'রুমা', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(103, 11, 'Thanchi', 'থানচি', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(104, 12, 'Belkuchi', 'বেলকুচি', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(105, 12, 'Chauhali', 'চৌহালি', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(106, 12, 'Kamarkhand', 'কামারখন্দ', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(107, 12, 'Kazipur', 'কাজীপুর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(108, 12, 'Raigonj', 'রায়গঞ্জ', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(109, 12, 'Shahjadpur', 'শাহজাদপুর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(110, 12, 'Sirajganj Sadar', 'সিরাজগঞ্জ সদর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(111, 12, 'Tarash', 'তাড়াশ', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(112, 12, 'Ullapara', 'উল্লাপাড়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(113, 13, 'Sujanagar', 'সুজানগর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(114, 13, 'Ishurdi', 'ঈশ্বরদী', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(115, 13, 'Bhangura', 'ভাঙ্গুড়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(116, 13, 'Pabna Sadar', 'পাবনা সদর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(117, 13, 'Bera', 'বেড়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(118, 13, 'Atghoria', 'আটঘরিয়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(119, 13, 'Chatmohar', 'চাটমোহর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(120, 13, 'Santhia', 'সাঁথিয়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(121, 13, 'Faridpur', 'ফরিদপুর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(122, 14, 'Kahaloo', 'কাহালু', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(123, 14, 'Bogra Sadar', 'বগুড়া সদর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(124, 14, 'Shariakandi', 'সারিয়াকান্দি', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(125, 14, 'Shajahanpur', 'শাজাহানপুর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(126, 14, 'Dupchanchia', 'দুপচাচিঁয়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(127, 14, 'Adamdighi', 'আদমদিঘি', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(128, 14, 'Nondigram', 'নন্দিগ্রাম', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(129, 14, 'Sonatala', 'সোনাতলা', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(130, 14, 'Dhunot', 'ধুনট', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(131, 14, 'Gabtali', 'গাবতলী', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(132, 14, 'Sherpur', 'শেরপুর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(133, 14, 'Shibganj', 'শিবগঞ্জ', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(134, 15, 'Paba', 'পবা', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(135, 15, 'Durgapur', 'দুর্গাপুর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(136, 15, 'Mohonpur', 'মোহনপুর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(137, 15, 'Charghat', 'চারঘাট', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(138, 15, 'Puthia', 'পুঠিয়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(139, 15, 'Bagha', 'বাঘা', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(140, 15, 'Godagari', 'গোদাগাড়ী', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(141, 15, 'Tanore', 'তানোর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(142, 15, 'Bagmara', 'বাগমারা', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(143, 16, 'Natore Sadar', 'নাটোর সদর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(144, 16, 'Singra', 'সিংড়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(145, 16, 'Baraigram', 'বড়াইগ্রাম', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(146, 16, 'Bagatipara', 'বাগাতিপাড়া', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(147, 16, 'Lalpur', 'লালপুর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(148, 16, 'Gurudaspur', 'গুরুদাসপুর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(149, 16, 'Naldanga', 'নলডাঙ্গা', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(150, 17, 'Akkelpur', 'আক্কেলপুর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(151, 17, 'Kalai', 'কালাই', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(152, 17, 'Khetlal', 'ক্ষেতলাল', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(153, 17, 'Panchbibi', 'পাঁচবিবি', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(154, 17, 'Joypurhat Sadar', 'জয়পুরহাট সদর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(155, 18, 'Chapainawabganj Sadar', 'চাঁপাইনবাবগঞ্জ সদর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(156, 18, 'Gomostapur', 'গোমস্তাপুর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(157, 18, 'Nachol', 'নাচোল', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(158, 18, 'Bholahat', 'ভোলাহাট', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(159, 18, 'Shibganj', 'শিবগঞ্জ', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(160, 19, 'Mohadevpur', 'মহাদেবপুর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(161, 19, 'Badalgachi', 'বদলগাছী', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(162, 19, 'Patnitala', 'পত্নিতলা', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(163, 19, 'Dhamoirhat', 'ধামইরহাট', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(164, 19, 'Niamatpur', 'নিয়ামতপুর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(165, 19, 'Manda', 'মান্দা', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(166, 19, 'Atrai', 'আত্রাই', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(167, 19, 'Raninagar', 'রাণীনগর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(168, 19, 'Naogaon Sadar', 'নওগাঁ সদর', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(169, 19, 'Porsha', 'পোরশা', NULL, '2026-12-17 17:32:48', '2026-12-17 17:32:48'),
+(170, 19, 'Sapahar', 'সাপাহার', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(171, 20, 'Manirampur', 'মণিরামপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(172, 20, 'Abhaynagar', 'অভয়নগর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(173, 20, 'Bagherpara', 'বাঘারপাড়া', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(174, 20, 'Chougachha', 'চৌগাছা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(175, 20, 'Jhikargacha', 'ঝিকরগাছা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(176, 20, 'Keshabpur', 'কেশবপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(177, 20, 'Jessore Sadar', 'যশোর সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(178, 20, 'Sharsha', 'শার্শা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(179, 21, 'Assasuni', 'আশাশুনি', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(180, 21, 'Debhata', 'দেবহাটা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(181, 21, 'Kalaroa', 'কলারোয়া', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(182, 21, 'Satkhira Sadar', 'সাতক্ষীরা সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(183, 21, 'Shyamnagar', 'শ্যামনগর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(184, 21, 'Tala', 'তালা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(185, 21, 'Kaliganj', 'কালিগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(186, 22, 'Mujibnagar', 'মুজিবনগর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(187, 22, 'Meherpur Sadar', 'মেহেরপুর সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(188, 22, 'Gangni', 'গাংনী', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(189, 23, 'Narail Sadar', 'নড়াইল সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(190, 23, 'Lohagara', 'লোহাগড়া', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(191, 23, 'Kalia', 'কালিয়া', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(192, 24, 'Chuadanga Sadar', 'চুয়াডাঙ্গা সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(193, 24, 'Alamdanga', 'আলমডাঙ্গা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(194, 24, 'Damurhuda', 'দামুড়হুদা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(195, 24, 'Jibannagar', 'জীবননগর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(196, 25, 'Kushtia Sadar', 'কুষ্টিয়া সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(197, 25, 'Kumarkhali', 'কুমারখালী', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(198, 25, 'Khoksa', 'খোকসা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(199, 25, 'Mirpur', 'মিরপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(200, 25, 'Daulatpur', 'দৌলতপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49');
+INSERT INTO `upazilas` (`id`, `district_id`, `name`, `bn_name`, `shipping_zone_id`, `created_at`, `updated_at`) VALUES
+(201, 25, 'Bheramara', 'ভেড়ামারা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(202, 26, 'Shalikha', 'শালিখা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(203, 26, 'Sreepur', 'শ্রীপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(204, 26, 'Magura Sadar', 'মাগুরা সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(205, 26, 'Mohammadpur', 'মহম্মদপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(206, 27, 'Paikgasa', 'পাইকগাছা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(207, 27, 'Fultola', 'ফুলতলা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(208, 27, 'Digholia', 'দিঘলিয়া', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(209, 27, 'Rupsha', 'রূপসা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(210, 27, 'Terokhada', 'তেরখাদা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(211, 27, 'Dumuria', 'ডুমুরিয়া', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(212, 27, 'Botiaghata', 'বটিয়াঘাটা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(213, 27, 'Dakop', 'দাকোপ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(214, 27, 'Koyra', 'কয়রা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(215, 28, 'Fakirhat', 'ফকিরহাট', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(216, 28, 'Bagerhat Sadar', 'বাগেরহাট সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(217, 28, 'Mollahat', 'মোল্লাহাট', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(218, 28, 'Sarankhola', 'শরণখোলা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(219, 28, 'Rampal', 'রামপাল', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(220, 28, 'Morrelganj', 'মোড়েলগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(221, 28, 'Kachua', 'কচুয়া', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(222, 28, 'Mongla', 'মোংলা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(223, 28, 'Chitalmari', 'চিতলমারী', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(224, 29, 'Jhenaidah Sadar', 'ঝিনাইদহ সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(225, 29, 'Shailkupa', 'শৈলকুপা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(226, 29, 'Harinakundu', 'হরিণাকুন্ডু', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(227, 29, 'Kaliganj', 'কালীগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(228, 29, 'Kotchandpur', 'কোটচাঁদপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(229, 29, 'Moheshpur', 'মহেশপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(230, 30, 'Jhalakathi Sadar', 'ঝালকাঠি সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(231, 30, 'Kathalia', 'কাঠালিয়া', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(232, 30, 'Nalchity', 'নলছিটি', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(233, 30, 'Rajapur', 'রাজাপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(234, 31, 'Bauphal', 'বাউফল', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(235, 31, 'Patuakhali Sadar', 'পটুয়াখালী সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(236, 31, 'Dumki', 'দুমকি', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(237, 31, 'Dashmina', 'দশমিনা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(238, 31, 'Kalapara', 'কলাপাড়া', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(239, 31, 'Mirzaganj', 'মির্জাগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(240, 31, 'Galachipa', 'গলাচিপা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(241, 31, 'Rangabali', 'রাঙ্গাবালী', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(242, 32, 'Pirojpur Sadar', 'পিরোজপুর সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(243, 32, 'Nazirpur', 'নাজিরপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(244, 32, 'Kawkhali', 'কাউখালী', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(245, 32, 'Zianagar', 'জিয়ানগর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(246, 32, 'Bhandaria', 'ভান্ডারিয়া', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(247, 32, 'Mathbaria', 'মঠবাড়ীয়া', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(248, 32, 'Nesarabad', 'নেছারাবাদ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(249, 33, 'Barisal Sadar', 'বরিশাল সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(250, 33, 'Bakerganj', 'বাকেরগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(251, 33, 'Babuganj', 'বাবুগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(252, 33, 'Wazirpur', 'উজিরপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(253, 33, 'Banaripara', 'বানারীপাড়া', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(254, 33, 'Gournadi', 'গৌরনদী', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(255, 33, 'Agailjhara', 'আগৈলঝাড়া', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(256, 33, 'Mehendiganj', 'মেহেন্দিগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(257, 33, 'Muladi', 'মুলাদী', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(258, 33, 'Hizla', 'হিজলা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(259, 34, 'Bhola Sadar', 'ভোলা সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(260, 34, 'Borhan Sddin', 'বোরহান উদ্দিন', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(261, 34, 'Charfesson', 'চরফ্যাশন', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(262, 34, 'Doulatkhan', 'দৌলতখান', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(263, 34, 'Monpura', 'মনপুরা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(264, 34, 'Tazumuddin', 'তজুমদ্দিন', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(265, 34, 'Lalmohan', 'লালমোহন', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(266, 35, 'Amtali', 'আমতলী', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(267, 35, 'Barguna Sadar', 'বরগুনা সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(268, 35, 'Betagi', 'বেতাগী', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(269, 35, 'Bamna', 'বামনা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(270, 35, 'Pathorghata', 'পাথরঘাটা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(271, 35, 'Taltali', 'তালতলি', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(272, 36, 'Balaganj', 'বালাগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(273, 36, 'Beanibazar', 'বিয়ানীবাজার', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(274, 36, 'Bishwanath', 'বিশ্বনাথ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(275, 36, 'Companiganj', 'কোম্পানীগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(276, 36, 'Fenchuganj', 'ফেঞ্চুগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(277, 36, 'Golapganj', 'গোলাপগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(278, 36, 'Gowainghat', 'গোয়াইনঘাট', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(279, 36, 'Jaintiapur', 'জৈন্তাপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(280, 36, 'Kanaighat', 'কানাইঘাট', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(281, 36, 'Sylhet Sadar', 'সিলেট সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(282, 36, 'Zakiganj', 'জকিগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(283, 36, 'Dakshinsurma', 'দক্ষিণ সুরমা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(284, 36, 'Osmaninagar', 'ওসমানী নগর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(285, 37, 'Barlekha', 'বড়লেখা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(286, 37, 'Kamolganj', 'কমলগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(287, 37, 'Kulaura', 'কুলাউড়া', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(288, 37, 'Moulvibazar Sadar', 'মৌলভীবাজার সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(289, 37, 'Rajnagar', 'রাজনগর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(290, 37, 'Sreemangal', 'শ্রীমঙ্গল', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(291, 37, 'Juri', 'জুড়ী', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(292, 38, 'Nabiganj', 'নবীগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(293, 38, 'Bahubal', 'বাহুবল', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(294, 38, 'Ajmiriganj', 'আজমিরীগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(295, 38, 'Baniachong', 'বানিয়াচং', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(296, 38, 'Lakhai', 'লাখাই', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(297, 38, 'Chunarughat', 'চুনারুঘাট', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(298, 38, 'Habiganj Sadar', 'হবিগঞ্জ সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(299, 38, 'Madhabpur', 'মাধবপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(300, 39, 'Sunamganj Sadar', 'সুনামগঞ্জ সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(301, 39, 'South Sunamganj', 'দক্ষিণ সুনামগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(302, 39, 'Bishwambarpur', 'বিশ্বম্ভরপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(303, 39, 'Chhatak', 'ছাতক', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(304, 39, 'Jagannathpur', 'জগন্নাথপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(305, 39, 'Dowarabazar', 'দোয়ারাবাজার', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(306, 39, 'Tahirpur', 'তাহিরপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(307, 39, 'Dharmapasha', 'ধর্মপাশা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(308, 39, 'Jamalganj', 'জামালগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(309, 39, 'Shalla', 'শাল্লা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(310, 39, 'Derai', 'দিরাই', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(311, 40, 'Belabo', 'বেলাবো', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(312, 40, 'Monohardi', 'মনোহরদী', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(313, 40, 'Narsingdi Sadar', 'নরসিংদী সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(314, 40, 'Palash', 'পলাশ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(315, 40, 'Raipura', 'রায়পুরা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(316, 40, 'Shibpur', 'শিবপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(317, 41, 'Kaliganj', 'কালীগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(318, 41, 'Kaliakair', 'কালিয়াকৈর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(319, 41, 'Kapasia', 'কাপাসিয়া', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(320, 41, 'Gazipur Sadar', 'গাজীপুর সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(321, 41, 'Sreepur', 'শ্রীপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(322, 42, 'Shariatpur Sadar', 'শরিয়তপুর সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(323, 42, 'Naria', 'নড়িয়া', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(324, 42, 'Zajira', 'জাজিরা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(325, 42, 'Gosairhat', 'গোসাইরহাট', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(326, 42, 'Bhedarganj', 'ভেদরগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(327, 42, 'Damudya', 'ডামুড্যা', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(328, 43, 'Araihazar', 'আড়াইহাজার', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(329, 43, 'Bandar', 'বন্দর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(330, 43, 'Narayanganj Sadar', 'নারায়নগঞ্জ সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(331, 43, 'Rupganj', 'রূপগঞ্জ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(332, 43, 'Sonargaon', 'সোনারগাঁ', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(333, 44, 'Basail', 'বাসাইল', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(334, 44, 'Bhuapur', 'ভুয়াপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(335, 44, 'Delduar', 'দেলদুয়ার', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(336, 44, 'Ghatail', 'ঘাটাইল', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(337, 44, 'Gopalpur', 'গোপালপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(338, 44, 'Madhupur', 'মধুপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(339, 44, 'Mirzapur', 'মির্জাপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(340, 44, 'Nagarpur', 'নাগরপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(341, 44, 'Sakhipur', 'সখিপুর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(342, 44, 'Tangail Sadar', 'টাঙ্গাইল সদর', NULL, '2026-12-17 17:32:49', '2026-12-17 17:32:49'),
+(343, 44, 'Kalihati', 'কালিহাতী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(344, 44, 'Dhanbari', 'ধনবাড়ী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(345, 45, 'Itna', 'ইটনা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(346, 45, 'Katiadi', 'কটিয়াদী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(347, 45, 'Bhairab', 'ভৈরব', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(348, 45, 'Tarail', 'তাড়াইল', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(349, 45, 'Hossainpur', 'হোসেনপুর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(350, 45, 'Pakundia', 'পাকুন্দিয়া', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(351, 45, 'Kuliarchar', 'কুলিয়ারচর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(352, 45, 'Kishoreganj Sadar', 'কিশোরগঞ্জ সদর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(353, 45, 'Karimgonj', 'করিমগঞ্জ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(354, 45, 'Bajitpur', 'বাজিতপুর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(355, 45, 'Austagram', 'অষ্টগ্রাম', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(356, 45, 'Mithamoin', 'মিঠামইন', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(357, 45, 'Nikli', 'নিকলী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(358, 46, 'Harirampur', 'হরিরামপুর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(359, 46, 'Saturia', 'সাটুরিয়া', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(360, 46, 'Manikganj Sadar', 'মানিকগঞ্জ সদর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(361, 46, 'Gior', 'ঘিওর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(362, 46, 'Shibaloy', 'শিবালয়', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(363, 46, 'Doulatpur', 'দৌলতপুর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(364, 46, 'Singiar', 'সিংগাইর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(365, 47, 'Savar', 'সাভার', 2, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(366, 47, 'Dhamrai', 'ধামরাই', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(367, 47, 'Keraniganj', 'কেরাণীগঞ্জ', 2, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(368, 47, 'Nawabganj', 'নবাবগঞ্জ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(369, 47, 'Dohar', 'দোহার', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(370, 48, 'Munshiganj Sadar', 'মুন্সিগঞ্জ সদর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(371, 48, 'Sreenagar', 'শ্রীনগর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(372, 48, 'Sirajdikhan', 'সিরাজদিখান', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(373, 48, 'Louhajanj', 'লৌহজং', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(374, 48, 'Gajaria', 'গজারিয়া', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(375, 48, 'Tongibari', 'টংগীবাড়ি', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(376, 49, 'Rajbari Sadar', 'রাজবাড়ী সদর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(377, 49, 'Goalanda', 'গোয়ালন্দ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(378, 49, 'Pangsa', 'পাংশা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(379, 49, 'Baliakandi', 'বালিয়াকান্দি', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(380, 49, 'Kalukhali', 'কালুখালী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(381, 50, 'Madaripur Sadar', 'মাদারীপুর সদর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(382, 50, 'Shibchar', 'শিবচর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(383, 50, 'Kalkini', 'কালকিনি', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(384, 50, 'Rajoir', 'রাজৈর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(385, 51, 'Gopalganj Sadar', 'গোপালগঞ্জ সদর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(386, 51, 'Kashiani', 'কাশিয়ানী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(387, 51, 'Tungipara', 'টুংগীপাড়া', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(388, 51, 'Kotalipara', 'কোটালীপাড়া', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(389, 51, 'Muksudpur', 'মুকসুদপুর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(390, 52, 'Faridpur Sadar', 'ফরিদপুর সদর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(391, 52, 'Alfadanga', 'আলফাডাঙ্গা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(392, 52, 'Boalmari', 'বোয়ালমারী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(393, 52, 'Sadarpur', 'সদরপুর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(394, 52, 'Nagarkanda', 'নগরকান্দা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(395, 52, 'Bhanga', 'ভাঙ্গা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(396, 52, 'Charbhadrasan', 'চরভদ্রাসন', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(397, 52, 'Madhukhali', 'মধুখালী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(398, 52, 'Saltha', 'সালথা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(399, 53, 'Panchagarh Sadar', 'পঞ্চগড় সদর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(400, 53, 'Debiganj', 'দেবীগঞ্জ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50');
+INSERT INTO `upazilas` (`id`, `district_id`, `name`, `bn_name`, `shipping_zone_id`, `created_at`, `updated_at`) VALUES
+(401, 53, 'Boda', 'বোদা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(402, 53, 'Atwari', 'আটোয়ারী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(403, 53, 'Tetulia', 'তেতুলিয়া', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(404, 54, 'Nawabganj', 'নবাবগঞ্জ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(405, 54, 'Birganj', 'বীরগঞ্জ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(406, 54, 'Ghoraghat', 'ঘোড়াঘাট', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(407, 54, 'Birampur', 'বিরামপুর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(408, 54, 'Parbatipur', 'পার্বতীপুর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(409, 54, 'Bochaganj', 'বোচাগঞ্জ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(410, 54, 'Kaharol', 'কাহারোল', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(411, 54, 'Fulbari', 'ফুলবাড়ী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(412, 54, 'Dinajpur Sadar', 'দিনাজপুর সদর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(413, 54, 'Hakimpur', 'হাকিমপুর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(414, 54, 'Khansama', 'খানসামা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(415, 54, 'Birol', 'বিরল', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(416, 54, 'Chirirbandar', 'চিরিরবন্দর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(417, 55, 'Lalmonirhat Sadar', 'লালমনিরহাট সদর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(418, 55, 'Kaliganj', 'কালীগঞ্জ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(419, 55, 'Hatibandha', 'হাতীবান্ধা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(420, 55, 'Patgram', 'পাটগ্রাম', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(421, 55, 'Aditmari', 'আদিতমারী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(422, 56, 'Syedpur', 'সৈয়দপুর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(423, 56, 'Domar', 'ডোমার', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(424, 56, 'Dimla', 'ডিমলা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(425, 56, 'Jaldhaka', 'জলঢাকা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(426, 56, 'Kishorganj', 'কিশোরগঞ্জ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(427, 56, 'Nilphamari Sadar', 'নীলফামারী সদর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(428, 57, 'Sadullapur', 'সাদুল্লাপুর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(429, 57, 'Gaibandha Sadar', 'গাইবান্ধা সদর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(430, 57, 'Palashbari', 'পলাশবাড়ী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(431, 57, 'Saghata', 'সাঘাটা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(432, 57, 'Gobindaganj', 'গোবিন্দগঞ্জ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(433, 57, 'Sundarganj', 'সুন্দরগঞ্জ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(434, 57, 'Phulchari', 'ফুলছড়ি', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(435, 58, 'Thakurgaon Sadar', 'ঠাকুরগাঁও সদর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(436, 58, 'Pirganj', 'পীরগঞ্জ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(437, 58, 'Ranisankail', 'রাণীশংকৈল', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(438, 58, 'Haripur', 'হরিপুর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(439, 58, 'Baliadangi', 'বালিয়াডাঙ্গী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(440, 59, 'Rangpur Sadar', 'রংপুর সদর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(441, 59, 'Gangachara', 'গংগাচড়া', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(442, 59, 'Taragonj', 'তারাগঞ্জ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(443, 59, 'Badargonj', 'বদরগঞ্জ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(444, 59, 'Mithapukur', 'মিঠাপুকুর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(445, 59, 'Pirgonj', 'পীরগঞ্জ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(446, 59, 'Kaunia', 'কাউনিয়া', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(447, 59, 'Pirgacha', 'পীরগাছা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(448, 60, 'Kurigram Sadar', 'কুড়িগ্রাম সদর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(449, 60, 'Nageshwari', 'নাগেশ্বরী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(450, 60, 'Bhurungamari', 'ভুরুঙ্গামারী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(451, 60, 'Phulbari', 'ফুলবাড়ী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(452, 60, 'Rajarhat', 'রাজারহাট', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(453, 60, 'Ulipur', 'উলিপুর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(454, 60, 'Chilmari', 'চিলমারী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(455, 60, 'Rowmari', 'রৌমারী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(456, 60, 'Charrajibpur', 'চর রাজিবপুর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(457, 61, 'Sherpur Sadar', 'শেরপুর সদর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(458, 61, 'Nalitabari', 'নালিতাবাড়ী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(459, 61, 'Sreebordi', 'শ্রীবরদী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(460, 61, 'Nokla', 'নকলা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(461, 61, 'Jhenaigati', 'ঝিনাইগাতী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(462, 62, 'Fulbaria', 'ফুলবাড়ীয়া', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(463, 62, 'Trishal', 'ত্রিশাল', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(464, 62, 'Bhaluka', 'ভালুকা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(465, 62, 'Muktagacha', 'মুক্তাগাছা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(466, 62, 'Mymensingh Sadar', 'ময়মনসিংহ সদর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(467, 62, 'Dhobaura', 'ধোবাউড়া', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(468, 62, 'Phulpur', 'ফুলপুর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(469, 62, 'Haluaghat', 'হালুয়াঘাট', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(470, 62, 'Gouripur', 'গৌরীপুর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(471, 62, 'Gafargaon', 'গফরগাঁও', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(472, 62, 'Iswarganj', 'ঈশ্বরগঞ্জ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(473, 62, 'Nandail', 'নান্দাইল', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(474, 62, 'Tarakanda', 'তারাকান্দা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(475, 63, 'Jamalpur Sadar', 'জামালপুর সদর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(476, 63, 'Melandah', 'মেলান্দহ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(477, 63, 'Islampur', 'ইসলামপুর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(478, 63, 'Dewangonj', 'দেওয়ানগঞ্জ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(479, 63, 'Sarishabari', 'সরিষাবাড়ী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(480, 63, 'Madarganj', 'মাদারগঞ্জ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(481, 63, 'Bokshiganj', 'বকশীগঞ্জ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(482, 64, 'Barhatta', 'বারহাট্টা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(483, 64, 'Durgapur', 'দুর্গাপুর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(484, 64, 'Kendua', 'কেন্দুয়া', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(485, 64, 'Atpara', 'আটপাড়া', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(486, 64, 'Madan', 'মদন', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(487, 64, 'Khaliajuri', 'খালিয়াজুরী', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(488, 64, 'Kalmakanda', 'কলমাকান্দা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(489, 64, 'Mohongonj', 'মোহনগঞ্জ', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(490, 64, 'Purbadhala', 'পূর্বধলা', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(491, 64, 'Netrokona Sadar', 'নেত্রকোণা সদর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(492, 9, 'Eidgaon', 'ঈদগাঁও', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(493, 39, 'Madhyanagar', 'মধ্যনগর', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50'),
+(494, 50, 'Dasar', 'ডাসার', NULL, '2026-12-17 17:32:50', '2026-12-17 17:32:50');
+
+-- Table structure for users
+DROP TABLE IF EXISTS `users`;
+CREATE TABLE `users` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `order_number` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `idempotency_key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `customer_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `customer_phone` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `delivery_address` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `district` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `subtotal` decimal(12,2) NOT NULL,
-  `shipping_fee` decimal(12,2) NOT NULL,
-  `discount` decimal(12,2) NOT NULL DEFAULT '0.00',
-  `total` decimal(12,2) NOT NULL,
-  `payment_method` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'cod',
-  `status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
-  `notes` text COLLATE utf8mb4_unicode_ci,
-  `courier_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `courier_tracking_id` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `courier_tracking_url` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `role` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'super_admin',
+  `email_verified_at` timestamp NULL DEFAULT NULL,
+  `password` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `remember_token` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `orders_order_number_unique` (`order_number`),
-  UNIQUE KEY `orders_idempotency_key_unique` (`idempotency_key`),
-  KEY `orders_customer_phone_index` (`customer_phone`),
-  KEY `orders_status_index` (`status`)
+  UNIQUE KEY `users_email_unique` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `order_items`;
-CREATE TABLE `order_items` (
+-- Table structure for wishlists
+DROP TABLE IF EXISTS `wishlists`;
+CREATE TABLE `wishlists` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `order_id` bigint unsigned NOT NULL,
+  `customer_id` bigint unsigned NOT NULL,
   `product_id` bigint unsigned NOT NULL,
   `variant_id` bigint unsigned DEFAULT NULL,
-  `product_title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `variant_sku` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `variant_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `unit_price` decimal(12,2) NOT NULL,
-  `quantity` int NOT NULL,
-  `subtotal` decimal(12,2) NOT NULL,
-  `is_restocked` tinyint(1) NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
-  KEY `order_items_order_id_foreign` (`order_id`),
-  CONSTRAINT `order_items_order_id_foreign` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE
+  KEY `wishlists_product_id_foreign` (`product_id`),
+  KEY `wishlists_variant_id_foreign` (`variant_id`),
+  KEY `wishlists_customer_id_product_id_index` (`customer_id`,`product_id`),
+  CONSTRAINT `wishlists_customer_id_foreign` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `wishlists_product_id_foreign` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `wishlists_variant_id_foreign` FOREIGN KEY (`variant_id`) REFERENCES `product_variants` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-DROP TABLE IF EXISTS `order_histories`;
-CREATE TABLE `order_histories` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `order_id` bigint unsigned NOT NULL,
-  `user_id` bigint unsigned DEFAULT NULL,
-  `from_status` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `to_status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `comment` text COLLATE utf8mb4_unicode_ci,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `order_histories_order_id_foreign` (`order_id`),
-  KEY `order_histories_user_id_foreign` (`user_id`),
-  CONSTRAINT `order_histories_order_id_foreign` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `order_histories_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-DROP TABLE IF EXISTS `phone_blacklists`;
-CREATE TABLE `phone_blacklists` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `phone` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `reason` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `phone_blacklists_phone_unique` (`phone`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- --------------------------------------------------------
--- Table structure for page builder
--- --------------------------------------------------------
-DROP TABLE IF EXISTS `landing_pages`;
-CREATE TABLE `landing_pages` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `product_id` bigint unsigned DEFAULT NULL,
-  `title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `slug` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `is_default` tinyint(1) NOT NULL DEFAULT '0',
-  `status` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'draft',
-  `meta_seo` json DEFAULT NULL,
-  `published_revision_id` bigint unsigned DEFAULT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `landing_pages_slug_unique` (`slug`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-DROP TABLE IF EXISTS `landing_page_revisions`;
-CREATE TABLE `landing_page_revisions` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `landing_page_id` bigint unsigned NOT NULL,
-  `revision_number` int NOT NULL DEFAULT '1',
-  `ast_content` json NOT NULL,
-  `created_by` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `landing_page_revisions_landing_page_id_foreign` (`landing_page_id`),
-  CONSTRAINT `landing_page_revisions_landing_page_id_foreign` FOREIGN KEY (`landing_page_id`) REFERENCES `landing_pages` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- --------------------------------------------------------
--- Table structure for encrypted settings
--- --------------------------------------------------------
-DROP TABLE IF EXISTS `settings`;
-CREATE TABLE `settings` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
-  `key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `value` text COLLATE utf8mb4_unicode_ci,
-  `group` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'general',
-  `is_encrypted` tinyint(1) NOT NULL DEFAULT '0',
-  `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `settings_key_unique` (`key`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- Initial default shipping zones
-INSERT INTO `shipping_zones` (`id`, `name`, `code`, `rate`, `delivery_time`, `is_active`, `is_default`, `created_at`, `updated_at`) VALUES
-(1, 'Inside Dhaka', 'inside_dhaka', 70.00, '24-48 hours', 1, 0, NOW(), NOW()),
-(2, 'Dhaka Suburbs (Sub-Dhaka)', 'sub_dhaka', 100.00, '24-48 hours', 1, 0, NOW(), NOW()),
-(3, 'Outside Dhaka', 'outside_dhaka', 130.00, '48-72 hours', 1, 1, NOW(), NOW());
 
 SET FOREIGN_KEY_CHECKS = 1;

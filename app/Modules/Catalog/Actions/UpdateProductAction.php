@@ -83,6 +83,10 @@ class UpdateProductAction
                     : null;
             }
 
+            if (array_key_exists('is_free_shipping', $data)) {
+                $updatePayload['is_free_shipping'] = (bool) $data['is_free_shipping'];
+            }
+
             if (isset($data['combo_pack_size'])) {
                 $updatePayload['combo_pack_size'] = max(1, min(12, (int) $data['combo_pack_size']));
             }

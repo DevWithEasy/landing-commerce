@@ -3,14 +3,18 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use App\Modules\Ai\Services\GeminiClient;
+use App\Modules\Ai\Support\AiEditableBlocks;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Models\LandingPageRevision;
+use App\Modules\PageBuilder\Services\BlockRegistry;
 use App\Modules\Settings\Models\Setting;
 use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -26,7 +30,7 @@ function aiTestConfigure(
     $settings->set('ai.gemini.api_key', $apiKey, 'ai', true);
     $settings->set('ai.gemini.model', $model, 'ai', false);
     $settings->set('ai.gemini.enabled', $enabled ? '1' : '0', 'ai', false);
-    \Illuminate\Support\Facades\Cache::put(\App\Modules\Ai\Services\GeminiClient::modelCacheKey($apiKey), ['gemini-3.6-flash'], 300);
+    Cache::put(GeminiClient::modelCacheKey($apiKey), ['gemini-3.6-flash'], 300);
 }
 
 /**
@@ -583,7 +587,7 @@ test('connection testing uses a real generation probe and never saves the entere
             ],
         ], 200),
     ]);
-    \Illuminate\Support\Facades\Cache::put(\App\Modules\Ai\Services\GeminiClient::modelCacheKey('AIzaSy_ENTERED_BUT_NOT_SAVED'), ['gemini-3.5-flash-lite'], 300);
+    Cache::put(GeminiClient::modelCacheKey('AIzaSy_ENTERED_BUT_NOT_SAVED'), ['gemini-3.5-flash-lite'], 300);
 
     $this->actingAs($this->superAdmin)
         ->postJson(route('admin.ai.test-connection'), [
@@ -749,10 +753,11 @@ it('supports every registered block type and nested editable layouts', function 
         ['type' => 'StatsCounterBlock', 'props' => ['stats' => [['value' => '15,000+', 'label' => 'Happy Buyers']]]],
         ['type' => 'BeforeAfterBlock', 'props' => ['title' => 'Before & After', 'beforeLabel' => 'Before', 'afterLabel' => 'After']],
         ['type' => 'OfferBundleBlock', 'props' => ['title' => 'Choose Pack', 'bundles' => [['name' => '2pc Combo', 'salePrice' => '৳6,500', 'regularPrice' => '৳9,000', 'savingsText' => 'Save ৳2,500', 'featuresText' => 'Free delivery']]]],
+        ['type' => 'ScreenshotReviewCarouselBlock', 'props' => ['title' => 'Customer Reviews', 'subtitle' => 'Real feedback']],
     ];
-    $schemaBranches = \App\Modules\Ai\Support\AiEditableBlocks::schema()['properties']['blocks']['items']['anyOf'];
+    $schemaBranches = AiEditableBlocks::schema()['properties']['blocks']['items']['anyOf'];
     $schemaTypes = array_map(static fn (array $branch): string => $branch['properties']['type']['enum'][0], $schemaBranches);
-    expect($schemaTypes)->toEqualCanonicalizing(\App\Modules\PageBuilder\Services\BlockRegistry::getApprovedBlocks());
+    expect($schemaTypes)->toEqualCanonicalizing(BlockRegistry::getApprovedBlocks());
     aiTestConfigure();
     Http::fake(['*' => Http::response(aiTestGeminiPayload(['blocks' => $cases]), 200)]);
     $response = $this->actingAs($this->superAdmin)->postJson(route('admin.ai.generate-design'), [
@@ -794,7 +799,7 @@ it('accepts media URLs explicitly supplied in the brief', function () {
 test('automatically discovers paginated models and falls back when a model has no quota', function () {
     $secret = 'AIzaSy_AUTO_MODEL_TEST';
     aiTestConfigure($secret, 'obsolete-model');
-    \Illuminate\Support\Facades\Cache::forget(\App\Modules\Ai\Services\GeminiClient::modelCacheKey($secret));
+    Cache::forget(GeminiClient::modelCacheKey($secret));
     $design = aiTestValidDesign();
     Http::fake(function (ClientRequest $request) use ($secret, $design) {
         expect($request->hasHeader('x-goog-api-key', $secret))->toBeTrue()
@@ -806,6 +811,7 @@ test('automatically discovers paginated models and falls back when a model has n
                     ['name' => 'models/gemini-2.5-flash-image', 'supportedGenerationMethods' => ['generateContent']],
                 ]], 200);
             }
+
             return Http::response(['models' => [
                 ['name' => 'models/gemini-3.6-flash', 'supportedGenerationMethods' => ['generateContent']],
                 ['name' => 'models/text-embedding-004', 'supportedGenerationMethods' => ['embedContent']],
@@ -815,6 +821,7 @@ test('automatically discovers paginated models and falls back when a model has n
         if (str_contains($request->url(), '/models/gemini-2.5-flash:generateContent')) {
             return Http::response(['error' => ['message' => 'private quota detail']], 429);
         }
+
         return Http::response(aiTestGeminiBody($design['html'], $design['css']), 200);
     });
     $response = $this->actingAs($this->storeManager)->postJson(route('admin.ai.generate-design'), [
@@ -829,8 +836,8 @@ test('automatically discovers paginated models and falls back when a model has n
 test('automatic model discovery reports missing models and key errors safely', function () {
     $secret = 'AIzaSy_NO_MODELS_TEST';
     aiTestConfigure($secret);
-    $cacheKey = \App\Modules\Ai\Services\GeminiClient::modelCacheKey($secret);
-    \Illuminate\Support\Facades\Cache::forget($cacheKey);
+    $cacheKey = GeminiClient::modelCacheKey($secret);
+    Cache::forget($cacheKey);
     Http::fake(['*' => Http::response(['models' => [
         ['name' => 'models/gemini-embedding-001', 'supportedGenerationMethods' => ['embedContent']],
     ]], 200)]);

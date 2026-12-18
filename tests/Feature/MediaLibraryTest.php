@@ -519,7 +519,6 @@ test('deleting a duplicated product preserves shared files and deleting from med
         );
 });
 
-
 test('media upload and delete flash messages follow the admin language', function () {
     $admin = makeMediaLibraryUser('super_admin');
     $this->actingAs($admin)->withUnencryptedCookie('admin_language', 'bn')

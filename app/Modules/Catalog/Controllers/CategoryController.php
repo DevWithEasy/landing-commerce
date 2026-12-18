@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Catalog\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Support\AdminValidationLanguage;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Requests\StoreCategoryRequest;
 use App\Modules\Catalog\Requests\UpdateCategoryRequest;
 use App\Modules\Media\Services\MediaUploadService;
+use App\Support\AdminValidationLanguage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;

@@ -32,8 +32,8 @@ export default function CustomerLogin({ theme, categories }: LoginProps) {
             </Head>
 
             <div className="min-h-[calc(100vh-140px)] flex flex-col lg:flex-row">
-                {/* Left Brand Panel (Deep Forest Green) */}
-                <div className="lg:w-1/2 bg-brand text-white relative overflow-hidden flex items-center py-12 px-6 sm:px-12 lg:px-16">
+                {/* Left Brand Panel */}
+                <div className="lg:w-1/2 bg-brand text-brand-text relative overflow-hidden flex items-center py-12 px-6 sm:px-12 lg:px-16">
                     {/* Right warm cream curved arch accent */}
                     <div
                         className="hidden lg:block absolute right-0 top-0 bottom-0 w-24 bg-page"
@@ -42,51 +42,51 @@ export default function CustomerLogin({ theme, categories }: LoginProps) {
 
                     <div className="relative z-10 max-w-md mx-auto lg:mx-0 space-y-8">
                         <div>
-                            <p className="font-serif text-3xl font-bold tracking-tight text-white">
+                            <p className="font-serif text-3xl font-bold tracking-tight">
                                 {theme.store_name}
                             </p>
-                            <p className="text-[11px] uppercase tracking-[0.25em] text-emerald-200/80 mt-0.5">
+                            <p className="text-[11px] uppercase tracking-[0.25em] opacity-80 mt-0.5">
                                 Online Store
                             </p>
                         </div>
 
                         <div>
-                            <h1 className="font-serif text-4xl sm:text-5xl font-bold leading-tight text-white">
+                            <h1 className="font-serif text-4xl sm:text-5xl font-bold leading-tight">
                                 Welcome Back
                             </h1>
-                            <p className="text-sm text-emerald-100/85 mt-3 leading-relaxed">
+                            <p className="text-sm opacity-85 mt-3 leading-relaxed">
                                 Login to your {theme.store_name} account and enjoy a seamless shopping experience.
                             </p>
                         </div>
 
                         <div className="space-y-4 pt-2">
                             <div className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-full border border-emerald-200/30 bg-white/5 flex items-center justify-center shrink-0">
-                                    <ShoppingBag className="w-4 h-4 text-emerald-100" />
+                                <div className="w-10 h-10 rounded-full border border-current/30 bg-white/10 flex items-center justify-center shrink-0">
+                                    <ShoppingBag className="w-4 h-4 opacity-90" />
                                 </div>
                                 <div>
-                                    <p className="text-sm font-semibold text-white">Track Your Orders</p>
-                                    <p className="text-xs text-emerald-100/75">Check order status anytime</p>
+                                    <p className="text-sm font-semibold">Track Your Orders</p>
+                                    <p className="text-xs opacity-75">Check order status anytime</p>
                                 </div>
                             </div>
 
                             <div className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-full border border-emerald-200/30 bg-white/5 flex items-center justify-center shrink-0">
-                                    <Heart className="w-4 h-4 text-emerald-100" />
+                                <div className="w-10 h-10 rounded-full border border-current/30 bg-white/10 flex items-center justify-center shrink-0">
+                                    <Heart className="w-4 h-4 opacity-90" />
                                 </div>
                                 <div>
-                                    <p className="text-sm font-semibold text-white">Save Your Favorites</p>
-                                    <p className="text-xs text-emerald-100/75">Create your personal wishlist</p>
+                                    <p className="text-sm font-semibold">Save Your Favorites</p>
+                                    <p className="text-xs opacity-75">Create your personal wishlist</p>
                                 </div>
                             </div>
 
                             <div className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-full border border-emerald-200/30 bg-white/5 flex items-center justify-center shrink-0">
-                                    <Gift className="w-4 h-4 text-emerald-100" />
+                                <div className="w-10 h-10 rounded-full border border-current/30 bg-white/10 flex items-center justify-center shrink-0">
+                                    <Gift className="w-4 h-4 opacity-90" />
                                 </div>
                                 <div>
-                                    <p className="text-sm font-semibold text-white">Exclusive Offers</p>
-                                    <p className="text-xs text-emerald-100/75">Get special deals &amp; early access</p>
+                                    <p className="text-sm font-semibold">Exclusive Offers</p>
+                                    <p className="text-xs opacity-75">Get special deals &amp; early access</p>
                                 </div>
                             </div>
                         </div>

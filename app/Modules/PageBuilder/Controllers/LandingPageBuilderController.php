@@ -7,6 +7,7 @@ namespace App\Modules\PageBuilder\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Checkout\Services\CheckoutFields;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Services\BlockRegistry;
 use App\Modules\Settings\Services\SettingsService;
@@ -78,8 +79,8 @@ class LandingPageBuilderController extends Controller
             ->get(['id', 'name', 'slug']);
 
         return Inertia::render('Admin/Builder/Editor', [
-            'checkoutFields' => app(\App\Modules\Checkout\Services\CheckoutFields::class)->forPage($landingPage),
-            'checkoutUsesBlockDefaults' => app(\App\Modules\Checkout\Services\CheckoutFields::class)->usesBlockDefaults($landingPage),
+            'checkoutFields' => app(CheckoutFields::class)->forPage($landingPage),
+            'checkoutUsesBlockDefaults' => app(CheckoutFields::class)->usesBlockDefaults($landingPage),
             'landingPage' => $landingPage,
             'initialAst' => $initialAst,
             'blockDefinitions' => BlockRegistry::getAllBlockDefinitions($themePrimaryColor),

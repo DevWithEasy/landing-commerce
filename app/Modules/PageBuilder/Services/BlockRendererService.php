@@ -5,7 +5,15 @@ declare(strict_types=1);
 namespace App\Modules\PageBuilder\Services;
 
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Checkout\Services\CheckoutFields;
+use App\Modules\Checkout\Support\CheckoutFormToken;
+use App\Modules\PageBuilder\Models\LandingPage;
+use App\Modules\PageBuilder\Support\LandingPageFunnelConfig;
+use App\Modules\Payments\Models\PaymentMethod;
+use App\Modules\Settings\Services\SettingsService;
 use App\Modules\Shipping\Models\ShippingMethod;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 
@@ -46,6 +54,7 @@ class BlockRendererService
         'IconListBlock' => 'builder.blocks.icon-list',
         'ImageCarouselBlock' => 'builder.blocks.image-carousel',
         'TestimonialBlock' => 'builder.blocks.testimonial',
+        'ScreenshotReviewCarouselBlock' => 'builder.blocks.screenshot-review-carousel',
         'PriceBoxBlock' => 'builder.blocks.price-box',
         'FeatureBadgeListBlock' => 'builder.blocks.feature-badge-list',
         'ComparisonTableBlock' => 'builder.blocks.comparison-table',
@@ -74,8 +83,32 @@ class BlockRendererService
         // so CodCheckoutBlock can dynamically accept products from Order buttons even when no
         // predefined product is preloaded on the checkout block itself.
         $referencedProductIds = $this->collectReferencedProductIds($blocks);
+        if (! empty($context['products']) && $context['products'] instanceof Collection) {
+            foreach ($context['products'] as $ctxProd) {
+                if ($ctxProd instanceof Product) {
+                    $referencedProductIds[] = (int) $ctxProd->id;
+                }
+            }
+        }
         if (! empty($context['product']) && $context['product'] instanceof Product) {
             $referencedProductIds[] = (int) $context['product']->id;
+        }
+        $funnelPage = ($context['landingPage'] ?? null) instanceof LandingPage ? $context['landingPage'] : null;
+        if ($funnelPage) {
+            foreach ($funnelPage->resolvedProductIds() as $linkedId) {
+                $referencedProductIds[] = $linkedId;
+            }
+        }
+        $hasCheckout = $this->hasCheckoutBlock($blocks);
+        $funnel = LandingPageFunnelConfig::sanitize(is_array($funnelPage?->funnel_settings) ? $funnelPage->funnel_settings : []);
+        if ($hasCheckout && $funnel['order_bump']['enabled'] && $funnel['order_bump']['product_id']) {
+            // Batch the bump with products already loaded by the page, not a separate lookup.
+            $referencedProductIds[] = $funnel['order_bump']['product_id'];
+        }
+        if ($hasCheckout && $funnel['payment_mode'] === 'custom_methods') {
+            // One combined query replaces the existing shipping query; no extra public query
+            // is needed merely to display explicitly selected active payment methods.
+            [$context['funnelShippingMethods'], $context['funnelPayments']] = $this->loadFunnelMethods($funnel['payment_method_codes']);
         }
         $referencedProductIds = array_values(array_unique(array_filter($referencedProductIds)));
 
@@ -94,7 +127,7 @@ class BlockRendererService
                 : '';
             $context['themePrimaryColor'] = preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $astPrimary) === 1
                 ? strtolower($astPrimary)
-                : app(\App\Modules\Settings\Services\SettingsService::class)->resolveBuilderPrimaryColor();
+                : app(SettingsService::class)->resolveBuilderPrimaryColor();
         }
 
         $html = '';
@@ -104,6 +137,41 @@ class BlockRendererService
         }
 
         return $html;
+    }
+
+    /** @param list<string> $paymentCodes */
+    private function loadFunnelMethods(array $paymentCodes): array
+    {
+        $shipping = ShippingMethod::query()->active()->whereNull('deleted_at')->select([
+            'id', 'name', 'code', 'is_active', 'sort_order', 'rate', 'delivery_time', 'zone_code', 'shipping_zone_id',
+        ])->selectRaw("NULL as account_number, NULL as instructions, NULL as requires_transaction_id, 'shipping' as method_kind");
+        $payment = PaymentMethod::query()->forCheckout()->reorder()->whereNull('deleted_at')->whereIn('code', $paymentCodes)
+            ->select(['id', 'name', 'code', 'is_active', 'sort_order'])
+            ->selectRaw("NULL as rate, NULL as delivery_time, NULL as zone_code, NULL as shipping_zone_id, account_number, instructions, requires_transaction_id, 'payment' as method_kind");
+        $rows = DB::query()->fromSub($shipping->unionAll($payment), 'funnel_methods')->get();
+        $shippingRows = $rows->where('method_kind', 'shipping')->map(fn ($row): array => (array) $row)->all();
+        $paymentRows = $rows->where('method_kind', 'payment')->map(fn ($row): array => (array) $row)->all();
+        $methods = ShippingMethod::hydrate($shippingRows)->sortBy([['sort_order', 'asc'], ['id', 'asc']])->values();
+        $methods->load('zone');
+        $payments = PaymentMethod::hydrate($paymentRows)->sortBy([
+            fn (PaymentMethod $a, PaymentMethod $b): int => ($a->code === 'cod' ? 0 : 1) <=> ($b->code === 'cod' ? 0 : 1),
+            ['sort_order', 'asc'], ['id', 'asc'],
+        ])->values();
+
+        return [$methods, $payments];
+    }
+
+    /** @param array<int, mixed> $blocks */
+    private function hasCheckoutBlock(array $blocks): bool
+    {
+        foreach ($blocks as $block) {
+            if (is_array($block) && (($block['type'] ?? null) === 'CodCheckoutBlock'
+                || (is_array($block['children'] ?? null) && $this->hasCheckoutBlock($block['children'])))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -156,9 +224,9 @@ class BlockRendererService
      * Resolve active products matching a ProductsBlock source & query configuration.
      *
      * @param  array<string, mixed>  $props
-     * @return \Illuminate\Support\Collection<int, Product>
+     * @return Collection<int, Product>
      */
-    public function resolveProductsBlockQuery(array $props): \Illuminate\Support\Collection
+    public function resolveProductsBlockQuery(array $props): Collection
     {
         $source = in_array($props['source'] ?? '', ['all', 'categories', 'manual', 'on_sale', 'latest'], true)
             ? (string) $props['source']
@@ -353,16 +421,23 @@ class BlockRendererService
                     ->values();
 
                 $product = $products->first();
-            } elseif (($props['usePageProductFallback'] ?? true) !== false && ! empty($context['product']) && $context['product'] instanceof Product) {
-                $product = $context['product']->loadMissing(['variants.images', 'images', 'primaryImage']);
-                $products = collect([$product]);
+            } elseif (($props['usePageProductFallback'] ?? true) !== false) {
+                if (! empty($context['products']) && $context['products'] instanceof Collection && $context['products']->isNotEmpty()) {
+                    $products = $context['products']->each(static function (Product $item): void {
+                        $item->loadMissing(['variants.images', 'images', 'primaryImage']);
+                    })->values();
+                    $product = $products->first();
+                } elseif (! empty($context['product']) && $context['product'] instanceof Product) {
+                    $product = $context['product']->loadMissing(['variants.images', 'images', 'primaryImage']);
+                    $products = collect([$product]);
+                }
             }
         }
 
         $shippingMethods = collect();
         if ($type === 'CodCheckoutBlock') {
             try {
-                $shippingMethods = ShippingMethod::with('zone')
+                $shippingMethods = $context['funnelShippingMethods'] ?? ShippingMethod::with('zone')
                     ->where('is_active', true)
                     ->orderBy('sort_order')
                     ->get();
@@ -371,13 +446,39 @@ class BlockRendererService
             }
         }
 
-        $checkoutFieldService = app(\App\Modules\Checkout\Services\CheckoutFields::class);
+        $funnelShipping = ['mode' => 'global', 'methods' => $shippingMethods, 'free_label' => 'Free Delivery'];
+        $funnelPayments = collect();
+        $funnelPaymentMode = 'global';
+        $funnelOrderBump = null;
+        $landingPage = ($context['landingPage'] ?? null) instanceof LandingPage ? $context['landingPage'] : null;
+        if ($type === 'CodCheckoutBlock' && $landingPage) {
+            $config = LandingPageFunnelConfig::sanitize(is_array($landingPage->funnel_settings) ? $landingPage->funnel_settings : []);
+            $funnelShipping = LandingPageFunnelConfig::resolveShippingMethods($landingPage, $shippingMethods);
+            $funnelPaymentMode = $config['payment_mode'];
+            if ($funnelPaymentMode === 'custom_methods') {
+                $funnelPayments = $context['funnelPayments'] ?? PaymentMethod::query()->forCheckout()->whereIn('code', $config['payment_method_codes'])->get()
+                    ->sortBy(fn (PaymentMethod $method): int => $method->code === 'cod' ? 0 : 1)->values();
+            }
+            if ($config['order_bump']['enabled'] && $config['order_bump']['product_id'] && $config['order_bump']['variant_id']) {
+                $bumpProduct = ($context['pageProducts'] ?? collect())->get($config['order_bump']['product_id']);
+                $bumpVariant = $bumpProduct?->variants?->firstWhere('id', $config['order_bump']['variant_id']);
+                if ($bumpVariant) {
+                    $bumpVariant->setRelation('product', $bumpProduct);
+                    $funnelOrderBump = LandingPageFunnelConfig::resolveOrderBump($landingPage, $bumpVariant);
+                } elseif (! isset($context['pageProducts'])) {
+                    // Direct renderBlock callers do not have renderAst's batched catalog.
+                    $funnelOrderBump = LandingPageFunnelConfig::resolveOrderBump($landingPage);
+                }
+            }
+        }
+
+        $checkoutFieldService = app(CheckoutFields::class);
         $checkoutFields = $type === 'CodCheckoutBlock' ? $checkoutFieldService->forPage($context['landingPage'] ?? null) : [];
         if ($type === 'CodCheckoutBlock' && $checkoutFieldService->usesBlockDefaults($context['landingPage'] ?? null)) {
             $checkoutFields = $checkoutFieldService->withBlockDefaults($checkoutFields, $props);
         }
         $checkoutToken = $type === 'CodCheckoutBlock'
-            ? \App\Modules\Checkout\Support\CheckoutFormToken::issue($checkoutFields, isset($context['landingPage']) ? (int) $context['landingPage']->id : null, isset($context['landingPage']) ? hash('sha256', $blockId) : null)
+            ? CheckoutFormToken::issue($checkoutFields, isset($context['landingPage']) ? (int) $context['landingPage']->id : null, isset($context['landingPage']) ? hash('sha256', $blockId) : null)
             : null;
 
         $renderedBlock = View::make($viewName, [
@@ -392,6 +493,10 @@ class BlockRendererService
             'pageProducts' => $context['pageProducts'] ?? collect(),
             'selectionMode' => $props['selectionMode'] ?? 'single',
             'shippingMethods' => $shippingMethods,
+            'funnelShipping' => $funnelShipping,
+            'funnelPayments' => $funnelPayments,
+            'funnelPaymentMode' => $funnelPaymentMode,
+            'funnelOrderBump' => $funnelOrderBump,
             'checkoutFields' => $checkoutFields,
             'checkoutToken' => $checkoutToken,
             'context' => $context,

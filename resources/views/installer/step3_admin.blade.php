@@ -1,8 +1,8 @@
 @extends('installer.layout', ['title' => 'Step 3: Super Admin Account - Landing Commerce', 'step' => 3])
 
 @section('content')
-    <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 8px;">Create Initial Super Admin Account</h2>
-    <p style="font-size: 13px; color: #94a3b8; margin-bottom: 20px;">
+    <h2 class="step-title">Create Initial Super Admin Account</h2>
+    <p class="step-subtitle">
         Database schema imported successfully! Now configure the primary Super Administrator account for your store management dashboard.
     </p>
 
@@ -32,8 +32,8 @@
             </div>
         </div>
 
-        <div style="background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 14px; margin-top: 16px; margin-bottom: 24px; font-size: 12px; color: #94a3b8;">
-            <strong style="color: #cbd5e1;">Finalization Step:</strong> Upon clicking complete, the installer will write your <code style="color: #a7f3d0;">.env</code> configuration file, mark installation as completed, and permanently disable all installer endpoints for security.
+        <div class="info-box">
+            <strong style="color: #1c1917;">Finalization Step:</strong> Upon clicking complete, the installer will write your <code>.env</code> configuration file, mark installation as completed, and permanently disable all installer endpoints for security.
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 12px;">

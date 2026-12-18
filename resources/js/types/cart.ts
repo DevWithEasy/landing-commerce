@@ -15,6 +15,7 @@ export interface CartItemData {
     line_total: number;
     formatted_line_total: string;
     is_in_stock: boolean;
+    is_free_shipping?: boolean;
     available_stock: number;
     manage_stock: boolean;
 }
@@ -25,5 +26,6 @@ export interface CartSummary {
     subtotal: number;
     formatted_subtotal: string;
     items: CartItemData[];
+    has_free_shipping?: boolean;
     is_empty: boolean;
 }

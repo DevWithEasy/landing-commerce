@@ -11,8 +11,8 @@ use App\Modules\Ai\Support\AiBlockSchema;
 use App\Modules\Ai\Support\AiEditableBlocks;
 use App\Modules\PageBuilder\Services\PageAstValidator;
 use App\Modules\Settings\Services\SettingsService;
-use JsonException;
 use Illuminate\Support\Facades\Log;
+use JsonException;
 
 class AiBlockGenerator
 {
@@ -80,6 +80,7 @@ class AiBlockGenerator
                 }
                 $feedback = 'Return a valid JSON object containing a non-empty blocks array, as specified by the schema.';
                 Log::warning('AI editable design validation failed.', ['category' => 'invalid_json', 'attempt' => $attempt]);
+
                 continue;
             }
 

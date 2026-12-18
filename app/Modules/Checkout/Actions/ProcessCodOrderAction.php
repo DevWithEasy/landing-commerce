@@ -12,7 +12,10 @@ use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderHistory;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Models\OrderStatus;
+use App\Modules\PageBuilder\Models\LandingPage;
+use App\Modules\PageBuilder\Support\LandingPageFunnelConfig;
 use App\Modules\Payments\Models\PaymentMethod;
+use App\Modules\Shipping\Models\ShippingMethod;
 use App\Modules\Shipping\Services\ShippingCalculatorService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +42,7 @@ class ProcessCodOrderAction
      *     landing_page_id?: int|null,
      *     customer_id?: int|null,
      *     notes?: string|null,
-     *     discount?: float|string|int|null,
+     *     accept_order_bump?: bool,
      *     items: array<int, array{
      *         variant_id: int,
      *         quantity: int
@@ -107,91 +110,70 @@ class ProcessCodOrderAction
                 return $existingOrder;
             }
 
-            // 4. Shipping calculation
-            $shippingResult = $this->shippingCalculator->calculate(
-                $data['district'],
-                $data['upazila'] ?? null,
-                isset($data['shipping_method_id']) ? (int) $data['shipping_method_id'] : null
-            );
-            $shippingFee = $shippingResult->shippingFee;
-            $shippingMethodId = $shippingResult->shippingMethodId;
-            $shippingMethodName = $shippingResult->shippingMethodName;
-
-            // 5. Payment method resolution & verification
-            $paymentCode = ! empty($data['payment_method']) ? (string) $data['payment_method'] : 'cod';
-            $paymentMethod = PaymentMethod::where('code', $paymentCode)->first();
-
-            if (! $paymentMethod && $paymentCode === 'cod') {
-                $paymentMethod = PaymentMethod::firstOrCreate(
-                    ['code' => 'cod'],
-                    [
-                        'name' => 'Cash on Delivery',
-                        'description' => 'Pay cash upon delivery at your doorstep.',
-                        'instructions' => 'Keep the exact cash amount ready for the delivery courier.',
-                        'is_active' => true,
-                        'is_online' => false,
-                        'requires_transaction_id' => false,
-                        'sort_order' => 1,
-                    ]
-                );
-            }
-
-            if (! $paymentMethod || ! $paymentMethod->is_active) {
-                throw new InvalidArgumentException('Selected payment method is unavailable.');
-            }
-
-            $paymentTrxId = isset($data['payment_transaction_id']) && trim((string) $data['payment_transaction_id']) !== ''
-                ? trim((string) $data['payment_transaction_id'])
-                : null;
-
-            if ($paymentMethod->requires_transaction_id && empty($paymentTrxId)) {
-                throw new InvalidArgumentException("Transaction ID (TrxID) is required for {$paymentMethod->name}.");
-            }
-
-            // Payment status integrity: COD is 'unpaid'. Manual MFS is 'pending_verification'.
-            // Never mark as 'paid' without verified gateway integration.
-            $paymentStatus = $paymentMethod->requires_transaction_id ? 'pending_verification' : 'unpaid';
-
-            $paymentDetails = [
-                'code' => $paymentMethod->code,
-                'name' => $paymentMethod->name,
-                'account_number' => $paymentMethod->account_number,
-                'requires_transaction_id' => $paymentMethod->requires_transaction_id,
-                'is_online' => $paymentMethod->is_online,
-            ];
-
-            // 6. Database transaction with pessimistic row locks
-            return DB::transaction(function () use (
-                $data,
-                $normalizedPhone,
-                $idempotencyKey,
-                $shippingFee,
-                $shippingMethodId,
-                $shippingMethodName,
-                $paymentMethod,
-                $paymentStatus,
-                $paymentTrxId,
-                $paymentDetails,
-                $ipAddress
-            ): Order {
-                // Double check inside transaction for race-condition resilience
+            return DB::transaction(function () use ($data, $normalizedPhone, $idempotencyKey, $ipAddress): Order {
+                // Keep funnel settings stable while pricing this order.
                 $existingOrder = Order::with('items')->where('idempotency_key', $idempotencyKey)->first();
                 if ($existingOrder) {
                     return $existingOrder;
                 }
-
+                $page = ! empty($data['landing_page_id'])
+                    ? LandingPage::query()->whereKey((int) $data['landing_page_id'])->first()
+                    : null;
+                if (! empty($data['landing_page_id']) && ! $page) {
+                    throw new InvalidArgumentException('Landing page is no longer available.');
+                }
+                $funnel = LandingPageFunnelConfig::sanitize(is_array($page?->funnel_settings) ? $page->funnel_settings : []);
+                $paymentCode = ! empty($data['payment_method']) ? (string) $data['payment_method'] : 'cod';
+                if (($funnel['payment_mode'] === 'cod_only' && $paymentCode !== 'cod')
+                    || ($funnel['payment_mode'] === 'custom_methods' && ! in_array($paymentCode, $funnel['payment_method_codes'], true))) {
+                    throw new InvalidArgumentException('Selected payment method is not available for this landing page.');
+                }
+                $paymentMethod = PaymentMethod::where('code', $paymentCode)->first();
+                if (! $paymentMethod && $paymentCode === 'cod' && $funnel['payment_mode'] !== 'custom_methods') {
+                    $paymentMethod = PaymentMethod::firstOrCreate(['code' => 'cod'], [
+                        'name' => 'Cash on Delivery', 'description' => 'Pay cash upon delivery at your doorstep.',
+                        'instructions' => 'Keep the exact cash amount ready for the delivery courier.',
+                        'is_active' => true, 'is_online' => false, 'requires_transaction_id' => false, 'sort_order' => 1,
+                    ]);
+                }
+                if (! $paymentMethod || ! $paymentMethod->is_active) {
+                    throw new InvalidArgumentException('Selected payment method is unavailable.');
+                }
+                $paymentTrxId = isset($data['payment_transaction_id']) && trim((string) $data['payment_transaction_id']) !== ''
+                    ? trim((string) $data['payment_transaction_id']) : null;
+                if ($paymentMethod->requires_transaction_id && empty($paymentTrxId)) {
+                    throw new InvalidArgumentException("Transaction ID (TrxID) is required for {$paymentMethod->name}.");
+                }
+                $paymentStatus = $paymentMethod->requires_transaction_id ? 'pending_verification' : 'unpaid';
+                $paymentDetails = [
+                    'code' => $paymentMethod->code, 'name' => $paymentMethod->name,
+                    'account_number' => $paymentMethod->account_number,
+                    'requires_transaction_id' => $paymentMethod->requires_transaction_id, 'is_online' => $paymentMethod->is_online,
+                ];
+                $bump = $funnel['order_bump'];
+                $rawItems = array_map(static fn (array $item): array => [
+                    'variant_id' => $item['variant_id'], 'quantity' => $item['quantity'] ?? 1,
+                    'combo_summary' => $item['combo_summary'] ?? null, 'is_bump' => false,
+                ], $data['items']);
+                if (! empty($data['accept_order_bump'])) {
+                    if (! $page || ! $bump['enabled'] || ! $bump['product_id'] || ! $bump['variant_id']) {
+                        throw new InvalidArgumentException('The order bump is unavailable.');
+                    }
+                    $rawItems[] = ['variant_id' => $bump['variant_id'], 'quantity' => 1, 'combo_summary' => null, 'is_bump' => true];
+                }
                 // Sort items by variant_id to avoid deadlocks in concurrent transactions
-                $items = collect($data['items'])->sortBy('variant_id')->values()->all();
+                $items = collect($rawItems)->sortBy('variant_id')->values()->all();
 
-                $subtotal = 0.0;
+                $subtotalCents = 0;
                 $orderItemsData = [];
+                $hasFreeShippingProduct = false;
 
                 foreach ($items as $item) {
                     $variantId = (int) $item['variant_id'];
                     $quantity = (int) ($item['quantity'] ?? 1);
 
-                    if ($quantity < 1) {
-                        throw new InvalidArgumentException('Item quantity must be at least 1.');
+                    if ($quantity < 1 || $quantity > 2147483647) {
+                        throw new InvalidArgumentException('Item quantity is outside the supported range.');
                     }
 
                     // Acquire pessimistic row lock
@@ -199,6 +181,10 @@ class ProcessCodOrderAction
                     $variant = ProductVariant::where('id', $variantId)
                         ->lockForUpdate()
                         ->firstOrFail();
+
+                    if ($item['is_bump'] && ((int) $variant->product_id !== $bump['product_id'] || ! $variant->product || $variant->product->status !== 'active')) {
+                        throw new InvalidArgumentException('The order bump is unavailable.');
+                    }
 
                     if ($variant->manage_stock && $variant->stock_quantity < $quantity) {
                         throw new InsufficientStockException(
@@ -213,10 +199,23 @@ class ProcessCodOrderAction
                         $variant->decrement('stock_quantity', $quantity);
                     }
 
-                    // Calculate price snapshot
-                    $unitPrice = (float) ($variant->sale_price ?? $variant->regular_price);
-                    $totalItemPrice = $unitPrice * $quantity;
-                    $subtotal += $totalItemPrice;
+                    if ($variant->product && $variant->product->is_free_shipping) {
+                        $hasFreeShippingProduct = true;
+                    }
+
+                    // Price and multiplication are performed in integer cents, never client prices.
+                    $unitCents = self::moneyToCents((string) ($variant->sale_price ?? $variant->regular_price));
+                    if ($item['is_bump'] && $bump['offer_price'] !== null) {
+                        $unitCents = min($unitCents, self::moneyToCents($bump['offer_price']));
+                    }
+                    if ($unitCents > 0 && $quantity > intdiv(999999999999, $unitCents)) {
+                        throw new InvalidArgumentException('Order amount exceeds the supported limit.');
+                    }
+                    $totalItemCents = $unitCents * $quantity;
+                    $subtotalCents += $totalItemCents;
+                    if ($subtotalCents > 999999999999) {
+                        throw new InvalidArgumentException('Order amount exceeds the supported limit.');
+                    }
 
                     $comboSummary = isset($item['combo_summary']) && trim((string) $item['combo_summary']) !== ''
                         ? trim((string) $item['combo_summary'])
@@ -227,18 +226,46 @@ class ProcessCodOrderAction
                         'variant_id' => $variant->id,
                         'product_title' => $variant->product ? $variant->product->title : 'Product',
                         'variant_name' => $comboSummary ?: $variant->name,
-                        'unit_price' => $unitPrice,
+                        'unit_price' => self::centsToMoney($unitCents),
                         'quantity' => $quantity,
-                        'total_price' => $totalItemPrice,
+                        'total_price' => self::centsToMoney($totalItemCents),
                         'is_restocked' => false,
                     ];
                 }
 
-                $discount = isset($data['discount']) && $data['discount'] !== null
-                    ? (float) $data['discount']
-                    : 0.00;
+                $selectedShipping = isset($data['shipping_method_id']) ? (int) $data['shipping_method_id'] : null;
+                if ($funnel['shipping_mode'] === 'free' || $hasFreeShippingProduct) {
+                    $shippingCents = 0;
+                    $shippingMethodId = null;
+                    $shippingMethodName = ($funnel['shipping_mode'] === 'free' && ! empty($funnel['free_shipping_label']))
+                        ? $funnel['free_shipping_label']
+                        : 'Free Delivery';
+                } elseif ($funnel['shipping_mode'] === 'custom_methods') {
+                    $allowed = $funnel['shipping_method_ids'];
+                    if ($selectedShipping !== null && ! in_array($selectedShipping, $allowed, true)) {
+                        throw new InvalidArgumentException('Selected shipping method is not available for this landing page.');
+                    }
+                    $query = ShippingMethod::query()->active()->whereIn('id', $allowed)->orderBy('sort_order')->orderBy('id');
+                    $method = $selectedShipping !== null ? $query->whereKey($selectedShipping)->first() : $query->first();
+                    if (! $method) {
+                        throw new InvalidArgumentException('No allowed shipping method is available for this landing page.');
+                    }
+                    $shippingCents = self::moneyToCents((string) $method->rate);
+                    $shippingMethodId = $method->id;
+                    $shippingMethodName = $method->name;
+                } else {
+                    $shippingResult = $this->shippingCalculator->calculate($data['district'], $data['upazila'] ?? null, $selectedShipping);
+                    // Prefer the model's decimal cast; fallback zones also expose decimal rates.
+                    $shippingCents = self::moneyToCents((string) ($shippingResult->shippingMethod?->rate ?? $shippingResult->zone->rate));
+                    $shippingMethodId = $shippingResult->shippingMethodId;
+                    $shippingMethodName = $shippingResult->shippingMethodName;
+                }
 
-                $total = max(0.00, $subtotal + $shippingFee - $discount);
+                // No client-supplied discount is authoritative; no coupon engine is configured here.
+                $totalCents = $subtotalCents + $shippingCents;
+                if ($totalCents > 999999999999) {
+                    throw new InvalidArgumentException('Order amount exceeds the supported limit.');
+                }
                 $orderNumber = $this->generateUniqueOrderNumber();
                 $rawTrackingToken = bin2hex(random_bytes(32));
                 $trackingTokenHash = hash('sha256', $rawTrackingToken);
@@ -254,12 +281,12 @@ class ProcessCodOrderAction
                     'delivery_address' => trim($data['delivery_address']),
                     'district' => trim($data['district']),
                     'upazila' => ! empty($data['upazila']) ? trim($data['upazila']) : null,
-                    'subtotal' => $subtotal,
-                    'shipping_fee' => $shippingFee,
+                    'subtotal' => self::centsToMoney($subtotalCents),
+                    'shipping_fee' => self::centsToMoney($shippingCents),
                     'shipping_method_id' => $shippingMethodId,
                     'shipping_method_name' => $shippingMethodName,
-                    'discount' => $discount,
-                    'total' => $total,
+                    'discount' => '0.00',
+                    'total' => self::centsToMoney($totalCents),
                     'payment_method' => $paymentMethod->code,
                     'payment_status' => $paymentStatus,
                     'payment_transaction_id' => $paymentTrxId,
@@ -279,7 +306,9 @@ class ProcessCodOrderAction
 
                 $historyComment = $paymentMethod->code === 'cod'
                     ? 'Order placed via Cash on Delivery.'
-                    : "Order placed via {$paymentMethod->name} (TrxID: {$paymentTrxId}). Awaiting manual verification.";
+                    : ($paymentTrxId !== null
+                        ? "Order placed via {$paymentMethod->name} (TrxID: {$paymentTrxId}). Awaiting manual verification."
+                        : "Order placed via {$paymentMethod->name}.");
 
                 OrderHistory::create([
                     'order_id' => $order->id,
@@ -294,6 +323,20 @@ class ProcessCodOrderAction
         } finally {
             $lock->release();
         }
+    }
+
+    private static function moneyToCents(string $value): int
+    {
+        if (preg_match('/\A(0|[1-9][0-9]{0,9})(?:\.([0-9]{1,2}))?\z/', $value, $parts) !== 1) {
+            throw new InvalidArgumentException('Invalid server-side price.');
+        }
+
+        return (int) $parts[1] * 100 + (int) str_pad($parts[2] ?? '', 2, '0');
+    }
+
+    private static function centsToMoney(int $cents): string
+    {
+        return intdiv($cents, 100).'.'.str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
     /**

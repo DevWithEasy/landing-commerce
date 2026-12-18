@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -191,8 +192,8 @@ test('Category::toTree returns structured 2-level hierarchy', function () {
 });
 
 test('can create category with image picked from media library', function () {
-    \Illuminate\Support\Facades\Storage::fake('public');
-    \Illuminate\Support\Facades\Storage::disk('public')->put('media/category-sample.webp', 'sample image content');
+    Storage::fake('public');
+    Storage::disk('public')->put('media/category-sample.webp', 'sample image content');
 
     $admin = makeCategoryTestUser('super_admin');
 
@@ -210,8 +211,8 @@ test('can create category with image picked from media library', function () {
 });
 
 test('can update category with image picked from media library and can remove image', function () {
-    \Illuminate\Support\Facades\Storage::fake('public');
-    \Illuminate\Support\Facades\Storage::disk('public')->put('media/picked-image.webp', 'sample content');
+    Storage::fake('public');
+    Storage::disk('public')->put('media/picked-image.webp', 'sample content');
 
     $admin = makeCategoryTestUser('super_admin');
 
@@ -241,8 +242,8 @@ test('can update category with image picked from media library and can remove im
 });
 
 test('deleting category does not delete shared media library image', function () {
-    \Illuminate\Support\Facades\Storage::fake('public');
-    \Illuminate\Support\Facades\Storage::disk('public')->put('media/shared-banner.webp', 'banner content');
+    Storage::fake('public');
+    Storage::disk('public')->put('media/shared-banner.webp', 'banner content');
 
     $admin = makeCategoryTestUser('super_admin');
 
@@ -257,7 +258,7 @@ test('deleting category does not delete shared media library image', function ()
         ->assertRedirect('/admin/categories');
 
     $this->assertDatabaseMissing('categories', ['id' => $category->id]);
-    expect(\Illuminate\Support\Facades\Storage::disk('public')->exists('media/shared-banner.webp'))->toBeTrue();
+    expect(Storage::disk('public')->exists('media/shared-banner.webp'))->toBeTrue();
 });
 
 test('category status flash respects admin language and preserves the category name', function () {

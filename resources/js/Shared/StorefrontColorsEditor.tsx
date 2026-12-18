@@ -125,7 +125,7 @@ export function StorefrontColorsEditor({
                                     return (
                                         <div key={field.key}>
                                             <div className="flex items-center justify-between mb-1">
-                                                <label className="text-xs font-semibold text-gray-700">{field.label}</label>
+                                                <label className="text-xs font-semibold text-gray-700">{t(field.label)}</label>
                                                 {!isDefault && (
                                                     <button
                                                         type="button"

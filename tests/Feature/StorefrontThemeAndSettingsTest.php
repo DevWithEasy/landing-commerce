@@ -107,4 +107,3 @@ test('can save and render customized storefront color tokens and reset defaults'
     expect($css)->toContain('--color-price:#dc2626');
     expect($css)->not->toContain('--color-surface');
 });
-

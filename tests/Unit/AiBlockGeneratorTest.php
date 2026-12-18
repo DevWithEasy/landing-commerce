@@ -11,8 +11,8 @@ use App\Modules\Ai\Support\AiHtmlSanitizer;
 use App\Modules\PageBuilder\Services\PageAstValidator;
 use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Http\Client\Request as ClientRequest;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -180,7 +180,7 @@ test('generator sends a structured customer-owned Gemini request and returns one
             && isset($data['generationConfig']['responseSchema']['properties']['css'])
             && ! isset($data['generationConfig']['responseSchema']['properties']['blocks'])
             && ($data['generationConfig']['temperature'] ?? null) === 0.6
-            && ($data['generationConfig']['maxOutputTokens'] ?? null) === 16384
+            && ($data['generationConfig']['maxOutputTokens'] ?? null) === 8192
             && ($data['generationConfig']['thinkingConfig']['thinkingLevel'] ?? null) === 'low'
             && str_contains((string) ($data['systemInstruction']['parts'][0]['text'] ?? ''), 'Custom HTML / CSS')
             && str_contains((string) ($data['systemInstruction']['parts'][0]['text'] ?? ''), 'Tailwind');
@@ -271,6 +271,7 @@ test('editable generation retries a cross-type property failure and validates th
     Http::assertSentCount(2);
     Http::assertSent(function (ClientRequest $request): bool {
         $instruction = $request->data()['systemInstruction']['parts'][0]['text'] ?? '';
+
         return str_contains($instruction, 'Retry guidance:') && str_contains($instruction, 'Do not mix properties');
     });
 });

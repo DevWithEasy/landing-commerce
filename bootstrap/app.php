@@ -3,6 +3,8 @@
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeadersMiddleware;
 use App\Modules\Installer\Middleware\EnsureInstalledMiddleware;
+use App\Modules\SystemUpdate\Middleware\EnsureDatabaseUpToDateMiddleware;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -27,9 +29,19 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             EnsureInstalledMiddleware::class,
+            EnsureDatabaseUpToDateMiddleware::class,
             SecurityHeadersMiddleware::class,
             HandleInertiaRequests::class,
         ]);
+
+        $middleware->prependToPriorityList(
+            AuthenticatesRequests::class,
+            EnsureDatabaseUpToDateMiddleware::class
+        );
+        $middleware->prependToPriorityList(
+            EnsureDatabaseUpToDateMiddleware::class,
+            EnsureInstalledMiddleware::class
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

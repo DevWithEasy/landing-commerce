@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Models\LandingPageRevision;
+use App\Modules\PageBuilder\Support\AdminAstValidation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -720,7 +721,150 @@ test('admin AST errors are localized without changing paths or accepting unsafe 
         ->assertUnprocessable()->assertJsonValidationErrors('blocks.0.props.html');
     expect($en->json('errors')['blocks.0.props.html'][0])->toBe('Unsanitized <script> tags are strictly forbidden in HTML block.');
     expect($page->revisions()->count())->toBe(0);
-    expect(\App\Modules\PageBuilder\Support\AdminAstValidation::translate('unknown merchant value'))->toBe('unknown merchant value');
-    expect(\App\Modules\PageBuilder\Support\AdminAstValidation::translate("CSS property 'width' must have a scalar value."))->toContain('width', 'scalar');
-    expect(\App\Modules\PageBuilder\Support\AdminAstValidation::translate("z-index value '99' exceeds maximum permitted limit of 50 to prevent clickjacking overlays."))->toContain('99', '50');
+    expect(AdminAstValidation::translate('unknown merchant value'))->toBe('unknown merchant value');
+    expect(AdminAstValidation::translate("CSS property 'width' must have a scalar value."))->toContain('width', 'scalar');
+    expect(AdminAstValidation::translate("z-index value '99' exceeds maximum permitted limit of 50 to prevent clickjacking overlays."))->toContain('99', '50');
+});
+
+test('updating a landing page linked product syncs checkout and product selector blocks safely', function (): void {
+    $page = LandingPage::create([
+        'title' => 'Product Sync Page',
+        'slug' => 'product-sync-page',
+        'status' => 'published',
+        'product_id' => $this->productA->id,
+    ]);
+
+    $revision = LandingPageRevision::create([
+        'landing_page_id' => $page->id,
+        'revision_number' => 1,
+        'ast_content' => [
+            'version' => 1,
+            'blocks' => [
+                [
+                    'id' => 'synced_selector',
+                    'type' => 'ProductSelectorBlock',
+                    'props' => [
+                        'productId' => $this->productA->id,
+                        'productIds' => [$this->productA->id],
+                    ],
+                ],
+                [
+                    'id' => 'nested_wrapper',
+                    'type' => 'ContainerBlock',
+                    'props' => [],
+                    'children' => [
+                        [
+                            'id' => 'empty_checkout',
+                            'type' => 'CodCheckoutBlock',
+                            'props' => [
+                                'productId' => 0,
+                                'productIds' => [],
+                            ],
+                        ],
+                    ],
+                ],
+                [
+                    'id' => 'multi_checkout',
+                    'type' => 'CodCheckoutBlock',
+                    'props' => [
+                        'productId' => $this->productA->id,
+                        'productIds' => [$this->productA->id, $this->productB->id],
+                    ],
+                ],
+                [
+                    'id' => 'opted_out_selector',
+                    'type' => 'ProductSelectorBlock',
+                    'props' => [
+                        'productId' => 0,
+                        'productIds' => [],
+                        'usePageProductFallback' => false,
+                    ],
+                ],
+            ],
+        ],
+    ]);
+    $page->update(['published_revision_id' => $revision->id]);
+
+    $this->actingAs($this->superAdmin)
+        ->from('/admin/landing-pages')
+        ->put('/admin/landing-pages/'.$page->id, [
+            'title' => 'Product Sync Page',
+            'slug' => 'product-sync-page',
+            'status' => 'published',
+            'product_id' => $this->productB->id,
+        ])
+        ->assertRedirect('/admin/landing-pages');
+
+    $page->refresh();
+    $blocks = $revision->fresh()->ast_content['blocks'];
+
+    expect($page->product_id)->toBe($this->productB->id)
+        ->and($blocks[0]['props']['productId'])->toBe($this->productB->id)
+        ->and($blocks[0]['props']['productIds'])->toBe([$this->productB->id])
+        ->and($blocks[1]['children'][0]['props']['productId'])->toBe($this->productB->id)
+        ->and($blocks[1]['children'][0]['props']['productIds'])->toBe([$this->productB->id])
+        ->and($blocks[2]['props']['productIds'])->toBe([$this->productA->id, $this->productB->id])
+        ->and($blocks[3]['props']['productIds'])->toBe([]);
+
+    $this->get('/p/product-sync-page')
+        ->assertOk()
+        ->assertSee($this->productB->title);
+});
+
+test('creating a draft landing page supports optional pre-defined template blocks validated server-side', function (): void {
+    $this->actingAs($this->superAdmin);
+
+    $validTemplateBlocks = [
+        [
+            'id' => 'tpl_hero_1',
+            'type' => 'HeroBlock',
+            'props' => ['headline' => 'Template Launch Offer', 'ctaText' => 'Order Now', 'ctaTarget' => '#cod-checkout'],
+            'styles' => [],
+        ],
+        [
+            'id' => 'tpl_cod_1',
+            'type' => 'CodCheckoutBlock',
+            'props' => ['productId' => $this->productA->id, 'productIds' => [$this->productA->id], 'selectionMode' => 'single'],
+            'styles' => [],
+        ],
+    ];
+
+    $this->from('/admin/landing-pages')
+        ->post('/admin/landing-pages', [
+            'title' => 'Predefined Template Draft',
+            'slug' => 'predefined-template-draft',
+            'status' => 'draft',
+            'product_id' => $this->productA->id,
+            'template_blocks' => $validTemplateBlocks,
+        ])
+        ->assertRedirect('/admin/landing-pages');
+
+    $page = LandingPage::where('slug', 'predefined-template-draft')->firstOrFail();
+    $revision = $page->revisions()->firstOrFail();
+
+    expect($revision->ast_content['blocks'])->toHaveCount(2)
+        ->and($revision->ast_content['blocks'][0]['props']['headline'])->toBe('Template Launch Offer');
+
+    $this->get('/p/predefined-template-draft?preview=1')
+        ->assertOk()
+        ->assertSee('Template Launch Offer')
+        ->assertSee($this->productA->title);
+
+    $unsafeBlocks = [
+        [
+            'id' => 'bad_html',
+            'type' => 'HtmlBlock',
+            'props' => ['html' => '<script>alert(1)</script>'],
+            'styles' => [],
+        ],
+    ];
+
+    $this->postJson('/admin/landing-pages', [
+        'title' => 'Blocked Template Page',
+        'slug' => 'blocked-template-page',
+        'status' => 'draft',
+        'template_blocks' => $unsafeBlocks,
+    ])->assertUnprocessable()->assertJsonValidationErrors('blocks.0.props.html');
+
+    expect(LandingPage::where('slug', 'blocked-template-page')->exists())->toBeFalse();
 });

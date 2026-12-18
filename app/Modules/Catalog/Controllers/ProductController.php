@@ -10,6 +10,7 @@ use App\Modules\Catalog\Actions\UpdateProductAction;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductImage;
+use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Catalog\Requests\StoreProductRequest;
 use App\Modules\Catalog\Requests\UpdateProductRequest;
 use App\Modules\Catalog\Services\VariantMatrixGenerator;
@@ -19,7 +20,9 @@ use App\Support\AdminValidationLanguage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -112,7 +115,7 @@ class ProductController extends Controller
             foreach ($comboFiles as $cIndex => $cFile) {
                 if ($cFile && isset($validated['combo_colors'][$cIndex])) {
                     $uploadResult = $mediaUploadService->upload($cFile, 'products');
-                    $validated['combo_colors'][$cIndex]['image_url'] = \Illuminate\Support\Facades\Storage::disk('public')->url($uploadResult['file_path']);
+                    $validated['combo_colors'][$cIndex]['image_url'] = Storage::disk('public')->url($uploadResult['file_path']);
                 }
             }
         }
@@ -249,7 +252,7 @@ class ProductController extends Controller
             foreach ($comboFiles as $cIndex => $cFile) {
                 if ($cFile && isset($validated['combo_colors'][$cIndex])) {
                     $uploadResult = $mediaUploadService->upload($cFile, 'products');
-                    $validated['combo_colors'][$cIndex]['image_url'] = \Illuminate\Support\Facades\Storage::disk('public')->url($uploadResult['file_path']);
+                    $validated['combo_colors'][$cIndex]['image_url'] = Storage::disk('public')->url($uploadResult['file_path']);
                 }
             }
         }
@@ -400,7 +403,7 @@ class ProductController extends Controller
 
         $product->load(['categories', 'variants', 'images']);
 
-        $duplicated = \Illuminate\Support\Facades\DB::transaction(function () use ($product): Product {
+        $duplicated = DB::transaction(function () use ($product): Product {
             $baseSlug = $product->slug.'-copy';
             $newSlug = $baseSlug;
             $counter = 1;
@@ -431,12 +434,12 @@ class ProductController extends Controller
                 $baseSku = strtoupper($oldVariant->sku.'-COPY');
                 $newSku = $baseSku;
                 $skuCounter = 1;
-                while (\App\Modules\Catalog\Models\ProductVariant::where('sku', $newSku)->exists()) {
+                while (ProductVariant::where('sku', $newSku)->exists()) {
                     $newSku = "{$baseSku}-{$skuCounter}";
                     $skuCounter++;
                 }
 
-                $createdVariant = \App\Modules\Catalog\Models\ProductVariant::create([
+                $createdVariant = ProductVariant::create([
                     'product_id' => $newProduct->id,
                     'sku' => $newSku,
                     'name' => $oldVariant->name,
