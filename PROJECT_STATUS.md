@@ -86,5 +86,6 @@ npm run build
 ## 5. Token-Saving Rules for AI Agents
 
 1. Read **`AGENTS.md`** + **`PROJECT_STATUS.md`** first; consult **`ARCHITECTURE.md`** or **`DEPLOYMENT.md`** only when relevant.
-2. Never scan the whole repo—locate target symbols with search (`Select-String`/`rg`), then read only needed line ranges.
-3. Never invent test results; report exact terminal outputs observed after final edits.
+2. Track release-level changes concisely in **`CHANGELOG.md`** (`[Unreleased]` -> `v1.0.x`); skip reading `CHANGELOG.md` during ordinary coding tasks.
+3. Never scan the whole repo—locate target symbols with search (`Select-String`/`rg`), then read only needed line ranges.
+4. Never invent test results; report exact terminal outputs observed after final edits.

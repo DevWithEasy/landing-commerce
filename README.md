@@ -14,6 +14,7 @@ Enterprise-grade, single-tenant, self-hosted e-commerce & visual landing page bu
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) — Compact module map, CLI/test commands, verified `v1.0.0` baseline, and remaining backlog.
 - [ARCHITECTURE.md](ARCHITECTURE.md) — System architecture, module boundaries, AST security model, and database schema overview.
 - [DEPLOYMENT.md](DEPLOYMENT.md) — cPanel/CloudPanel web installer, VPS checklist, and zero-SSH update packaging workflow.
+- [CHANGELOG.md](CHANGELOG.md) — Version-by-version release notes, bug fixes, and schema upgrade tracking (`v1.0.0+`).
 
 ## Quick Verification
 ```bash
