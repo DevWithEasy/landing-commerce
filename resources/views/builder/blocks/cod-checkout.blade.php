@@ -957,7 +957,16 @@
                                             @foreach ($field['options'] as $option)<option value="{{ $option }}">{{ $option }}</option>@endforeach
                                         </select>
                                     @else
-                                        <input id="{{ $htmlId }}" type="{{ $fieldId === 'phone' ? 'tel' : 'text' }}" name="{{ $inputName }}" maxlength="255" placeholder="{{ $field['placeholder'] ?? '' }}" data-lc-el="input" {!! $inputStyle !!} @if ($field['required']) required @endif @if ($fieldId === 'phone') pattern="(?:\+?88)?01[3-9][0-9]{8}" @endif />
+                                        @php
+                                            $fraudShield = app(\App\Modules\Checkout\Services\FraudShieldService::class);
+                                            $phonePatternAttr = '';
+                                            if ($fieldId === 'phone' && $fraudShield->isPhoneValidationEnabled()) {
+                                                $phonePatternAttr = $fraudShield->phoneValidationMode() === \App\Modules\Checkout\Services\FraudShieldService::PHONE_MODE_INTERNATIONAL
+                                                    ? 'pattern="\+?[0-9\s\-().]{7,30}"'
+                                                    : 'pattern="(?:\+?88)?01[3-9][0-9]{8}"';
+                                            }
+                                        @endphp
+                                        <input id="{{ $htmlId }}" type="{{ $fieldId === 'phone' ? 'tel' : 'text' }}" name="{{ $inputName }}" maxlength="255" placeholder="{{ $field['placeholder'] ?? '' }}" data-lc-el="input" {!! $inputStyle !!} @if ($field['required']) required @endif {!! $phonePatternAttr !!} />
                                     @endif
                                 @endif
                             </div>

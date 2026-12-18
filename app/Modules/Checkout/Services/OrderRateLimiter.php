@@ -17,6 +17,12 @@ class OrderRateLimiter
 
     public const PHONE_DECAY_SECONDS = 300; // 5 minutes
 
+    public function __construct(
+        protected ?FraudShieldService $fraudShield = null
+    ) {
+        $this->fraudShield = $fraudShield ?? app(FraudShieldService::class);
+    }
+
     /**
      * Resolve the cache key for IP rate limiting.
      */
@@ -41,7 +47,12 @@ class OrderRateLimiter
      */
     public function tooManyIpAttempts(string $ip): bool
     {
-        return RateLimiter::tooManyAttempts($this->ipKey($ip), self::IP_MAX_ATTEMPTS);
+        $config = $this->fraudShield->getRateLimitConfig();
+        if (! $config['enabled']) {
+            return false;
+        }
+
+        return RateLimiter::tooManyAttempts($this->ipKey($ip), $config['ip_max']);
     }
 
     /**
@@ -53,7 +64,12 @@ class OrderRateLimiter
             return false;
         }
 
-        return RateLimiter::tooManyAttempts($this->phoneKey($phone), self::PHONE_MAX_ATTEMPTS);
+        $config = $this->fraudShield->getRateLimitConfig();
+        if (! $config['enabled']) {
+            return false;
+        }
+
+        return RateLimiter::tooManyAttempts($this->phoneKey($phone), $config['phone_max']);
     }
 
     /**
@@ -77,7 +93,12 @@ class OrderRateLimiter
      */
     public function hitIp(string $ip): int
     {
-        return RateLimiter::hit($this->ipKey($ip), self::IP_DECAY_SECONDS);
+        $config = $this->fraudShield->getRateLimitConfig();
+        if (! $config['enabled']) {
+            return 0;
+        }
+
+        return RateLimiter::hit($this->ipKey($ip), $config['ip_decay_seconds']);
     }
 
     /**
@@ -89,7 +110,12 @@ class OrderRateLimiter
             return 0;
         }
 
-        return RateLimiter::hit($this->phoneKey($phone), self::PHONE_DECAY_SECONDS);
+        $config = $this->fraudShield->getRateLimitConfig();
+        if (! $config['enabled']) {
+            return 0;
+        }
+
+        return RateLimiter::hit($this->phoneKey($phone), $config['phone_decay_seconds']);
     }
 
     /**

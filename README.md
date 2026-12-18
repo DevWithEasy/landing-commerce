@@ -1,58 +1,24 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Landing Commerce Starter Kit
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Enterprise-grade, single-tenant, self-hosted e-commerce & visual landing page builder built for the Bangladesh market (**Laravel 13**, **PHP 8.3–8.5**, **Inertia.js + React + TypeScript**, **Tailwind CSS v4**, **MySQL 8.0+ / MariaDB 10.6+**).
 
-## About Laravel
+## Key Features
+- **Visual Drag-and-Drop Page Builder:** 42 allowlisted AST blocks with React + Blade SSR parity, AI design generator (HTML/CSS & Editable Blocks via merchant Gemini key), draft/publish revision isolation, multi-product linking, and live Desktop/Mobile template preview.
+- **Bangladesh-Ready E-Commerce Core:** Multi-variant catalog, pessimistic row-locked inventory (`lockForUpdate()`), idempotent COD & multi-item checkout, 64-district / 494-upazila shipping matrix, anti-spam rate limiting/blacklist, and incomplete-order lead capture.
+- **Storefront Customization:** 6 Industry Theme Presets, Multi-Layout Storefront Customizer (homepage, cards, shop, product detail, checkout), Header/Footer Customizer, and Hero Sliders under one **Storefront Design** hub.
+- **Fulfillment & Integrations:** 9-state Order FSM, idempotent restocking (`is_restocked`), 80mm/A4 barcode invoices, Steadfast/Pathao/RedX courier drivers, Greenweb/SSL Wireless/SMSPoh SMS drivers, and Meta/GA4/GTM/TikTok pixel tracking.
+- **Zero-SSH cPanel/CloudPanel Deployment & Updates:** Light-themed `/install` web wizard, WordPress-style schema guard + `/system-update` runner, pure-PHP SQL+media backup center (`/admin/system-update`), and automated SHA-256 release ZIP packaging.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Documentation Map
+- [AGENTS.md](AGENTS.md) — Mandatory coding conventions, security guardrails, and verification rules.
+- [PROJECT_STATUS.md](PROJECT_STATUS.md) — Compact module map, CLI/test commands, verified `v1.0.0` baseline, and remaining backlog.
+- [ARCHITECTURE.md](ARCHITECTURE.md) — System architecture, module boundaries, AST security model, and database schema overview.
+- [DEPLOYMENT.md](DEPLOYMENT.md) — cPanel/CloudPanel web installer, VPS checklist, and zero-SSH update packaging workflow.
+- [CHANGELOG.md](CHANGELOG.md) — Version-by-version release notes, bug fixes, and schema upgrade tracking (`v1.0.0+`).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
+## Quick Verification
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php artisan commerce:preflight
+php artisan test
+npm run type-check && npm run build
 ```
-
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).

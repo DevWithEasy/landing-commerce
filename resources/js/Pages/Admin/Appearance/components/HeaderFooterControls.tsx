@@ -3,6 +3,34 @@ import { ChevronDown } from 'lucide-react';
 
 const inputClass = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200';
 export function Field({ label, value, onChange, type = 'text', maxLength }: { label: string; value: string; onChange: (value: string) => void; type?: string; maxLength?: number }) {
+    if (type === 'color') {
+        const swatchHex = /^#[0-9a-f]{3}$/i.test(value)
+            ? `#${[...value.slice(1)].map(part => part + part).join('')}`
+            : /^#[0-9a-f]{6}$/i.test(value)
+                ? value
+                : '#000000';
+        return (
+            <label className="block text-sm font-medium text-slate-700">
+                {label}
+                <span className="mt-1 flex items-center gap-2">
+                    <input
+                        type="color"
+                        value={swatchHex}
+                        onChange={e => onChange(e.target.value)}
+                        className="h-9 w-11 shrink-0 cursor-pointer rounded-lg border border-slate-300 bg-white p-0.5"
+                    />
+                    <input
+                        type="text"
+                        value={value}
+                        onChange={e => onChange(e.target.value)}
+                        maxLength={maxLength ?? 7}
+                        aria-label={`${label} hex`}
+                        className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-mono uppercase text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+                    />
+                </span>
+            </label>
+        );
+    }
     return <label className="block text-sm font-medium text-slate-700">{label}<input type={type} value={value} onChange={e => onChange(e.target.value)} maxLength={maxLength} className={inputClass} /></label>;
 }
 export function Area({ label, value, onChange, maxLength }: { label: string; value: string; onChange: (value: string) => void; maxLength?: number }) {

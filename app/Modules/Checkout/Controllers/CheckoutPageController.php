@@ -11,6 +11,7 @@ use App\Modules\Catalog\Models\Product;
 use App\Modules\Checkout\Services\CheckoutFields;
 use App\Modules\Checkout\Support\CheckoutFormToken;
 use App\Modules\Orders\Models\Order;
+use App\Modules\PageBuilder\Models\PolicyPage;
 use App\Modules\PageBuilder\Support\LandingPageFunnelConfig;
 use App\Modules\Payments\Models\PaymentMethod;
 use App\Modules\Settings\Services\SettingsService;
@@ -98,6 +99,16 @@ class CheckoutPageController extends Controller
             ->orderBy('sort_order')
             ->get();
 
+        $publishedSlugs = PolicyPage::query()
+            ->where('is_published', true)
+            ->pluck('slug')
+            ->all();
+
+        $termsSlug = collect(['terms', 'terms-conditions', 'terms-and-conditions'])
+            ->first(fn (string $s): bool => in_array($s, $publishedSlugs, true));
+        $privacySlug = collect(['privacy-policy', 'privacy'])
+            ->first(fn (string $s): bool => in_array($s, $publishedSlugs, true));
+
         return Inertia::render('Checkout/Show', [
             'checkoutFields' => $checkoutFields = app(CheckoutFields::class)->global(),
             'checkoutFormToken' => CheckoutFormToken::issue($checkoutFields, null, null),
@@ -110,6 +121,10 @@ class CheckoutPageController extends Controller
             'paymentMethods' => $paymentMethods,
             'theme' => $theme,
             'categories' => $categories,
+            'policyLinks' => [
+                'terms_url' => $termsSlug ? "/pages/{$termsSlug}" : null,
+                'privacy_url' => $privacySlug ? "/pages/{$privacySlug}" : null,
+            ],
         ]);
     }
 

@@ -35,7 +35,7 @@ test('three tabs retain edits, preview changes, save per tab and reset independe
         assert.ok(preview().textContent.includes('-20%'));
         await click(summary('Card elements')); await click([...document.querySelectorAll('label')].find(el=>el.textContent.trim()==='Discount badge').querySelector('input'));
         assert.equal(preview().textContent.includes('-20%'),false);
-        await click(summary('Buttons and labels')); await change(field('Button mode'),'both'); await change(field('Add to cart label'),'আমার কার্ট');
+        await click(summary('Buttons and labels')); await change(field('Button Mode'),'both'); await change(field('Add to cart label'),'আমার কার্ট');
         assert.match(preview().textContent,/আমার কার্ট/);
         await click(textButton('Homepage Sections'));
         const before=[...document.querySelector('[data-testid="homepage-preview"]').children].map(el=>el.textContent);

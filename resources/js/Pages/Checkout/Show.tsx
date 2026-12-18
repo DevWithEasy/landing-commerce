@@ -17,9 +17,16 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StorefrontLayout } from '@/Layouts/StorefrontLayout';
+import { useStorefrontLanguage } from '@/Shared/i18n/storefrontLanguage';
 import { SafeImage } from '@/Shared/SafeImage';
 import { trackAddPaymentInfo, trackInitiateCheckout } from '@/Shared/Tracking';
 import { safeStorefrontColor } from '@/Shared/Storefront/safeLinks';
+import {
+    isNonDefaultVariant,
+    pickDisplayVariant,
+    resolveProductImageUrl,
+    resolveProductPrice,
+} from '@/Shared/Storefront/productPricing';
 import type { CheckoutShowProps, PaymentMethod, ProductVariant, ShippingMethod } from '@/types';
 
 function generateUuid(): string {
@@ -51,10 +58,12 @@ export default function CheckoutShow({
     paymentMethods = [],
     theme,
     categories = [],
+    policyLinks,
     checkoutFields = [],
     checkoutFormToken,
     storefrontProductCheckoutConfigured, storefrontProductCheckout,
 }: CheckoutShowProps) {
+    const { t } = useStorefrontLanguage();
     const custom = storefrontProductCheckoutConfigured ? storefrontProductCheckout?.checkout : null;
     const checkoutLayout = custom?.checkout_layout === 'express_single_column' || custom?.checkout_layout === 'compact_boxed' ? custom.checkout_layout : 'two_column_classic';
     const isExpress = checkoutLayout === 'express_single_column';
@@ -78,7 +87,7 @@ export default function CheckoutShow({
                 if (match) return match;
             }
         }
-        return availableVariants[0] || product.variants[0];
+        return pickDisplayVariant(product) || availableVariants[0] || product.variants[0];
     });
 
     const [quantity, setQuantity] = useState<number>(() => {
@@ -170,15 +179,11 @@ export default function CheckoutShow({
     const orderSubmittedRef = useRef<boolean>(false);
     const lastCapturedRef = useRef<string>('');
 
-    // Unit price and totals calculation
+    // Unit price and totals calculation aligned with Card, PDP, and Cart
     const unitPrice = useMemo(() => {
-        if (!selectedVariant) return 0;
-        const sale = selectedVariant.sale_price;
-        if (sale !== null && sale !== undefined && parseFloat(String(sale)) > 0) {
-            return parseFloat(String(sale));
-        }
-        return parseFloat(String(selectedVariant.regular_price)) || 0;
-    }, [selectedVariant]);
+        if (!product) return 0;
+        return resolveProductPrice(product, selectedVariant).effective;
+    }, [product, selectedVariant]);
 
     const subtotal = useMemo(() => {
         if (isCartMode && cart) {
@@ -202,14 +207,9 @@ export default function CheckoutShow({
         });
     }, []);
 
-    // Primary image resolution
-    const primaryImage = useMemo(() => {
-        if (!product) return null;
-        if (selectedVariant?.id) {
-            const variantImg = product.images.find((img) => img.variant_id === selectedVariant.id);
-            if (variantImg) return variantImg;
-        }
-        return product.images.find((img) => img.is_primary) || product.images[0];
+    // Primary image resolution (including combo colors & primary_image)
+    const primaryImageUrl = useMemo(() => {
+        return resolveProductImageUrl(product, selectedVariant);
     }, [product, selectedVariant]);
 
     // Silent Incomplete Order auto-capture (debounced + pagehide)
@@ -384,6 +384,13 @@ export default function CheckoutShow({
                     for (const [key, val] of Object.entries(data.errors)) {
                         formattedErrors[key] = Array.isArray(val) ? val[0] : String(val);
                     }
+                    if (formattedErrors.phone && !formattedErrors.customer_phone) {
+                        formattedErrors.customer_phone = formattedErrors.phone;
+                    }
+                    if ((formattedErrors.ip_address || formattedErrors.email) && !formattedErrors.general) {
+                        formattedErrors.general =
+                            formattedErrors.ip_address || formattedErrors.email || data.message || '';
+                    }
                     setErrors(formattedErrors);
                 } else {
                     setErrors({ general: data.message || 'ভ্যালিডেশন ত্রুটি ঘটেছে।' });
@@ -401,10 +408,10 @@ export default function CheckoutShow({
                 return;
             }
 
-            setErrors({ general: data.message || 'অর্ডার প্রক্রিয়া করতে সমস্যা হয়েছে।' });
+            setErrors({ general: data.message || t('Unable to process order. Please try again.', 'অর্ডার প্রক্রিয়া করতে সমস্যা হয়েছে।') });
         } catch {
             setErrors({
-                general: 'ইন্টারনেট সংযোগ সমস্যা। অনুগ্রহ করে আবার চেষ্টা করুন।',
+                general: t('Network error. Please check your connection and try again.', 'ইন্টারনেট সংযোগ সমস্যা। অনুগ্রহ করে আবার চেষ্টা করুন।'),
             });
         } finally {
             setIsSubmitting(false);
@@ -412,15 +419,15 @@ export default function CheckoutShow({
     };
 
     return (
-        <StorefrontLayout theme={theme} categories={categories}>
+        <StorefrontLayout theme={theme} categories={categories} hideMobileBottomBar>
             <Head>
-                <title>{`অর্ডার কনফার্ম করুন - ${isCartMode ? 'কার্ট আইটেমস' : product?.title || 'চেকআউট'}`}</title>
+                <title>{`${t('Confirm Order', 'অর্ডার কনফার্ম করুন')} - ${isCartMode ? t('Cart Items', 'কার্ট আইটেমস') : product?.title || t('Checkout', 'চেকআউট')}`}</title>
                 <meta name="robots" content="noindex, nofollow" />
             </Head>
 
             <div className="bg-page py-8 px-4 sm:px-6 lg:px-8">
-                <div data-checkout-layout={checkoutLayout} className={isExpress ? 'max-w-2xl mx-auto' : 'max-w-7xl mx-auto'}>
-                {/* Top Header & 3-Step Progress Stepper matching Velure Reference */}
+                <div data-checkout-layout={checkoutLayout} className={isExpress ? 'max-w-2xl mx-auto' : isCompact ? 'max-w-5xl mx-auto bg-surface/80 sm:rounded-2xl sm:border sm:border-line sm:p-6 shadow-xs' : 'max-w-7xl mx-auto'}>
+                {/* Top Header & 3-Step Progress Stepper */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-7">
                     <div>
                         <h1 className="font-serif text-3xl sm:text-4xl font-bold text-gray-900 tracking-tight">
@@ -441,10 +448,10 @@ export default function CheckoutShow({
                         </div>
                         <div className="w-12 sm:w-20 h-0.5 bg-brand -mt-4" />
                         <div className="flex flex-col items-center">
-                            <div className="w-8 h-8 rounded-full bg-cta text-cta-text flex items-center justify-center shadow-xs ring-4 ring-highlight/20">
+                            <div className="w-8 h-8 rounded-full bg-brand text-brand-text flex items-center justify-center shadow-xs ring-4 ring-brand/20">
                                 <MapPin className="w-4 h-4" />
                             </div>
-                            <span className="text-[11px] font-bold text-price mt-1">Checkout</span>
+                            <span className="text-[11px] font-bold text-heading mt-1">Checkout</span>
                         </div>
                         <div className="w-12 sm:w-20 h-0.5 bg-stone-300 -mt-4" />
                         <div className="flex flex-col items-center">
@@ -503,7 +510,7 @@ export default function CheckoutShow({
                             />
 
                             <div>
-                                <div className="flex items-center gap-2.5 mb-4"><span className="w-6 h-6 rounded-full bg-brand text-brand-text text-xs font-bold flex items-center justify-center">1</span><h2 className="font-serif text-lg font-bold text-gray-900">Contact & Delivery Information</h2></div>
+                                <div className="flex items-center gap-2.5 mb-4"><span className="w-6 h-6 rounded-full bg-brand text-brand-text text-xs font-bold flex items-center justify-center shrink-0">1</span><h2 className="font-serif text-base sm:text-lg font-bold text-gray-900">{t('Contact & Delivery Information', 'যোগাযোগ ও ডেলিভারির তথ্য')}</h2></div>
                                 <div className={isCompact ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-4'}>
                                     {checkoutFields.map((field) => {
                                         const id = `checkout_${field.id}`;
@@ -515,18 +522,19 @@ export default function CheckoutShow({
                                             else if (field.id === 'address') setDeliveryAddress(String(next));
                                             else setCustomFields((all) => ({ ...all, [field.id]: next }));
                                         };
-                                        const css = 'w-full px-3.5 py-2.5 rounded-xl border border-line bg-page/50 focus:ring-2 focus:ring-highlight/20 focus:border-highlight text-sm';
-                                        return <div key={field.id}>
-                                            {field.type === 'checkbox' ? <label htmlFor={id} className="flex items-center gap-2 text-sm"><input id={id} type="checkbox" checked={value === true} onChange={(e) => update(e.target.checked)} required={field.required} /> {field.label} {field.required && '*'}</label> : <>
-                                                <label htmlFor={id} className="block text-xs font-semibold text-gray-700 mb-1.5">{field.label} {field.required && <span className="text-highlight">*</span>}</label>
+                                        const css = 'w-full px-3.5 py-2.5 rounded-xl border border-line bg-page/50 focus:ring-2 focus:ring-brand/20 focus:border-brand text-sm';
+                                        const isWide = field.type === 'textarea' || field.id === 'address' || field.type === 'checkbox';
+                                        return <div key={field.id} className={isWide ? 'sm:col-span-2' : ''}>
+                                            {field.type === 'checkbox' ? <label htmlFor={id} className="flex items-center gap-2 text-sm"><input id={id} type="checkbox" checked={value === true} onChange={(e) => update(e.target.checked)} required={field.required} className="accent-brand text-brand rounded border-stone-300 focus:ring-brand" /> {field.label} {field.required && '*'}</label> : <>
+                                                <label htmlFor={id} className="block text-xs font-semibold text-gray-700 mb-1.5">{field.label} {field.required && <span className="text-price">*</span>}</label>
                                                 {field.type === 'select' ? <select id={id} className={css} value={String(value)} onChange={(e) => update(e.target.value)} required={field.required}><option value="">{field.placeholder || 'Select an option'}</option>{field.options?.map((option) => <option key={option} value={option}>{option}</option>)}</select>
-                                                    : field.type === 'textarea' || field.id === 'address' ? <textarea id={id} className={css} value={String(value)} onChange={(e) => update(e.target.value)} placeholder={field.placeholder || ''} maxLength={2000} required={field.required} />
+                                                    : field.type === 'textarea' || field.id === 'address' ? <textarea id={id} rows={2} className={css} value={String(value)} onChange={(e) => update(e.target.value)} placeholder={field.placeholder || ''} maxLength={2000} required={field.required} />
                                                     : <input id={id} className={css} type={field.id === 'phone' ? 'tel' : 'text'} value={String(value)} onChange={(e) => update(e.target.value)} placeholder={field.placeholder || ''} maxLength={255} required={field.required} />}
                                             </>}
                                             {errors[errorKey] && <p className="text-xs text-rose-600 mt-1">{errors[errorKey]}</p>}
                                         </div>;
                                     })}
-                                    <label className="text-xs font-semibold text-gray-700">Delivery Note (Optional)<input type="text" className="mt-1 w-full rounded-xl border border-line px-3 py-2 text-sm" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="E.g. Call before delivery" /></label>
+                                    <label className="sm:col-span-2 block text-xs font-semibold text-gray-700">{t('Delivery Note (Optional)')}<input type="text" className="mt-1.5 w-full rounded-xl border border-line bg-page/50 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-brand/20 focus:border-brand" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('E.g. Call before delivery', 'যেমন: ডেলিভারির আগে কল করবেন')} /></label>
                                 </div>
                             </div>
 
@@ -538,7 +546,7 @@ export default function CheckoutShow({
                                             2
                                         </span>
                                         <h2 className="font-serif text-lg font-bold text-gray-900">
-                                            Delivery Method
+                                            {t('Shipping & Delivery Method')}
                                         </h2>
                                     </div>
 
@@ -551,15 +559,15 @@ export default function CheckoutShow({
                                                 <Truck className="w-5 h-5 text-emerald-700 shrink-0" />
                                                 <div>
                                                     <div className="text-sm font-bold text-emerald-950">
-                                                        ফ্রি ডেলিভারি (Free Delivery)
+                                                        {t('Free Delivery', 'ফ্রি ডেলিভারি')}
                                                     </div>
                                                     <div className="text-xs text-emerald-700">
-                                                        এই প্রোডাক্টে সারাদেশে সম্পূর্ণ ফ্রি ডেলিভারি প্রযোজ্য
+                                                        {t('Free nationwide delivery applies to this product', 'এই প্রোডাক্টে সারাদেশে সম্পূর্ণ ফ্রি ডেলিভারি প্রযোজ্য')}
                                                     </div>
                                                 </div>
                                             </div>
                                             <span className="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-xs font-extrabold shrink-0">
-                                                ৳0 Free
+                                                ৳0 {t('Free')}
                                             </span>
                                         </div>
                                     ) : (
@@ -579,9 +587,9 @@ export default function CheckoutShow({
                                                             setSelectedShippingMethodId(method.id);
                                                         }
                                                     }}
-                                                    className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-3 focus:outline-none focus:ring-2 focus:ring-highlight/50 ${
+                                                    className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-3 focus:outline-none focus:ring-2 focus:ring-brand/40 ${
                                                         isSelected
-                                                            ? 'border-highlight bg-orange-50/30 ring-1 ring-highlight'
+                                                            ? 'border-brand bg-soft ring-1 ring-brand'
                                                             : 'border-line hover:border-stone-300 bg-surface'
                                                     }`}
                                                 >
@@ -589,18 +597,18 @@ export default function CheckoutShow({
                                                         <div
                                                             className={`w-4 h-4 shrink-0 rounded-full border flex items-center justify-center ${
                                                                 isSelected
-                                                                    ? 'border-highlight bg-cta'
+                                                                    ? 'border-brand bg-brand'
                                                                     : 'border-stone-300 bg-surface'
                                                             }`}
                                                         >
                                                             {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-surface" />}
                                                         </div>
-                                                        <Truck className="w-5 h-5 text-gray-600 shrink-0" />
+                                                        <Truck className="w-5 h-5 text-heading shrink-0" />
                                                         <div className="min-w-0">
-                                                            <div className="text-xs sm:text-sm font-bold text-gray-900 truncate">
+                                                            <div className="text-xs sm:text-sm font-bold text-gray-900 leading-snug">
                                                                 {method.name}
                                                             </div>
-                                                            <div className="text-[11px] text-gray-500 truncate">
+                                                            <div className="text-[11px] text-gray-500 leading-snug">
                                                                 {method.delivery_time || method.description || 'Standard delivery'}
                                                             </div>
                                                         </div>
@@ -626,11 +634,11 @@ export default function CheckoutShow({
                                         {hasFreeShipping || shippingMethods.length > 0 ? '3' : '2'}
                                     </span>
                                     <h2 className="font-serif text-lg font-bold text-gray-900">
-                                        Payment Method
+                                        {t('Payment Method')}
                                     </h2>
                                 </div>
 
-                                <div role="radiogroup" aria-label="Payment Method" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                <div role="radiogroup" aria-label="Payment Method" className={`grid gap-3 ${activePaymentMethods.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
                                     {activePaymentMethods.map((pm: PaymentMethod) => {
                                         const isSelected = selectedPaymentMethod === pm.code;
                                         return (
@@ -650,16 +658,16 @@ export default function CheckoutShow({
                                                         trackAddPaymentInfo(pm.code, grandTotal);
                                                     }
                                                 }}
-                                                className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-start gap-2.5 focus:outline-none focus:ring-2 focus:ring-highlight/50 ${
+                                                className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-start gap-2.5 focus:outline-none focus:ring-2 focus:ring-brand/40 ${
                                                     isSelected
-                                                        ? 'border-highlight bg-orange-50/30 ring-1 ring-highlight'
+                                                        ? 'border-brand bg-soft ring-1 ring-brand'
                                                         : 'border-line hover:border-stone-300 bg-surface'
                                                 }`}
                                             >
                                                 <div
                                                     className={`w-4 h-4 mt-0.5 shrink-0 rounded-full border flex items-center justify-center ${
                                                         isSelected
-                                                            ? 'border-highlight bg-cta'
+                                                            ? 'border-brand bg-brand'
                                                             : 'border-stone-300 bg-surface'
                                                     }`}
                                                 >
@@ -670,13 +678,13 @@ export default function CheckoutShow({
                                                         {pm.code === 'cod' ? (
                                                             <Wallet className="w-4 h-4 text-heading shrink-0" />
                                                         ) : (
-                                                            <CreditCard className="w-4 h-4 text-highlight shrink-0" />
+                                                            <CreditCard className="w-4 h-4 text-brand shrink-0" />
                                                         )}
-                                                        <span className="text-xs font-bold text-gray-900 truncate">
+                                                        <span className="text-xs sm:text-sm font-bold text-gray-900 leading-snug">
                                                             {pm.name}
                                                         </span>
                                                     </div>
-                                                    <p className="text-[11px] text-gray-500 mt-0.5 line-clamp-2">
+                                                    <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">
                                                         {pm.description || (pm.code === 'cod' ? 'Pay when you receive your order' : 'Manual mobile/online payment')}
                                                     </p>
                                                 </div>
@@ -744,17 +752,25 @@ export default function CheckoutShow({
                                         type="checkbox"
                                         checked={agreedTerms}
                                         onChange={(e) => setAgreedTerms(e.target.checked)}
-                                        className="rounded border-stone-300 text-highlight focus:ring-highlight accent-highlight"
+                                        className="rounded border-stone-300 text-brand focus:ring-brand accent-brand"
                                     />
                                     <span>
                                         I agree to the{' '}
-                                        <Link href="/page/terms-conditions" className="text-heading font-semibold underline">
-                                            Terms &amp; Conditions
-                                        </Link>{' '}
+                                        {policyLinks?.terms_url !== null ? (
+                                            <Link href={policyLinks?.terms_url || '/pages/terms'} className="text-heading font-semibold underline">
+                                                Terms &amp; Conditions
+                                            </Link>
+                                        ) : (
+                                            <span className="text-heading font-semibold">Terms &amp; Conditions</span>
+                                        )}{' '}
                                         and{' '}
-                                        <Link href="/page/privacy-policy" className="text-heading font-semibold underline">
-                                            Privacy Policy
-                                        </Link>
+                                        {policyLinks?.privacy_url !== null ? (
+                                            <Link href={policyLinks?.privacy_url || '/pages/privacy-policy'} className="text-heading font-semibold underline">
+                                                Privacy Policy
+                                            </Link>
+                                        ) : (
+                                            <span className="text-heading font-semibold">Privacy Policy</span>
+                                        )}
                                         .
                                     </span>
                                 </label>
@@ -768,11 +784,11 @@ export default function CheckoutShow({
                                     {isSubmitting ? (
                                         <>
                                             <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                                            <span>Processing...</span>
+                                            <span>{t('Processing...', 'অর্ডার জমা হচ্ছে...')}</span>
                                         </>
                                     ) : (
                                         <>
-                                            <span>{custom?.submit_button_label || 'Place Order'} ({formatBdt(grandTotal)})</span>
+                                            <span>{custom?.submit_button_label || t('Place Order')} ({formatBdt(grandTotal)})</span>
                                             <ArrowRight className="w-4 h-4" />
                                         </>
                                     )}
@@ -787,14 +803,14 @@ export default function CheckoutShow({
                         <SummaryContainer open={isExpress ? true : undefined} className={`bg-surface rounded-xl border border-line/80 ${isCompact ? 'p-4' : 'p-6'}`}>
                             {isExpress ? (
                                 <summary className="flex cursor-pointer items-center justify-between gap-3 text-sm font-bold text-ink pb-3 mb-4 border-b border-stone-100">
-                                    <span>Order Summary · {(isCartMode && cart ? cart.total_items : quantity)} {(isCartMode && cart ? cart.total_items : quantity) === 1 ? 'item' : 'items'}</span>
+                                    <span>{t('Order Summary')} · {(isCartMode && cart ? cart.total_items : quantity)} {(isCartMode && cart ? cart.total_items : quantity) === 1 ? t('item', 'টি') : t('items', 'টি')}</span>
                                     <span>{formatBdt(grandTotal)}</span>
                                 </summary>
                             ) : (
                                 <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-stone-100">
-                                    <h3 className="font-serif text-lg font-bold text-gray-900">Order Summary</h3>
+                                    <h3 className="font-serif text-lg font-bold text-gray-900">{t('Order Summary')}</h3>
                                     <span className="text-xs font-medium text-gray-500">
-                                        {isCartMode && cart ? `${cart.total_items} Items` : `${quantity} Item${quantity > 1 ? 's' : ''}`}
+                                        {isCartMode && cart ? `${cart.total_items} ${t('Items', 'টি পণ্য')}` : `${quantity} ${t('Item', 'টি পণ্য')}`}
                                     </span>
                                 </div>
                             )}
@@ -843,8 +859,8 @@ export default function CheckoutShow({
                                         <div className="flex items-center gap-3 min-w-0">
                                             <div className="w-16 h-16 rounded-xl bg-soft overflow-hidden shrink-0">
                                                 <SafeImage
-                                                    src={primaryImage ? (primaryImage.thumb_url || primaryImage.url) : null}
-                                                    alt={primaryImage?.alt_text || product.title}
+                                                    src={primaryImageUrl}
+                                                    alt={product.title}
                                                     className="w-full h-full object-cover"
                                                     fallbackIconSize="w-6 h-6"
                                                     fallbackText=""
@@ -859,7 +875,7 @@ export default function CheckoutShow({
                                                         {comboSummary}
                                                     </p>
                                                 ) : (
-                                                    selectedVariant && (
+                                                    selectedVariant && isNonDefaultVariant(selectedVariant) && (
                                                         <p className="text-[11px] text-gray-500 mt-0.5">
                                                             {selectedVariant.name}
                                                         </p>
@@ -919,7 +935,7 @@ export default function CheckoutShow({
                                                             onClick={() => setSelectedVariant(v)}
                                                             className={`p-2 text-left rounded-xl border text-xs transition-all ${
                                                                 isSelected
-                                                                    ? 'border-highlight bg-orange-50/40 text-price font-bold'
+                                                                    ? 'border-brand bg-soft text-heading font-bold'
                                                                     : 'border-line hover:border-stone-300 text-gray-700'
                                                             } ${isOutOfStock ? 'opacity-40 cursor-not-allowed bg-stone-50' : 'cursor-pointer'}`}
                                                         >
@@ -961,9 +977,9 @@ export default function CheckoutShow({
                             </div>
                         </SummaryContainer>
 
-                        {/* Soft Green Trust Card matching Velure Reference */}
+                        {/* Theme-tinted Trust Card */}
                         {(custom?.show_trust_note ?? true) && (
-                        <div className="bg-emerald-50/70 border border-emerald-200/70 rounded-2xl p-5 space-y-3.5">
+                        <div className="bg-soft border border-line rounded-2xl p-5 space-y-3.5">
                             {custom?.trust_note_text && <p className="text-xs text-gray-700">{custom.trust_note_text}</p>}
                             <div className="flex items-start gap-3">
                                 <Truck className="w-5 h-5 text-heading shrink-0 mt-0.5" />

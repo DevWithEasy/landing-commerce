@@ -31,17 +31,17 @@ export function SafeImage({
     if (!src || hasError) {
         return (
             <div
-                className={`flex flex-col items-center justify-center p-2 text-center select-none bg-gray-50/80 w-full h-full text-gray-400 ${fallbackClassName}`}
+                className={`flex flex-col items-center justify-center p-2 text-center select-none bg-stone-100 w-full h-full text-stone-400 ${fallbackClassName}`}
                 title={alt}
                 aria-label={alt}
             >
                 {fallbackIcon ? (
                     fallbackIcon
                 ) : (
-                    <Package className={`${fallbackIconSize} mb-1 text-gray-300 shrink-0`} />
+                    <Package className={`${fallbackIconSize} ${fallbackText ? 'mb-1 ' : ''}text-stone-400 shrink-0`} />
                 )}
                 {fallbackText ? (
-                    <span className="text-[10px] font-medium leading-none text-gray-400 truncate max-w-full">
+                    <span className="text-[10px] font-medium leading-none text-stone-500 truncate max-w-full">
                         {fallbackText}
                     </span>
                 ) : null}

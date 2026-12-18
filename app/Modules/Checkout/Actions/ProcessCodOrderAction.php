@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Checkout\Actions;
 
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Catalog\Support\ProductPricing;
 use App\Modules\Checkout\Exceptions\InsufficientStockException;
-use App\Modules\Checkout\Rules\BdPhoneRule;
 use App\Modules\Checkout\Services\BlacklistService;
+use App\Modules\Checkout\Services\FraudShieldService;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderHistory;
 use App\Modules\Orders\Models\OrderItem;
@@ -26,9 +27,11 @@ class ProcessCodOrderAction
 {
     public function __construct(
         protected ShippingCalculatorService $shippingCalculator,
-        protected ?BlacklistService $blacklistService = null
+        protected ?BlacklistService $blacklistService = null,
+        protected ?FraudShieldService $fraudShield = null
     ) {
         $this->blacklistService = $blacklistService ?? app(BlacklistService::class);
+        $this->fraudShield = $fraudShield ?? app(FraudShieldService::class);
     }
 
     /**
@@ -57,13 +60,27 @@ class ProcessCodOrderAction
         }
 
         $rawPhone = (string) ($data['customer_phone'] ?? '');
-        if (! preg_match(BdPhoneRule::PATTERN, trim($rawPhone))) {
-            throw new InvalidArgumentException('A valid 11-digit Bangladeshi mobile number is required.');
+        if (! $this->fraudShield->isValidPhone($rawPhone)) {
+            $message = $this->fraudShield->phoneValidationMode() === FraudShieldService::PHONE_MODE_INTERNATIONAL
+                ? 'A valid international phone number is required.'
+                : 'A valid 11-digit Bangladeshi mobile number is required.';
+            throw new InvalidArgumentException($message);
         }
-        $normalizedPhone = BdPhoneRule::normalize($rawPhone);
+        $normalizedPhone = $this->fraudShield->normalizePhone($rawPhone);
 
         if ($this->blacklistService->isBlacklisted($normalizedPhone)) {
-            throw new InvalidArgumentException('This phone number is blocked from placing orders.');
+            throw new InvalidArgumentException($this->fraudShield->appendContactHelp('This phone number is blocked from placing orders.'));
+        }
+
+        if ($ipAddress !== null && $this->fraudShield->isIpBlocked($ipAddress)) {
+            throw new InvalidArgumentException($this->fraudShield->appendContactHelp('Orders from this IP address are currently blocked.'));
+        }
+
+        $candidateEmail = isset($data['customer_email']) && is_string($data['customer_email'])
+            ? trim($data['customer_email'])
+            : null;
+        if ($candidateEmail !== null && $this->fraudShield->isEmailBlocked($candidateEmail)) {
+            throw new InvalidArgumentException($this->fraudShield->appendContactHelp('This email address is blocked from placing orders.'));
         }
 
         if (empty(trim($data['delivery_address'] ?? ''))) {
@@ -204,7 +221,10 @@ class ProcessCodOrderAction
                     }
 
                     // Price and multiplication are performed in integer cents, never client prices.
-                    $unitCents = self::moneyToCents((string) ($variant->sale_price ?? $variant->regular_price));
+                    $resolvedUnit = $variant->product
+                        ? ProductPricing::resolve($variant->product, $variant)['effective']
+                        : (float) ($variant->sale_price ?? $variant->regular_price);
+                    $unitCents = self::moneyToCents((string) $resolvedUnit);
                     if ($item['is_bump'] && $bump['offer_price'] !== null) {
                         $unitCents = min($unitCents, self::moneyToCents($bump['offer_price']));
                     }

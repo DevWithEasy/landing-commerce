@@ -42,7 +42,7 @@ test('configured header and footer render safe settings, actions and mobile menu
         assert.equal(document.querySelector('header').className.includes('sticky'),false); assert.equal(document.querySelector('header').style.backgroundColor,'rgb(238, 238, 238)');
         assert.ok(document.querySelector('a[href="/pages/privacy-policy"]'));
         await act(async () => document.querySelector('[aria-label="Open navigation menu"]').click());
-        const drawer = document.querySelector('[aria-label="মোবাইল নেভিগেশন মেনু"]'); assert.ok(drawer); assert.match(drawer.textContent,/Our offer/); assert.match(drawer.textContent,/Fashion/);
+        const drawer = document.querySelector('[aria-label="Mobile navigation menu"]'); assert.ok(drawer); assert.match(drawer.textContent,/Our offer/); assert.match(drawer.textContent,/Fashion/);
         await act(async () => document.querySelector('[aria-label="Close menu"]').click());
         await act(async () => document.querySelector('[aria-label="Toggle search"]').click()); assert.ok(document.querySelector('input[placeholder="Search for products..."]'));
         await act(async () => document.querySelector('[aria-label="Open Shopping Cart"]').click()); assert.ok(document.querySelector('[role="dialog"]'));
@@ -56,7 +56,7 @@ test('disabled header elements stay hidden and independent header/footer configu
     try {
         await render(root); assert.equal(document.body.textContent.includes('Custom offer'),false);
         assert.equal(document.querySelector('[aria-label="Toggle search"]'),null); assert.equal(document.querySelector('[aria-label="Open Shopping Cart"]'),null);
-        assert.equal(document.querySelector('[aria-label="Wishlist"]'),null); assert.ok(document.querySelector('header > div').className.includes('lg:grid-cols-3'));
+        assert.equal(document.querySelector('[aria-label="Wishlist"]'),null); assert.ok(document.querySelector('header > div').className.includes('lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]'));
         assert.match(document.body.textContent,/Subscribe & Get Offers/);
     } finally { await act(async () => root.unmount()); }
 });
@@ -72,5 +72,34 @@ test('classic layout and banner content render safely', async () => {
         assert.ok(document.querySelector('header > .hidden.lg\\:block'));
         assert.ok(document.querySelector('a[href="https://example.org/pay"] img[alt="Payment choices"]'));
         assert.equal(document.querySelector('footer script'), null); assert.match(document.querySelector('footer').textContent, /<script>unsafe<\/script>/);
+    } finally { await act(async () => root.unmount()); }
+});
+
+test('configured footer hides empty link columns, wraps dark logo safely, and storefrontLanguage switches fixed UI copy', async () => {
+    const withEmptyLinksAndLogo = structuredClone(footer);
+    withEmptyLinksAndLogo.columns_count = 3;
+    withEmptyLinksAndLogo.columns[0].show_logo = true;
+    withEmptyLinksAndLogo.columns.push({ ...column('empty-shop', 'links', 'Empty Shop'), links: [] });
+    const bnHead = structuredClone(head);
+    bnHead.branding.logo_url = '/storage/logo.png';
+    globalThis.pageProps = {
+        ...base,
+        storefrontLanguage: 'bn',
+        storefrontLanguageSwitcher: true,
+        storefrontHeader: bnHead,
+        storefrontFooter: withEmptyLinksAndLogo,
+        storefrontHeaderConfigured: true,
+        storefrontFooterConfigured: true,
+    };
+    globalThis.requests = [];
+    const root = createRoot(document.getElementById('root'));
+    try {
+        await render(root);
+        assert.equal(document.body.textContent.includes('Empty Shop'), false);
+        const footerLogoWrapper = document.querySelector('footer img[src="/storage/logo.png"]')?.closest('div');
+        assert.ok(footerLogoWrapper && footerLogoWrapper.className.includes('bg-white/95'));
+        assert.match(document.body.textContent, /হোম/);
+        assert.match(document.body.textContent, /কার্ট/);
+        assert.ok(document.querySelector('[aria-label="Language switcher"]'));
     } finally { await act(async () => root.unmount()); dom.window.close(); }
 });

@@ -33,6 +33,7 @@ test('all six presets provide valid sanitized design options and accessible butt
             expect((max($a, $b) + 0.05) / (min($a, $b) + 0.05))->toBeGreaterThanOrEqual(4.5);
         }
         expect($preset['name'])->toHaveKeys(['en', 'bn'])->and($preset['best_for']['en'])->not->toBeEmpty()
+            ->and($preset['product_card']['button_mode'])->toBe('both')
             ->and(array_keys($preset['storefront_colors']))->toBe(array_keys(SettingsService::STOREFRONT_COLOR_DEFAULTS))
             ->and($preset['homepage_order'])->toHaveCount(7);
         app(ApplyIndustryThemePresetAction::class)->execute($preset['id']);

@@ -328,7 +328,7 @@ export default function LandingPagesIndex({
             title={bn ? 'ল্যান্ডিং পেজ' : 'Landing Pages'}
             subtitle={bn ? 'পণ্যের ল্যান্ডিং পেজ ডিজাইন, প্রকাশ ও পরিচালনা করুন।' : 'Design, publish, and manage high-converting single-product landing pages.'}
             actions={
-                <Button onClick={openCreate} className="inline-flex items-center space-x-2">
+                <Button variant="accent" onClick={openCreate} className="inline-flex items-center space-x-2">
                     <Plus className="w-4 h-4" />
                     <span>{bn ? "ল্যান্ডিং পেজ তৈরি করুন" : "Create Landing Page"}</span>
                 </Button>
@@ -423,7 +423,7 @@ export default function LandingPagesIndex({
                                     ? (bn ? 'আপনার অনুসন্ধানে কোনো ল্যান্ডিং পেজ পাওয়া যায়নি।' : 'No landing pages match your search criteria.')
                                     : (bn ? 'শুরু করতে আপনার প্রথম ল্যান্ডিং পেজ তৈরি করুন।' : 'Create your first high-converting landing page to boost sales.')}
                             </p>
-                            <Button onClick={openCreate} className="text-xs">
+                            <Button variant="accent" onClick={openCreate} className="text-xs">
                                 <Plus className="w-3.5 h-3.5 mr-1" />
                                 {bn ? 'ল্যান্ডিং পেজ তৈরি করুন' : 'Create Landing Page'}
                             </Button>

@@ -60,10 +60,26 @@ class UpdateSettingsRequest extends FormRequest
             'store_name' => ['nullable', 'string', 'max:100'],
             'store_phone' => ['nullable', 'string', 'max:50'],
             'store_whatsapp' => ['nullable', 'string', 'max:50'],
+            'store_language' => ['nullable', 'string', 'in:en,bn'],
+            'store_language_switcher' => ['nullable', 'boolean'],
 
             // Customer-owned AI Design Generator
             'ai_gemini_api_key' => ['nullable', 'string', 'max:2048'],
             'ai_enabled' => ['nullable', 'boolean'],
+
+            // Fraud Shield & Protection Rules
+            'fraud_phone_validation_enabled' => ['nullable', 'boolean'],
+            'fraud_phone_validation_mode' => ['nullable', 'string', 'in:bd_mobile,international'],
+            'fraud_block_phones_enabled' => ['nullable', 'boolean'],
+            'fraud_blocked_phones' => ['nullable', 'string', 'max:20000'],
+            'fraud_block_emails_enabled' => ['nullable', 'boolean'],
+            'fraud_blocked_emails' => ['nullable', 'string', 'max:20000'],
+            'fraud_block_ips_enabled' => ['nullable', 'boolean'],
+            'fraud_blocked_ips' => ['nullable', 'string', 'max:20000'],
+            'fraud_restrict_multiple_orders' => ['nullable', 'boolean'],
+            'fraud_multiple_orders_hours' => ['nullable', 'integer', 'min:1', 'max:168'],
+            'fraud_multiple_orders_limit' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'fraud_error_contact_phone' => ['nullable', 'string', 'max:30'],
         ];
     }
 

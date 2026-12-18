@@ -6,6 +6,7 @@ namespace App\Modules\Cart\Models;
 
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Catalog\Support\ProductPricing;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -54,6 +55,12 @@ class CartItem extends Model
         }
 
         $variant = $this->variant;
+        $product = $this->product;
+
+        if ($product) {
+            return ProductPricing::resolve($product, $variant)['effective'];
+        }
+
         $sale = $variant->sale_price;
 
         if ($sale !== null && (float) $sale > 0 && (float) $sale < (float) $variant->regular_price) {

@@ -48,6 +48,7 @@ class CommercePackageReleaseCommand extends Command
         'config/',
         'database/',
         'public/build/',
+        'public/placeholder.png',
         'resources/',
         'routes/',
         'vendor/',

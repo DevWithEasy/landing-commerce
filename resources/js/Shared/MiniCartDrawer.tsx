@@ -10,6 +10,7 @@ import {
     X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useStorefrontLanguage } from '@/Shared/i18n/storefrontLanguage';
 import type { CartItemData, CartSummary } from '@/types/cart';
 import { SafeImage } from './SafeImage';
 
@@ -33,6 +34,7 @@ export function MiniCartDrawer({
     cart,
     onCartChange,
 }: MiniCartDrawerProps) {
+    const { t } = useStorefrontLanguage();
     const [loadingItemId, setLoadingItemId] = useState<number | null>(null);
     const [isClearing, setIsClearing] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -176,9 +178,9 @@ export function MiniCartDrawer({
                                 <ShoppingBag className="w-4 h-4" />
                             </div>
                             <div>
-                                <h2 className="text-base font-serif font-bold text-heading">আপনার শপিং কার্ট</h2>
+                                <h2 className="text-base font-serif font-bold text-heading">{t('Your Shopping Cart')}</h2>
                                 <p className="text-xs text-muted font-medium">
-                                    মোট {cart.total_items} টি পণ্য যুক্ত আছে
+                                    {t(`${cart.total_items} item${cart.total_items === 1 ? '' : 's'} in cart`, `মোট ${cart.total_items} টি পণ্য যুক্ত আছে`)}
                                 </p>
                             </div>
                         </div>
@@ -208,16 +210,16 @@ export function MiniCartDrawer({
                                 <div className="w-16 h-16 bg-page border border-line rounded-full flex items-center justify-center text-stone-400 mb-4">
                                     <ShoppingBag className="w-8 h-8" />
                                 </div>
-                                <h3 className="text-base font-serif font-bold text-heading mb-1">কার্টটি বর্তমানে খালি</h3>
+                                <h3 className="text-base font-serif font-bold text-heading mb-1">{t('Your Cart is Empty')}</h3>
                                 <p className="text-xs text-muted max-w-xs mb-6">
-                                    আপনার পছন্দের পণ্য বাছাই করে কার্টে যোগ করুন এবং কেনাকাটা শুরু করুন।
+                                    {t('Add Your Favorite Products')}
                                 </p>
                                 <button
                                     type="button"
                                     onClick={onClose}
                                     className="px-6 py-2.5 bg-cta hover:bg-cta-hover text-cta-text rounded-lg text-xs font-semibold transition"
                                 >
-                                    শপিং শুরু করুন
+                                    {t('Start Shopping')}
                                 </button>
                             </div>
                         ) : (
@@ -259,7 +261,7 @@ export function MiniCartDrawer({
                                                             type="button"
                                                             onClick={() => handleRemoveItem(item.id)}
                                                             className="text-stone-400 hover:text-rose-600 p-1 rounded-md transition"
-                                                            title="পণ্যটি মুছে ফেলুন"
+                                                            title={t('Remove item')}
                                                             aria-label="Remove item"
                                                         >
                                                             <Trash2 className="w-3.5 h-3.5" />
@@ -268,7 +270,7 @@ export function MiniCartDrawer({
 
                                                     {item.variant_name && (
                                                         <p className="text-[11px] text-muted font-medium">
-                                                            ভ্যারিয়েন্ট: {item.variant_name}
+                                                            {t('Variant')}: {item.variant_name}
                                                         </p>
                                                     )}
 
@@ -343,14 +345,14 @@ export function MiniCartDrawer({
                         <div className="p-4 sm:p-5 border-t border-line bg-surface space-y-3 z-10">
                             {/* Subtotal */}
                             <div className="flex items-center justify-between text-sm">
-                                <span className="font-semibold text-body">সাবটোটাল</span>
+                                <span className="font-semibold text-body">{t('Subtotal')}</span>
                                 <span className="text-lg font-bold text-price">
                                     {formatBdt(cart.subtotal)}
                                 </span>
                             </div>
 
                             <p className="text-[11px] text-stone-400">
-                                * ডেলিভারি চার্জ চেকআউটের সময় আপনার ঠিকানার উপর ভিত্তি করে নির্ধারিত হবে।
+                                {t('* Delivery charges will be calculated based on your address at checkout.', '* ডেলিভারি চার্জ চেকআউটের সময় আপনার ঠিকানার উপর ভিত্তি করে নির্ধারিত হবে।')}
                             </p>
 
                             {/* Buttons */}
@@ -360,7 +362,7 @@ export function MiniCartDrawer({
                                     onClick={onClose}
                                     className="flex items-center justify-center gap-1.5 h-10 px-4 bg-surface border border-stone-300 hover:border-brand hover:bg-page text-heading rounded-lg text-xs font-semibold transition"
                                 >
-                                    <span>কার্ট পেইজ</span>
+                                    <span>{t('View Cart')}</span>
                                 </Link>
 
                                 <Link
@@ -368,7 +370,7 @@ export function MiniCartDrawer({
                                     onClick={onClose}
                                     className="flex items-center justify-center gap-1.5 h-10 px-4 bg-cta hover:bg-cta-hover text-cta-text rounded-lg text-xs font-semibold transition"
                                 >
-                                    <span>অর্ডার করুন</span>
+                                    <span>{t('Order Now')}</span>
                                     <ArrowRight className="w-3.5 h-3.5" />
                                 </Link>
                             </div>
@@ -379,7 +381,7 @@ export function MiniCartDrawer({
                                 disabled={isClearing}
                                 className="w-full text-center text-[11px] text-stone-400 hover:text-rose-600 transition font-medium"
                             >
-                                কার্ট খালি করুন
+                                {t('Clear Cart')}
                             </button>
                         </div>
                     )}

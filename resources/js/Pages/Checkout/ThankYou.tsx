@@ -72,7 +72,7 @@ export default function ThankYou({ order, merchantWhatsapp, thankYouOverride }: 
 
     return (
         <StorefrontLayout>
-            <div className="py-10 px-4 sm:px-6 lg:px-8 font-sans">
+            <div className="py-10 px-4 sm:px-6 lg:px-8">
                 <Head>
                     <title>{`অর্ডার সফল হয়েছে - #${order.order_number}`}</title>
                     <meta name="robots" content="noindex, nofollow" />
@@ -89,7 +89,7 @@ export default function ThankYou({ order, merchantWhatsapp, thankYouOverride }: 
                         অর্ডার সফলভাবে গ্রহণ করা হয়েছে
                     </span>
 
-                    <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink tracking-tight">
+                    <h1 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
                         {thankYouOverride?.custom_title || `ধন্যবাদ, ${order.customer_name}!`}
                     </h1>
 
@@ -133,7 +133,7 @@ export default function ThankYou({ order, merchantWhatsapp, thankYouOverride }: 
                 <div className="bg-surface rounded-xl border border-line/80 p-6 sm:p-8 space-y-6">
                     {/* Items Snapshot */}
                     <div>
-                        <h2 className="font-serif text-lg font-bold text-ink mb-3 flex items-center gap-2">
+                        <h2 className="text-lg font-bold text-ink mb-3 flex items-center gap-2">
                             <PackageCheck className="w-5 h-5 text-highlight" />
                             <span>অর্ডারকৃত পণ্যসমূহ</span>
                         </h2>
@@ -214,7 +214,7 @@ export default function ThankYou({ order, merchantWhatsapp, thankYouOverride }: 
 
                     {/* Customer & Delivery Address Snapshot */}
                     <div>
-                        <h2 className="font-serif text-lg font-bold text-ink mb-3 flex items-center gap-2">
+                        <h2 className="text-lg font-bold text-ink mb-3 flex items-center gap-2">
                             <MapPin className="w-5 h-5 text-highlight" />
                             <span>ডেলিভারি ঠিকানা ও গ্রাহক তথ্য</span>
                         </h2>

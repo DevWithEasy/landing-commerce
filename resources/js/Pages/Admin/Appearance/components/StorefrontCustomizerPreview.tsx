@@ -6,7 +6,7 @@ import { sectionName, type Translate } from './StorefrontCustomizerControls';
 const color = (value: string, fallback: string) => /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) ? value : fallback;
 const badge = (bg: string, text: string): CSSProperties => ({backgroundColor:color(bg,'#f96d16'),color:color(text,'#ffffff')});
 
-export function CardPreview({config: c, t}: {config: StorefrontProductCardConfig; t: Translate}) {
+export function CardPreview({config: c, t, viewport = 'desktop'}: {config: StorefrontProductCardConfig; t: Translate; viewport?: 'desktop' | 'mobile'}) {
     const co = c.colors;
     const cardStyle: CSSProperties = {backgroundColor:color(co.card_bg,'#fff'),borderColor:color(co.card_border,'#e7e5e4'),color:color(co.title_color,'#1c1917'),textAlign:c.text_align};
     const radius = {none:'rounded-none',md:'rounded-md',xl:'rounded-xl','2xl':'rounded-2xl'}[c.border_radius];
@@ -16,23 +16,35 @@ export function CardPreview({config: c, t}: {config: StorefrontProductCardConfig
         ? {border:`1px solid ${color(bg,'#f96d16')}`,color:color(bg,'#f96d16'),backgroundColor:'transparent'}
         : {backgroundColor:color(bg,'#f96d16'),color:color(text,'#fff')};
     const variant = c.card_variant ?? 'classic';
-    return <div className={`group mx-auto max-w-56 overflow-hidden ${radius} ${variant === 'editorial_minimal' ? 'border border-transparent' : style}`} style={cardStyle} data-testid="card-preview" data-preview-card-variant={variant}>
-        {variant === 'tech_spec' && <div className="flex justify-between border-b px-2 py-1 text-xs"><span>{t('In stock','স্টকে আছে')}</span><span>−20%</span></div>}
-        <div className={`relative overflow-hidden bg-slate-100 ${aspect}`}><div className={`flex h-full items-center justify-center text-4xl text-slate-300 transition-transform ${c.hover_zoom ? 'group-hover:scale-105' : ''}`} aria-hidden="true">◇</div>
-            {c.show_discount_badge && <span className="absolute left-2 top-2 rounded-full px-2 py-1 text-xs" style={badge(co.badge_bg,co.badge_text)}>{variant === 'bazaar_express' ? 'Save ৳200' : '-20%'}</span>}
-            {c.show_wishlist && <span className="absolute right-2 top-2 rounded-full bg-white p-2 text-slate-600"><Heart aria-label={t('Wishlist','উইশলিস্ট')} className="h-4 w-4" /></span>}
-            {c.show_stock_badge && <span className="absolute bottom-2 left-2 rounded bg-slate-800 px-2 py-1 text-xs text-white">{c.out_of_stock_label}</span>}
+    const buttonLayout = viewport === 'mobile' ? (c.mobile_button_layout ?? 'two_rows') : (c.desktop_button_layout ?? 'same_row');
+    const isDualButtons = c.button_mode === 'both';
+    const buttonGrid = isDualButtons ? (buttonLayout === 'two_rows' ? 'grid-cols-1' : 'grid-cols-2') : 'grid-cols-1';
+    const singleCard = (compact: boolean) => <div className={`group overflow-hidden ${radius} ${variant === 'editorial_minimal' ? 'border border-transparent' : style}`} style={cardStyle} data-testid={compact ? undefined : 'card-preview'} data-preview-card-variant={variant}>
+        {variant === 'tech_spec' && <div className="flex justify-between border-b px-2 py-1 text-[10px]"><span>{t('In stock','স্টকে আছে')}</span><span>−20%</span></div>}
+        <div className={`relative overflow-hidden bg-slate-100 ${aspect}`}><div className={`flex h-full items-center justify-center ${compact ? 'text-2xl' : 'text-4xl'} text-slate-300 transition-transform ${c.hover_zoom ? 'group-hover:scale-105' : ''}`} aria-hidden="true">◇</div>
+            {c.show_discount_badge && <span className="absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px]" style={badge(co.badge_bg,co.badge_text)}>{variant === 'bazaar_express' ? 'Save ৳200' : '-20%'}</span>}
+            {c.show_wishlist && <span className="absolute right-2 top-2 rounded-full bg-white p-1.5 text-slate-600"><Heart aria-label={t('Wishlist','উইশলিস্ট')} className="h-3.5 w-3.5" /></span>}
+            {c.show_stock_badge && <span className="absolute bottom-2 left-2 rounded bg-slate-800 px-2 py-0.5 text-[10px] text-white">{c.out_of_stock_label}</span>}
         </div>
-        <div className="space-y-2 p-3">{c.show_category && <p className="text-xs text-slate-500">{t('Sample category','নমুনা ক্যাটাগরি')}</p>}<p className={`text-sm ${variant === 'editorial_minimal' ? 'font-serif text-base' : 'font-semibold'}`}>{t('Sample product','নমুনা পণ্য')}</p>
-            <p className="flex flex-wrap items-center gap-2 text-sm" style={{justifyContent:c.text_align === 'center' ? 'center' : 'flex-start'}}><strong style={{color:color(co.sale_price_color,'#ea580c')}}>৳800</strong><span className="text-xs line-through" style={{color:color(co.regular_price_color,'#78716c')}}>৳1,000</span></p>
-            {variant === 'tech_spec' && <span className="rounded bg-slate-100 px-2 py-1 text-xs">{t('Options available','বিকল্প আছে')}</span>}
-            <div className={`flex flex-wrap gap-2 ${variant === 'tech_spec' ? 'border-t pt-2' : ''} ${c.text_align === 'center' ? 'justify-center' : ''}`}>
-                {variant === 'grocery_quick_qty' && c.button_mode !== 'none' && c.button_mode !== 'order_now' && <span className="rounded border px-2 py-1 text-xs">− &nbsp;1&nbsp; +</span>}
-                {(c.button_mode === 'icon_cart' || c.button_mode === 'add_to_cart' || c.button_mode === 'both') && <span className="rounded-md px-2 py-1.5 text-xs font-semibold" style={buttonStyle(co.button_bg,co.button_text)}>{c.button_mode === 'icon_cart' ? <ShoppingCart aria-label={t('Cart icon','কার্ট আইকন')} className="h-4 w-4" /> : c.add_to_cart_label}</span>}
-                {(c.button_mode === 'order_now' || c.button_mode === 'both') && <span className="rounded-md px-2 py-1.5 text-xs font-semibold" style={buttonStyle(co.secondary_button_bg,co.secondary_button_text)}>{c.order_now_label}</span>}
-            </div>
+        <div className="space-y-1.5 p-2.5">{c.show_category && <p className="text-[11px] text-slate-500">{t('Sample category','নমুনা ক্যাটাগরি')}</p>}<p className={`text-xs sm:text-sm ${variant === 'editorial_minimal' ? 'font-serif text-sm sm:text-base' : 'font-semibold'}`}>{t('Sample product','নমুনা পণ্য')}</p>
+            <p className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm" style={{justifyContent:c.text_align === 'center' ? 'center' : 'flex-start'}}><strong style={{color:color(co.sale_price_color,'#ea580c')}}>৳800</strong><span className="text-[11px] line-through" style={{color:color(co.regular_price_color,'#78716c')}}>৳1,000</span></p>
+            {variant === 'tech_spec' && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px]">{t('Options available','বিকল্প আছে')}</span>}
+            {variant === 'grocery_quick_qty' && c.button_mode !== 'none' && <span className="inline-block rounded border px-1.5 py-0.5 text-[10px]">− &nbsp;1&nbsp; +</span>}
+            {c.button_mode !== 'none' && <div data-preview-button-layout={buttonLayout} className={`grid gap-1.5 ${variant === 'tech_spec' ? 'border-t pt-2' : ''} ${buttonGrid}`}>
+                {(c.button_mode === 'icon_cart' || c.button_mode === 'add_to_cart' || c.button_mode === 'both') && <span className="flex items-center justify-center truncate rounded-md px-2 py-1 text-[10px] font-semibold" style={buttonStyle(co.button_bg,co.button_text)}>{c.button_mode === 'icon_cart' ? <ShoppingCart aria-label={t('Cart icon','কার্ট আইকন')} className="h-3.5 w-3.5" /> : c.add_to_cart_label}</span>}
+                {(c.button_mode === 'order_now' || c.button_mode === 'both') && <span className="flex items-center justify-center truncate rounded-md px-2 py-1 text-[10px] font-semibold" style={buttonStyle(co.secondary_button_bg,co.secondary_button_text)}>{c.order_now_label}</span>}
+            </div>}
         </div>
     </div>;
+    if (viewport === 'mobile') {
+        return <div className="mx-auto max-w-[300px] rounded-xl border border-slate-200 bg-slate-50 p-3" data-testid="card-preview" data-preview-viewport="mobile">
+            <div className={`grid gap-2.5 ${c.mobile_columns === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                {singleCard(true)}
+                {c.mobile_columns === 2 && singleCard(true)}
+            </div>
+        </div>;
+    }
+    return <div className="mx-auto max-w-56">{singleCard(false)}</div>;
 }
 
 export function HomepagePreview({config: c, t}: {config: StorefrontHomepageConfig; t: Translate}) {

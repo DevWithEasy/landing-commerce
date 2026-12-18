@@ -69,7 +69,7 @@ This repository is an enterprise-grade, single-tenant, self-hosted e-commerce ap
 
 ## 4. Phase-Gate Workflow
 
-Agents must execute work strictly according to `IMPLEMENTATION_PLAN.md`:
+Agents must execute work strictly according to `PROJECT_STATUS.md` and `ARCHITECTURE.md`:
 1. **Pre-flight Check & Permission Boundary:**
    - Verify active CLI `php.ini` has `extension=zip` and `extension=gd` enabled, and confirm Composer dependencies can be downloaded and extracted before scaffolding. Note: The PHP `zip` extension is currently disabled in the local CLI environment and must be enabled by the developer in `php.ini`. AI agents must NOT edit PHP configuration or enable extensions directly.
    - Documented local workspace is `I:\coding_world\laragon\www\landing-commerce`. Do not move project files or create directories without explicit instruction.

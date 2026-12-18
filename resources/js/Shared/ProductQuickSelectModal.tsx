@@ -11,6 +11,7 @@ import {
     isComboProduct,
 } from '@/Builder/blocks/commerceComboHelpers';
 import type { Product } from '@/types';
+import { resolveProductImageUrl, resolveProductPrice } from './Storefront/productPricing';
 import { SafeImage } from './SafeImage';
 
 export interface QuickSelectCheckoutPayload {
@@ -102,27 +103,16 @@ export function ProductQuickSelectModal({
 
     const activeVariant =
         variants.find((v) => v.id === selectedVariantId) || firstInStockVariant;
-    const regularPrice = activeVariant
-        ? Number(activeVariant.regular_price)
-        : Number(product.regular_price);
-    const variantSale = activeVariant?.sale_price;
-    const productSale = product.sale_price;
-    const salePrice = variantSale !== null && variantSale !== undefined && variantSale !== ''
-        ? Number(variantSale)
-        : productSale !== null && productSale !== undefined && productSale !== ''
-          ? Number(productSale)
-          : null;
-    const effectivePrice =
-        salePrice !== null && salePrice < regularPrice ? salePrice : regularPrice;
-    const hasDiscount = salePrice !== null && regularPrice > 0 && salePrice < regularPrice;
-    const discountPct = hasDiscount
-        ? Math.round(((regularPrice - (salePrice ?? 0)) / regularPrice) * 100)
-        : 0;
+    const {
+        regular: regularPrice,
+        effective: effectivePrice,
+        discountPercent: discountPct,
+    } = resolveProductPrice(product, isCombo ? undefined : activeVariant);
+    const hasDiscount = discountPct > 0;
 
     const previewImage =
-        (!isCombo ? activeVariant?.images?.[0]?.url : null) ||
-        getProductFallbackImage(product) ||
-        '/placeholder.png';
+        resolveProductImageUrl(product, isCombo ? undefined : activeVariant) ||
+        getProductFallbackImage(product);
 
     const filledCount = comboSlots.filter(Boolean).length;
 

@@ -12,6 +12,7 @@ use App\Modules\Media\Controllers\MediaController;
 use App\Modules\Orders\Controllers\IncompleteOrderController;
 use App\Modules\Orders\Controllers\OrderController;
 use App\Modules\Orders\Controllers\OrderCourierController;
+use App\Modules\Orders\Controllers\OrderFraudController;
 use App\Modules\PageBuilder\Controllers\LandingPageBuilderController;
 use App\Modules\PageBuilder\Controllers\LandingPageController;
 use App\Modules\PageBuilder\Controllers\LandingPageRevisionController;
@@ -77,6 +78,8 @@ Route::middleware(['web', 'auth:web'])->prefix('admin')->name('admin.')->group(f
     Route::post('orders/{order}/courier/dispatch', [OrderCourierController::class, 'dispatchOrder'])->name('orders.courier.dispatch');
     Route::post('orders/{order}/courier/track', [OrderCourierController::class, 'trackOrder'])->name('orders.courier.track');
     Route::post('orders/{order}/sms/send', [OrderSmsController::class, 'sendOrderSms'])->name('orders.sms.send');
+    Route::post('orders/{order}/fraud/phone', [OrderFraudController::class, 'togglePhone'])->name('orders.fraud.phone');
+    Route::post('orders/{order}/fraud/ip', [OrderFraudController::class, 'toggleIp'])->name('orders.fraud.ip');
     Route::resource('orders', OrderController::class)->only(['index', 'show', 'destroy']);
 
     // Incomplete Orders (Abandoned Checkout Leads)

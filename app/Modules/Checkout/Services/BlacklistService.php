@@ -10,9 +10,21 @@ use App\Modules\Checkout\Rules\BdPhoneRule;
 class BlacklistService
 {
     /**
-     * Check if a given phone number is blacklisted.
+     * Check if a given phone number is blacklisted and phone blocking is active.
      */
     public function isBlacklisted(string $phone): bool
+    {
+        if (! app(FraudShieldService::class)->isPhoneBlockEnabled()) {
+            return false;
+        }
+
+        return $this->isListed($phone);
+    }
+
+    /**
+     * Check if a given phone number exists in the blacklist table regardless of toggle state.
+     */
+    public function isListed(string $phone): bool
     {
         $phone = trim($phone);
         if ($phone === '') {

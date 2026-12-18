@@ -28,7 +28,7 @@ class UpdateStorefrontCustomizerRequest extends FormRequest
         $color = ['sometimes', 'required', 'string', 'regex:/\A#(?:[a-fA-F0-9]{3}|[a-fA-F0-9]{6})\z/'];
         if (in_array($section, ['product_card', 'all'], true)) {
             $rules += [
-                'productCardConfig' => ['required', 'array:card_variant,card_style,image_aspect,hover_zoom,border_radius,text_align,desktop_columns,mobile_columns,show_discount_badge,show_stock_badge,show_category,show_wishlist,button_mode,button_style,add_to_cart_label,order_now_label,out_of_stock_label,colors'],
+                'productCardConfig' => ['required', 'array:card_variant,card_style,image_aspect,hover_zoom,border_radius,text_align,desktop_columns,mobile_columns,show_discount_badge,show_stock_badge,show_category,show_wishlist,button_mode,button_style,desktop_button_layout,mobile_button_layout,add_to_cart_label,order_now_label,out_of_stock_label,colors'],
                 'productCardConfig.card_style' => ['sometimes', 'required', 'in:bordered,shadow,minimal'],
                 'productCardConfig.image_aspect' => ['sometimes', 'required', 'in:1/1,4/5,4/3'],
                 'productCardConfig.border_radius' => ['sometimes', 'required', 'in:none,md,xl,2xl'],
@@ -37,6 +37,8 @@ class UpdateStorefrontCustomizerRequest extends FormRequest
                 'productCardConfig.mobile_columns' => ['sometimes', 'required', 'integer', 'in:1,2'],
                 'productCardConfig.button_mode' => ['sometimes', 'required', 'in:icon_cart,add_to_cart,order_now,both,none'],
                 'productCardConfig.button_style' => ['sometimes', 'required', 'in:solid,outline'],
+                'productCardConfig.desktop_button_layout' => ['sometimes', 'required', 'in:same_row,two_rows'],
+                'productCardConfig.mobile_button_layout' => ['sometimes', 'required', 'in:same_row,two_rows'],
                 'productCardConfig.colors' => ['sometimes', 'required', 'array:card_bg,card_border,title_color,sale_price_color,regular_price_color,badge_bg,badge_text,button_bg,button_text,secondary_button_bg,secondary_button_text'],
             ];
             $rules['productCardConfig.card_variant'] = ['sometimes', 'required', Rule::in(StorefrontCustomizerConfig::LAYOUT_CHOICES['card_variant'])];
@@ -130,7 +132,8 @@ class UpdateStorefrontCustomizerRequest extends FormRequest
             'productCheckoutConfig.checkout.checkout_layout' => 'চেকআউট লেআউট',
             'section' => 'বিভাগ', 'productCardConfig' => 'পণ্য কার্ড সেটিংস', 'homepageConfig' => 'হোমপেজ সেটিংস',
             'productCheckoutConfig' => 'পণ্য ও চেকআউট সেটিংস', 'productCardConfig.desktop_columns' => 'Desktop কলাম সংখ্যা',
-            'productCardConfig.mobile_columns' => 'Mobile কলাম সংখ্যা', 'productCardConfig.colors.*' => 'কার্ডের রং',
+            'productCardConfig.mobile_columns' => 'Mobile কলাম সংখ্যা', 'productCardConfig.desktop_button_layout' => 'Desktop বাটন বিন্যাস',
+            'productCardConfig.mobile_button_layout' => 'Mobile বাটন বিন্যাস', 'productCardConfig.colors.*' => 'কার্ডের রং',
             'homepageConfig.sections.*.key' => 'সেকশন', 'homepageConfig.trust_badges.*.id' => 'ব্যাজ আইডি',
             'productCheckoutConfig.checkout.submit_button_bg' => 'চেকআউট বাটনের পটভূমির রং',
         ];

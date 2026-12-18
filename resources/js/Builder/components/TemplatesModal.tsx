@@ -53,15 +53,22 @@ export function TemplatesModal({
     const initialProductId = products.some(product => product.id === defaultProductId) ? String(defaultProductId) : '';
     const closeRef = useRef<HTMLButtonElement>(null);
     const dialogRef = useRef<HTMLDivElement>(null);
+    const previewOpenRef = useRef(false);
+    previewOpenRef.current = Boolean(previewTemplate);
+
     useEffect(() => {
         if (!isOpen) return;
         setProductId(initialProductId);
         setBusinessName(''); setPhone(''); setEmail(''); setUseProductImage(true); setSetupError(null); setPreviewTemplate(null);
-        const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         closeRef.current?.focus();
+    }, [isOpen, initialProductId]);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         const handleKey = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') { if (!previewTemplate) onClose(); return; }
-            if (event.key !== 'Tab' || !dialogRef.current) return;
+            if (event.key === 'Escape') { if (!previewOpenRef.current) onClose(); return; }
+            if (event.key !== 'Tab' || !dialogRef.current || previewOpenRef.current) return;
             const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
             if (focusable.length === 0) return;
             const index = focusable.indexOf(document.activeElement as HTMLElement);
@@ -70,7 +77,7 @@ export function TemplatesModal({
         };
         document.addEventListener('keydown', handleKey);
         return () => { document.removeEventListener('keydown', handleKey); previous?.focus(); };
-    }, [isOpen, onClose, initialProductId, previewTemplate]);
+    }, [isOpen, onClose]);
     if (!isOpen) return null;
 
     const selectedProduct = products.find(product => String(product.id) === productId);

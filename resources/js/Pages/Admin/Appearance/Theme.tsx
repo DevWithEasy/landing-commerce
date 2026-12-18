@@ -47,12 +47,12 @@ export default function ThemeSettingsPage({
     const [faviconPreview, setFaviconPreview] = useState<string>(settings.store_favicon_url || '');
     const [removeFavicon, setRemoveFavicon] = useState(false);
 
-    // Theme Colors & Typography
-    const [primaryColor, setPrimaryColor] = useState(settings.primary_color || '#4f46e5');
-    const [secondaryColor, setSecondaryColor] = useState(settings.secondary_color || '#06b6d4');
-    const [accentColor, setAccentColor] = useState(settings.accent_color || '#f59e0b');
-    const [backgroundColor, setBackgroundColor] = useState(settings.background_color || '#f8fafc');
-    const [textColor, setTextColor] = useState(settings.text_color || '#0f172a');
+    // Theme Typography & Custom CSS
+    const primaryColor = settings.primary_color || '#4f46e5';
+    const secondaryColor = settings.secondary_color || '#06b6d4';
+    const accentColor = settings.accent_color || '#f59e0b';
+    const backgroundColor = settings.background_color || '#f8fafc';
+    const textColor = settings.text_color || '#0f172a';
     const [fontFamily, setFontFamily] = useState(settings.font_family || 'Hind Siliguri, Inter, sans-serif');
     const [customCss, setCustomCss] = useState(settings.custom_css || '');
 
@@ -376,111 +376,9 @@ export default function ThemeSettingsPage({
                             <Palette className="w-5 h-5" />
                         </div>
                         <div>
-                            <h3 className="text-base font-bold text-gray-900">{t("Typography, Custom CSS & Legacy Palette")}</h3>
+                            <h3 className="text-base font-bold text-gray-900">{t("Typography & Custom CSS")}</h3>
                             <p className="text-xs text-gray-500">
-                                {t("Font family and custom CSS. The legacy palette below does not affect the storefront — use Storefront Colors above.")}</p>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 mb-6">
-                        <div>
-                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                                {t("Primary")}
-                            </label>
-                            <div className="flex items-center gap-2">
-                                <input
-                                    type="color"
-                                    value={primaryColor}
-                                    onChange={(e) => setPrimaryColor(e.target.value)}
-                                    className="w-9 h-9 p-0.5 rounded-lg border border-gray-200 cursor-pointer"
-                                />
-                                <input
-                                    type="text"
-                                    value={primaryColor}
-                                    onChange={(e) => setPrimaryColor(e.target.value)}
-                                    className="w-full px-2 py-1.5 text-xs font-mono border border-gray-300 rounded-lg"
-                                />
-                            </div>
-                        </div>
-
-                        <div>
-                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                                {t("Secondary")}
-                            </label>
-                            <div className="flex items-center gap-2">
-                                <input
-                                    type="color"
-                                    value={secondaryColor}
-                                    onChange={(e) => setSecondaryColor(e.target.value)}
-                                    className="w-9 h-9 p-0.5 rounded-lg border border-gray-200 cursor-pointer"
-                                />
-                                <input
-                                    type="text"
-                                    value={secondaryColor}
-                                    onChange={(e) => setSecondaryColor(e.target.value)}
-                                    className="w-full px-2 py-1.5 text-xs font-mono border border-gray-300 rounded-lg"
-                                />
-                            </div>
-                        </div>
-
-                        <div>
-                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                                {t("Accent")}
-                            </label>
-                            <div className="flex items-center gap-2">
-                                <input
-                                    type="color"
-                                    value={accentColor}
-                                    onChange={(e) => setAccentColor(e.target.value)}
-                                    className="w-9 h-9 p-0.5 rounded-lg border border-gray-200 cursor-pointer"
-                                />
-                                <input
-                                    type="text"
-                                    value={accentColor}
-                                    onChange={(e) => setAccentColor(e.target.value)}
-                                    className="w-full px-2 py-1.5 text-xs font-mono border border-gray-300 rounded-lg"
-                                />
-                            </div>
-                        </div>
-
-                        <div>
-                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                                {t("Background")}
-                            </label>
-                            <div className="flex items-center gap-2">
-                                <input
-                                    type="color"
-                                    value={backgroundColor}
-                                    onChange={(e) => setBackgroundColor(e.target.value)}
-                                    className="w-9 h-9 p-0.5 rounded-lg border border-gray-200 cursor-pointer"
-                                />
-                                <input
-                                    type="text"
-                                    value={backgroundColor}
-                                    onChange={(e) => setBackgroundColor(e.target.value)}
-                                    className="w-full px-2 py-1.5 text-xs font-mono border border-gray-300 rounded-lg"
-                                />
-                            </div>
-                        </div>
-
-                        <div>
-                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-                                {t("Text")}
-                            </label>
-                            <div className="flex items-center gap-2">
-                                <input
-                                    type="color"
-                                    value={textColor}
-                                    onChange={(e) => setTextColor(e.target.value)}
-                                    className="w-9 h-9 p-0.5 rounded-lg border border-gray-200 cursor-pointer"
-                                />
-                                <input
-                                    type="text"
-                                    value={textColor}
-                                    onChange={(e) => setTextColor(e.target.value)}
-                                    className="w-full px-2 py-1.5 text-xs font-mono border border-gray-300 rounded-lg"
-                                />
-                            </div>
+                                {t("Storefront font family and optional custom CSS rules.")}</p>
                         </div>
                     </div>
 
@@ -511,7 +409,7 @@ export default function ThemeSettingsPage({
                 </div>
 
                 <div className="flex items-center justify-end gap-4 pt-4">
-                    <Button type="submit" disabled={isSubmitting} className="flex items-center gap-2 px-6 py-2.5">
+                    <Button type="submit" variant="accent" disabled={isSubmitting} className="flex items-center gap-2 px-6 py-2.5">
                         <Save className="w-4 h-4" />
                         <span>{isSubmitting ? t("Saving Settings...") : t("Save Theme & Appearance")}</span>
                     </Button>

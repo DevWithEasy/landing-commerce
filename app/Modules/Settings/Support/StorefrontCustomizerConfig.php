@@ -33,7 +33,9 @@ final class StorefrontCustomizerConfig
             'card_variant' => 'classic', 'card_style' => 'bordered', 'image_aspect' => '4/5', 'hover_zoom' => true,
             'border_radius' => 'xl', 'text_align' => 'left', 'desktop_columns' => 4, 'mobile_columns' => 2,
             'show_discount_badge' => true, 'show_stock_badge' => true, 'show_category' => false, 'show_wishlist' => true,
-            'button_mode' => 'icon_cart', 'button_style' => 'solid', 'add_to_cart_label' => 'Add to Cart',
+            'button_mode' => 'both', 'button_style' => 'solid',
+            'desktop_button_layout' => 'same_row', 'mobile_button_layout' => 'two_rows',
+            'add_to_cart_label' => 'Add to Cart',
             'order_now_label' => 'Order Now', 'out_of_stock_label' => 'Stock Out',
             'colors' => [
                 'card_bg' => $colors['surface'], 'card_border' => $colors['line'], 'title_color' => $colors['ink'],
@@ -49,7 +51,7 @@ final class StorefrontCustomizerConfig
     {
         $sections = [
             ['hero_slider', ''], ['categories', ''], ['new_arrivals', 'New Arrivals'],
-            ['category_sections', ''], ['other_products', 'Others Product'], ['promo_banners', ''], ['trust_badges', ''],
+            ['category_sections', ''], ['other_products', 'Other Products'], ['promo_banners', ''], ['trust_badges', ''],
         ];
 
         return [
@@ -106,6 +108,7 @@ final class StorefrontCustomizerConfig
             'card_style' => ['bordered', 'shadow', 'minimal'], 'image_aspect' => ['1/1', '4/5', '4/3'],
             'border_radius' => ['none', 'md', 'xl', '2xl'], 'text_align' => ['left', 'center'],
             'button_mode' => ['icon_cart', 'add_to_cart', 'order_now', 'both', 'none'], 'button_style' => ['solid', 'outline'],
+            'desktop_button_layout' => ['same_row', 'two_rows'], 'mobile_button_layout' => ['two_rows', 'same_row'],
         ], ['add_to_cart_label' => 120, 'order_now_label' => 120, 'out_of_stock_label' => 120]);
         foreach (['desktop_columns' => [3, 4, 5], 'mobile_columns' => [1, 2]] as $key => $allowed) {
             $value = $input[$key] ?? null;
@@ -131,7 +134,11 @@ final class StorefrontCustomizerConfig
                 continue;
             }
             $key = $item['key'];
-            $sections[] = self::sanitizeFields($item, $byKey[$key], [], ['title' => 160, 'subtitle' => 300, 'view_all_label' => 120]);
+            $sanitizedSection = self::sanitizeFields($item, $byKey[$key], [], ['title' => 160, 'subtitle' => 300, 'view_all_label' => 120]);
+            if ($key === 'other_products' && $sanitizedSection['title'] === 'Others Product') {
+                $sanitizedSection['title'] = 'Other Products';
+            }
+            $sections[] = $sanitizedSection;
             unset($byKey[$key]);
         }
         foreach ($byKey as $section) {

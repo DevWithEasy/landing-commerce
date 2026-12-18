@@ -286,7 +286,7 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                         </button>
                         <div className="min-w-0">
                             {title && (
-                                <h1 className="truncate font-serif text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+                                <h1 className="truncate text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
                                     {title}
                                 </h1>
                             )}
@@ -301,7 +301,7 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                     <div className="flex flex-wrap sm:flex-nowrap min-w-0 shrink items-center gap-2 sm:gap-3">
                         <label className="sr-only" htmlFor="admin-language">{bn ? 'অ্যাডমিন ভাষা' : 'Admin language'}</label>
                         <select id="admin-language" value={language} onChange={(event) => setAdminLanguage(event.target.value === 'bn' ? 'bn' : 'en')}
-                            className="rounded-lg border-stone-200 py-1.5 pl-2 pr-7 text-xs font-semibold text-gray-700 focus:border-emerald-700 focus:ring-emerald-700">
+                            className="rounded-lg border border-stone-200 bg-white py-1.5 pl-2.5 pr-3 text-xs font-semibold text-gray-700 focus:border-emerald-700 focus:ring-emerald-700">
                             <option value="en">English</option><option value="bn">বাংলা</option>
                         </select>
                         <a

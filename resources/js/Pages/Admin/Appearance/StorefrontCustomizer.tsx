@@ -30,6 +30,7 @@ export default function StorefrontCustomizer(props: Props) {
     useEffect(() => { setHome(props.homepageConfig); setSavedHome(props.homepageConfig); }, [props.homepageConfig]);
     useEffect(() => { setProduct(props.productCheckoutConfig); setSavedProduct(props.productCheckoutConfig); }, [props.productCheckoutConfig]);
     const [tab, setTab] = useState<Tab>('product_card');
+    const [cardViewport, setCardViewport] = useState<'desktop' | 'mobile'>('desktop');
     const [busy, setBusy] = useState(false);
     const [resetOpen, setResetOpen] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -78,7 +79,7 @@ export default function StorefrontCustomizer(props: Props) {
                 }}
             />
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t('Changes appear on the main storefront after saving. Campaign landing pages are not affected.','সংরক্ষণের পর মূল storefront-এ পরিবর্তন দেখা যাবে। ক্যাম্পেইন ল্যান্ডিং পেজ অপরিবর্তিত থাকবে।')}</div>
-            <div className="sticky top-0 z-20 -mx-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 p-2 shadow-sm backdrop-blur">
+            <div className="md:sticky md:top-0 z-20 sm:-mx-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 p-2.5 shadow-sm backdrop-blur">
                 <div className="flex flex-wrap gap-2" role="group" aria-label={t('Customizer section','কাস্টমাইজার বিভাগ')}>{tabs.map(([key,en,bangla]) => <Button key={key} size="sm" disabled={busy} variant={tab===key?'accent':'outline'} aria-pressed={tab===key} onClick={() => { setTab(key); setErrors({}); }}>{t(en,bangla)}{dirty[key] && <span aria-label={t('Unsaved changes','অসংরক্ষিত পরিবর্তন')}> •</span>}</Button>)}</div>
                 <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={busy} onClick={() => setResetOpen(true)}>{t('Reset current tab','এই tab রিসেট করুন')}</Button><Button size="sm" variant="accent" isLoading={busy} disabled={!dirty[tab]} onClick={save}>{t('Save current tab','এই tab সংরক্ষণ')}</Button></div>
             </div>
@@ -90,8 +91,15 @@ export default function StorefrontCustomizer(props: Props) {
                     {tab==='homepage' && <HomepageControls value={home} onChange={setHome} t={t} bn={bn} />}
                     {tab==='product_checkout' && <ProductCheckoutControls value={product} onChange={setProduct} t={t} bn={bn} />}
                 </fieldset>
-                <div className="xl:sticky xl:top-20 xl:max-h-[calc(100vh-9rem)] xl:overflow-y-auto"><Panel title={t('Illustrative preview','নমুনা preview')} collapsible initiallyOpen>
-                    {tab==='product_card' && <CardPreview config={card} t={t} />}{tab==='homepage' && <HomepagePreview config={home} t={t} />}{tab==='product_checkout' && <ProductCheckoutPreview config={product} t={t} />}
+                <div className="xl:sticky xl:top-20"><Panel title={t('Illustrative preview','নমুনা preview')} collapsible initiallyOpen>
+                    {tab==='product_card' && <div className="space-y-3">
+                        <div className="flex gap-2" role="group" aria-label={t('Preview device', 'প্রিভিউ ডিভাইস')}>
+                            <Button size="sm" variant={cardViewport === 'desktop' ? 'accent' : 'outline'} aria-pressed={cardViewport === 'desktop'} onClick={() => setCardViewport('desktop')}>{t('Desktop', 'ডেস্কটপ')}</Button>
+                            <Button size="sm" variant={cardViewport === 'mobile' ? 'accent' : 'outline'} aria-pressed={cardViewport === 'mobile'} onClick={() => setCardViewport('mobile')}>{t('Mobile', 'মোবাইল')}</Button>
+                        </div>
+                        <CardPreview config={card} t={t} viewport={cardViewport} />
+                    </div>}
+                    {tab==='homepage' && <HomepagePreview config={home} t={t} />}{tab==='product_checkout' && <ProductCheckoutPreview config={product} t={t} />}
                     <p className="text-xs text-slate-500">{t('Illustration only; this is not the live storefront.','এটি নমুনা preview, লাইভ storefront নয়।')}</p>
                 </Panel></div>
             </div>

@@ -19,14 +19,21 @@ import {
     Truck,
     X,
 } from 'lucide-react';
-import { useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { StorefrontLayout } from '@/Layouts/StorefrontLayout';
+import { useStorefrontLanguage } from '@/Shared/i18n/storefrontLanguage';
 import { ProductCard, formatBdt } from '@/Shared/ProductCard';
 import { SafeImage } from '@/Shared/SafeImage';
 import { SeoHead } from '@/Shared/SeoHead';
 import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { safeStorefrontColor } from '@/Shared/Storefront/safeLinks';
 import { productGridClasses } from '@/Shared/Storefront/productGrid';
+import {
+    isNonDefaultVariant,
+    pickDisplayVariant,
+    resolveProductImageUrl,
+    resolveProductPrice,
+} from '@/Shared/Storefront/productPricing';
 import type { ProductImage, ProductVariant, SharedProps } from '@/types';
 import type { StorefrontHeaderConfig, StorefrontProductProps } from '@/types/storefront';
 
@@ -44,7 +51,7 @@ export default function ProductDetail({
     storefrontProductCheckoutConfigured, storefrontProductCheckout, storefrontProductCardConfigured, storefrontProductCard,
 }: StorefrontProductProps) {
     const page = usePage<SharedProps & { storefrontHeader?: StorefrontHeaderConfig | null; storefrontHeaderConfigured?: boolean }>();
-    const hasMobileBottomBar = !page.props.storefrontHeaderConfigured || (page.props.storefrontHeader?.elements.show_mobile_bottom_bar ?? true);
+    const { t } = useStorefrontLanguage();
     const custom = storefrontProductCheckoutConfigured ? storefrontProductCheckout?.product_detail : null;
     const detailLayout = custom?.detail_layout === 'editorial_stacked' || custom?.detail_layout === 'spec_first_wide' ? custom.detail_layout : 'split_gallery';
     const tabsStyle = !storefrontProductCheckoutConfigured ? 'tabs' : custom?.tabs_style === 'tabs' || custom?.tabs_style === 'stacked_cards' ? custom.tabs_style : 'accordion';
@@ -64,7 +71,7 @@ export default function ProductDetail({
     }, [product.variants]);
 
     const [selectedVariant, setSelectedVariant] = useState<ProductVariant | undefined>(() => {
-        return availableVariants[0] || product.variants[0];
+        return pickDisplayVariant(product) || availableVariants[0] || product.variants[0];
     });
 
     // 2. Quantity
@@ -120,8 +127,7 @@ export default function ProductDetail({
 
     // Extract Color & Size options from product.combo_colors / product.combo_sizes OR variants
     const { colorOptions, sizeOptions } = useMemo(() => {
-        const fallbackImg =
-            product.primaryImage?.url || allImages[0]?.url || '/placeholder.png';
+        const fallbackImg = resolveProductImageUrl(product);
 
         if (isComboProduct) {
             const directColors: ColorOptionItem[] = Array.isArray(product.combo_colors)
@@ -232,20 +238,18 @@ export default function ProductDetail({
     );
 
     const [activeImageUrl, setActiveImageUrl] = useState<string>(() => {
-        return (
-            selectedVariant?.images?.[0]?.url ||
-            product.primaryImage?.url ||
-            allImages[0]?.url ||
-            '/placeholder.png'
-        );
+        return resolveProductImageUrl(product, selectedVariant);
     });
     const [isLightboxOpen, setIsLightboxOpen] = useState(false);
     const lightboxRef = useAdminDialogFocus(isLightboxOpen, () => setIsLightboxOpen(false));
 
-    // Helper to match a variant by color and/or size
+    // Helper to match a variant by color and/or size (prefer real attribute variants over Default)
     const findMatchingVariant = (colorName: string, sizeName: string): ProductVariant | undefined => {
+        const nonDefaultPool = product.variants.filter((v) => isNonDefaultVariant(v));
+        const pool = nonDefaultPool.length > 0 ? nonDefaultPool : product.variants;
+
         return (
-            product.variants.find((v) => {
+            pool.find((v) => {
                 const attrs = v.attributes || {};
                 const vColor =
                     Object.entries(attrs).find(([k]) => /^(color|colour|রঙ|কালার)$/i.test(k.trim()))?.[1] || '';
@@ -268,9 +272,20 @@ export default function ProductDetail({
                 const matchesColor = !colorName || titleLower.includes(colorName.toLowerCase());
                 const matchesSize = !sizeName || titleLower.includes(sizeName.toLowerCase());
                 return matchesColor && matchesSize;
-            }) || product.variants[0]
+            }) || pool[0]
         );
     };
+
+    // Sync initial selectedVariant with the highlighted initial Color & Size options
+    useEffect(() => {
+        if (isComboProduct || (colorOptions.length === 0 && sizeOptions.length === 0)) {
+            return;
+        }
+        const matched = findMatchingVariant(selectedSingleColor, selectedSize);
+        if (matched && matched.id !== selectedVariant?.id) {
+            setSelectedVariant(matched);
+        }
+    }, [product.id]);
 
     // Handle picking a color for the active `[ + ]` slot in Combo Mode
     const handlePickComboColor = (colorItem: ColorOptionItem) => {
@@ -352,26 +367,16 @@ export default function ProductDetail({
         }
     };
 
-    // 4. Price & Discount calculation for selected variant or product
-    const regularPrice = useMemo(() => {
-        const price = selectedVariant?.regular_price ?? product.regular_price;
-        return typeof price === 'string' ? parseFloat(price) : price;
-    }, [selectedVariant, product.regular_price]);
-
-    const salePrice = useMemo(() => {
-        const price = selectedVariant?.sale_price ?? product.sale_price;
-        if (price === null || price === undefined) return null;
-        return typeof price === 'string' ? parseFloat(price) : price;
-    }, [selectedVariant, product.sale_price]);
-
-    const currentPrice = salePrice !== null && salePrice < regularPrice ? salePrice : regularPrice;
-
-    const discountPercent = useMemo(() => {
-        if (salePrice !== null && regularPrice > 0 && salePrice < regularPrice) {
-            return Math.round(((regularPrice - salePrice) / regularPrice) * 100);
-        }
-        return 0;
-    }, [regularPrice, salePrice]);
+    // 4. Price & Discount calculation aligned with Card, Cart, and Checkout
+    const {
+        regular: regularPrice,
+        sale: salePrice,
+        effective: currentPrice,
+        discountPercent,
+    } = useMemo(
+        () => resolveProductPrice(product, isComboProduct ? undefined : selectedVariant),
+        [product, isComboProduct, selectedVariant]
+    );
 
     // 5. Stock status
     const isCurrentInStock = useMemo(() => {
@@ -589,7 +594,7 @@ export default function ProductDetail({
     }, [primaryCategory, product]);
 
     return (
-        <StorefrontLayout theme={theme}>
+        <StorefrontLayout theme={theme} hideMobileBottomBar>
             <SeoHead
                 title={product.title}
                 description={product.description?.slice(0, 160) || `Buy ${product.title} at ${theme.store_name}.`}
@@ -624,13 +629,13 @@ export default function ProductDetail({
                 </nav>
             </div>
 
-            {/* Product Hero 3-Column Section matching Velure Reference */}
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14">
+                    {/* Product Hero 3-Column Section matching Velure Reference */}
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 md:pb-14">
                 <div data-detail-layout={detailLayout} className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
                     {/* Column 1: Vertical Thumbnails + Main Image (5 cols) */}
                     {detailLayout === 'editorial_stacked' ? <div className={`grid gap-2 sm:gap-3 lg:col-span-7 ${allImages.length <= 1 ? 'grid-cols-1' : 'grid-cols-2'}`} aria-label="Product lookbook">
-                        {(allImages.length ? allImages : [{ id: 0, url: activeImageUrl, alt_text: product.title }]).map((img, index) => <button key={`${img.id}-${index}`} type="button" aria-label={`Zoom image ${index + 1}`} onClick={() => { setActiveImageUrl(img.url); setIsLightboxOpen(true); }} className="aspect-[3/4] overflow-hidden rounded-xl bg-soft focus-visible:outline-2 focus-visible:outline-highlight"><SafeImage src={img.url} alt={img.alt_text || product.title} className="h-full w-full object-cover" fallbackText="No Image Available" /></button>)}
-                    </div> : <div className="lg:col-span-5 flex flex-col-reverse sm:flex-row gap-3">
+                        {(allImages.length ? allImages : [{ id: 0, url: activeImageUrl, alt_text: product.title }]).map((img, index) => <button key={`${img.id}-${index}`} type="button" aria-label={`Zoom image ${index + 1}`} onClick={() => { setActiveImageUrl(img.url); setIsLightboxOpen(true); }} className="aspect-[3/4] overflow-hidden rounded-xl bg-soft focus-visible:outline-2 focus-visible:outline-brand"><SafeImage src={img.url} alt={img.alt_text || product.title} className="h-full w-full object-cover" fallbackText="No Image Available" /></button>)}
+                    </div> : <div className="lg:col-span-5 lg:sticky lg:top-24 flex flex-col-reverse sm:flex-row gap-3">
                         {/* Vertical Thumbnail Rail */}
                         {allImages.length > 1 && (
                             <div className="flex sm:flex-col gap-2.5 sm:w-18 shrink-0 overflow-x-auto sm:overflow-visible pb-1 sm:pb-0">
@@ -643,7 +648,7 @@ export default function ProductDetail({
                                             onClick={() => setActiveImageUrl(img.url)}
                                             className={`w-16 h-16 sm:w-18 sm:h-18 rounded-xl overflow-hidden bg-soft border-2 shrink-0 transition ${
                                                 isSelected
-                                                    ? 'border-highlight ring-2 ring-highlight/20'
+                                                    ? 'border-brand ring-2 ring-brand/20'
                                                     : 'border-line/80 hover:border-stone-300'
                                             }`}
                                         >
@@ -700,7 +705,7 @@ export default function ProductDetail({
                     <div className={detailLayout === 'editorial_stacked' ? 'lg:col-span-5 lg:sticky lg:top-24 space-y-4 rounded-2xl border border-line bg-surface p-5' : detailLayout === 'spec_first_wide' ? 'lg:col-span-7 space-y-4 rounded-2xl border border-line bg-surface p-5' : 'lg:col-span-4 space-y-4'}>
                         {/* Category / Bestseller Pill */}
                         <div className="flex items-center gap-2">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-heading text-[11px] font-semibold">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-soft border border-line text-heading text-[11px] font-semibold">
                                 <Sparkles className="w-3 h-3" />
                                 <span>{primaryCategory ? primaryCategory.name : 'Featured Item'}</span>
                             </span>
@@ -728,7 +733,7 @@ export default function ProductDetail({
                                     <span className="text-base text-stone-400 line-through">
                                         {formatBdt(regularPrice)}
                                     </span>
-                                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-50 text-price border border-orange-200/70">
+                                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-soft text-price border border-line">
                                         Save {formatBdt(regularPrice - salePrice)} ({discountPercent}%)
                                     </span>
                                 </>
@@ -744,12 +749,11 @@ export default function ProductDetail({
                                 <div className="bg-surface border border-stone-200 rounded-xl p-3.5 space-y-3 shadow-xs">
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="text-xs font-bold text-ink">
-                                            পছন্দের {comboPackSize}টি কালার সিলেক্ট করুন (
-                                            {comboSlots.filter(Boolean).length}/{comboPackSize})
+                                            {t(`Select ${comboPackSize} colors (${comboSlots.filter(Boolean).length}/${comboPackSize})`, `পছন্দের ${comboPackSize}টি কালার সিলেক্ট করুন (${comboSlots.filter(Boolean).length}/${comboPackSize})`)}
                                         </span>
                                         {isComboComplete && (
                                             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-                                                <CheckCircle2 className="w-3 h-3" /> কমপ্লিট
+                                                <CheckCircle2 className="w-3 h-3" /> {t('Complete', 'কমপ্লিট')}
                                             </span>
                                         )}
                                     </div>
@@ -807,7 +811,7 @@ export default function ProductDetail({
                                                                 <Plus className="w-4 h-4 text-amber-950" />
                                                             </div>
                                                             <span className="text-[10px] font-bold">
-                                                                + কালার দিন
+                                                                {t('+ Color', '+ কালার দিন')}
                                                             </span>
                                                         </div>
                                                     )}
@@ -816,7 +820,7 @@ export default function ProductDetail({
                                         })}
                                     </div>
                                     <p className="text-[11px] text-stone-500">
-                                        উপরের যেকোনো <span className="font-bold text-amber-800">[ + ]</span> বক্সে ক্লিক করে পপআপ থেকে ছবি দেখে পছন্দের কালার সিলেক্ট করুন।
+                                        {t('Click any [ + ] box above to pick a color from the photo gallery.', 'উপরের যেকোনো [ + ] বক্সে ক্লিক করে পপআপ থেকে ছবি দেখে পছন্দের কালার সিলেক্ট করুন।')}
                                     </p>
                                 </div>
 
@@ -824,9 +828,9 @@ export default function ProductDetail({
                                 {sizeOptions.length > 0 && (
                                     <div className="space-y-2">
                                         <label className="block text-xs font-semibold text-stone-700">
-                                            কমন সাইজ সিলেক্ট করুন (Size):{' '}
+                                            {t('Select Common Size:', 'কমন সাইজ সিলেক্ট করুন (Size):')}{' '}
                                             <span className="font-bold text-ink">
-                                                {selectedSize || 'সিলেক্ট করুন'}
+                                                {selectedSize || t('Select', 'সিলেক্ট করুন')}
                                             </span>
                                         </label>
                                         <div className="flex flex-wrap gap-2">
@@ -870,7 +874,7 @@ export default function ProductDetail({
                                                     onClick={() => handleSelectSingleColor(c)}
                                                     className={`flex items-center gap-2 pr-3 pl-1.5 py-1.5 rounded-lg border text-xs font-semibold transition ${
                                                         isSelected
-                                                            ? 'border-brand bg-emerald-50/60 text-ink ring-1 ring-brand'
+                                                            ? 'border-brand bg-soft text-ink ring-1 ring-brand'
                                                             : 'border-line bg-surface text-stone-800 hover:border-brand'
                                                     }`}
                                                 >
@@ -983,13 +987,13 @@ export default function ProductDetail({
 
                             {isCurrentInStock ? (
                                 <span className="text-xs font-semibold text-heading">
-                                    In Stock
+                                    {t('In Stock')}
                                     {selectedVariant?.manage_stock
                                         ? ` (${selectedVariant.stock_quantity} pcs)`
                                         : ''}
                                 </span>
                             ) : (
-                                <span className="text-xs font-semibold text-rose-600">Out of Stock</span>
+                                <span className="text-xs font-semibold text-rose-600">{t('Out of Stock')}</span>
                             )}
                         </div>
 
@@ -1004,7 +1008,7 @@ export default function ProductDetail({
                                     className="flex items-center justify-center gap-2 h-11 px-4 bg-cta hover:bg-cta-hover text-cta-text rounded-lg font-semibold text-xs sm:text-sm transition disabled:opacity-60"
                                 >
                                     <ShoppingCart className="w-4 h-4" />
-                                    <span>{isAddingToCart ? 'Adding...' : (custom?.add_to_cart_label || 'Add to Cart')}</span>
+                                    <span>{isAddingToCart ? t('Adding...') : (custom?.add_to_cart_label || t('Add to Cart'))}</span>
                                 </button>
 
                                 {(custom?.show_wishlist_button ?? true) && (
@@ -1018,7 +1022,7 @@ export default function ProductDetail({
                                     }`}
                                 >
                                     <Heart className={`w-4 h-4 ${wishlistAdded ? 'fill-highlight text-highlight' : ''}`} />
-                                    <span>{wishlistAdded ? 'Saved to Wishlist' : 'Add to Wishlist'}</span>
+                                    <span>{wishlistAdded ? t('Saved to Wishlist') : t('Add to Wishlist')}</span>
                                 </button>
                                 )}
                             </div>
@@ -1062,12 +1066,12 @@ export default function ProductDetail({
                         )}
 
                         {cartToast && (
-                            <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center justify-between">
+                            <div className="p-3 bg-soft border border-brand/30 text-heading rounded-xl text-xs font-semibold flex items-center justify-between">
                                 <span className="flex items-center gap-2">
-                                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                                    <CheckCircle2 className="w-4 h-4 text-brand" />
                                     Added to cart!
                                 </span>
-                                <Link href={buyNowUrl} className="underline text-emerald-900 font-bold">
+                                <Link href={buyNowUrl} className="underline text-heading font-bold">
                                     Checkout →
                                 </Link>
                             </div>
@@ -1076,7 +1080,7 @@ export default function ProductDetail({
                         {/* Compact 3-Column Trust Strip */}
                         <div className="bg-surface border border-line/80 rounded-xl p-3 grid grid-cols-3 gap-2 text-[11px]">
                             <div className="flex items-center gap-1.5">
-                                <Truck className="w-4 h-4 text-highlight shrink-0" />
+                                <Truck className="w-4 h-4 text-brand shrink-0" />
                                 <div className="min-w-0">
                                     <p className="font-bold text-gray-900 truncate">Fast Delivery</p>
                                     <p className="text-[10px] text-gray-500 truncate">All over BD</p>
@@ -1084,7 +1088,7 @@ export default function ProductDetail({
                             </div>
                             {(custom?.show_return_policy ?? true) && (
                             <div className="flex items-center gap-1.5">
-                                <RefreshCw className="w-4 h-4 text-highlight shrink-0" />
+                                <RefreshCw className="w-4 h-4 text-brand shrink-0" />
                                 <div className="min-w-0">
                                     <p className="font-bold text-gray-900 truncate">Easy Return</p>
                                     <p className="text-[10px] text-gray-500 truncate">
@@ -1094,7 +1098,7 @@ export default function ProductDetail({
                             </div>
                             )}
                             <div className="flex items-center gap-1.5">
-                                <ShieldCheck className="w-4 h-4 text-highlight shrink-0" />
+                                <ShieldCheck className="w-4 h-4 text-brand shrink-0" />
                                 <div className="min-w-0">
                                     <p className="font-bold text-gray-900 truncate">Secure Pay</p>
                                     <p className="text-[10px] text-gray-500 truncate">100% secure</p>
@@ -1104,16 +1108,16 @@ export default function ProductDetail({
                     </div>
 
                     {/* Column 3: Why Shop + Product Details Sidebar (3 cols) */}
-                    <div className={detailLayout === 'split_gallery' ? 'lg:col-span-3 space-y-5' : 'lg:col-span-12 grid gap-5 sm:grid-cols-2'}>
+                    <div className={detailLayout === 'split_gallery' ? 'lg:col-span-3 space-y-5' : 'lg:col-span-12'}>
                         {/* Why Shop Card */}
                         <div className="bg-surface rounded-2xl border border-line/80 p-5 space-y-4">
                             <h3 className="font-serif text-base font-bold text-gray-900 border-b border-stone-100 pb-2.5">
                                 Why Shop at {theme.store_name}?
                             </h3>
 
-                            <div className="space-y-3.5 text-xs">
+                            <div className={detailLayout === 'split_gallery' ? 'space-y-3.5 text-xs' : 'grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-xs'}>
                                 <div className="flex items-start gap-3">
-                                    <div className="w-8 h-8 rounded-full bg-emerald-50 text-heading flex items-center justify-center shrink-0">
+                                    <div className="w-8 h-8 rounded-full bg-soft text-heading flex items-center justify-center shrink-0">
                                         <ShieldCheck className="w-4 h-4" />
                                     </div>
                                     <div>
@@ -1124,7 +1128,7 @@ export default function ProductDetail({
 
                                 {(custom?.show_delivery_box ?? true) && (
                                 <div className="flex items-start gap-3">
-                                    <div className="w-8 h-8 rounded-full bg-emerald-50 text-heading flex items-center justify-center shrink-0">
+                                    <div className="w-8 h-8 rounded-full bg-soft text-heading flex items-center justify-center shrink-0">
                                         <Truck className="w-4 h-4" />
                                     </div>
                                     <div>
@@ -1139,7 +1143,7 @@ export default function ProductDetail({
 
                                 {(custom?.show_return_policy ?? true) && (
                                 <div className="flex items-start gap-3">
-                                    <div className="w-8 h-8 rounded-full bg-emerald-50 text-heading flex items-center justify-center shrink-0">
+                                    <div className="w-8 h-8 rounded-full bg-soft text-heading flex items-center justify-center shrink-0">
                                         <RefreshCw className="w-4 h-4" />
                                     </div>
                                     <div>
@@ -1152,7 +1156,7 @@ export default function ProductDetail({
                                 )}
 
                                 <div className="flex items-start gap-3">
-                                    <div className="w-8 h-8 rounded-full bg-emerald-50 text-heading flex items-center justify-center shrink-0">
+                                    <div className="w-8 h-8 rounded-full bg-soft text-heading flex items-center justify-center shrink-0">
                                         <CheckCircle2 className="w-4 h-4" />
                                     </div>
                                     <div>
@@ -1163,7 +1167,8 @@ export default function ProductDetail({
                             </div>
                         </div>
 
-                        {/* Collapsible Product Details Card */}
+                        {/* Collapsible Product Details Card (only in split_gallery to avoid duplicating Quick Specs / Specifications) */}
+                        {detailLayout === 'split_gallery' && (
                         <div className="bg-surface rounded-2xl border border-line/80 p-5">
                             <button
                                 type="button"
@@ -1208,6 +1213,7 @@ export default function ProductDetail({
                                 </dl>
                             )}
                         </div>
+                        )}
                     </div>
                 </div>
 
@@ -1316,23 +1322,20 @@ export default function ProductDetail({
 
                         {(tabsStyle !== 'tabs' || activeTab === 'delivery') && (
                             <div className={`space-y-2.5 text-xs sm:text-sm text-gray-600 ${tabsStyle === 'stacked_cards' ? 'rounded-2xl border border-line bg-surface p-5' : tabsStyle === 'accordion' ? 'rounded-xl border border-line bg-surface px-4 py-1' : ''}`}>
-                                {tabsStyle === 'stacked_cards' && <h2 className="text-base font-bold text-ink">Delivery &amp; Return Policy</h2>}
-                                <details open={tabsStyle !== 'accordion' ? true : undefined}><summary className={tabsStyle === 'accordion' ? 'cursor-pointer font-bold text-ink py-3' : 'hidden'}>Delivery &amp; Return Policy</summary>
+                                {tabsStyle === 'stacked_cards' && <h2 className="text-base font-bold text-ink">{t('Delivery & Return Policy')}</h2>}
+                                <details open={tabsStyle !== 'accordion' ? true : undefined}><summary className={tabsStyle === 'accordion' ? 'cursor-pointer font-bold text-ink py-3' : 'hidden'}>{t('Delivery & Return Policy')}</summary>
                                 <div className={tabsStyle === 'accordion' ? 'pb-3 space-y-2' : 'space-y-2.5'}>
-                                <p className="font-bold text-gray-900">Delivery &amp; Return Guidelines:</p>
+                                <p className="font-bold text-gray-900">{t('Delivery & Return Guidelines:')}</p>
                                 <ul className="list-disc list-inside space-y-1.5 pl-1">
                                     <li>
-                                        Inside Dhaka delivery within 24–48 hours (Fee: ৳
-                                        {deliveryInfo.inside_dhaka_fee}).
+                                        {t(`Inside Dhaka delivery within 24–48 hours (Fee: ৳${deliveryInfo.inside_dhaka_fee}).`, `ঢাকার ভেতরে ২৪–৪৮ ঘণ্টায় ডেলিভারি (চার্জ: ৳${deliveryInfo.inside_dhaka_fee})।`)}
                                     </li>
                                     <li>
-                                        Outside Dhaka nationwide delivery within 48–72 hours (Fee: ৳
-                                        {deliveryInfo.outside_dhaka_fee}).
+                                        {t(`Outside Dhaka nationwide delivery within 48–72 hours (Fee: ৳${deliveryInfo.outside_dhaka_fee}).`, `ঢাকার বাইরে সারা দেশে ৪৮–৭২ ঘণ্টায় ডেলিভারি (চার্জ: ৳${deliveryInfo.outside_dhaka_fee})।`)}
                                     </li>
-                                    <li>Cash on Delivery available — inspect your parcel before payment.</li>
+                                    <li>{t('Cash on Delivery available — inspect your parcel before payment.')}</li>
                                     <li>
-                                        {deliveryInfo.return_policy_days}-day hassle-free return and replacement on
-                                        eligible items.
+                                        {t(`${deliveryInfo.return_policy_days}-day hassle-free return and replacement on eligible items.`, `যোগ্য পণ্যে ${deliveryInfo.return_policy_days} দিনের সহজ রিটার্ন ও পরিবর্তন সুবিধা।`)}
                                     </li>
                                 </ul>
                                 </div>
@@ -1347,13 +1350,13 @@ export default function ProductDetail({
                     <div className="mt-12">
                         <div className="flex items-center justify-between mb-6">
                             <h2 className="font-serif text-2xl font-bold text-ink tracking-tight">
-                                {custom?.related_title ?? 'You Might Also Like'}
+                                {custom?.related_title ?? t('You Might Also Like')}
                             </h2>
                             <Link
                                 href="/shop"
                                 className="text-xs sm:text-sm font-semibold text-stone-700 hover:text-highlight transition"
                             >
-                                View All →
+                                {t('View All →')}
                             </Link>
                         </div>
 
@@ -1367,9 +1370,9 @@ export default function ProductDetail({
             </div>
 
             {/* Mobile Sticky Add-to-Cart & Order Bar */}
-            <div className={`md:hidden fixed ${hasMobileBottomBar ? 'bottom-14' : 'bottom-0'} left-0 right-0 z-30 bg-surface/95 backdrop-blur-xs border-t border-line px-3.5 py-2.5 flex items-center justify-between gap-2.5 shadow-sm`}>
+            <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface/95 backdrop-blur-xs border-t border-line px-3.5 py-2.5 flex items-center justify-between gap-2.5 shadow-sm">
                 <div className="min-w-0">
-                    <p className="text-[10px] text-muted uppercase tracking-wider font-medium">Total Price</p>
+                    <p className="text-[10px] text-muted uppercase tracking-wider font-medium">{t('Total Price')}</p>
                     <p className="text-base font-bold text-price truncate">
                         {formatBdt(currentPrice * quantity)}
                     </p>
@@ -1383,7 +1386,7 @@ export default function ProductDetail({
                         className="h-10 px-3.5 rounded-lg bg-cta hover:bg-cta-hover text-cta-text text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50"
                     >
                         <ShoppingCart className="w-3.5 h-3.5" />
-                        <span>{isAddingToCart ? 'Adding...' : (custom?.add_to_cart_label || 'Add to Cart')}</span>
+                        <span>{isAddingToCart ? t('Adding...') : (custom?.add_to_cart_label || t('Add to Cart'))}</span>
                     </button>
                     <Link
                         href={buyNowUrl}
@@ -1421,15 +1424,16 @@ export default function ProductDetail({
                         <div className="sticky top-0 z-40 flex items-center justify-between px-5 py-4 border-b border-stone-100 bg-surface shrink-0 shadow-2xs">
                             <div>
                                 <h3 className="text-sm sm:text-base font-bold text-ink">
-                                    বক্স #{activeSlotIndex + 1}-এর জন্য কালার সিলেক্ট করুন
+                                    {t(`Select Color for Slot #${activeSlotIndex + 1}`, `বক্স #${activeSlotIndex + 1}-এর জন্য কালার সিলেক্ট করুন`)}
                                 </h3>
                                 <p className="text-xs text-stone-500 mt-0.5">
-                                    যেকোনো ছবির উপর ক্লিক করলে বক্স #{activeSlotIndex + 1}-এ অ্যাড হয়ে যাবে
+                                    {t(`Click any color image to assign it to slot #${activeSlotIndex + 1}`, `যেকোনো ছবির উপর ক্লিক করলে বক্স #${activeSlotIndex + 1}-এ অ্যাড হয়ে যাবে`)}
                                 </p>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setIsComboModalOpen(false)}
+                                aria-label={t('Close', 'বন্ধ করুন')}
                                 className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 flex items-center justify-center transition"
                             >
                                 <X className="w-4 h-4" />
@@ -1440,7 +1444,7 @@ export default function ProductDetail({
                         <div className="relative z-10 p-5 max-h-[70vh] overflow-y-auto isolate">
                             {colorOptions.length === 0 ? (
                                 <div className="text-center py-8 text-xs text-stone-500">
-                                    কোনো কালার অপশন পাওয়া যায়নি।
+                                    {t('No color options available.', 'কোনো কালার অপশন পাওয়া যায়নি।')}
                                 </div>
                             ) : (
                                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
@@ -1471,7 +1475,7 @@ export default function ProductDetail({
                                                     {c.name}
                                                 </span>
                                                 <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-brand">
-                                                    <Plus className="w-3 h-3" /> সিলেক্ট করুন
+                                                    <Plus className="w-3 h-3" /> {t('Select', 'সিলেক্ট করুন')}
                                                 </span>
                                             </button>
                                         );
