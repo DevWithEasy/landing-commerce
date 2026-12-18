@@ -20,7 +20,7 @@ test('login language switches live and retains entered credentials', async () =>
         await act(async () => setAdminLanguage('bn'));
         assert.match(document.body.textContent, /ইমেইল ঠিকানা/); assert.match(document.body.textContent, /ইমেইল বা পাসওয়ার্ড সঠিক নয়/);
         assert.equal(email.value, 'merchant@example.com'); assert.equal(password.value, 'secret');
-        assert.equal(document.querySelector('#login-language').value, 'bn'); assert.match(document.cookie, /(?:^|;\s*)admin_language=bn(?:;|$)/);
+        assert.equal(document.querySelector('#login-language'), null); assert.match(document.cookie, /(?:^|;\s*)admin_language=bn(?:;|$)/);
         assert.match(dom.cookieJar.getCookieStringSync('https://example.test/admin/settings'), /admin_language=bn/);
         assert.doesNotMatch(dom.cookieJar.getCookieStringSync('https://example.test/shop'), /admin_language=/);
         await act(async () => setAdminLanguage('en')); assert.match(document.body.textContent, /Email Address/);

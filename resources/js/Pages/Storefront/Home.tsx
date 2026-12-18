@@ -63,7 +63,7 @@ export default function Home({
     const categoryEnabled = enabled('category_sections', sectionsConfig.category_sections_enabled);
     const customHeading = (key: HomepageSectionKey) => {
         const item = section(key);
-        return item && (item.title || item.subtitle || item.view_all_label)
+        return item && (item.title || item.subtitle)
             ? <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8"><div className={`${headingClass} mb-0`}><div>{item.title && <h2 className="text-2xl font-bold text-ink">{item.title}</h2>}{item.subtitle && <p className="mt-1 text-sm text-muted">{item.subtitle}</p>}</div>{item.view_all_label && <Link href="/shop" className="text-xs font-semibold text-stone-700 hover:text-price">{item.view_all_label} →</Link>}</div></div>
             : null;
     };
@@ -193,8 +193,9 @@ export default function Home({
                                         alt={cat.name}
                                         className="w-full h-full object-contain group-hover:scale-105 transition duration-300"
                                         fallbackText=""
+                                        fallbackClassName="bg-transparent"
                                         fallbackIcon={
-                                            <span className="text-heading font-serif font-bold text-xl">
+                                            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand/10 text-heading font-serif font-bold text-lg">
                                                 {cat.name.charAt(0)}
                                             </span>
                                         }
@@ -235,7 +236,7 @@ export default function Home({
                     </div>
 
                     <div className={productGrid}>
-                        {newArrivals.slice(0, 8).map((product) => (
+                        {newArrivals.slice(0, cardConfig?.desktop_columns === 5 ? 5 : newArrivals.length >= 8 ? 8 : newArrivals.length > 4 ? 4 : 4).map((product) => (
                             <ProductCard key={product.id} product={product} />
                         ))}
                     </div>
@@ -380,7 +381,7 @@ export default function Home({
                                 {(promoBanners?.seasonal.button_text ?? 'Shop the Sale') && (
                                     <Link
                                         href={promoBanners?.seasonal.button_url || '/shop'}
-                                        className="mt-5 inline-flex items-center gap-1.5 h-10 px-5 rounded-lg bg-cta hover:bg-cta-hover text-cta-text text-xs font-semibold transition"
+                                        className="mt-5 inline-flex items-center gap-1.5 h-10 px-5 rounded-lg bg-surface hover:bg-soft text-heading text-xs font-semibold shadow-xs transition"
                                     >
                                         <span>{promoBanners?.seasonal.button_text ?? 'Shop the Sale'}</span>
                                         <ArrowRight className="w-3.5 h-3.5" />
@@ -455,7 +456,7 @@ export default function Home({
             {enabled('trust_badges', true) && (homeConfig ? <section className="mx-auto max-w-7xl px-4 pb-12 pt-2 sm:px-6 lg:px-8"><div className="grid grid-cols-2 gap-5 rounded-xl border border-line/80 bg-surface px-6 py-5 lg:grid-cols-4">{homeConfig.trust_badges.filter(item => item.visible).map(item => { const Icon = {truck: Truck, refresh: RefreshCw, shield: ShieldCheck, headphones: Headphones}[item.icon]; return <div key={item.id} className="flex items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cta/10 text-price"><Icon className="h-5 w-5" aria-hidden="true" /></div><div><h4 className="text-xs font-bold text-ink sm:text-sm">{item.title}</h4><p className="text-[11px] text-muted">{item.subtitle}</p></div></div>; })}</div></section> : (            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 pt-2">
                 <div className="bg-surface rounded-xl border border-line/80 px-6 py-5 grid grid-cols-2 lg:grid-cols-4 gap-5">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-cta/10 flex items-center justify-center shrink-0 text-price">
+                        <div className="w-10 h-10 rounded-full bg-brand/10 flex items-center justify-center shrink-0 text-heading">
                             <Truck className="w-5 h-5" />
                         </div>
                         <div>
@@ -465,7 +466,7 @@ export default function Home({
                     </div>
 
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-cta/10 flex items-center justify-center shrink-0 text-price">
+                        <div className="w-10 h-10 rounded-full bg-brand/10 flex items-center justify-center shrink-0 text-heading">
                             <RefreshCw className="w-5 h-5" />
                         </div>
                         <div>
@@ -475,7 +476,7 @@ export default function Home({
                     </div>
 
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-cta/10 flex items-center justify-center shrink-0 text-price">
+                        <div className="w-10 h-10 rounded-full bg-brand/10 flex items-center justify-center shrink-0 text-heading">
                             <ShieldCheck className="w-5 h-5" />
                         </div>
                         <div>
@@ -485,7 +486,7 @@ export default function Home({
                     </div>
 
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-cta/10 flex items-center justify-center shrink-0 text-price">
+                        <div className="w-10 h-10 rounded-full bg-brand/10 flex items-center justify-center shrink-0 text-heading">
                             <Headphones className="w-5 h-5" />
                         </div>
                         <div>

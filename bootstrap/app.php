@@ -18,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // A non-sensitive, client-readable UI preference; never used for authorization.
-        $middleware->encryptCookies(except: ['admin_language']);
+        $middleware->encryptCookies(except: ['admin_language', 'storefront_language']);
         $middleware->redirectGuestsTo(function (Request $request) {
             if ($request->is('customer/*') || $request->is('customer')) {
                 return route('customer.login');

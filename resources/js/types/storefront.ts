@@ -132,11 +132,13 @@ export type ProductCardRadius = 'none' | 'md' | 'xl' | '2xl';
 export type ProductCardAlign = 'left' | 'center';
 export type ProductCardButtonMode = 'icon_cart' | 'add_to_cart' | 'order_now' | 'both' | 'none';
 export type ProductCardButtonStyle = 'solid' | 'outline';
+export type ProductCardButtonLayout = 'same_row' | 'two_rows';
 export interface StorefrontProductCardConfig {
     card_variant: ProductCardVariant; card_style: ProductCardStyle; image_aspect: ProductCardAspect; hover_zoom: boolean;
     border_radius: ProductCardRadius; text_align: ProductCardAlign; desktop_columns: 3 | 4 | 5; mobile_columns: 1 | 2;
     show_discount_badge: boolean; show_stock_badge: boolean; show_category: boolean; show_wishlist: boolean;
     button_mode: ProductCardButtonMode; button_style: ProductCardButtonStyle;
+    desktop_button_layout?: ProductCardButtonLayout; mobile_button_layout?: ProductCardButtonLayout;
     add_to_cart_label: string; order_now_label: string; out_of_stock_label: string;
     colors: { card_bg: string; card_border: string; title_color: string; sale_price_color: string; regular_price_color: string; badge_bg: string; badge_text: string; button_bg: string; button_text: string; secondary_button_bg: string; secondary_button_text: string };
 }

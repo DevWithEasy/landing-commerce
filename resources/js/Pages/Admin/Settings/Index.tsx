@@ -16,7 +16,7 @@ import {
     Truck,
     Wifi,
 } from 'lucide-react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { useState } from 'react';
 import { AdminLayout } from '@/Layouts/AdminLayout';
 import { Button } from '@/Shared/Button';
@@ -64,10 +64,25 @@ interface SettingsData {
     store_name: string;
     store_phone: string;
     store_whatsapp: string;
+    store_language?: string;
+    store_language_switcher?: string;
 
     ai_gemini_api_key: string;
     ai_gemini_api_key_configured: boolean;
     ai_enabled: string;
+
+    fraud_phone_validation_enabled: string;
+    fraud_phone_validation_mode: string;
+    fraud_block_phones_enabled: string;
+    fraud_blocked_phones: string;
+    fraud_block_emails_enabled: string;
+    fraud_blocked_emails: string;
+    fraud_block_ips_enabled: string;
+    fraud_blocked_ips: string;
+    fraud_restrict_multiple_orders: string;
+    fraud_multiple_orders_hours: string;
+    fraud_multiple_orders_limit: string;
+    fraud_error_contact_phone: string;
 }
 
 interface SettingsIndexProps extends SharedProps {
@@ -92,6 +107,52 @@ interface CourierTestResult {
     local?: boolean;
 }
 
+interface FraudToggleRowProps {
+    label: string;
+    description: string;
+    checked: boolean;
+    onToggle: () => void;
+    children?: ReactNode;
+    isFirst?: boolean;
+}
+
+function FraudToggleRow({
+    label,
+    description,
+    checked,
+    onToggle,
+    children,
+    isFirst = false,
+}: FraudToggleRowProps) {
+    return (
+        <div className={`py-4 ${isFirst ? 'pt-0' : ''} space-y-3`}>
+            <div className="flex items-center justify-between gap-4">
+                <div>
+                    <p className="text-sm font-semibold text-gray-900">{label}</p>
+                    <p className="text-xs text-gray-500 mt-0.5">{description}</p>
+                </div>
+                <button
+                    type="button"
+                    role="switch"
+                    aria-checked={checked}
+                    aria-label={label}
+                    onClick={onToggle}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 ${
+                        checked ? 'bg-emerald-600' : 'bg-gray-200'
+                    }`}
+                >
+                    <span
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                            checked ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                    />
+                </button>
+            </div>
+            {checked && children}
+        </div>
+    );
+}
+
 export default function SettingsIndex({
     settings,
     courierDrivers,
@@ -100,7 +161,7 @@ export default function SettingsIndex({
     smsConfigured,
 }: SettingsIndexProps) {
     const { t, bn } = useAdminPageLabels();
-    const [activeTab, setActiveTab] = useState<'couriers' | 'sms' | 'store' | 'ai'>('couriers');
+    const [activeTab, setActiveTab] = useState<'couriers' | 'sms' | 'store' | 'ai' | 'fraud'>('couriers');
     const [revealedFields, setRevealedFields] = useState<Record<string, boolean>>({});
     const [testingConnection, setTestingConnection] = useState(false);
     const [testResult, setTestResult] = useState<{
@@ -145,9 +206,24 @@ export default function SettingsIndex({
         store_name: settings.store_name || '',
         store_phone: settings.store_phone || '',
         store_whatsapp: settings.store_whatsapp || '',
+        store_language: settings.store_language === 'bn' ? 'bn' : 'en',
+        store_language_switcher: settings.store_language_switcher || '0',
 
         ai_gemini_api_key: '',
         ai_enabled: settings.ai_enabled || '0',
+
+        fraud_phone_validation_enabled: settings.fraud_phone_validation_enabled || '1',
+        fraud_phone_validation_mode: settings.fraud_phone_validation_mode || 'bd_mobile',
+        fraud_block_phones_enabled: settings.fraud_block_phones_enabled || '1',
+        fraud_blocked_phones: settings.fraud_blocked_phones || '',
+        fraud_block_emails_enabled: settings.fraud_block_emails_enabled || '0',
+        fraud_blocked_emails: settings.fraud_blocked_emails || '',
+        fraud_block_ips_enabled: settings.fraud_block_ips_enabled || '0',
+        fraud_blocked_ips: settings.fraud_blocked_ips || '',
+        fraud_restrict_multiple_orders: settings.fraud_restrict_multiple_orders || '1',
+        fraud_multiple_orders_hours: settings.fraud_multiple_orders_hours || '24',
+        fraud_multiple_orders_limit: settings.fraud_multiple_orders_limit || '1',
+        fraud_error_contact_phone: settings.fraud_error_contact_phone || '',
     });
 
     const toggleReveal = (field: string) => {
@@ -442,7 +518,7 @@ export default function SettingsIndex({
                 </div>
 
                 {/* Tabs */}
-                <div className="flex border-b border-gray-200 space-x-8">
+                <div className="flex border-b border-gray-200 space-x-6 sm:space-x-8 overflow-x-auto">
                     <button
                         type="button"
                         onClick={() => setActiveTab('couriers')}
@@ -485,7 +561,7 @@ export default function SettingsIndex({
                     <button
                         type="button"
                         onClick={() => setActiveTab('ai')}
-                        className={`pb-4 px-1 text-sm font-semibold border-b-2 flex items-center space-x-2 transition-colors ${
+                        className={`pb-4 px-1 text-sm font-semibold border-b-2 flex items-center space-x-2 shrink-0 transition-colors ${
                             activeTab === 'ai'
                                 ? 'border-primary-600 text-primary-600'
                                 : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
@@ -493,6 +569,19 @@ export default function SettingsIndex({
                     >
                         <Sparkles className="w-4 h-4" />
                         <span>{t("AI Settings")}</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => setActiveTab('fraud')}
+                        className={`pb-4 px-1 text-sm font-semibold border-b-2 flex items-center space-x-2 shrink-0 transition-colors ${
+                            activeTab === 'fraud'
+                                ? 'border-primary-600 text-primary-600'
+                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                        }`}
+                    >
+                        <Shield className="w-4 h-4" />
+                        <span>{t("Fraud Shield")}</span>
                     </button>
                 </div>
 
@@ -1404,6 +1493,217 @@ export default function SettingsIndex({
                         </div>
                     )}
 
+                    {/* FRAUD SHIELD TAB */}
+                    {activeTab === 'fraud' && (
+                        <div className="bg-white rounded-xl shadow-xs border border-gray-200 p-6 space-y-6">
+                            <div className="flex items-start space-x-3 border-b border-gray-100 pb-4">
+                                <span className="p-2 rounded-lg bg-emerald-50 text-emerald-700 shrink-0">
+                                    <Shield className="w-5 h-5" />
+                                </span>
+                                <div>
+                                    <h3 className="text-sm font-bold text-gray-900">
+                                        {t("Protection Rules & Filters")}
+                                    </h3>
+                                    <p className="text-xs text-gray-500 mt-0.5">
+                                        {t("Set rules to automatically block potentially fraudulent or spam COD orders.")}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="divide-y divide-gray-100">
+                                {/* 1. Customer Phone Number Validation */}
+                                <FraudToggleRow
+                                    isFirst
+                                    label={t("Customer Phone Number Validation")}
+                                    description={t("Validate customer phone format before allowing order submission.")}
+                                    checked={data.fraud_phone_validation_enabled === '1'}
+                                    onToggle={() =>
+                                        setData(
+                                            'fraud_phone_validation_enabled',
+                                            data.fraud_phone_validation_enabled === '1' ? '0' : '1'
+                                        )
+                                    }
+                                >
+                                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2">
+                                        <label
+                                            htmlFor="fraud_phone_validation_mode"
+                                            className="block text-xs font-semibold text-gray-700"
+                                        >
+                                            {t("Validation Standard / Target Market")}
+                                        </label>
+                                        <select
+                                            id="fraud_phone_validation_mode"
+                                            value={data.fraud_phone_validation_mode}
+                                            onChange={(e) =>
+                                                setData('fraud_phone_validation_mode', e.target.value)
+                                            }
+                                            className="w-full max-w-md px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:ring-primary-500 focus:border-primary-500"
+                                        >
+                                            <option value="bd_mobile">
+                                                {t("Bangladesh Mobile Only (Exact 11 Digits, 013-019)")}
+                                            </option>
+                                            <option value="international">
+                                                {t("International Standard (7-15 Digits, +Country Code)")}
+                                            </option>
+                                        </select>
+                                        <p className="text-[11px] text-gray-500 leading-relaxed">
+                                            {t("Select \"International Standard\" if you sell globally so foreign customers with country codes (e.g. +1, +44, +971) can place orders without false rejection.")}
+                                        </p>
+                                    </div>
+                                </FraudToggleRow>
+
+                                {/* 2. Block Phone Numbers */}
+                                <FraudToggleRow
+                                    label={t("Block Phone Numbers")}
+                                    description={t("Block orders from blacklisted phone numbers. Synced with 1-click order blocking.")}
+                                    checked={data.fraud_block_phones_enabled === '1'}
+                                    onToggle={() =>
+                                        setData(
+                                            'fraud_block_phones_enabled',
+                                            data.fraud_block_phones_enabled === '1' ? '0' : '1'
+                                        )
+                                    }
+                                >
+                                    <textarea
+                                        id="fraud_blocked_phones"
+                                        rows={3}
+                                        value={data.fraud_blocked_phones}
+                                        onChange={(e) => setData('fraud_blocked_phones', e.target.value)}
+                                        placeholder="01710000000, 01810000000 (one per line or comma-separated)"
+                                        className="w-full px-3 py-2 text-xs font-mono border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
+                                    />
+                                </FraudToggleRow>
+
+                                {/* 3. Block Email Addresses */}
+                                <FraudToggleRow
+                                    label={t("Block Email Addresses")}
+                                    description={t("Block orders from blacklisted customer or custom checkout emails.")}
+                                    checked={data.fraud_block_emails_enabled === '1'}
+                                    onToggle={() =>
+                                        setData(
+                                            'fraud_block_emails_enabled',
+                                            data.fraud_block_emails_enabled === '1' ? '0' : '1'
+                                        )
+                                    }
+                                >
+                                    <textarea
+                                        id="fraud_blocked_emails"
+                                        rows={3}
+                                        value={data.fraud_blocked_emails}
+                                        onChange={(e) => setData('fraud_blocked_emails', e.target.value)}
+                                        placeholder="spammer@example.com, scam@mail.com (one per line or comma-separated)"
+                                        className="w-full px-3 py-2 text-xs font-mono border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
+                                    />
+                                </FraudToggleRow>
+
+                                {/* 4. Block IP Addresses */}
+                                <FraudToggleRow
+                                    label={t("Block IP Addresses")}
+                                    description={t("Block orders from blocked IP addresses (supports wildcard like 103.205.1.*).")}
+                                    checked={data.fraud_block_ips_enabled === '1'}
+                                    onToggle={() =>
+                                        setData(
+                                            'fraud_block_ips_enabled',
+                                            data.fraud_block_ips_enabled === '1' ? '0' : '1'
+                                        )
+                                    }
+                                >
+                                    <textarea
+                                        id="fraud_blocked_ips"
+                                        rows={3}
+                                        value={data.fraud_blocked_ips}
+                                        onChange={(e) => setData('fraud_blocked_ips', e.target.value)}
+                                        placeholder="192.168.1.100, 103.205.1.* (one per line or comma-separated)"
+                                        className="w-full px-3 py-2 text-xs font-mono border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
+                                    />
+                                </FraudToggleRow>
+
+                                {/* 5. Restrict multiple orders from same Phone & IP */}
+                                <FraudToggleRow
+                                    label={t("Restrict multiple orders from same Phone & IP")}
+                                    description={t("Limit repeat orders from the same phone number or IP within a time window.")}
+                                    checked={data.fraud_restrict_multiple_orders === '1'}
+                                    onToggle={() =>
+                                        setData(
+                                            'fraud_restrict_multiple_orders',
+                                            data.fraud_restrict_multiple_orders === '1' ? '0' : '1'
+                                        )
+                                    }
+                                >
+                                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div>
+                                            <label
+                                                htmlFor="fraud_multiple_orders_hours"
+                                                className="block text-xs font-semibold text-gray-700"
+                                            >
+                                                {t("Restrict multiple orders Time (Hours)")}
+                                            </label>
+                                            <p className="text-[11px] text-gray-500 mt-0.5 mb-2">
+                                                {t("Time window in hours (Min: 1, Max: 168).")}
+                                            </p>
+                                            <input
+                                                id="fraud_multiple_orders_hours"
+                                                type="number"
+                                                min={1}
+                                                max={168}
+                                                value={data.fraud_multiple_orders_hours}
+                                                onChange={(e) =>
+                                                    setData('fraud_multiple_orders_hours', e.target.value)
+                                                }
+                                                className="w-36 px-3 py-2 text-sm font-mono border border-gray-300 rounded-lg bg-white focus:ring-primary-500 focus:border-primary-500"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label
+                                                htmlFor="fraud_multiple_orders_limit"
+                                                className="block text-xs font-semibold text-gray-700"
+                                            >
+                                                {t("Restrict multiple orders limit")}
+                                            </label>
+                                            <p className="text-[11px] text-gray-500 mt-0.5 mb-2">
+                                                {t("Maximum orders allowed in this time window (Min: 1, Max: 100).")}
+                                            </p>
+                                            <input
+                                                id="fraud_multiple_orders_limit"
+                                                type="number"
+                                                min={1}
+                                                max={100}
+                                                value={data.fraud_multiple_orders_limit}
+                                                onChange={(e) =>
+                                                    setData('fraud_multiple_orders_limit', e.target.value)
+                                                }
+                                                className="w-36 px-3 py-2 text-sm font-mono border border-gray-300 rounded-lg bg-white focus:ring-primary-500 focus:border-primary-500"
+                                            />
+                                        </div>
+                                    </div>
+                                </FraudToggleRow>
+
+                                {/* 6. Checkout Process Error Contact Phone Number */}
+                                <div className="pt-4 space-y-2">
+                                    <label
+                                        htmlFor="fraud_error_contact_phone"
+                                        className="block text-sm font-semibold text-gray-900"
+                                    >
+                                        {t("Checkout Process Error Contact Phone Number")}
+                                    </label>
+                                    <p className="text-xs text-gray-500">
+                                        {t("Phone number displayed in checkout error messages so genuine buyers can reach you.")}
+                                    </p>
+                                    <input
+                                        id="fraud_error_contact_phone"
+                                        type="text"
+                                        value={data.fraud_error_contact_phone}
+                                        onChange={(e) =>
+                                            setData('fraud_error_contact_phone', e.target.value)
+                                        }
+                                        placeholder="+8801700000000 or 01700000000"
+                                        className="w-full max-w-sm px-3 py-2 text-sm font-mono border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     {/* STORE TAB */}
                     {activeTab === 'store' && (
                         <div className="bg-white rounded-xl shadow-xs border border-gray-200 p-6 space-y-4">
@@ -1455,6 +1755,48 @@ export default function SettingsIndex({
                                         className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg font-mono focus:ring-primary-500 focus:border-primary-500"
                                     />
                                     <p className="text-[11px] text-gray-400 mt-1">{t("Used for the direct WhatsApp help button on the order confirmation thank-you page.")}</p>
+                                </div>
+
+                                <div className="pt-3 border-t border-gray-100 space-y-4">
+                                    <div>
+                                        <label
+                                            htmlFor="store_language"
+                                            className="block text-xs font-semibold text-gray-700 mb-1"
+                                        >{t("Storefront Default Language")}</label>
+                                        <select
+                                            id="store_language"
+                                            value={data.store_language}
+                                            onChange={(e) => setData('store_language', e.target.value)}
+                                            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:ring-primary-500 focus:border-primary-500"
+                                        >
+                                            <option value="en">{t("English (Default)")}</option>
+                                            <option value="bn">{t("Bangla (বাংলা)")}</option>
+                                        </select>
+                                        <p className="text-[11px] text-gray-400 mt-1">{t("Controls fixed customer-facing UI labels (Cart, Search, Checkout, Buttons, Account) across your storefront.")}</p>
+                                    </div>
+
+                                    <div className="flex items-start justify-between gap-4 rounded-lg border border-gray-200 p-3.5 bg-gray-50/70">
+                                        <div>
+                                            <p className="text-xs font-semibold text-gray-900">{t("Allow Customer Language Switcher in Header")}</p>
+                                            <p className="text-[11px] text-gray-500 mt-0.5">{t("When enabled, visitors can switch between English and Bangla directly from the storefront header.")}</p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            role="switch"
+                                            aria-checked={data.store_language_switcher === '1'}
+                                            aria-label={t("Allow Customer Language Switcher in Header")}
+                                            onClick={() => setData('store_language_switcher', data.store_language_switcher === '1' ? '0' : '1')}
+                                            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
+                                                data.store_language_switcher === '1' ? 'bg-primary-600' : 'bg-gray-200'
+                                            }`}
+                                        >
+                                            <span
+                                                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                                                    data.store_language_switcher === '1' ? 'translate-x-5' : 'translate-x-0'
+                                                }`}
+                                            />
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>

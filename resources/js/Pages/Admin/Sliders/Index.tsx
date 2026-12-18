@@ -143,7 +143,7 @@ export default function SliderIndex({
     const [createTitle, setCreateTitle] = useState('');
     const [createSubtitle, setCreateSubtitle] = useState('');
     const [createLinkUrl, setCreateLinkUrl] = useState('');
-    const [createButtonText, setCreateButtonText] = useState('অর্ডার করুন');
+    const [createButtonText, setCreateButtonText] = useState(bn ? 'অর্ডার করুন' : 'Order Now');
     const [createSortOrder, setCreateSortOrder] = useState('0');
     const [createIsActive, setCreateIsActive] = useState(true);
     const [createImage, setCreateImage] = useState<File | null>(null);
@@ -272,7 +272,7 @@ export default function SliderIndex({
                 setCreateTitle('');
                 setCreateSubtitle('');
                 setCreateLinkUrl('');
-                setCreateButtonText('অর্ডার করুন');
+                setCreateButtonText(bn ? 'অর্ডার করুন' : 'Order Now');
                 setCreateSortOrder('0');
                 setCreateIsActive(true);
                 setCreateImage(null);
@@ -454,31 +454,17 @@ export default function SliderIndex({
     };
 
     return (
-        <AdminLayout>
+        <AdminLayout
+            title={t("Homepage Hero Sliders")}
+            subtitle={t("Configure responsive hero slides, banners, and promotions for your storefront homepage.")}
+        >
             <Head title={t("Homepage Sliders")} />
 
-            <div className="space-y-6">
+            <div className="space-y-5 pb-10">
                 <AppearanceNav active="sliders" />
-                {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-                            <Images className="w-7 h-7 text-primary-600" />{t("Homepage Hero Sliders")}</h1>
-                        <p className="mt-1 text-sm text-gray-500">{t("Configure responsive hero slides, banners, and promotions for your storefront homepage.")}</p>
-                    </div>
-                    <Button
-                        variant="primary"
-                        onClick={() => {
-                            setFormErrors({});
-                            setIsCreateOpen(true);
-                        }}
-                        className="inline-flex items-center gap-2"
-                    >
-                        <Plus className="w-4 h-4" />{t("Add New Slide")}</Button>
-                </div>
 
-                {/* Filter and Search Bar */}
-                <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                {/* Filter, Search & Add Slide Toolbar */}
+                <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-80">
                         <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                         <input
@@ -489,14 +475,95 @@ export default function SliderIndex({
                             className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                         />
                     </form>
-                    <div className="text-sm text-gray-500 w-full sm:w-auto text-right">
-                        {bn ? `মোট ${sliders.total.toLocaleString('bn-BD')}টি slide` : `Total ${sliders.total} slide${sliders.total === 1 ? '' : 's'}`}
+                    <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
+                        <span className="text-xs sm:text-sm text-gray-500">
+                            {bn ? `মোট ${sliders.total.toLocaleString('bn-BD')}টি slide` : `Total ${sliders.total} slide${sliders.total === 1 ? '' : 's'}`}
+                        </span>
+                        <Button
+                            variant="accent"
+                            size="sm"
+                            onClick={() => {
+                                setFormErrors({});
+                                setIsCreateOpen(true);
+                            }}
+                            className="inline-flex items-center gap-1.5"
+                        >
+                            <Plus className="w-4 h-4" />{t("Add New Slide")}
+                        </Button>
                     </div>
                 </div>
 
-                {/* Table */}
+                {/* Responsive List (Mobile Cards + Desktop Table) */}
                 <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                    <div className="overflow-x-auto">
+                    <div className="md:hidden divide-y divide-gray-200">
+                        {sliders.data.length === 0 ? (
+                            <div className="px-4 py-10 text-center text-sm text-gray-500">
+                                {t("No slides found. Click \"Add New Slide\" to create your first homepage banner.")}
+                            </div>
+                        ) : (
+                            sliders.data.map((slider) => (
+                                <div key={slider.id} className="p-4 space-y-3">
+                                    <div className="flex items-start gap-3">
+                                        <div className="w-20 h-12 bg-gray-100 rounded-lg overflow-hidden border border-gray-200 shrink-0">
+                                            <img src={slider.image_url} alt={slider.title} className="w-full h-full object-cover" />
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="font-semibold text-sm text-gray-900 break-words">{slider.title}</div>
+                                            {slider.subtitle && (
+                                                <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">{slider.subtitle}</p>
+                                            )}
+                                        </div>
+                                    </div>
+                                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleToggleStatus(slider)}
+                                                role="switch"
+                                                aria-checked={slider.is_active}
+                                                aria-label={`${bn ? 'Slide-এর অবস্থা' : 'Slide status'}: ${slider.title}`}
+                                                className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer transition ${
+                                                    slider.is_active
+                                                        ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                                                        : 'bg-gray-100 text-gray-800 hover:bg-gray-200'
+                                                }`}
+                                            >
+                                                {slider.is_active ? (bn ? 'সক্রিয়' : 'Active') : t('Inactive')}
+                                            </button>
+                                            <span className="font-mono text-xs bg-gray-100 px-2 py-0.5 rounded text-gray-700">#{slider.sort_order}</span>
+                                            {slider.button_text && (
+                                                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                                    {slider.button_text}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="flex items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => openEditModal(slider)}
+                                                className="p-1.5 text-gray-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition"
+                                                title={t("Edit Slide")}
+                                            >
+                                                <Pencil className="w-4 h-4" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setDeletingSlider(slider);
+                                                    setIsDeleteOpen(true);
+                                                }}
+                                                className="p-1.5 text-gray-600 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+                                                title={t("Delete Slide")}
+                                            >
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                    <div className="hidden md:block overflow-x-auto">
                         <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
                             <thead className="bg-gray-50 text-gray-500 font-medium">
                                 <tr>
@@ -640,7 +707,7 @@ export default function SliderIndex({
                             )}
                             <Button
                                 type="submit"
-                                variant="primary"
+                                variant="accent"
                                 disabled={isSavingHero}
                                 className="inline-flex items-center gap-2"
                             >
@@ -742,6 +809,22 @@ export default function SliderIndex({
                                     />
                                 </div>
                             </div>
+
+                            {(heroPrimaryText.trim() || heroSecondaryText.trim()) && (
+                                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-stone-200 bg-[#FAF7F2] px-3 py-2">
+                                    <span className="text-[11px] font-semibold text-gray-500 mr-1">{t("Button Preview:")}</span>
+                                    {heroPrimaryText.trim() && (
+                                        <span className="inline-flex items-center rounded-lg bg-[#F96D16] px-3 py-1 text-xs font-semibold text-white">
+                                            {heroPrimaryText}
+                                        </span>
+                                    )}
+                                    {heroSecondaryText.trim() && (
+                                        <span className="inline-flex items-center rounded-lg border border-stone-300 bg-white px-3 py-1 text-xs font-semibold text-stone-800">
+                                            {heroSecondaryText}
+                                        </span>
+                                    )}
+                                </div>
+                            )}
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
@@ -869,7 +952,7 @@ export default function SliderIndex({
                             )}
                             <Button
                                 type="submit"
-                                variant="primary"
+                                variant="accent"
                                 disabled={isSavingPromo}
                                 className="inline-flex items-center gap-2"
                             >
@@ -949,6 +1032,15 @@ export default function SliderIndex({
                                     />
                                 </div>
                             </div>
+
+                            {seasonalBtnText.trim() && (
+                                <div className="flex flex-wrap items-center gap-2 pt-1">
+                                    <span className="text-[11px] font-semibold text-gray-500">{t("Button Preview:")}</span>
+                                    <span className="inline-flex items-center rounded-lg bg-[#0B3B2E] px-3 py-1 text-xs font-semibold text-white">
+                                        {seasonalBtnText}
+                                    </span>
+                                </div>
+                            )}
 
                             <div>
                                 <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t("Optional Banner Image")}</label>
@@ -1081,6 +1173,15 @@ export default function SliderIndex({
                                 </div>
                             </div>
 
+                            {comboBtnText.trim() && (
+                                <div className="flex flex-wrap items-center gap-2 pt-1">
+                                    <span className="text-[11px] font-semibold text-gray-500">{t("Button Preview:")}</span>
+                                    <span className="inline-flex items-center rounded-lg bg-[#F96D16] px-3 py-1 text-xs font-semibold text-white">
+                                        {comboBtnText}
+                                    </span>
+                                </div>
+                            )}
+
                             <div>
                                 <label className="block text-xs font-semibold text-gray-700 mb-1.5">{t("Optional Banner Image")}</label>
                                 <div className="flex flex-wrap items-center gap-2.5">
@@ -1175,7 +1276,7 @@ export default function SliderIndex({
                                     id="slider-create-title"
                                     value={createTitle}
                                     onChange={(e) => setCreateTitle(e.target.value)}
-                                    placeholder="e.g. বিশেষ অফার - ৩০% পর্যন্ত ছাড়!"
+                                    placeholder={bn ? "যেমন: বিশেষ অফার - ৩০% পর্যন্ত ছাড়!" : "e.g. Special Offer - Up to 30% OFF!"}
                                     className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                 />
                             </div>
@@ -1187,7 +1288,7 @@ export default function SliderIndex({
                                     id="slider-create-subtitle"
                                     value={createSubtitle}
                                     onChange={(e) => setCreateSubtitle(e.target.value)}
-                                    placeholder="e.g. সীমিত সময়ের অফার। দ্রুত অর্ডার করুন!"
+                                    placeholder={bn ? "যেমন: সীমিত সময়ের অফার। দ্রুত অর্ডার করুন!" : "e.g. Limited time offer. Order fast!"}
                                     className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                 />
                             </div>
@@ -1266,7 +1367,7 @@ export default function SliderIndex({
                                         id="slider-create-buttontext"
                                     value={createButtonText}
                                         onChange={(e) => setCreateButtonText(e.target.value)}
-                                        placeholder={t("e.g. অর্ডার করুন / Shop Now")}
+                                        placeholder={bn ? "যেমন: অর্ডার করুন / Shop Now" : "e.g. Order Now / Shop Now"}
                                         className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                     />
                                 </div>
@@ -1278,7 +1379,7 @@ export default function SliderIndex({
                                         id="slider-create-linkurl"
                                     value={createLinkUrl}
                                         onChange={(e) => setCreateLinkUrl(e.target.value)}
-                                        placeholder={t("e.g. /shop or /product/slug")}
+                                        placeholder={bn ? "যেমন: /shop অথবা /product/slug" : "e.g. /shop or /product/slug"}
                                         className="w-full px-3.5 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                                     />
                                 </div>
@@ -1317,8 +1418,8 @@ export default function SliderIndex({
                                     onClick={() => setIsCreateOpen(false)}
                                     disabled={isSubmitting}
                                 >{t("Cancel")}</Button>
-                                <Button type="submit" variant="primary" disabled={isSubmitting}>
-                                    {isSubmitting ? 'Uploading...' : t("Save Slide")}
+                                <Button type="submit" variant="accent" disabled={isSubmitting}>
+                                    {isSubmitting ? (bn ? 'আপলোড হচ্ছে...' : 'Uploading...') : t("Save Slide")}
                                 </Button>
                             </div>
                         </form>
@@ -1500,8 +1601,8 @@ export default function SliderIndex({
                                     onClick={() => setIsEditOpen(false)}
                                     disabled={isSubmitting}
                                 >{t("Cancel")}</Button>
-                                <Button type="submit" variant="primary" disabled={isSubmitting}>
-                                    {isSubmitting ? 'Updating...' : t("Save Changes")}
+                                <Button type="submit" variant="accent" disabled={isSubmitting}>
+                                    {isSubmitting ? (bn ? 'আপডেট হচ্ছে...' : 'Updating...') : t("Save Changes")}
                                 </Button>
                             </div>
                         </form>

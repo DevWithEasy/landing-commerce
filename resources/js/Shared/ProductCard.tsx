@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { isComboProduct } from '@/Builder/blocks/commerceComboHelpers';
 import type { Product, SharedProps } from '@/types';
 import { safeStorefrontColor, safeStorefrontImage } from './Storefront/safeLinks';
+import { cardButtonContainerClasses } from './Storefront/productGrid';
+import { pickDisplayVariant, resolveProductImageUrl, resolveProductPrice } from './Storefront/productPricing';
 import { ProductQuickSelectModal } from './ProductQuickSelectModal';
 import { SafeImage } from './SafeImage';
 import { VariantProductCard } from './Storefront/VariantProductCard';
@@ -18,23 +20,19 @@ import { formatBdt } from './Storefront/formatBdt';
 export function ProductCard({ product }: ProductCardProps) {
     const shared = usePage<SharedProps>().props;
     const config = shared.storefrontProductCardConfigured ? shared.storefrontProductCard : null;
-    const regular = typeof product.regular_price === 'string' ? parseFloat(product.regular_price) : product.regular_price;
-    const sale = product.sale_price !== null && product.sale_price !== undefined && product.sale_price !== '' ? (typeof product.sale_price === 'string' ? parseFloat(product.sale_price) : product.sale_price) : null;
-    const currentPrice = sale !== null && sale < regular ? sale : regular;
+    const isCombo = isComboProduct(product);
+    const primaryVariant = useMemo(() => pickDisplayVariant(product), [product]);
+    const {
+        regular,
+        sale,
+        effective: currentPrice,
+        discountPercent,
+    } = useMemo(
+        () => resolveProductPrice(product, isCombo ? undefined : primaryVariant),
+        [product, isCombo, primaryVariant]
+    );
 
-    const discountPercent = useMemo(() => {
-        if (sale !== null && regular > 0 && sale < regular) {
-            return Math.round(((regular - sale) / regular) * 100);
-        }
-        return 0;
-    }, [regular, sale]);
-
-    const imageUrl =
-        product.primaryImage?.url ||
-        product.primary_image?.url ||
-        product.images?.[0]?.url ||
-        product.combo_colors?.find((c) => c?.image_url)?.image_url ||
-        '/placeholder.png';
+    const imageUrl = resolveProductImageUrl(product, isCombo ? undefined : primaryVariant);
 
     // Calculate in-stock status
     const isInStock = useMemo(() => {
@@ -42,8 +40,6 @@ export function ProductCard({ product }: ProductCardProps) {
         return product.variants.some((v) => !v.manage_stock || v.stock_quantity > 0);
     }, [product.variants]);
 
-    const primaryVariant = product.variants?.[0];
-    const isCombo = isComboProduct(product);
     const requiresSelection = isCombo || Boolean(product.variants && product.variants.length > 1);
     const [quantity, setQuantity] = useState(1);
     useEffect(() => { setQuantity(1); }, [product.id]);
@@ -134,19 +130,19 @@ export function ProductCard({ product }: ProductCardProps) {
         const showOrder = ['order_now', 'both'].includes(config.button_mode);
         return <div className={`group relative flex flex-col overflow-hidden ${radii[config.border_radius] ?? 'rounded-xl'} ${config.card_style === 'shadow' ? 'border shadow-md' : config.card_style === 'minimal' ? 'border border-transparent' : 'border'}`} style={{backgroundColor:color(c.card_bg, '#ffffff'),borderColor:config.card_style === 'minimal' ? 'transparent' : color(c.card_border, '#e7e5e4'),textAlign:config.text_align}}>
             <div className={`relative overflow-hidden bg-soft ${aspects[config.image_aspect] ?? 'aspect-[4/5]'}`}>
-                <Link href={`/product/${product.slug}`} className="block h-full w-full"><SafeImage src={imageUrl} alt={product.title} width={400} height={500} loading="lazy" className={`h-full w-full object-cover transition duration-500 ${config.hover_zoom ? 'group-hover:scale-103' : ''}`} /></Link>
+                <Link href={`/product/${product.slug}`} className="block h-full w-full"><SafeImage src={imageUrl} alt={product.title} width={400} height={500} loading="eager" className={`h-full w-full object-cover transition duration-500 ${config.hover_zoom ? 'group-hover:scale-103' : ''}`} /></Link>
                 {config.show_discount_badge && discountPercent > 0 && <span className="absolute left-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={{backgroundColor:color(c.badge_bg, '#f96d16'),color:color(c.badge_text, '#ffffff')}}>-{discountPercent}%</span>}
                 {config.show_wishlist && <Link href="/customer/wishlist" title="Add to Wishlist" aria-label="Add to Wishlist" className="absolute right-2.5 top-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-white/85 text-stone-700"><Heart className="h-4 w-4" /></Link>}
-                {config.show_stock_badge && !isInStock && <span className="absolute bottom-2.5 left-2.5 rounded-full bg-stone-900/85 px-2.5 py-0.5 text-[11px] text-white">{config.out_of_stock_label}</span>}
-                {product.is_free_shipping && isInStock && <span className="absolute bottom-2.5 left-2.5 rounded-full bg-emerald-600/95 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-xs">Free Delivery</span>}
+                {config.show_stock_badge && !isInStock && <span className={`absolute left-2.5 rounded-full bg-stone-900/85 px-2.5 py-0.5 text-[11px] text-white ${config.show_discount_badge && discountPercent > 0 ? 'top-10' : 'top-2.5'}`}>{config.out_of_stock_label}</span>}
+                {product.is_free_shipping && isInStock && <span className="absolute bottom-2.5 left-2.5 rounded-full bg-brand/95 px-2.5 py-0.5 text-[11px] font-semibold text-brand-text shadow-xs">Free Delivery</span>}
             </div>
             <div className="flex flex-1 flex-col gap-2 p-3 sm:p-3.5">
                 {config.show_category && product.categories?.[0] && <p className="text-xs text-stone-500">{product.categories[0].name}</p>}
-                <Link href={`/product/${product.slug}`} title={product.title} className="line-clamp-2 text-xs font-medium sm:text-sm" style={{color:color(c.title_color, '#1c1917')}}>{product.title}</Link>
+                <Link href={`/product/${product.slug}`} title={product.title} className="line-clamp-2 min-h-[2.25rem] sm:min-h-[2.5rem] text-xs font-medium sm:text-sm" style={{color:color(c.title_color, '#1c1917')}}>{product.title}</Link>
                 <div className={`flex flex-wrap items-baseline gap-1.5 ${config.text_align === 'center' ? 'justify-center' : ''}`}><span className="text-sm font-bold sm:text-base" style={{color:color(c.sale_price_color, '#ea580c')}}>{formatBdt(currentPrice)}</span>{sale !== null && sale < regular && <span className="text-xs line-through" style={{color:color(c.regular_price_color, '#78716c')}}>{formatBdt(regular)}</span>}</div>
-                {(showCart || showOrder) && <div className={`mt-auto flex flex-wrap gap-2 ${config.text_align === 'center' ? 'justify-center' : ''}`}>
-                    {showCart && <button type="button" onClick={handleQuickAddToCart} disabled={!isInStock || isAdding} aria-label={requiresSelection ? `Select options for ${product.title}` : `Add ${product.title} to cart`} className="flex min-h-9 items-center justify-center gap-1 rounded-lg px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50" style={buttonStyle(c.button_bg,c.button_text)}><ShoppingCart className="h-4 w-4" />{config.button_mode !== 'icon_cart' && config.add_to_cart_label}</button>}
-                    {showOrder && <button type="button" onClick={handleOrder} disabled={!isInStock} className="min-h-9 rounded-lg px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50" style={buttonStyle(c.secondary_button_bg,c.secondary_button_text)}>{config.order_now_label}</button>}
+                {(showCart || showOrder) && <div className={cardButtonContainerClasses(config, showCart && showOrder)}>
+                    {showCart && <button type="button" onClick={handleQuickAddToCart} disabled={!isInStock || isAdding} aria-label={requiresSelection ? `Select options for ${product.title}` : `Add ${product.title} to cart`} className="flex min-h-9 w-full min-w-0 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50" style={buttonStyle(c.button_bg,c.button_text)}><ShoppingCart className="h-3.5 w-3.5 shrink-0" />{config.button_mode !== 'icon_cart' && <span className="truncate">{isInStock ? config.add_to_cart_label : (config.out_of_stock_label || 'Out of Stock')}</span>}</button>}
+                    {showOrder && <button type="button" onClick={handleOrder} disabled={!isInStock} className="flex min-h-9 w-full min-w-0 items-center justify-center rounded-lg px-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50" style={buttonStyle(c.secondary_button_bg,c.secondary_button_text)}><span className="truncate">{isInStock ? config.order_now_label : (config.out_of_stock_label || 'Out of Stock')}</span></button>}
                 </div>}
             </div>{selector}
         </div>;
@@ -157,12 +153,12 @@ export function ProductCard({ product }: ProductCardProps) {
             {/* Flush 4:5 Portrait Image & Badges */}
             <div className="relative aspect-[4/5] bg-soft overflow-hidden">
                 <Link href={`/product/${product.slug}`} className="block w-full h-full">
-                    <SafeImage
+                        <SafeImage
                         src={imageUrl}
                         alt={product.title}
                         width={400}
                         height={500}
-                        loading="lazy"
+                        loading="eager"
                         className="w-full h-full object-cover group-hover:scale-103 transition duration-500 ease-out"
                     />
                 </Link>
@@ -176,7 +172,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
                 {/* Free Delivery Badge */}
                 {product.is_free_shipping && isInStock && (
-                    <div className="absolute bottom-2.5 left-2.5 bg-emerald-600/95 text-white text-[11px] font-semibold px-2.5 py-0.5 rounded-full shadow-xs">
+                    <div className="absolute bottom-2.5 left-2.5 bg-brand/95 text-brand-text text-[11px] font-semibold px-2.5 py-0.5 rounded-full shadow-xs">
                         Free Delivery
                     </div>
                 )}
@@ -193,7 +189,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
                 {/* Stock Badge */}
                 {!isInStock && (
-                    <div className="absolute bottom-2.5 left-2.5 bg-stone-900/85 backdrop-blur-xs text-white text-[11px] font-medium px-2.5 py-0.5 rounded-full">
+                    <div className={`absolute left-2.5 bg-stone-900/85 backdrop-blur-xs text-white text-[11px] font-medium px-2.5 py-0.5 rounded-full ${discountPercent > 0 ? 'top-10' : 'top-2.5'}`}>
                         Stock Out
                     </div>
                 )}
@@ -203,7 +199,7 @@ export function ProductCard({ product }: ProductCardProps) {
             <div className="p-3 sm:p-3.5 flex flex-col flex-1 justify-between bg-surface">
                 <Link
                     href={`/product/${product.slug}`}
-                    className="block font-medium text-ink text-xs sm:text-sm hover:text-heading transition line-clamp-1 mb-2"
+                    className="block font-medium text-ink text-xs sm:text-sm hover:text-heading transition line-clamp-2 min-h-[2.25rem] sm:min-h-[2.5rem] mb-2"
                     title={product.title}
                 >
                     {product.title}

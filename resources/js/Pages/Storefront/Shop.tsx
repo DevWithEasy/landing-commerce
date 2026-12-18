@@ -15,6 +15,7 @@ import {
 import type { FormEvent } from 'react';
 import { useMemo, useState } from 'react';
 import { StorefrontLayout } from '@/Layouts/StorefrontLayout';
+import { useStorefrontLanguage } from '@/Shared/i18n/storefrontLanguage';
 import { Pagination } from '@/Shared/Pagination';
 import { formatBdt, ProductCard } from '@/Shared/ProductCard';
 import { SafeImage } from '@/Shared/SafeImage';
@@ -31,6 +32,7 @@ export default function Shop({
     theme,
     storefrontProductCardConfigured, storefrontProductCard, storefrontProductCheckoutConfigured, storefrontProductCheckout,
 }: StorefrontShopProps) {
+    const { t } = useStorefrontLanguage();
     const shop = storefrontProductCheckoutConfigured ? storefrontProductCheckout?.shop : undefined;
     const shopLayout = shop?.shop_layout === 'top_filter_bar' || shop?.shop_layout === 'compact_catalog' ? shop.shop_layout : 'left_sidebar';
     const headerStyle = shop?.shop_hero_style === 'clean_minimal_header' || shop?.shop_hero_style === 'compact_breadcrumb' ? shop.shop_hero_style : 'brand_banner';
@@ -214,8 +216,8 @@ export default function Shop({
                             <span
                                 className={`w-4 h-4 rounded flex items-center justify-center border transition ${
                                     !filters.category
-                                        ? 'bg-cta border-highlight text-cta-text'
-                                        : 'border-stone-300 bg-surface group-hover:border-highlight'
+                                        ? 'bg-brand border-brand text-brand-text'
+                                        : 'border-stone-300 bg-surface group-hover:border-brand'
                                 }`}
                             >
                                 {!filters.category && <Check className="w-3 h-3 stroke-[3]" />}
@@ -241,8 +243,8 @@ export default function Shop({
                                         <span
                                             className={`w-4 h-4 rounded flex items-center justify-center border transition ${
                                                 isSelected
-                                                    ? 'bg-cta border-highlight text-cta-text'
-                                                    : 'border-stone-300 bg-surface group-hover:border-highlight'
+                                                    ? 'bg-brand border-brand text-brand-text'
+                                                    : 'border-stone-300 bg-surface group-hover:border-brand'
                                             }`}
                                         >
                                             {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
@@ -275,8 +277,8 @@ export default function Shop({
                                                         <span
                                                             className={`w-3.5 h-3.5 rounded flex items-center justify-center border transition ${
                                                                 isSubSelected
-                                                                    ? 'bg-cta border-highlight text-cta-text'
-                                                                    : 'border-stone-300 bg-surface group-hover:border-highlight'
+                                                                    ? 'bg-brand border-brand text-brand-text'
+                                                                    : 'border-stone-300 bg-surface group-hover:border-brand'
                                                             }`}
                                                         >
                                                             {isSubSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
@@ -324,9 +326,9 @@ export default function Shop({
                             min={0}
                             max={10000}
                             step={100}
-                            value={Number(maxPrice) || 5000}
+                            value={maxPrice === '' ? 10000 : Math.min(10000, Math.max(0, Number(maxPrice) || 0))}
                             onChange={(e) => setMaxPrice(e.target.value)}
-                            className="w-full accent-highlight cursor-pointer h-1.5 bg-stone-200 rounded-lg"
+                            className="w-full accent-brand cursor-pointer h-1.5 bg-stone-200 rounded-lg"
                         />
                         <div className="grid grid-cols-2 gap-2.5">
                             <div className="relative">
@@ -338,7 +340,7 @@ export default function Shop({
                                     aria-label="Min price"
                                     value={minPrice}
                                     onChange={(e) => setMinPrice(e.target.value)}
-                                    className="w-full pl-6 pr-2 py-1.5 bg-surface border border-line rounded-lg text-xs text-gray-800 focus:outline-none focus:border-highlight"
+                                    className="w-full pl-6 pr-2 py-1.5 bg-surface border border-line rounded-lg text-xs text-gray-800 focus:outline-none focus:border-brand"
                                 />
                             </div>
                             <div className="relative">
@@ -346,11 +348,11 @@ export default function Shop({
                                 <input
                                     type="number"
                                     min={0}
-                                    placeholder="5,000"
+                                    placeholder="10,000"
                                     aria-label="Max price"
                                     value={maxPrice}
                                     onChange={(e) => setMaxPrice(e.target.value)}
-                                    className="w-full pl-6 pr-2 py-1.5 bg-surface border border-line rounded-lg text-xs text-gray-800 focus:outline-none focus:border-highlight"
+                                    className="w-full pl-6 pr-2 py-1.5 bg-surface border border-line rounded-lg text-xs text-gray-800 focus:outline-none focus:border-brand"
                                 />
                             </div>
                         </div>
@@ -389,10 +391,10 @@ export default function Shop({
                                 handleStockChange(e.target.checked);
                                 if (closeDrawer) closeDrawer();
                             }}
-                            className="h-4 w-4 rounded border-stone-300 text-highlight focus:ring-highlight accent-highlight"
+                            className="h-4 w-4 rounded border-stone-300 text-brand focus:ring-brand accent-brand"
                         />
                         <span className="text-xs font-medium text-gray-700 group-hover:text-gray-900">
-                            In Stock Only
+                            {t('In Stock Only')}
                         </span>
                     </label>
                 )}
@@ -409,7 +411,7 @@ export default function Shop({
                         className="w-full py-2 px-3 bg-page hover:bg-stone-200/70 border border-line text-gray-700 text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5"
                     >
                         <X className="w-3.5 h-3.5" />
-                        <span>Reset All Filters</span>
+                        <span>{t('Reset Filters', 'সব ফিল্টার রিসেট')}</span>
                     </button>
                 </div>
             )}
@@ -488,7 +490,7 @@ export default function Shop({
                             </p>
                         </div>
 
-                        {selectedCategory?.image_url && (
+                        {selectedCategory?.image_url ? (
                             <div className="hidden md:flex items-center justify-center w-36 h-28 rounded-xl overflow-hidden bg-surface shadow-sm border border-line/70 shrink-0 mr-4">
                                 <SafeImage
                                     src={selectedCategory.image_url}
@@ -496,6 +498,12 @@ export default function Shop({
                                     className="w-full h-full object-cover"
                                     fallbackText={selectedCategory.name}
                                 />
+                            </div>
+                        ) : (
+                            <div className="hidden md:flex flex-col items-end justify-center text-right text-heading pr-2 shrink-0">
+                                <span className="text-[11px] font-bold uppercase tracking-widest opacity-70">Catalog</span>
+                                <span className="font-serif text-2xl font-bold mt-0.5">{products.total} Items</span>
+                                <span className="text-xs text-body mt-0.5">{categories.length} Categories</span>
                             </div>
                         )}
                     </div>
@@ -568,11 +576,11 @@ export default function Shop({
             </div>
 
             {shopLayout === 'top_filter_bar' && <div data-shop-filter-bar className="mx-auto max-w-7xl px-4 pt-3 sm:px-6 lg:px-8"><div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-surface p-4">
-                <form onSubmit={handleSearchSubmit} className="min-w-36 flex-1"><label htmlFor="top-search" className="mb-1 block text-xs font-semibold text-ink">Search</label><div className="flex gap-1"><input id="top-search" value={search} onChange={e => setSearch(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-line bg-page px-2 py-2 text-sm text-ink" /><button type="submit" className="rounded-lg bg-brand px-3 text-brand-text" aria-label="Search products"><Search className="h-4 w-4" /></button></div></form>
-                <label className="text-xs font-semibold text-ink">Category<select aria-label="Category" value={filters.category || ''} onChange={e => applyFilters({category:e.target.value})} className="mt-1 block max-w-48 rounded-lg border border-line bg-page px-2 py-2 text-sm"><option value="">All Products</option>{categories.map(cat => <optgroup key={cat.id} label={cat.name}><option value={cat.slug}>{cat.name}</option>{cat.children?.map(sub => <option key={sub.id} value={sub.slug}>{sub.name}</option>)}</optgroup>)}</select></label>
-                <form onSubmit={handlePriceSubmit} className="flex flex-wrap items-end gap-2"><label className="text-xs font-semibold text-ink">Min price<input aria-label="Min price" type="number" min="0" value={minPrice} onChange={e=>setMinPrice(e.target.value)} className="mt-1 block w-24 rounded-lg border border-line bg-page px-2 py-2 text-sm" /></label><label className="text-xs font-semibold text-ink">Max price<input aria-label="Max price" type="number" min="0" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)} className="mt-1 block w-24 rounded-lg border border-line bg-page px-2 py-2 text-sm" /></label><button type="submit" className="rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-brand-text">Apply Price</button></form>
-                <label className="flex min-h-10 items-center gap-2 text-xs font-semibold text-ink"><input type="checkbox" checked={inStock} onChange={e=>handleStockChange(e.target.checked)} className="accent-highlight" />In Stock Only</label>
-                {hasActiveFilters && <button type="button" onClick={clearAllFilters} className="min-h-10 rounded-lg border border-line px-3 text-xs font-semibold text-ink">Reset All Filters</button>}
+                <form onSubmit={handleSearchSubmit} className="min-w-36 flex-1"><label htmlFor="top-search" className="mb-1 block text-xs font-semibold text-ink">{t('Search')}</label><div className="flex gap-1"><input id="top-search" value={search} onChange={e => setSearch(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-line bg-page px-2 py-2 text-sm text-ink" /><button type="submit" className="rounded-lg bg-brand px-3 text-brand-text" aria-label="Search products"><Search className="h-4 w-4" /></button></div></form>
+                <label className="text-xs font-semibold text-ink">{t('Categories', 'ক্যাটাগরি')}<select aria-label="Category" value={filters.category || ''} onChange={e => applyFilters({category:e.target.value})} className="mt-1 block max-w-52 rounded-lg border border-line bg-page px-3 py-2 text-sm text-ink"><option value="">{t('All Products')}</option>{categories.map(cat => <optgroup key={cat.id} label={cat.name}><option value={cat.slug}>{cat.name}</option>{cat.children?.map(sub => <option key={sub.id} value={sub.slug}>{sub.name}</option>)}</optgroup>)}</select></label>
+                <form onSubmit={handlePriceSubmit} className="flex flex-wrap items-end gap-2"><label className="text-xs font-semibold text-ink">{t('Min price', 'সর্বনিম্ন মূল্য')}<input aria-label="Min price" type="number" min="0" value={minPrice} onChange={e=>setMinPrice(e.target.value)} className="mt-1 block w-24 rounded-lg border border-line bg-page px-2 py-2 text-sm" /></label><label className="text-xs font-semibold text-ink">{t('Max price', 'সর্বোচ্চ মূল্য')}<input aria-label="Max price" type="number" min="0" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)} className="mt-1 block w-24 rounded-lg border border-line bg-page px-2 py-2 text-sm" /></label><button type="submit" className="rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-brand-text">{t('Apply Price', 'প্রয়োগ করুন')}</button></form>
+                <label className="flex min-h-10 items-center gap-2 text-xs font-semibold text-ink"><input type="checkbox" checked={inStock} onChange={e=>handleStockChange(e.target.checked)} className="accent-brand text-brand rounded border-stone-300 focus:ring-brand" />{t('In Stock Only')}</label>
+                {hasActiveFilters && <button type="button" onClick={clearAllFilters} className="min-h-10 rounded-lg border border-line px-3 text-xs font-semibold text-ink">{t('Reset Filters', 'সব ফিল্টার রিসেট')}</button>}
             </div>{hasActiveFilters && <div aria-label="Active filters" className="flex flex-wrap gap-2 pt-2">
                 {filters.category && <button type="button" onClick={() => applyFilters({category:''})} className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-ink">{selectedCategory?.name || filters.category} ×</button>}
                 {filters.search && <button type="button" onClick={() => {setSearch('');applyFilters({search:''});}} className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-ink">{filters.search} ×</button>}
@@ -683,7 +691,7 @@ export default function Shop({
                             <>
                                 {viewMode === 'grid' ? (
                                     <div className={shopLayout === 'compact_catalog' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5' : productGridClasses(storefrontProductCardConfigured ? storefrontProductCard : null, 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5')}>
-                                        {products.data.map((product) => shopLayout === 'compact_catalog' ? <div key={product.id} className="min-w-0"><ProductCard product={product} /><p className="mt-1 truncate px-1 text-[11px] text-muted">{product.variants?.[0]?.sku && <>SKU: {product.variants[0].sku}{!(storefrontProductCardConfigured && storefrontProductCard?.card_variant === 'tech_spec') && ' · '}</>}{!(storefrontProductCardConfigured && storefrontProductCard?.card_variant === 'tech_spec') && (!product.variants?.length || product.variants.some(v => !v.manage_stock || v.stock_quantity > 0) ? 'In stock' : 'Stock Out')}</p></div> : <ProductCard key={product.id} product={product} />)}
+                                        {products.data.map((product) => shopLayout === 'compact_catalog' ? <div key={product.id} className="min-w-0 flex flex-col rounded-xl border border-line/80 bg-surface overflow-hidden"><div className="flex-1"><ProductCard product={product} /></div><p className="border-t border-line/60 bg-page/60 px-2.5 py-1.5 truncate text-[11px] text-muted">{product.variants?.[0]?.sku && <>SKU: {product.variants[0].sku}{!(storefrontProductCardConfigured && storefrontProductCard?.card_variant === 'tech_spec') && ' · '}</>}{!(storefrontProductCardConfigured && storefrontProductCard?.card_variant === 'tech_spec') && (!product.variants?.length || product.variants.some(v => !v.manage_stock || v.stock_quantity > 0) ? t('In stock', 'স্টকে আছে') : t('Stock Out', 'স্টক শেষ'))}</p></div> : <ProductCard key={product.id} product={product} />)}
                                     </div>
                                 ) : (
                                     <div className="space-y-3.5">
@@ -719,7 +727,7 @@ export default function Shop({
                                                                 {product.categories[0].name}
                                                             </p>
                                                         )}
-                                                        {shopLayout === 'compact_catalog' && <p className="mt-1 text-xs text-muted">{product.variants?.[0]?.sku && <span>SKU: {product.variants[0].sku} · </span>}{product.variants && product.variants.length > 1 && <span>{product.variants.length} options · </span>}<span>{available ? 'In stock' : 'Stock Out'}</span></p>}
+                                                        {shopLayout === 'compact_catalog' && <p className="mt-1 text-xs text-muted">{product.variants?.[0]?.sku && <span>SKU: {product.variants[0].sku} · </span>}{product.variants && product.variants.length > 1 && <span>{product.variants.length} options · </span>}<span>{available ? t('In stock', 'স্টকে আছে') : t('Stock Out', 'স্টক শেষ')}</span></p>}
                                                         <div className="flex items-baseline gap-2 mt-2">
                                                             <span className="text-base font-bold text-price">
                                                                 {formatBdt(activePrice)}

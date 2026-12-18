@@ -99,6 +99,20 @@ export default function HeaderFooterPage({ headerConfig, footerConfig, defaultHe
         const prefix = item.link_type === 'category' ? '/category/' : item.link_type === 'landing_page' ? '/p/' : '/pages/';
         changeMenu(item.id, { ref_id: selected?.id ?? null, url: selected ? prefix + encodeURIComponent(selected.slug) : '' });
     };
+    const inferFooterDestination = (url: string): HeaderLinkType => {
+        if (url === '/shop') return 'shop';
+        if (url === '/track-order') return 'track_order';
+        if (url.startsWith('/category/')) return 'category';
+        if (url.startsWith('/p/')) return 'landing_page';
+        if (url.startsWith('/pages/')) return 'policy_page';
+        return 'custom';
+    };
+    const applyFooterPresetUrl = (column: FooterColumn, link: FooterLinkItem, url: string, fallbackLabel?: string) => {
+        changeLink(column, link.id, {
+            url,
+            ...(!link.label.trim() && fallbackLabel ? { label: fallbackLabel } : {}),
+        });
+    };
     const title = t('Header & Footer', 'হেডার ও ফুটার');
     const previewNav = <div style={{ backgroundColor: colorValue(header.colors.nav_bg_color, '#ffffff'), color: colorValue(header.colors.nav_text_color, '#111111') }} className="flex flex-wrap gap-3 px-3 py-2 text-xs">{header.elements.show_categories_dropdown && <span>{t('Categories', 'ক্যাটাগরি')}</span>}{header.menu_items.filter(item => item.visible).map(item => <span key={item.id}>{item.label || t('Untitled link', 'নামহীন লিংক')}</span>)}</div>;
     const imagePicker = (label: string, url: string, onPick: () => void, clear: () => void) => <div className="space-y-2"><p className="text-sm font-medium text-slate-700">{label}</p>{url && <div className="h-16 w-36 overflow-hidden rounded border bg-slate-50"><SafeImage src={url} alt={label} className="h-full w-full object-contain" /></div>}<div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={onPick}>{t('Choose image', 'ছবি বাছুন')}</Button>{url && <Button variant="secondary" size="sm" onClick={clear}>{t('Remove image', 'ছবি সরান')}</Button>}</div></div>;
@@ -115,12 +129,12 @@ export default function HeaderFooterPage({ headerConfig, footerConfig, defaultHe
                 }}
             />
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t('Changes appear on the main storefront after saving. Campaign landing pages are not affected.', 'সংরক্ষণের পর মূল storefront-এ পরিবর্তন দেখা যাবে। ক্যাম্পেইন ল্যান্ডিং পেজ অপরিবর্তিত থাকবে।')}</div>
-            <div className="sticky top-0 z-20 -mx-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/95 p-2 shadow-sm backdrop-blur">
-                <div className="flex gap-2" role="group" aria-label={t('Customizer section', 'কাস্টমাইজার বিভাগ')}>
-                    <Button variant={tab === 'header' ? 'accent' : 'outline'} aria-pressed={tab === 'header'} onClick={() => setTab('header')}>{t('Header', 'হেডার')}</Button>
-                    <Button variant={tab === 'footer' ? 'accent' : 'outline'} aria-pressed={tab === 'footer'} onClick={() => setTab('footer')}>{t('Footer', 'ফুটার')}</Button>
+            <div className="md:sticky md:top-0 z-20 sm:-mx-2 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-white/95 p-2.5 shadow-sm backdrop-blur">
+                <div className="flex flex-wrap gap-2" role="group" aria-label={t('Customizer section', 'কাস্টমাইজার বিভাগ')}>
+                    <Button size="sm" variant={tab === 'header' ? 'accent' : 'outline'} aria-pressed={tab === 'header'} onClick={() => setTab('header')}>{t('Header', 'হেডার')}{headerDirty && <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-amber-500" aria-label={t('Unsaved changes', 'অসংরক্ষিত পরিবর্তন')} />}</Button>
+                    <Button size="sm" variant={tab === 'footer' ? 'accent' : 'outline'} aria-pressed={tab === 'footer'} onClick={() => setTab('footer')}>{t('Footer', 'ফুটার')}{footerDirty && <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-amber-500" aria-label={t('Unsaved changes', 'অসংরক্ষিত পরিবর্তন')} />}</Button>
                 </div>
-                <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={() => setResetTarget(tab)}>{t('Reset to defaults', 'ডিফল্টে ফিরুন')}</Button><Button variant="accent" disabled={!headerDirty && !footerDirty} isLoading={busy} onClick={save}>{t('Save changes', 'পরিবর্তন সংরক্ষণ')}</Button></div>
+                <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={busy} onClick={() => setResetTarget(tab)}>{t('Reset to defaults', 'ডিফল্টে ফিরুন')}</Button><Button size="sm" variant="accent" disabled={!headerDirty && !footerDirty} isLoading={busy} onClick={save}>{t('Save changes', 'পরিবর্তন সংরক্ষণ')}</Button></div>
             </div>
             {(localError || Object.keys(errors).length > 0) && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"><p>{localError ? t('A link is unsafe or invalid. Use a relative path, http, https, tel, mailto or an anchor.', 'কোনো URL নিরাপদ বা বৈধ নয়। Relative path, http, https, tel, mailto অথবা anchor ব্যবহার করুন।') : t('Please correct the following fields:', 'নিচের তথ্যগুলো ঠিক করুন:')}</p>{Object.entries(errors).map(([key, message]) => <p key={key} className="mt-1 break-words">{key.replace(/^headerConfig\.|^footerConfig\./, '').replace(/\./g, ' → ')}: {message}</p>)}</div>}
             <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(300px,0.8fr)]">
@@ -172,7 +186,53 @@ export default function HeaderFooterPage({ headerConfig, footerConfig, defaultHe
                         {column.type === 'about' && <><Toggle label={t('Show logo', 'লোগো দেখান')} checked={column.show_logo} onChange={value => changeColumn(column.id, { show_logo: value })} /><Area label={t('Description', 'বিবরণ')} maxLength={1000} value={column.description} onChange={value => changeColumn(column.id, { description: value })} /><Toggle label={t('Show social links', 'সোশ্যাল লিংক দেখান')} checked={column.show_social_links} onChange={value => changeColumn(column.id, { show_social_links: value })} /></>}
                         {column.type === 'contact' && <div className="grid gap-3 sm:grid-cols-2">{([['address', 'Address', 'ঠিকানা'], ['phone', 'Phone', 'ফোন'], ['email', 'Email', 'ইমেইল'], ['hours', 'Business hours', 'কার্যসময়']] as const).map(([key, en, bangla]) => <Field key={key} label={t(en, bangla)} value={column[key]} onChange={value => changeColumn(column.id, { [key]: value })} />)}</div>}
                         {column.type === 'image_banner' && <>{imagePicker(t('Banner image', 'ব্যানারের ছবি'), column.image_url, () => setPicker({ kind: 'banner', columnId: column.id }), () => changeColumn(column.id, { image_url: '' }))}<Field label={t('Image description', 'ছবির বিবরণ')} value={column.image_alt} onChange={value => changeColumn(column.id, { image_alt: value })} /><Field label={t('Image link URL', 'ছবির লিংক URL')} value={column.image_link_url} onChange={value => changeColumn(column.id, { image_link_url: value })} /><Field label={t('Caption', 'ক্যাপশন')} value={column.caption} onChange={value => changeColumn(column.id, { caption: value })} /></>}
-                        {column.type === 'links' && <><p className="text-sm font-medium">{t('Links', 'লিংক')}</p>{column.links.map((link, linkIndex) => <CollapsibleItem key={link.id} title={`${t('Link', 'লিংক')} ${linkIndex + 1}${link.label ? ` — ${link.label}` : ''}`} initiallyOpen={linkIndex === 0 || !link.label}><MoveButtons index={linkIndex} length={column.links.length} bn={bn} move={delta => changeColumn(column.id, { links: moveItem(column.links, linkIndex, delta) })} remove={() => changeColumn(column.id, { links: column.links.filter(entry => entry.id !== link.id) })} /><Field label={t('Link label', 'লিংকের নাম')} value={link.label} onChange={value => changeLink(column, link.id, { label: value })} /><Field label="URL" value={link.url} onChange={value => changeLink(column, link.id, { url: value })} /><Toggle label={t('Open in new tab', 'নতুন ট্যাবে খুলুন')} checked={link.open_in_new_tab} onChange={value => changeLink(column, link.id, { open_in_new_tab: value })} /></CollapsibleItem>)}<Button variant="outline" size="sm" disabled={column.links.length >= 10} onClick={() => changeColumn(column.id, { links: [...column.links, blankLink()] })}>{t('Add footer link', 'ফুটারে লিংক যোগ করুন')}</Button></>}
+                        {column.type === 'links' && <><p className="text-sm font-medium">{t('Links', 'লিংক')}</p>{column.links.map((link, linkIndex) => {
+                            const presetType = inferFooterDestination(link.url);
+                            return <CollapsibleItem key={link.id} title={`${t('Link', 'লিংক')} ${linkIndex + 1}${link.label ? ` — ${link.label}` : ''}`} initiallyOpen={linkIndex === 0 || !link.label}>
+                                <MoveButtons index={linkIndex} length={column.links.length} bn={bn} move={delta => changeColumn(column.id, { links: moveItem(column.links, linkIndex, delta) })} remove={() => changeColumn(column.id, { links: column.links.filter(entry => entry.id !== link.id) })} />
+                                <Field label={t('Link label', 'লিংকের নাম')} value={link.label} onChange={value => changeLink(column, link.id, { label: value })} />
+                                <Select label={t('Destination preset', 'গন্তব্য প্রিসেট')} value={presetType} onChange={value => {
+                                    const next = value as HeaderLinkType;
+                                    if (next === 'shop') applyFooterPresetUrl(column, link, '/shop', t('Shop', 'শপ'));
+                                    else if (next === 'track_order') applyFooterPresetUrl(column, link, '/track-order', t('Track Order', 'অর্ডার ট্র্যাক'));
+                                    else if (next === 'category' && categories[0]) applyFooterPresetUrl(column, link, `/category/${encodeURIComponent(categories[0].slug)}`, categories[0].name);
+                                    else if (next === 'landing_page' && landingPages[0]) applyFooterPresetUrl(column, link, `/p/${encodeURIComponent(landingPages[0].slug)}`, landingPages[0].title);
+                                    else if (next === 'policy_page' && policyPages[0]) applyFooterPresetUrl(column, link, `/pages/${encodeURIComponent(policyPages[0].slug)}`, policyPages[0].title);
+                                }}>
+                                    <option value="custom">{t('Custom URL', 'নিজস্ব URL')}</option>
+                                    <option value="shop">{t('Shop', 'শপ')}</option>
+                                    <option value="track_order">{t('Track order', 'অর্ডার ট্র্যাক')}</option>
+                                    <option value="category">{t('Category', 'ক্যাটাগরি')}</option>
+                                    <option value="landing_page">{t('Landing page', 'ল্যান্ডিং পেজ')}</option>
+                                    <option value="policy_page">{t('Policy page', 'নীতিমালা পেজ')}</option>
+                                </Select>
+                                {(['category', 'landing_page', 'policy_page'] as HeaderLinkType[]).includes(presetType) && (
+                                    <Select
+                                        label={t('Pick page', 'পেজ বাছুন')}
+                                        value={link.url}
+                                        onChange={selectedUrl => {
+                                            const dataset = presetType === 'category'
+                                                ? categories.map(x => ({ url: `/category/${encodeURIComponent(x.slug)}`, label: x.name }))
+                                                : presetType === 'landing_page'
+                                                    ? landingPages.map(x => ({ url: `/p/${encodeURIComponent(x.slug)}`, label: x.title }))
+                                                    : policyPages.map(x => ({ url: `/pages/${encodeURIComponent(x.slug)}`, label: x.title }));
+                                            const match = dataset.find(entry => entry.url === selectedUrl);
+                                            applyFooterPresetUrl(column, link, selectedUrl, match?.label);
+                                        }}
+                                    >
+                                        <option value="">{t('Select one', 'একটি বাছুন')}</option>
+                                        {(presetType === 'category'
+                                            ? categories.map(x => ({ url: `/category/${encodeURIComponent(x.slug)}`, label: x.name }))
+                                            : presetType === 'landing_page'
+                                                ? landingPages.map(x => ({ url: `/p/${encodeURIComponent(x.slug)}`, label: x.title }))
+                                                : policyPages.map(x => ({ url: `/pages/${encodeURIComponent(x.slug)}`, label: x.title }))
+                                        ).map(entry => <option key={entry.url} value={entry.url}>{entry.label}</option>)}
+                                    </Select>
+                                )}
+                                <Field label="URL" value={link.url} onChange={value => changeLink(column, link.id, { url: value })} />
+                                <Toggle label={t('Open in new tab', 'নতুন ট্যাবে খুলুন')} checked={link.open_in_new_tab} onChange={value => changeLink(column, link.id, { open_in_new_tab: value })} />
+                            </CollapsibleItem>;
+                        })}<Button variant="outline" size="sm" disabled={column.links.length >= 10} onClick={() => changeColumn(column.id, { links: [...column.links, blankLink()] })}>{t('Add footer link', 'ফুটারে লিংক যোগ করুন')}</Button></>}
                     </CollapsibleItem>)}
                     <Button variant="outline" size="sm" disabled={footer.columns.length >= 4} onClick={() => { const column = blankColumn(); setNewColumnId(column.id); changeFooter({ columns: [...footer.columns, column] }); }}>{t('Add column', 'কলাম যোগ করুন')}</Button>
                 </Panel>
@@ -183,10 +243,11 @@ export default function HeaderFooterPage({ headerConfig, footerConfig, defaultHe
                 ] as const).map(([key, en, bangla]) => <Field key={key} type="color" label={t(en, bangla)} value={colorValue(footer.colors[key], '#000000')} onChange={value => changeFooter({ colors: { ...footer.colors, [key]: value } })} />)}</div></Panel>
             </>}
             </fieldset>
-            <div className="xl:sticky xl:top-20 xl:max-h-[calc(100vh-9rem)] xl:overflow-y-auto">
+            <div className="xl:sticky xl:top-20">
             <Panel title={t('Live preview', 'লাইভ preview')} collapsible initiallyOpen>
                 <div className="flex gap-2" role="group" aria-label={t('Preview device', 'প্রিভিউ ডিভাইস')}><Button size="sm" variant={viewport === 'desktop' ? 'accent' : 'outline'} aria-pressed={viewport === 'desktop'} onClick={() => setViewport('desktop')}>{t('Desktop', 'ডেস্কটপ')}</Button><Button size="sm" variant={viewport === 'mobile' ? 'accent' : 'outline'} aria-pressed={viewport === 'mobile'} onClick={() => setViewport('mobile')}>{t('Mobile', 'মোবাইল')}</Button></div>
-                <div className={`mx-auto overflow-hidden rounded-lg border border-slate-300 ${viewport === 'mobile' ? 'max-w-[360px]' : 'w-full'}`} aria-label={t('Storefront preview', 'Storefront preview')}>
+                <div className="overflow-x-auto pb-1">
+                <div className={`mx-auto overflow-hidden rounded-lg border border-slate-300 ${viewport === 'mobile' ? 'max-w-[360px]' : 'min-w-[520px] w-full'}`} aria-label={t('Storefront preview', 'Storefront preview')}>
                     {header.announcement.enabled && <div style={{ backgroundColor: colorValue(header.announcement.bg_color, '#0b3b2e'), color: colorValue(header.announcement.text_color, '#fff') }} className="px-3 py-2 text-center text-xs break-words">{header.announcement.text}</div>}
                     <div style={{ backgroundColor: colorValue(header.colors.bg_color, '#fff'), color: colorValue(header.colors.text_color, '#111'), borderColor: colorValue(header.colors.border_color, '#ddd') }} className={`border-b p-3 flex flex-wrap items-center gap-3 text-xs ${header.layout_preset === 'centered_logo' ? 'justify-center' : 'justify-between'}`}>
                         <div className="flex items-center gap-2">{header.branding.logo_url && <SafeImage src={header.branding.logo_url} alt={t('Store logo', 'স্টোরের লোগো')} className={`${header.branding.logo_size === 'sm' ? 'h-6' : header.branding.logo_size === 'lg' ? 'h-12' : 'h-8'} w-auto max-w-28 object-contain`} />}{header.branding.show_store_name && <strong>{t('Store name', 'স্টোরের নাম')}</strong>}</div>
@@ -195,7 +256,23 @@ export default function HeaderFooterPage({ headerConfig, footerConfig, defaultHe
                     </div>
                     {header.layout_preset !== 'clean_single_row' && previewNav}
                     <div className="bg-slate-50 p-5 text-center text-xs text-slate-400">{t('Page content', 'পেজের বিষয়বস্তু')}</div>
-                    <div style={{ backgroundColor: colorValue(footer.colors.bg_color, '#0b3b2e'), color: colorValue(footer.colors.text_color, '#d1fae5'), borderColor: colorValue(footer.colors.border_color, '#40675b') }} className="border-t p-4"><div className={`grid gap-3 ${viewport === 'mobile' ? 'grid-cols-1' : footer.columns_count === 2 ? 'grid-cols-2' : footer.columns_count === 3 ? 'grid-cols-3' : 'grid-cols-4'}`}>{footer.columns.filter(column => column.visible).slice(0, footer.columns_count).map(column => <div key={column.id} className="min-w-0 text-xs break-words"><strong style={{ color: colorValue(footer.colors.heading_color, '#fff') }}>{column.title || t('Column', 'কলাম')}</strong><p className="mt-1">{column.type === 'about' ? column.description : column.type === 'contact' ? column.address : column.type === 'image_banner' ? column.caption : column.links.map(link => link.label).join(' · ')}</p></div>)}</div><div className="mt-3 border-t border-current/20 pt-2 text-xs">{footer.bottom_bar.copyright_text}</div></div>
+                    {(() => {
+                        const previewColumns = footer.columns
+                            .filter(column => column.visible)
+                            .slice(0, footer.columns_count)
+                            .filter(column => column.type !== 'links' || column.links.some(link => link.label.trim() && link.url.trim()));
+                        const previewColsClass = viewport === 'mobile'
+                            ? 'grid-cols-1'
+                            : previewColumns.length <= 1
+                                ? 'grid-cols-1'
+                                : previewColumns.length === 2
+                                    ? 'grid-cols-2'
+                                    : previewColumns.length === 3
+                                        ? 'grid-cols-3'
+                                        : 'grid-cols-4';
+                        return <div style={{ backgroundColor: colorValue(footer.colors.bg_color, '#0b3b2e'), color: colorValue(footer.colors.text_color, '#d1fae5'), borderColor: colorValue(footer.colors.border_color, '#40675b') }} className="border-t p-4"><div className={`grid gap-3 ${previewColsClass}`}>{previewColumns.map(column => <div key={column.id} className="min-w-0 text-xs break-words">{column.title && <strong className="mb-1 block" style={{ color: colorValue(footer.colors.heading_color, '#fff') }}>{column.title}</strong>}<p>{column.type === 'about' ? column.description : column.type === 'contact' ? column.address : column.type === 'image_banner' ? column.caption : column.links.map(link => link.label).join(' · ')}</p></div>)}</div><div className="mt-3 border-t border-current/20 pt-2 text-xs">{footer.bottom_bar.copyright_text}</div></div>;
+                    })()}
+                </div>
                 </div>
                 <p className="text-xs text-slate-500">{t('This is a simplified preview, not the live storefront.', 'এটি সরল preview, লাইভ storefront নয়।')}</p>
             </Panel>

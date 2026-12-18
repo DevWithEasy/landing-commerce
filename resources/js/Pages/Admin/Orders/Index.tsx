@@ -3,6 +3,7 @@ import { formatAdminDate } from '@/Shared/i18n/adminDate';
 import { Head, router } from '@inertiajs/react';
 import {
     AlertCircle,
+    Ban,
     Check,
     CheckCircle2,
     ChevronRight,
@@ -13,6 +14,7 @@ import {
     Eye,
     FileText,
     Filter,
+    Globe,
     Layers,
     MapPin,
     MessageSquare,
@@ -23,6 +25,7 @@ import {
     RotateCcw,
     Search,
     Shield,
+    ShieldCheck,
     ShoppingBag,
     Trash2,
     Truck,
@@ -142,6 +145,14 @@ export default function Index({
     const [smsCustomMessage, setSmsCustomMessage] = useState('');
     const [isSmsSending, setIsSmsSending] = useState(false);
     const [smsError, setSmsError] = useState<{ message?: string } | null>(null);
+    const [fraudOverrides, setFraudOverrides] = useState<
+        Record<number, { is_phone_blocked?: boolean; is_ip_blocked?: boolean }>
+    >({});
+    const [fraudBlockingKey, setFraudBlockingKey] = useState<string | null>(null);
+    const [fraudFeedback, setFraudFeedback] = useState<{
+        type: 'success' | 'error';
+        message: string;
+    } | null>(null);
     const detailRequestId = useRef(0);
     const detailDialog = useAdminDialogFocus(detailOrder !== null, () => closeOrderDetail());
     const dispatchDialog = useAdminDialogFocus(dispatchModalOpen && detailOrder !== null, () => { if (!isDispatching) setDispatchModalOpen(false); });
@@ -504,6 +515,105 @@ export default function Index({
         ? allowedTransitions[detailOrder.status] || []
         : [];
 
+    const resolvePhoneBlocked = (order: Order): boolean =>
+        fraudOverrides[order.id]?.is_phone_blocked ?? Boolean(order.is_phone_blocked);
+
+    const resolveIpBlocked = (order: Order): boolean =>
+        fraudOverrides[order.id]?.is_ip_blocked ?? Boolean(order.is_ip_blocked);
+
+    const handleToggleFraudBlock = async (order: Order, target: 'phone' | 'ip') => {
+        const key = `${order.id}:${target}`;
+        setFraudBlockingKey(key);
+        setFraudFeedback(null);
+
+        try {
+            const csrfToken =
+                (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ||
+                '';
+
+            const response = await fetch(`/admin/orders/${order.id}/fraud/${target}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({}),
+            });
+
+            const payload = (await response.json()) as {
+                success?: boolean;
+                message?: string;
+                is_phone_blocked?: boolean;
+                is_ip_blocked?: boolean;
+            };
+
+            if (!response.ok || !payload.success) {
+                setFraudFeedback({
+                    type: 'error',
+                    message:
+                        payload.message ||
+                        (bn ? 'ব্লক আপডেট করা যায়নি।' : 'Could not update fraud block status.'),
+                });
+                return;
+            }
+
+            setFraudOverrides((prev) => {
+                const next = { ...prev };
+                orders.data.forEach((row) => {
+                    if (target === 'phone' && row.customer_phone === order.customer_phone) {
+                        next[row.id] = {
+                            ...next[row.id],
+                            is_phone_blocked: payload.is_phone_blocked,
+                        };
+                    }
+                    if (target === 'ip' && order.ip_address && row.ip_address === order.ip_address) {
+                        next[row.id] = {
+                            ...next[row.id],
+                            is_ip_blocked: payload.is_ip_blocked,
+                        };
+                    }
+                });
+                next[order.id] = {
+                    ...next[order.id],
+                    ...(target === 'phone' ? { is_phone_blocked: payload.is_phone_blocked } : {}),
+                    ...(target === 'ip' ? { is_ip_blocked: payload.is_ip_blocked } : {}),
+                };
+                return next;
+            });
+
+            setDetailOrder((prev) => {
+                if (!prev || prev.id !== order.id) return prev;
+                return {
+                    ...prev,
+                    ...(target === 'phone' ? { is_phone_blocked: payload.is_phone_blocked } : {}),
+                    ...(target === 'ip' ? { is_ip_blocked: payload.is_ip_blocked } : {}),
+                };
+            });
+
+            setFraudFeedback({
+                type: 'success',
+                message:
+                    payload.message ||
+                    (bn ? 'ফ্রড শিল্ড স্ট্যাটাস আপডেট হয়েছে।' : 'Fraud block status updated.'),
+            });
+
+            router.reload({
+                only: ['orders'],
+            });
+        } catch {
+            setFraudFeedback({
+                type: 'error',
+                message: bn
+                    ? 'নেটওয়ার্ক ত্রুটি, আবার চেষ্টা করুন।'
+                    : 'Network error while updating block list.',
+            });
+        } finally {
+            setFraudBlockingKey(null);
+        }
+    };
+
     return (
         <AdminLayout
             title={bn ? "অর্ডার ও ডেলিভারি ব্যবস্থাপনা" : "Orders & Fulfillment"}
@@ -521,6 +631,34 @@ export default function Index({
             }
         >
             <Head title={bn ? "অর্ডার ও ডেলিভারি - অ্যাডমিন" : "Orders & Fulfillment - Admin"} />
+
+            {fraudFeedback && (
+                <div
+                    role="status"
+                    className={`mb-4 rounded-xl border px-4 py-3 text-xs flex items-center justify-between ${
+                        fraudFeedback.type === 'success'
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                            : 'bg-rose-50 border-rose-200 text-rose-800'
+                    }`}
+                >
+                    <div className="flex items-center gap-2">
+                        {fraudFeedback.type === 'success' ? (
+                            <CheckCircle2 className="w-4 h-4 shrink-0" />
+                        ) : (
+                            <AlertCircle className="w-4 h-4 shrink-0" />
+                        )}
+                        <span className="font-medium">{fraudFeedback.message}</span>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setFraudFeedback(null)}
+                        className="p-1 opacity-70 hover:opacity-100"
+                        aria-label={bn ? 'বার্তা বন্ধ করুন' : 'Dismiss'}
+                    >
+                        <X className="w-3.5 h-3.5" />
+                    </button>
+                </div>
+            )}
 
             {/* Status Tabs Navigation */}
             <div className="border-b border-gray-200 mb-6 overflow-x-auto">
@@ -814,23 +952,116 @@ export default function Index({
 
                                             {/* Customer & Location */}
                                             <td className="px-4 py-3.5">
-                                                <div className="font-medium text-gray-900">
-                                                    {order.customer_name}
-                                                </div>
-                                                <div className="text-xs text-gray-500 flex items-center mt-0.5">
-                                                    <Phone className="w-3 h-3 mr-1 text-gray-400" />
-                                                    <a
-                                                        href={`tel:${order.customer_phone}`}
-                                                        className="hover:underline"
-                                                    >
-                                                        {order.customer_phone}
-                                                    </a>
-                                                </div>
-                                                <div className="text-[11px] text-gray-400 flex items-center mt-0.5">
-                                                    <MapPin className="w-3 h-3 mr-1 text-gray-400" />
-                                                    {order.upazila ? `${order.upazila}, ` : ''}
-                                                    {order.district}
-                                                </div>
+                                                {(() => {
+                                                    const phoneBlocked = resolvePhoneBlocked(order);
+                                                    const ipBlocked = resolveIpBlocked(order);
+                                                    const phoneBusy = fraudBlockingKey === `${order.id}:phone`;
+                                                    const ipBusy = fraudBlockingKey === `${order.id}:ip`;
+
+                                                    return (
+                                                        <>
+                                                            <div className="font-medium text-gray-900">
+                                                                {order.customer_name}
+                                                            </div>
+                                                            <div className="text-xs text-gray-500 flex items-center flex-wrap gap-1.5 mt-0.5">
+                                                                <span className="inline-flex items-center">
+                                                                    <Phone className="w-3 h-3 mr-1 text-gray-400" />
+                                                                    <a
+                                                                        href={`tel:${order.customer_phone}`}
+                                                                        className="hover:underline font-mono"
+                                                                    >
+                                                                        {order.customer_phone}
+                                                                    </a>
+                                                                </span>
+                                                                {phoneBlocked && (
+                                                                    <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold bg-rose-100 text-rose-700">
+                                                                        {bn ? 'ব্লকড' : 'Blocked'}
+                                                                    </span>
+                                                                )}
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={phoneBusy}
+                                                                    onClick={() => void handleToggleFraudBlock(order, 'phone')}
+                                                                    title={
+                                                                        phoneBlocked
+                                                                            ? bn
+                                                                                ? 'ফোন আনব্লক করুন'
+                                                                                : 'Unblock Phone'
+                                                                            : bn
+                                                                              ? 'ফোন ব্লক করুন'
+                                                                              : 'Block Phone'
+                                                                    }
+                                                                    className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[10px] font-semibold transition-colors disabled:opacity-50 ${
+                                                                        phoneBlocked
+                                                                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                                                            : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                                                                    }`}
+                                                                >
+                                                                    {phoneBlocked ? (
+                                                                        <>
+                                                                            <ShieldCheck className="w-2.5 h-2.5" />
+                                                                            <span>{bn ? 'আনব্লক' : 'Unblock'}</span>
+                                                                        </>
+                                                                    ) : (
+                                                                        <>
+                                                                            <Ban className="w-2.5 h-2.5" />
+                                                                            <span>{bn ? 'ব্লক ফোন' : 'Block Phone'}</span>
+                                                                        </>
+                                                                    )}
+                                                                </button>
+                                                            </div>
+                                                            <div className="text-[11px] text-gray-400 flex items-center mt-0.5">
+                                                                <MapPin className="w-3 h-3 mr-1 text-gray-400" />
+                                                                {order.upazila ? `${order.upazila}, ` : ''}
+                                                                {order.district}
+                                                            </div>
+                                                            {order.ip_address && (
+                                                                <div className="text-[11px] text-gray-400 flex items-center flex-wrap gap-1.5 mt-0.5">
+                                                                    <span className="inline-flex items-center font-mono">
+                                                                        <Globe className="w-3 h-3 mr-1 text-gray-400" />
+                                                                        {order.ip_address}
+                                                                    </span>
+                                                                    {ipBlocked && (
+                                                                        <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold bg-rose-100 text-rose-700">
+                                                                            {bn ? 'ব্লকড' : 'Blocked'}
+                                                                        </span>
+                                                                    )}
+                                                                    <button
+                                                                        type="button"
+                                                                        disabled={ipBusy}
+                                                                        onClick={() => void handleToggleFraudBlock(order, 'ip')}
+                                                                        title={
+                                                                            ipBlocked
+                                                                                ? bn
+                                                                                    ? 'IP আনব্লক করুন'
+                                                                                    : 'Unblock IP'
+                                                                                : bn
+                                                                                  ? 'IP ব্লক করুন'
+                                                                                  : 'Block IP'
+                                                                        }
+                                                                        className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[10px] font-semibold transition-colors disabled:opacity-50 ${
+                                                                            ipBlocked
+                                                                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                                                                : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                                                                        }`}
+                                                                    >
+                                                                        {ipBlocked ? (
+                                                                            <>
+                                                                                <ShieldCheck className="w-2.5 h-2.5" />
+                                                                                <span>{bn ? 'আনব্লক IP' : 'Unblock IP'}</span>
+                                                                            </>
+                                                                        ) : (
+                                                                            <>
+                                                                                <Ban className="w-2.5 h-2.5" />
+                                                                                <span>{bn ? 'ব্লক IP' : 'Block IP'}</span>
+                                                                            </>
+                                                                        )}
+                                                                    </button>
+                                                                </div>
+                                                            )}
+                                                        </>
+                                                    );
+                                                })()}
                                             </td>
 
                                             {/* Items Summary */}
@@ -1275,22 +1506,87 @@ export default function Index({
 
                                 {/* Customer & Delivery Snapshot */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className="p-4 bg-gray-50 rounded-xl border border-gray-200">
-                                        <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 flex items-center">
+                                    <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-2.5">
+                                        <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center">
                                             <UserIcon className="w-3.5 h-3.5 mr-1 text-gray-400" />
                                             {bn ? "গ্রাহকের তথ্য" : "Customer Information"}
                                         </div>
                                         <p className="font-semibold text-gray-900 text-sm">
                                             {detailOrder.customer_name}
                                         </p>
-                                        <p className="text-xs text-gray-600 mt-1">
-                                            <a
-                                                href={`tel:${detailOrder.customer_phone}`}
-                                                className="text-primary-600 hover:underline font-mono"
+                                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                                            <div className="flex items-center gap-1.5 text-xs text-gray-600">
+                                                <Phone className="w-3.5 h-3.5 text-gray-400" />
+                                                <a
+                                                    href={`tel:${detailOrder.customer_phone}`}
+                                                    className="text-primary-600 hover:underline font-mono"
+                                                >
+                                                    {detailOrder.customer_phone}
+                                                </a>
+                                                {resolvePhoneBlocked(detailOrder) && (
+                                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-700">
+                                                        {bn ? 'ব্লকড' : 'Blocked'}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <button
+                                                type="button"
+                                                disabled={fraudBlockingKey === `${detailOrder.id}:phone`}
+                                                onClick={() => void handleToggleFraudBlock(detailOrder, 'phone')}
+                                                className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                                                    resolvePhoneBlocked(detailOrder)
+                                                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                                        : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                                                }`}
                                             >
-                                                {detailOrder.customer_phone}
-                                            </a>
-                                        </p>
+                                                {resolvePhoneBlocked(detailOrder) ? (
+                                                    <>
+                                                        <ShieldCheck className="w-3 h-3" />
+                                                        <span>{bn ? 'ফোন আনব্লক করুন' : 'Unblock Phone'}</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Ban className="w-3 h-3" />
+                                                        <span>{bn ? 'ফোন ব্লক করুন' : 'Block Phone'}</span>
+                                                    </>
+                                                )}
+                                            </button>
+                                        </div>
+                                        {detailOrder.ip_address && (
+                                            <div className="flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-gray-200/80">
+                                                <div className="flex items-center gap-1.5 text-xs text-gray-600">
+                                                    <Globe className="w-3.5 h-3.5 text-gray-400" />
+                                                    <span className="font-mono">{detailOrder.ip_address}</span>
+                                                    {resolveIpBlocked(detailOrder) && (
+                                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-700">
+                                                            {bn ? 'ব্লকড' : 'Blocked'}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    disabled={fraudBlockingKey === `${detailOrder.id}:ip`}
+                                                    onClick={() => void handleToggleFraudBlock(detailOrder, 'ip')}
+                                                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                                                        resolveIpBlocked(detailOrder)
+                                                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                                            : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                                                    }`}
+                                                >
+                                                    {resolveIpBlocked(detailOrder) ? (
+                                                        <>
+                                                            <ShieldCheck className="w-3 h-3" />
+                                                            <span>{bn ? 'IP আনব্লক করুন' : 'Unblock IP'}</span>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <Ban className="w-3 h-3" />
+                                                            <span>{bn ? 'IP ব্লক করুন' : 'Block IP'}</span>
+                                                        </>
+                                                    )}
+                                                </button>
+                                            </div>
+                                        )}
                                     </div>
 
                                     <div className="p-4 bg-gray-50 rounded-xl border border-gray-200">

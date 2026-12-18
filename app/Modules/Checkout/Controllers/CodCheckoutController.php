@@ -10,6 +10,7 @@ use App\Modules\Checkout\Actions\MarkIncompleteOrderConvertedAction;
 use App\Modules\Checkout\Actions\ProcessCodOrderAction;
 use App\Modules\Checkout\Exceptions\InsufficientStockException;
 use App\Modules\Checkout\Requests\StoreCodOrderRequest;
+use App\Modules\Checkout\Services\FraudShieldService;
 use App\Modules\Checkout\Services\OrderRateLimiter;
 use App\Modules\Orders\Models\Order;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +25,8 @@ class CodCheckoutController extends Controller
         StoreCodOrderRequest $request,
         ProcessCodOrderAction $action,
         OrderRateLimiter $rateLimiter,
-        CartManagerService $cartManager
+        CartManagerService $cartManager,
+        FraudShieldService $fraudShield
     ): JsonResponse {
         $idempotencyKey = (string) $request->input('idempotency_key');
 
@@ -40,25 +42,27 @@ class CodCheckoutController extends Controller
         $ip = (string) $request->ip();
         $phone = (string) ($request->input('customer_phone') ?? $request->input('phone') ?? '');
 
-        // 1. Enforce IP rate limiting: Maximum 3 checkout requests per IP per 15 minutes
+        // 1. Enforce IP rate limiting
         if ($rateLimiter->tooManyIpAttempts($ip)) {
             $retryAfter = $rateLimiter->ipAvailableIn($ip);
 
             return response()->json([
-                'message' => "Too many checkout requests from this IP. Please try again in {$retryAfter} seconds.",
+                'message' => $fraudShield->appendContactHelp("Too many checkout requests from this IP. Please try again in {$retryAfter} seconds."),
                 'error' => 'rate_limit_exceeded',
                 'retry_after' => $retryAfter,
+                'contact_phone' => $fraudShield->getErrorContactPhone() ?: null,
             ], 429)->header('Retry-After', (string) $retryAfter);
         }
 
-        // 2. Enforce Phone rate limiting: Maximum 1 checkout request per normalized phone per 5 minutes
+        // 2. Enforce Phone rate limiting
         if ($rateLimiter->tooManyPhoneAttempts($phone)) {
             $retryAfter = $rateLimiter->phoneAvailableIn($phone);
 
             return response()->json([
-                'message' => "Too many checkout requests for this phone number. Please try again in {$retryAfter} seconds.",
+                'message' => $fraudShield->appendContactHelp("Too many checkout requests for this phone number. Please try again in {$retryAfter} seconds."),
                 'error' => 'rate_limit_exceeded',
                 'retry_after' => $retryAfter,
+                'contact_phone' => $fraudShield->getErrorContactPhone() ?: null,
             ], 429)->header('Retry-After', (string) $retryAfter);
         }
 

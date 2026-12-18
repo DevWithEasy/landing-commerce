@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'name' => 'Landing Commerce Starter Kit',
-    'version' => '1.0.0',
+    'version' => '1.0.1',
 
     /*
     |--------------------------------------------------------------------------

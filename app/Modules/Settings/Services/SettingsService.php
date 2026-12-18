@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Settings\Services;
 
+use App\Modules\Checkout\Services\FraudShieldService;
 use App\Modules\Settings\Models\Setting;
 use App\Modules\Settings\Support\HeaderFooterConfig;
 use App\Modules\Settings\Support\StorefrontCustomizerConfig;
@@ -331,11 +332,27 @@ class SettingsService
             'store_name' => (string) $this->get('store.name', config('app.name', 'Landing Commerce')),
             'store_phone' => (string) $this->get('store.phone', ''),
             'store_whatsapp' => (string) $this->get('store.whatsapp', config('services.whatsapp.merchant_phone', '')),
+            'store_language' => $this->get('store.language', 'en') === 'bn' ? 'bn' : 'en',
+            'store_language_switcher' => filter_var($this->get('store.language_switcher', false), FILTER_VALIDATE_BOOLEAN) ? '1' : '0',
 
             // Customer-owned AI Design Generator
             'ai_gemini_api_key' => $this->has('ai.gemini.api_key') ? static::SECRET_MASK : '',
             'ai_gemini_api_key_configured' => $this->has('ai.gemini.api_key'),
             'ai_enabled' => filter_var($this->get('ai.gemini.enabled', true), FILTER_VALIDATE_BOOLEAN) ? '1' : '0',
+
+            // Fraud Shield & Protection Rules
+            'fraud_phone_validation_enabled' => filter_var($this->get('fraud.phone_validation_enabled', true), FILTER_VALIDATE_BOOLEAN) ? '1' : '0',
+            'fraud_phone_validation_mode' => (string) $this->get('fraud.phone_validation_mode', 'bd_mobile'),
+            'fraud_block_phones_enabled' => filter_var($this->get('fraud.block_phones_enabled', true), FILTER_VALIDATE_BOOLEAN) ? '1' : '0',
+            'fraud_blocked_phones' => app(FraudShieldService::class)->getBlockedPhonesText(),
+            'fraud_block_emails_enabled' => filter_var($this->get('fraud.block_emails_enabled', false), FILTER_VALIDATE_BOOLEAN) ? '1' : '0',
+            'fraud_blocked_emails' => (string) $this->get('fraud.blocked_emails', ''),
+            'fraud_block_ips_enabled' => filter_var($this->get('fraud.block_ips_enabled', false), FILTER_VALIDATE_BOOLEAN) ? '1' : '0',
+            'fraud_blocked_ips' => (string) $this->get('fraud.blocked_ips', ''),
+            'fraud_restrict_multiple_orders' => filter_var($this->get('fraud.restrict_multiple_orders', true), FILTER_VALIDATE_BOOLEAN) ? '1' : '0',
+            'fraud_multiple_orders_hours' => (string) $this->get('fraud.multiple_orders_hours', '24'),
+            'fraud_multiple_orders_limit' => (string) $this->get('fraud.multiple_orders_limit', '1'),
+            'fraud_error_contact_phone' => (string) $this->get('fraud.error_contact_phone', ''),
         ];
 
         return $settings;
@@ -380,10 +397,37 @@ class SettingsService
             'store_name' => ['key' => 'store.name', 'group' => 'general', 'secret' => false],
             'store_phone' => ['key' => 'store.phone', 'group' => 'general', 'secret' => false],
             'store_whatsapp' => ['key' => 'store.whatsapp', 'group' => 'general', 'secret' => false],
+            'store_language' => ['key' => 'store.language', 'group' => 'general', 'secret' => false],
+            'store_language_switcher' => ['key' => 'store.language_switcher', 'group' => 'general', 'secret' => false],
 
             'ai_gemini_api_key' => ['key' => 'ai.gemini.api_key', 'group' => 'ai', 'secret' => true],
             'ai_enabled' => ['key' => 'ai.gemini.enabled', 'group' => 'ai', 'secret' => false],
+
+            'fraud_phone_validation_enabled' => ['key' => 'fraud.phone_validation_enabled', 'group' => 'fraud', 'secret' => false],
+            'fraud_phone_validation_mode' => ['key' => 'fraud.phone_validation_mode', 'group' => 'fraud', 'secret' => false],
+            'fraud_block_phones_enabled' => ['key' => 'fraud.block_phones_enabled', 'group' => 'fraud', 'secret' => false],
+            'fraud_block_emails_enabled' => ['key' => 'fraud.block_emails_enabled', 'group' => 'fraud', 'secret' => false],
+            'fraud_blocked_emails' => ['key' => 'fraud.blocked_emails', 'group' => 'fraud', 'secret' => false],
+            'fraud_block_ips_enabled' => ['key' => 'fraud.block_ips_enabled', 'group' => 'fraud', 'secret' => false],
+            'fraud_blocked_ips' => ['key' => 'fraud.blocked_ips', 'group' => 'fraud', 'secret' => false],
+            'fraud_restrict_multiple_orders' => ['key' => 'fraud.restrict_multiple_orders', 'group' => 'fraud', 'secret' => false],
+            'fraud_multiple_orders_hours' => ['key' => 'fraud.multiple_orders_hours', 'group' => 'fraud', 'secret' => false],
+            'fraud_multiple_orders_limit' => ['key' => 'fraud.multiple_orders_limit', 'group' => 'fraud', 'secret' => false],
+            'fraud_error_contact_phone' => ['key' => 'fraud.error_contact_phone', 'group' => 'fraud', 'secret' => false],
         ];
+
+        $booleanInputs = [
+            'store_language_switcher',
+            'ai_enabled',
+            'fraud_phone_validation_enabled',
+            'fraud_block_phones_enabled',
+            'fraud_block_emails_enabled',
+            'fraud_block_ips_enabled',
+            'fraud_restrict_multiple_orders',
+        ];
+
+        /** @var FraudShieldService|null $fraudShield */
+        $fraudShield = null;
 
         foreach ($fieldMap as $inputKey => $meta) {
             if (! array_key_exists($inputKey, $inputs)) {
@@ -394,8 +438,17 @@ class SettingsService
             $value = is_string($rawValue) ? trim($rawValue) : (string) $rawValue;
             $isSecret = (bool) $meta['secret'];
 
-            if ($inputKey === 'ai_enabled') {
+            if (in_array($inputKey, $booleanInputs, true)) {
                 $value = filter_var($rawValue, FILTER_VALIDATE_BOOLEAN) ? '1' : '0';
+            }
+
+            if ($inputKey === 'fraud_blocked_emails' || $inputKey === 'fraud_blocked_ips') {
+                $fraudShield ??= app(FraudShieldService::class);
+                $entries = $fraudShield->parseList($value);
+                if ($inputKey === 'fraud_blocked_emails') {
+                    $entries = array_map(static fn (string $email): string => strtolower($email), $entries);
+                }
+                $value = implode("\n", array_values(array_unique($entries)));
             }
 
             // If it is a secret and the input is empty or purely mask bullets, preserve the saved secret.
@@ -417,6 +470,11 @@ class SettingsService
                 group: (string) $meta['group'],
                 isEncrypted: $isSecret
             );
+        }
+
+        if (array_key_exists('fraud_blocked_phones', $inputs)) {
+            $fraudShield ??= app(FraudShieldService::class);
+            $fraudShield->syncBlockedPhonesFromText((string) ($inputs['fraud_blocked_phones'] ?? ''));
         }
 
         $this->applyRuntimeOverrides();

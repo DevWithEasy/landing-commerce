@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Checkout\Requests;
 
 use App\Modules\Cart\Services\CartManagerService;
-use App\Modules\Checkout\Rules\BdPhoneRule;
+use App\Modules\Checkout\Rules\CheckoutPhoneRule;
 use App\Modules\Checkout\Services\BlacklistService;
 use App\Modules\Checkout\Services\CheckoutFields;
+use App\Modules\Checkout\Services\FraudShieldService;
 use App\Modules\Checkout\Support\CheckoutFieldDefinitions;
 use App\Modules\Checkout\Support\CheckoutFormToken;
 use App\Modules\Orders\Models\Order;
@@ -94,8 +95,10 @@ class StoreCodOrderRequest extends FormRequest
         return [
             'name' => ['required_without:customer_name', 'nullable', 'string', 'max:255'],
             'customer_name' => ['required_without:name', 'nullable', 'string', 'max:255'],
-            'phone' => ['required_without:customer_phone', 'nullable', new BdPhoneRule],
-            'customer_phone' => ['required_without:phone', 'nullable', new BdPhoneRule],
+            'phone' => ['required_without:customer_phone', 'nullable', new CheckoutPhoneRule],
+            'customer_phone' => ['required_without:phone', 'nullable', new CheckoutPhoneRule],
+            'email' => ['nullable', 'string', 'max:255'],
+            'customer_email' => ['nullable', 'string', 'max:255'],
             'address' => ['required_without:delivery_address', 'nullable', 'string'],
             'delivery_address' => ['required_without:address', 'nullable', 'string'],
             'district' => ['required', 'string', 'max:100'],
@@ -157,9 +160,11 @@ class StoreCodOrderRequest extends FormRequest
                 }
             }
 
+            /** @var FraudShieldService $fraudShield */
+            $fraudShield = app(FraudShieldService::class);
             $phone = (string) ($this->input('customer_phone') ?? $this->input('phone') ?? '');
             if ($phone !== '' && app(BlacklistService::class)->isBlacklisted($phone)) {
-                $validator->errors()->add('phone', 'This phone number is blocked from placing orders.');
+                $validator->errors()->add('phone', $fraudShield->appendContactHelp('This phone number is blocked from placing orders.'));
             }
 
             // The controller returns an existing order without creating a second
@@ -167,6 +172,15 @@ class StoreCodOrderRequest extends FormRequest
             $key = (string) $this->input('idempotency_key');
             $isRetry = $key !== '' && Order::where('idempotency_key', $key)->exists();
             if (! $isRetry) {
+                if ($fraudShield->isIpBlocked($this->ip())) {
+                    $validator->errors()->add('ip_address', $fraudShield->appendContactHelp('Orders from this IP address are currently blocked.'));
+                }
+
+                $candidateEmail = $this->resolveCandidateEmail();
+                if ($candidateEmail !== null && $fraudShield->isEmailBlocked($candidateEmail)) {
+                    $validator->errors()->add('email', $fraudShield->appendContactHelp('This email address is blocked from placing orders.'));
+                }
+
                 try {
                     $token = $this->input('checkout_form');
                     if (is_string($token) && $token !== '') {
@@ -247,6 +261,7 @@ class StoreCodOrderRequest extends FormRequest
             'checkout_field_snapshot' => $this->checkoutFieldSnapshot,
             'customer_name' => (string) ($validated['customer_name'] ?? $validated['name'] ?? ''),
             'customer_phone' => (string) ($validated['customer_phone'] ?? $validated['phone'] ?? ''),
+            'customer_email' => $this->resolveCandidateEmail(),
             'delivery_address' => (string) ($validated['delivery_address'] ?? $validated['address'] ?? ''),
             'district' => (string) ($validated['district'] ?? ''),
             'upazila' => isset($validated['upazila']) ? (string) $validated['upazila'] : null,
@@ -260,5 +275,26 @@ class StoreCodOrderRequest extends FormRequest
                 : null,
             'items' => (array) $validated['items'],
         ];
+    }
+
+    protected function resolveCandidateEmail(): ?string
+    {
+        $direct = $this->input('customer_email') ?? $this->input('email');
+        if (is_string($direct) && trim($direct) !== '') {
+            return trim($direct);
+        }
+
+        $customFields = $this->input('custom_fields');
+        if (is_array($customFields)) {
+            foreach ($customFields as $key => $val) {
+                if (is_string($val) && trim($val) !== '' && (str_contains(strtolower((string) $key), 'email') || filter_var(trim($val), FILTER_VALIDATE_EMAIL))) {
+                    return trim($val);
+                }
+            }
+        }
+
+        $customerEmail = auth('customer')->user()?->email;
+
+        return is_string($customerEmail) && trim($customerEmail) !== '' ? trim($customerEmail) : null;
     }
 }

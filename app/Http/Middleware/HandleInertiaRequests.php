@@ -195,6 +195,42 @@ class HandleInertiaRequests extends Middleware
                     return null;
                 }
             },
+            'storefrontLanguageSwitcher' => function () use ($request): bool {
+                if ($request->is('admin*')) {
+                    return false;
+                }
+                try {
+                    return filter_var(
+                        app(SettingsService::class)->get('store.language_switcher', false),
+                        FILTER_VALIDATE_BOOLEAN
+                    );
+                } catch (Throwable) {
+                    return false;
+                }
+            },
+            'storefrontLanguage' => function () use ($request): string {
+                if ($request->is('admin*')) {
+                    return 'en';
+                }
+                try {
+                    /** @var SettingsService $settings */
+                    $settings = app(SettingsService::class);
+                    $switcherEnabled = filter_var(
+                        $settings->get('store.language_switcher', false),
+                        FILTER_VALIDATE_BOOLEAN
+                    );
+                    if ($switcherEnabled) {
+                        $cookieLang = $request->cookie('storefront_language');
+                        if (in_array($cookieLang, ['en', 'bn'], true)) {
+                            return $cookieLang;
+                        }
+                    }
+
+                    return $settings->get('store.language', 'en') === 'bn' ? 'bn' : 'en';
+                } catch (Throwable) {
+                    return 'en';
+                }
+            },
             'storefrontTheme' => function () use ($request) {
                 if ($request->is('admin*')) {
                     return null;

@@ -33,6 +33,8 @@ export interface SharedProps extends Record<string, unknown> {
     cart?: CartSummary | null;
     navCategories?: Category[];
     storefrontTheme?: StorefrontTheme | null;
+    storefrontLanguage?: 'en' | 'bn';
+    storefrontLanguageSwitcher?: boolean;
     storefrontHeaderConfigured?: boolean;
     storefrontFooterConfigured?: boolean;
     storefrontHeader?: StorefrontHeaderConfig | null;
@@ -307,6 +309,9 @@ export interface Order {
     courier_tracking_id?: string | null;
     courier_tracking_url?: string | null;
     notes: string | null;
+    ip_address?: string | null;
+    is_phone_blocked?: boolean;
+    is_ip_blocked?: boolean;
     checkout_field_snapshot?: Array<{ id: string; label: string; type: string; value: string | boolean | null }> | null;
     idempotency_key: string;
     created_at: string;
@@ -366,6 +371,10 @@ export interface CheckoutShowProps extends SharedProps {
     defaultZoneName: string;
     theme: StorefrontTheme;
     categories: Category[];
+    policyLinks?: {
+        terms_url?: string | null;
+        privacy_url?: string | null;
+    } | null;
 }
 
 export interface ThankYouProps extends SharedProps {

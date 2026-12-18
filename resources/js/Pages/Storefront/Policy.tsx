@@ -38,7 +38,7 @@ export default function Policy({
 
             <div className="bg-page">
                 <div className="border-b border-line/80 bg-surface">
-                    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+                    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
                         <nav className="mb-4 flex items-center gap-2 text-xs text-muted">
                             <Link
                                 href="/"
@@ -52,7 +52,7 @@ export default function Policy({
                         </nav>
 
                         <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200/80 text-heading">
+                            <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-soft border border-line text-heading">
                                 <FileText className="h-5 w-5" />
                             </div>
                             <div>
@@ -64,8 +64,8 @@ export default function Policy({
                     </div>
                 </div>
 
-                <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-                    <div className="mx-auto max-w-4xl">
+                <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+                    <div>
                         <div className="rounded-xl border border-line/80 bg-surface p-6 sm:p-10">
                             {content.trim() !== '' ? (
                                 <article
@@ -79,7 +79,7 @@ export default function Policy({
                             )}
                         </div>
 
-                        <div className="mt-6 rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-5 text-sm text-heading">
+                        <div className="mt-6 rounded-xl border border-line bg-soft p-5 text-sm text-heading">
                             <span className="font-semibold">কোনো প্রশ্ন আছে?</span>{' '}
                             <Link href="/pages/contact" className="font-semibold text-price hover:underline underline-offset-2">
                                 আমাদের সাথে যোগাযোগ করুন

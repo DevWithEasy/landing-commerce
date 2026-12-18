@@ -148,3 +148,29 @@ test('duplicate header and footer item identifiers are deduplicated safely on sa
     expect(array_unique($menuIds))->toHaveCount(2)
         ->and(array_unique($linkIds))->toHaveCount(2);
 });
+
+test('default footer shop column provides curated links and storefront language settings share via inertia', function () {
+    $settings = app(SettingsService::class);
+    $shopCol = collect($settings->getFooterConfig()['columns'])->firstWhere('id', 'shop');
+
+    expect($shopCol)->not->toBeNull()
+        ->and($shopCol['links'])->not->toBeEmpty();
+
+    $this->get('/shop')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('storefrontLanguage', 'en')
+        ->where('storefrontLanguageSwitcher', false));
+
+    $admin = headerFooterUser('super_admin');
+    $this->actingAs($admin)->post('/admin/settings', [
+        'store_language' => 'bn',
+        'store_language_switcher' => true,
+    ])->assertSessionHasNoErrors();
+
+    $this->get('/shop')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('storefrontLanguage', 'bn')
+        ->where('storefrontLanguageSwitcher', true));
+
+    $this->withUnencryptedCookie('storefront_language', 'en')
+        ->get('/shop')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('storefrontLanguage', 'en'));
+});

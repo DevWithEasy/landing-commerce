@@ -40,7 +40,12 @@ final class HeaderFooterConfig
                     ['id' => 'all-products', 'label' => 'All Products', 'url' => '/shop', 'open_in_new_tab' => false],
                     ['id' => 'track-order', 'label' => 'Track Order', 'url' => '/track-order', 'open_in_new_tab' => false],
                 ]],
-                ['id' => 'shop', 'type' => 'links', 'title' => 'Shop', 'visible' => true, 'links' => []],
+                ['id' => 'shop', 'type' => 'links', 'title' => 'Shop', 'visible' => true, 'links' => [
+                    ['id' => 'all-products-shop', 'label' => 'All Products', 'url' => '/shop', 'open_in_new_tab' => false],
+                    ['id' => 'new-arrivals', 'label' => 'New Arrivals', 'url' => '/shop?sort=latest', 'open_in_new_tab' => false],
+                    ['id' => 'popular-items', 'label' => 'Popular Items', 'url' => '/shop?sort=popular', 'open_in_new_tab' => false],
+                    ['id' => 'wishlist-shop', 'label' => 'My Wishlist', 'url' => '/customer/wishlist', 'open_in_new_tab' => false],
+                ]],
                 ['id' => 'customer-care', 'type' => 'links', 'title' => 'Customer Care', 'visible' => true, 'links' => [
                     ['id' => 'refund', 'label' => 'Return & Refund', 'url' => '/pages/refund-policy', 'open_in_new_tab' => false],
                     ['id' => 'wishlist', 'label' => 'My Wishlist', 'url' => '/customer/wishlist', 'open_in_new_tab' => false],

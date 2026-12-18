@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Cart\Models;
 
 use App\Models\User;
+use App\Modules\Catalog\Support\ProductPricing;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -90,8 +91,9 @@ class Cart extends Model
                 continue;
             }
 
-            $unitPrice = $item->unit_price;
-            $regularPrice = (float) $variant->regular_price;
+            $pricing = ProductPricing::resolve($product, $variant);
+            $unitPrice = $pricing['effective'];
+            $regularPrice = $pricing['regular'];
             $lineTotal = round($unitPrice * $item->quantity, 2);
 
             $subtotal += $lineTotal;
@@ -100,10 +102,20 @@ class Cart extends Model
                 $hasFreeShipping = true;
             }
 
-            // Resolve image url
+            // Resolve image url (including combo color images; avoid bogus /placeholder.png 404)
+            $comboImg = null;
+            if (is_array($product->combo_colors)) {
+                foreach ($product->combo_colors as $c) {
+                    if (is_array($c) && ! empty($c['image_url']) && is_string($c['image_url'])) {
+                        $comboImg = $c['image_url'];
+                        break;
+                    }
+                }
+            }
+
             $primaryImg = $product->primaryImage?->url
                 ?? $product->images->first()?->url
-                ?? '/placeholder.png';
+                ?? $comboImg;
 
             $stockAvailable = $variant->manage_stock ? $variant->stock_quantity : 999;
             $isInStock = ! $variant->manage_stock || $variant->stock_quantity >= $item->quantity;

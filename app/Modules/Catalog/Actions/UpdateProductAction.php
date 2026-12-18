@@ -179,13 +179,15 @@ class UpdateProductAction
                             if (array_key_exists('attributes', $vData)) {
                                 $vPayload['attributes'] = $vData['attributes'];
                             }
-                            if (isset($vData['regular_price'])) {
-                                $vPayload['regular_price'] = (float) $vData['regular_price'];
-                            }
-                            if (array_key_exists('sale_price', $vData)) {
-                                $vPayload['sale_price'] = $vData['sale_price'] !== null && $vData['sale_price'] !== ''
-                                    ? (float) $vData['sale_price']
-                                    : null;
+                            if ($effectiveComboPackSize <= 1 && (bool) $model->has_variants) {
+                                if (isset($vData['regular_price'])) {
+                                    $vPayload['regular_price'] = (float) $vData['regular_price'];
+                                }
+                                if (array_key_exists('sale_price', $vData)) {
+                                    $vPayload['sale_price'] = $vData['sale_price'] !== null && $vData['sale_price'] !== ''
+                                        ? (float) $vData['sale_price']
+                                        : null;
+                                }
                             }
                             if (isset($vData['stock_quantity'])) {
                                 $vPayload['stock_quantity'] = (int) $vData['stock_quantity'];

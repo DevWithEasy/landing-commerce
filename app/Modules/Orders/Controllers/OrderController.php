@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Orders\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Checkout\Services\BlacklistService;
+use App\Modules\Checkout\Services\FraudShieldService;
 use App\Modules\Couriers\Services\CourierManager;
 use App\Modules\Orders\Exceptions\InvalidOrderStateTransitionException;
 use App\Modules\Orders\Models\Order;
@@ -36,8 +38,13 @@ class OrderController extends Controller
         protected OrderStateMachine $stateMachine,
         protected BarcodeGeneratorService $barcodeGenerator,
         protected CourierManager $courierManager,
-        protected SmsManager $smsManager
-    ) {}
+        protected SmsManager $smsManager,
+        protected ?BlacklistService $blacklistService = null,
+        protected ?FraudShieldService $fraudShield = null
+    ) {
+        $this->blacklistService = $blacklistService ?? app(BlacklistService::class);
+        $this->fraudShield = $fraudShield ?? app(FraudShieldService::class);
+    }
 
     /**
      * Display a paginated listing of orders with multi-parameter filtering and status counts.
@@ -63,6 +70,19 @@ class OrderController extends Controller
             ->latest('id')
             ->paginate(15)
             ->withQueryString();
+
+        $orders->getCollection()->transform(function (Order $order): Order {
+            $order->setAttribute(
+                'is_phone_blocked',
+                $this->blacklistService->isBlacklisted((string) $order->customer_phone)
+            );
+            $order->setAttribute(
+                'is_ip_blocked',
+                $this->fraudShield->isIpBlocked($order->ip_address)
+            );
+
+            return $order;
+        });
 
         return Inertia::render('Admin/Orders/Index', [
             'orders' => $orders,
@@ -107,6 +127,14 @@ class OrderController extends Controller
 
         $order->load(['items', 'histories.user']);
         $order->makeVisible('checkout_field_snapshot');
+        $order->setAttribute(
+            'is_phone_blocked',
+            $this->blacklistService->isBlacklisted((string) $order->customer_phone)
+        );
+        $order->setAttribute(
+            'is_ip_blocked',
+            $this->fraudShield->isIpBlocked($order->ip_address)
+        );
         $timeline = $order->getTimeline();
 
         if ($request->wantsJson() || $request->ajax()) {

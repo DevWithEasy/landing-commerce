@@ -1,4 +1,3 @@
-import { setAdminLanguage, useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { useAdminPageLabels } from '@/Shared/i18n/adminPageLabels';
 import { Head, useForm } from '@inertiajs/react';
 import { AlertCircle, Lock, Mail, Shield, Store } from 'lucide-react';
@@ -7,7 +6,6 @@ import { Button } from '@/Shared/Button';
 
 export default function Login() {
     const { t, bn } = useAdminPageLabels();
-    const language = useAdminLanguage();
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
@@ -24,7 +22,6 @@ export default function Login() {
     return (
         <div className="min-h-screen bg-gradient-to-br from-[#0B3B2E] via-[#092E24] to-[#061F18] flex flex-col justify-center py-12 sm:px-6 lg:px-8">
             <Head title={t("Sign In - Landing Commerce")} />
-            <div className="mx-auto mb-4 flex items-center gap-2 text-sm text-white"><label htmlFor="login-language">{bn ? 'ভাষা' : 'Language'}</label><select id="login-language" value={language} onChange={event => setAdminLanguage(event.target.value === 'bn' ? 'bn' : 'en')} className="rounded-md border-slate-300 bg-white px-2 py-1 text-slate-900"><option value="en">English</option><option value="bn">বাংলা</option></select></div>
 
             <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
                 <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#F96D16] text-white shadow-lg shadow-[#F96D16]/30 mb-4">

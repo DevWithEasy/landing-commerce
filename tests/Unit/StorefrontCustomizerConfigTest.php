@@ -9,11 +9,14 @@ it('sanitizes card choices, text, booleans, colors and column bounds', function 
     $settings = new SettingsService;
     $card = Config::sanitizeProductCardConfig([
         'card_style' => 'unknown', 'mobile_columns' => '9', 'desktop_columns' => '5',
+        'desktop_button_layout' => 'two_rows', 'mobile_button_layout' => 'invalid',
         'hover_zoom' => false, 'show_wishlist' => '0', 'order_now_label' => "<b>Order</b>\0 now",
         'colors' => ['card_bg' => '#abc', 'button_bg' => 'red', 'unexpected' => '#fff'], 'unexpected' => '<script>x</script>',
     ], $settings);
     expect($card['card_style'])->toBe('bordered')->and($card['mobile_columns'])->toBe(2)
         ->and($card['desktop_columns'])->toBe(5)->and($card['hover_zoom'])->toBeFalse()
+        ->and($card['desktop_button_layout'])->toBe('two_rows')
+        ->and($card['mobile_button_layout'])->toBe('two_rows')
         ->and($card['show_wishlist'])->toBeFalse()->and($card['order_now_label'])->toBe('Order now')
         ->and($card['colors']['card_bg'])->toBe('#abc')->and($card['colors']['button_bg'])->toBe('#f96d16')
         ->and($card)->not->toHaveKey('unexpected')->and($card['colors'])->not->toHaveKey('unexpected');
