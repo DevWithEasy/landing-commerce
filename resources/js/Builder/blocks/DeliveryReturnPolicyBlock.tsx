@@ -11,7 +11,7 @@ const POLICY_PICTOGRAMS = [
 const css = `.lc-policy-root{container-type:inline-size}.lc-policy-items{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}@container (min-width:640px){.lc-policy-items.lc-policy-full{grid-template-columns:repeat(2,minmax(0,1fr))}}`;
 
 export function DeliveryReturnPolicyBlock({ props, isEditor = false }: { props: DeliveryReturnPolicyBlockProps; isEditor?: boolean }) {
-    const accent = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(props.accentColor || '') ? props.accentColor : '#16a34a';
+    const accent = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(props.accentColor || '') ? props.accentColor : 'var(--lc-primary, #16a34a)';
     const full = props.policyLayout !== 'compact';
     const candidates = [
         { id: 'delivery', title: props.deliveryTitle, text: props.deliveryText, url: props.deliveryLink, label: props.deliveryLinkLabel, visible: props.showDelivery },
@@ -38,7 +38,28 @@ export function DeliveryReturnPolicyBlock({ props, isEditor = false }: { props: 
                     </article>;
                 })}
             </div>}
-            {isEditor && items.length === 0 && <p><span className="inline-flex items-center rounded-full border border-dashed border-slate-300 bg-slate-50 px-2.5 py-1 text-xs text-slate-500">Content থেকে আপনার প্রকৃত শর্ত অথবা policy link যোগ করুন।</span></p>}
+            {isEditor && items.length === 0 && (
+                <div className="space-y-3">
+                    <div className={`lc-policy-items ${full ? 'lc-policy-full' : 'lc-policy-compact'}`}>
+                        {[
+                            { id: 'preview-del', title: props.deliveryTitle || 'ডেলিভারি নীতি', hint: 'Content → Delivery policy থেকে আপনার প্রকৃত ডেলিভারির সময় ও চার্জ লিখুন।', icon: 0 },
+                            { id: 'preview-ret', title: props.returnTitle || 'রিটার্ন নীতি', hint: 'Content → Return policy থেকে আপনার প্রকৃত রিটার্ন ও এক্সচেঞ্জ শর্ত লিখুন।', icon: 1 },
+                        ].map((sample) => (
+                            <div key={sample.id} className={full ? 'min-w-0 rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-5' : 'min-w-0 border-b border-dashed border-slate-300 py-3'}>
+                                <div className="flex items-start gap-3">
+                                    <span aria-hidden="true" style={{ backgroundColor: accent, color: '#ffffff' }} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl opacity-75">
+                                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">{POLICY_PICTOGRAMS[sample.icon]}</svg>
+                                    </span>
+                                    <div className="min-w-0">
+                                        <h3 className="font-semibold text-slate-800">{sample.title}</h3>
+                                        <p className="mt-1 text-xs leading-relaxed text-slate-500">{sample.hint}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
         </div>
     </section>;
 }

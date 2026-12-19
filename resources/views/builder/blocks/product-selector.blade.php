@@ -5,6 +5,10 @@
     $badgeText = $props['badgeText'] ?? 'Most Popular';
     $productBadges = $props['productBadges'] ?? [];
     $orderButtonText = $props['orderButtonText'] ?? 'অর্ডার করুন';
+    $designVariant = trim((string) ($props['designVariant'] ?? ''));
+    $isSplitSpotlight = $designVariant === 'split-spotlight';
+    $isCleanCards = $designVariant === 'clean-cards';
+    $isDarkEdition = $designVariant === 'dark-edition';
     $mode = $selectionMode ?? ($props['selectionMode'] ?? 'single');
     $defaultSelection = $props['defaultSelection'] ?? 'first';
     $defaultSelectedId = (int) ($props['defaultSelectedId'] ?? 0);
@@ -15,6 +19,12 @@
     $btnCustomStyle = '';
     if ($buttonBg) $btnCustomStyle .= 'background-color: ' . e($buttonBg) . ';';
     if ($buttonText) $btnCustomStyle .= 'color: ' . e($buttonText) . ';';
+
+    $extractPlainDescription = static fn (?string $raw): string => trim((string) preg_replace(
+        '/\s+/u',
+        ' ',
+        strip_tags(html_entity_decode((string) $raw, ENT_QUOTES | ENT_HTML5, 'UTF-8'))
+    ));
 
     $extractComboColors = static function ($prod, ?string $fallbackImg): array {
         $raw = is_array($prod?->combo_colors ?? null) ? $prod->combo_colors : [];
@@ -43,19 +53,23 @@
     };
 @endphp
 
-<section {!! $styleAttribute !!} data-lc-el="section" class="lc-block-root w-full py-12 bg-white border-b border-gray-100" id="product-selection-section" data-selection-mode="{{ $mode }}">
+<section {!! $styleAttribute !!} data-lc-el="section" data-lc-product-source="1" @if($designVariant !== '') data-design-variant="{{ e($designVariant) }}" @endif class="lc-block-root w-full py-12 border-b {{ $isDarkEdition ? 'bg-slate-950 border-slate-800 text-white' : 'bg-white border-gray-100' }}" id="product-selection-section" data-selection-mode="{{ $mode }}">
     <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0">
         @if($hasMultiple)
             {{-- Multi-Product Selector Mode --}}
             <div class="mb-8 text-center">
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-primary-50 text-primary-700 mb-2">
-                    Featured Collection
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2 {{ $isDarkEdition ? 'bg-slate-800 text-primary-400' : 'bg-primary-50 text-primary-700' }}">
+                    {{ $mode === 'multiple' ? 'Multiple Selection' : 'Featured Collection' }}
                 </span>
-                <h2 data-lc-el="title" class="text-2xl sm:text-3xl font-extrabold text-gray-900">
+                <h2 data-lc-el="title" class="text-2xl sm:text-3xl font-extrabold {{ $isDarkEdition ? 'text-white' : 'text-gray-900' }}">
                     Select Your Preferred Product
                 </h2>
                 <p class="text-sm text-gray-500 mt-1 max-w-xl mx-auto">
-                    Browse the collection and select a product to order.
+                    @if($mode === 'multiple')
+                        একাধিক পণ্য টিক দিয়ে বাছাই করুন অথবা সরাসরি অর্ডার লিস্টে যোগ করুন।
+                    @else
+                        Browse the collection and select a product to order.
+                    @endif
                 </p>
             </div>
 
@@ -117,17 +131,19 @@
 
                         $hasVariants = !$isCombo && $item->variants && $item->variants->count() > 1;
 
+                        $itemPlainDescription = $extractPlainDescription($item->description);
                         // Build clean JSON payload for modals
                         $itemJsonData = [
                             'id' => $item->id,
                             'title' => $item->title,
-                            'description' => $item->description,
+                            'description' => $itemPlainDescription,
                             'regular_price' => $itemRegPrice,
                             'sale_price' => $itemEffectivePrice,
                             'has_discount' => $hasDiscount,
                             'discount_percent' => $discountPercent,
                             'badge' => $cardBadge,
                             'main_image' => $imgUrl,
+                            'is_free_shipping' => (bool) ($item->is_free_shipping ?? false),
                             'gallery' => $galleryUrls,
                             'is_combo' => $isCombo,
                             'combo_pack_size' => $comboPackSize,
@@ -148,7 +164,16 @@
                     @endphp
 
                     {{-- Traditional E-commerce Product Card --}}
-                    <div data-lc-el="card" class="product-selection-card group/card relative flex flex-col justify-between rounded-2xl border border-gray-200 transition-all p-4 bg-white shadow-sm hover:shadow-xl hover:border-primary-500 h-full"
+                    @php
+                        $multiCardClasses = $isDarkEdition
+                            ? 'rounded-2xl border border-slate-800 bg-slate-900 shadow-lg hover:border-primary-500 text-white'
+                            : ($isCleanCards
+                                ? 'rounded-3xl border border-slate-200/80 bg-slate-50/70 hover:bg-white shadow-none hover:shadow-md'
+                                : ($isSplitSpotlight
+                                    ? 'rounded-2xl border border-primary-200/80 bg-gradient-to-b from-white to-primary-50/30 shadow-md hover:shadow-xl hover:border-primary-500'
+                                    : 'rounded-2xl border border-gray-200 bg-white shadow-sm hover:shadow-xl hover:border-primary-500'));
+                    @endphp
+                    <div data-lc-el="card" class="product-selection-card group/card relative flex flex-col justify-between transition-all p-4 h-full {{ $multiCardClasses }} {{ $mode === 'multiple' ? 'cursor-pointer' : '' }}"
                         data-product-id="{{ $item->id }}"
                         data-variant-id="{{ $firstVariantId }}"
                         data-price="{{ $itemEffectivePrice }}"
@@ -160,20 +185,30 @@
                         </script>
 
                         <div class="flex-1 flex flex-col">
-                            {{-- Top Bar: Badges --}}
-                            <div class="flex items-center justify-between pointer-events-none mb-2 min-h-[22px] z-10">
-                                @if(!empty($cardBadge))
-                                    <span class="px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md bg-amber-500 text-white shadow-xs">
-                                        🔥 {{ $cardBadge }}
-                                    </span>
-                                @else
-                                    <span></span>
-                                @endif
+                            {{-- Top Bar: Badges + Multi-Select Checkbox --}}
+                            <div class="flex items-center justify-between gap-2 mb-2 min-h-[22px] z-10">
+                                <div class="flex items-center gap-1.5 pointer-events-none">
+                                    @if(!empty($cardBadge))
+                                        <span class="px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md bg-amber-500 text-white shadow-xs">
+                                            🔥 {{ $cardBadge }}
+                                        </span>
+                                    @endif
 
-                                @if($showDiscountBadge && $hasDiscount)
-                                    <span class="px-2 py-0.5 text-[10px] font-extrabold rounded-md bg-rose-100 text-rose-700">
-                                        {{ $discountPercent }}% OFF
-                                    </span>
+                                    @if($showDiscountBadge && $hasDiscount)
+                                        <span class="px-2 py-0.5 text-[10px] font-extrabold rounded-md bg-rose-100 text-rose-700">
+                                            {{ $discountPercent }}% OFF
+                                        </span>
+                                    @endif
+                                </div>
+
+                                @if($mode === 'multiple')
+                                    <button type="button"
+                                        class="ps-card-checkbox-btn inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-gray-300 bg-white text-transparent hover:border-primary-400 transition cursor-pointer"
+                                        data-product-id="{{ $item->id }}"
+                                        aria-pressed="false"
+                                        aria-label="Select {{ e($item->title) }}">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    </button>
                                 @endif
                             </div>
 
@@ -215,17 +250,17 @@
 
                             {{-- Title & Pricing --}}
                             <div>
-                                <h3 data-lc-el="product-title" class="text-sm font-bold text-gray-900 line-clamp-2 min-h-[2.5rem] mb-1.5 leading-snug" title="{{ e($item->title) }}">
+                                <h3 data-lc-el="product-title" class="text-sm font-bold line-clamp-2 min-h-[2.5rem] mb-1.5 leading-snug {{ $isDarkEdition ? 'text-white' : 'text-gray-900' }}" title="{{ e($item->title) }}">
                                     {{ $item->title }}
                                 </h3>
 
                                 @if($showPrice)
                                     <div class="flex items-baseline space-x-2 mb-2">
-                                        <span data-lc-el="price" class="selector-card-price text-base font-extrabold text-primary-600 tabular-nums">
+                                        <span data-lc-el="price" class="selector-card-price text-base font-extrabold tabular-nums {{ $isDarkEdition ? 'text-primary-400' : 'text-primary-600' }}">
                                             ৳{{ number_format($itemEffectivePrice, 0) }}
                                         </span>
                                         @if($hasDiscount)
-                                            <span class="selector-card-regprice text-xs text-gray-400 line-through">
+                                            <span class="selector-card-regprice text-xs line-through {{ $isDarkEdition ? 'text-slate-400' : 'text-gray-400' }}">
                                                 ৳{{ number_format($itemRegPrice, 0) }}
                                             </span>
                                         @endif
@@ -236,20 +271,20 @@
                                     <div class="card-combo-summary-badge hidden mb-2 px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-800 line-clamp-2"></div>
                                 @endif
 
-                                @if($showDescription && $item->description)
-                                    <p data-lc-el="description" class="text-xs text-gray-500 line-clamp-2 leading-relaxed mb-2">
-                                        {{ $item->description }}
+                                @if($showDescription && $itemPlainDescription !== '')
+                                    <p data-lc-el="description" class="text-xs line-clamp-2 leading-relaxed mb-2 {{ $isDarkEdition ? 'text-slate-300' : 'text-gray-500' }}">
+                                        {{ $itemPlainDescription }}
                                     </p>
                                 @endif
                             </div>
                         </div>
 
                         {{-- Order Now Button on Each Card (Anchored to bottom) --}}
-                        <div class="mt-auto pt-3 border-t border-gray-100">
+                        <div class="mt-auto pt-3 border-t {{ $isDarkEdition ? 'border-slate-800' : 'border-gray-100' }}">
                             <button type="button"
                                 style="{{ $btnCustomStyle }}"
                                 data-lc-el="button"
-                                class="card-order-btn w-full py-2.5 px-4 text-xs font-bold rounded-xl text-white bg-primary-600 hover:bg-primary-700 active:bg-primary-800 shadow-sm hover:shadow-md transition flex items-center justify-center space-x-1.5 cursor-pointer {{ $buttonPulse ? 'animate-pulse' : '' }}"
+                                class="card-order-btn w-full min-h-[44px] py-2.5 px-4 text-xs font-bold rounded-xl text-white bg-primary-600 hover:bg-primary-700 active:bg-primary-800 shadow-sm hover:shadow-md transition flex items-center justify-center space-x-1.5 cursor-pointer {{ $buttonPulse ? 'animate-pulse' : '' }}"
                                 data-product-id="{{ $item->id }}"
                                 data-has-variants="{{ $hasVariants ? '1' : '0' }}"
                                 data-is-combo="{{ $isCombo ? '1' : '0' }}">
@@ -260,6 +295,21 @@
                     </div>
                 @endforeach
             </div>
+
+            @if($mode === 'multiple')
+                <div id="ps-multi-summary-bar" class="hidden mt-6 flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary-200 bg-primary-50/70 px-5 py-3.5 shadow-sm">
+                    <div class="text-xs sm:text-sm font-bold text-primary-950">
+                        নির্বাচিত পণ্য: <span id="ps-multi-count">0</span>টি
+                    </div>
+                    <button type="button"
+                        id="ps-multi-order-btn"
+                        style="{{ $btnCustomStyle }}"
+                        class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-600 hover:bg-primary-700 px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+                        <span>নির্বাচিত (<span id="ps-multi-btn-count">0</span>টি) অর্ডারে নিন</span>
+                    </button>
+                </div>
+            @endif
 
         @elseif($product)
             {{-- Single Product Showcase --}}
@@ -315,16 +365,18 @@
                     $galleryUrls[] = $singleImg;
                 }
 
+                $singlePlainDescription = $extractPlainDescription($product->description);
                 $singleJsonData = [
                     'id' => $product->id,
                     'title' => $product->title,
-                    'description' => $product->description,
+                    'description' => $singlePlainDescription,
                     'regular_price' => $regPrice,
                     'sale_price' => $effPrice,
                     'has_discount' => $hasDisc,
                     'discount_percent' => $discPct,
                     'badge' => $singleBadge,
                     'main_image' => $singleImg,
+                    'is_free_shipping' => (bool) ($product->is_free_shipping ?? false),
                     'gallery' => $galleryUrls,
                     'is_combo' => $isCombo,
                     'combo_pack_size' => $comboPackSize,
@@ -343,7 +395,16 @@
                     })->values()->all(),
                 ];
             @endphp
-            <div data-lc-el="card" class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden p-6 sm:p-8" id="single-product-showcase" data-product-id="{{ $product->id }}" data-variant-id="{{ $firstVarId }}" data-price="{{ $effPrice }}" data-title="{{ e($product->title) }}" data-is-combo="{{ $isCombo ? '1' : '0' }}">
+            @php
+                $singleCardClasses = $isDarkEdition
+                    ? 'bg-slate-900 border-slate-800 rounded-2xl shadow-xl text-white'
+                    : ($isCleanCards
+                        ? 'bg-slate-50/70 border-slate-200/80 rounded-3xl shadow-none'
+                        : ($isSplitSpotlight
+                            ? 'bg-gradient-to-br from-white via-white to-primary-50/40 border-primary-200/80 rounded-2xl shadow-md'
+                            : 'bg-white border-gray-200 rounded-2xl shadow-sm'));
+            @endphp
+            <div data-lc-el="card" class="{{ $singleCardClasses }} border overflow-hidden p-6 sm:p-8" id="single-product-showcase" data-product-id="{{ $product->id }}" data-variant-id="{{ $firstVarId }}" data-price="{{ $effPrice }}" data-title="{{ e($product->title) }}" data-is-combo="{{ $isCombo ? '1' : '0' }}">
                 <script type="application/json" class="product-json-data">
                     {!! json_encode($singleJsonData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
                 </script>
@@ -391,26 +452,26 @@
                             @endif
                         </div>
 
-                        <h2 data-lc-el="title" class="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-2">
+                        <h2 data-lc-el="title" class="text-2xl sm:text-3xl font-extrabold mb-2 {{ $isDarkEdition ? 'text-white' : 'text-gray-900' }}">
                             {{ $product->title }}
                         </h2>
 
                         @if($showPrice)
                             <div class="flex items-baseline space-x-3 mb-4">
-                                <span id="single-product-price" data-lc-el="price" class="text-3xl font-black text-primary-600">
+                                <span id="single-product-price" data-lc-el="price" class="text-3xl font-black {{ $isDarkEdition ? 'text-primary-400' : 'text-primary-600' }}">
                                     ৳{{ number_format($effPrice, 0) }}
                                 </span>
                                 @if($hasDisc)
-                                    <span class="text-lg text-gray-400 line-through">
+                                    <span class="text-lg line-through {{ $isDarkEdition ? 'text-slate-400' : 'text-gray-400' }}">
                                         ৳{{ number_format($regPrice, 0) }}
                                     </span>
                                 @endif
                             </div>
                         @endif
 
-                        @if($showDescription && $product->description)
-                            <p data-lc-el="description" class="text-sm text-gray-600 leading-relaxed mb-5">
-                                {{ $product->description }}
+                        @if($showDescription && $singlePlainDescription !== '')
+                            <p data-lc-el="description" class="text-sm leading-relaxed mb-5 {{ $isDarkEdition ? 'text-slate-300' : 'text-gray-600' }}">
+                                {{ $singlePlainDescription }}
                             </p>
                         @endif
 
@@ -494,7 +555,7 @@
                             id="single-product-order-btn"
                             style="{{ $btnCustomStyle }}"
                             data-lc-el="button"
-                            class="w-full sm:w-auto inline-flex items-center justify-center px-8 py-3.5 text-base font-bold rounded-xl text-white bg-primary-600 hover:bg-primary-700 shadow-md shadow-primary-600/20 transition cursor-pointer {{ $buttonPulse ? 'animate-pulse' : '' }}">
+                            class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-8 py-3.5 text-base font-bold rounded-xl text-white bg-primary-600 hover:bg-primary-700 shadow-md shadow-primary-600/20 transition cursor-pointer {{ $buttonPulse ? 'animate-pulse' : '' }}">
                             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
                             <span>{{ $orderButtonText }}</span>
                         </button>
@@ -857,15 +918,163 @@
             }
         }
 
+        var checkedPids = [];
+        var multiSummaryBar = document.getElementById('ps-multi-summary-bar');
+        var multiCountEl = document.getElementById('ps-multi-count');
+        var multiBtnCountEl = document.getElementById('ps-multi-btn-count');
+        var multiOrderBtn = document.getElementById('ps-multi-order-btn');
+
+        function syncMultiSelectionUI() {
+            if (mode !== 'multiple') return;
+            section.querySelectorAll('.product-selection-card').forEach(function(card) {
+                var pid = parseInt(card.getAttribute('data-product-id') || '0', 10);
+                var isChecked = checkedPids.indexOf(pid) !== -1;
+                var cbBtn = card.querySelector('.ps-card-checkbox-btn');
+                if (isChecked) {
+                    card.classList.add('border-primary-600', 'ring-2', 'ring-primary-500/20', 'bg-primary-50/15');
+                    card.classList.remove('border-gray-200', 'bg-white');
+                } else {
+                    card.classList.remove('border-primary-600', 'ring-2', 'ring-primary-500/20', 'bg-primary-50/15');
+                    card.classList.add('border-gray-200', 'bg-white');
+                }
+                if (cbBtn) {
+                    cbBtn.setAttribute('aria-pressed', isChecked ? 'true' : 'false');
+                    if (isChecked) {
+                        cbBtn.classList.add('border-primary-600', 'bg-primary-600', 'text-white', 'shadow-xs');
+                        cbBtn.classList.remove('border-gray-300', 'bg-white', 'text-transparent');
+                    } else {
+                        cbBtn.classList.remove('border-primary-600', 'bg-primary-600', 'text-white', 'shadow-xs');
+                        cbBtn.classList.add('border-gray-300', 'bg-white', 'text-transparent');
+                    }
+                }
+            });
+
+            if (multiSummaryBar) {
+                if (checkedPids.length > 0) {
+                    multiSummaryBar.classList.remove('hidden');
+                    multiSummaryBar.classList.add('flex');
+                } else {
+                    multiSummaryBar.classList.add('hidden');
+                    multiSummaryBar.classList.remove('flex');
+                }
+            }
+            if (multiCountEl) multiCountEl.textContent = String(checkedPids.length);
+            if (multiBtnCountEl) multiBtnCountEl.textContent = String(checkedPids.length);
+        }
+
+        function toggleCardChecked(pid) {
+            if (mode !== 'multiple' || !pid) return;
+            var idx = checkedPids.indexOf(pid);
+            if (idx === -1) {
+                checkedPids.push(pid);
+            } else {
+                checkedPids.splice(idx, 1);
+            }
+            syncMultiSelectionUI();
+        }
+
+        if (mode === 'multiple') {
+            section.querySelectorAll('.product-selection-card').forEach(function(card) {
+                var pid = parseInt(card.getAttribute('data-product-id') || '0', 10);
+                card.addEventListener('click', function(ev) {
+                    if (ev.target && ev.target.closest && ev.target.closest('.quick-view-trigger-btn, .card-order-btn')) return;
+                    toggleCardChecked(pid);
+                });
+                var cbBtn = card.querySelector('.ps-card-checkbox-btn');
+                if (cbBtn) {
+                    cbBtn.addEventListener('click', function(ev) {
+                        ev.stopPropagation();
+                        toggleCardChecked(pid);
+                    });
+                }
+            });
+
+            if (multiOrderBtn) {
+                multiOrderBtn.addEventListener('click', function() {
+                    if (checkedPids.length === 0) return;
+                    var batchItems = [];
+                    var batchTotal = 0;
+                    checkedPids.forEach(function(pid) {
+                        var card = section.querySelector('.product-selection-card[data-product-id="' + pid + '"]');
+                        var data = getProductData(card);
+                        if (!data) return;
+                        var vId = activeVariantState[pid] || (data.variants && data.variants[0] ? data.variants[0].id : 0);
+                        var activeVar = data.variants ? data.variants.find(function(v) { return v.id === vId; }) || data.variants[0] : null;
+                        var effPrice = activeVar ? activeVar.price : data.sale_price;
+                        var img = (activeVar && activeVar.image) ? activeVar.image : (data.main_image || '');
+                        var itemObj = {
+                            productId: data.id,
+                            variantId: vId,
+                            price: effPrice,
+                            title: activeVar ? (data.title + ' (' + activeVar.name + ')') : data.title,
+                            image: img,
+                            quantity: 1,
+                            isFreeShipping: Boolean(data.is_free_shipping)
+                        };
+                        if (data.is_combo) {
+                            var st = ensureComboState(data);
+                            var comboSum = buildComboSummary(data);
+                            if (st) {
+                                itemObj.isCombo = true;
+                                itemObj.comboSlots = st.slots;
+                                itemObj.comboSize = st.selectedSize;
+                                itemObj.comboSummary = comboSum || '';
+                            }
+                        }
+                        batchItems.push(itemObj);
+                        batchTotal += Number(effPrice || 0);
+                    });
+
+                    if (batchItems.length === 0) return;
+                    window.dispatchEvent(new CustomEvent('landing-selection-updated', {
+                        detail: {
+                            mode: 'multiple',
+                            append: false,
+                            selectedItems: batchItems,
+                            total: batchTotal
+                        }
+                    }));
+                    scrollToCheckout();
+                });
+            }
+        }
+
         function dispatchSelection(item) {
+            var card = section.querySelector('.product-selection-card[data-product-id="' + item.productId + '"]') || document.getElementById('single-product-showcase');
+            var cardData = getProductData(card);
+            var enriched = Object.assign({}, item, {
+                isFreeShipping: Boolean(item.isFreeShipping || (cardData && cardData.is_free_shipping))
+            });
+            var hasMultiGrid = Boolean(section.querySelector('.product-selection-card'));
+            var isMulti = mode === 'multiple';
+
             window.dispatchEvent(new CustomEvent('landing-selection-updated', {
                 detail: {
                     mode: mode,
-                    selectedItems: [item],
-                    total: item.price
+                    append: isMulti,
+                    selectedItems: [enriched],
+                    total: enriched.price
                 }
             }));
-            scrollToCheckout();
+
+            if (isMulti && item.productId) {
+                if (checkedPids.indexOf(item.productId) === -1) {
+                    checkedPids.push(item.productId);
+                    syncMultiSelectionUI();
+                }
+                if (card) {
+                    var btnLabel = card.querySelector('.card-order-btn span');
+                    if (btnLabel) {
+                        var orig = btnLabel.textContent;
+                        btnLabel.textContent = '✓ অর্ডারে যোগ হয়েছে';
+                        setTimeout(function() { btnLabel.textContent = orig; }, 1800);
+                    }
+                }
+            }
+
+            if (!(hasMultiGrid && isMulti)) {
+                scrollToCheckout();
+            }
         }
 
         function openColorPickerPopup(prodData, slotIdx, onPicked) {

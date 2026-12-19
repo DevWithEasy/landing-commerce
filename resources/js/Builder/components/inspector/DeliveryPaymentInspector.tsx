@@ -1,7 +1,7 @@
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { ChevronDown, ChevronUp, ListChecks, Plus, Trash2 } from 'lucide-react';
 import type { DeliveryPaymentBlockProps, DeliveryPaymentItem } from '@/types/builder';
-import { ColorControl, ControlSection, SelectControl, TextareaControl, TextControl, ToggleControl } from '../controls';
+import { ColorControl, ControlSection, IconPickerControl, SelectControl, TextareaControl, TextControl, ToggleControl } from '../controls';
 
 export function DeliveryPaymentInspector({ props, onChange }: { props: DeliveryPaymentBlockProps; onChange: (key: string, value: unknown) => void }) {
     const bn = useAdminLanguage() === 'bn';
@@ -40,7 +40,7 @@ export function DeliveryPaymentInspector({ props, onChange }: { props: DeliveryP
                         </div>
                         <ToggleControl label={bn ? `তথ্য ${index + 1} দেখান` : `Show item ${index + 1}`} checked={item.visible !== false} onChange={(value) => update(index, { visible: value })} />
                         <TextControl label={bn ? `তথ্য ${index + 1}-এর শিরোনাম` : `Item ${index + 1} heading`} value={item.title || ''} onChange={(value) => update(index, { title: value.slice(0, 120) })} />
-                        <SelectControl
+                        <IconPickerControl
                             label={bn ? `তথ্য ${index + 1}-এর আইকন` : `Item ${index + 1} icon`}
                             value={item.icon && item.icon !== 'none' ? item.icon : 'none'}
                             options={[

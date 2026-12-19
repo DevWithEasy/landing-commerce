@@ -2,7 +2,7 @@
     $cleanCss = static fn (?string $v, string $fallback): string => str_replace(['"', ';', '<', '>'], '', trim((string) $v)) ?: $fallback;
 
     $isLeft = ($props['position'] ?? 'bottom-right') === 'bottom-left';
-    $themeFallback = is_string($context['themePrimaryColor'] ?? null) ? $context['themePrimaryColor'] : '#22c55e';
+    $themeFallback = is_string($context['themePrimaryColor'] ?? null) ? $context['themePrimaryColor'] : 'var(--lc-primary, #22c55e)';
     $primaryColor = $cleanCss($props['primaryColor'] ?? $themeFallback, $themeFallback);
     $buttonLabel = trim((string) ($props['buttonLabel'] ?? 'কথা বলুন'));
     $greetingTitle = (string) ($props['greetingTitle'] ?? 'সাহায্য প্রয়োজন?');

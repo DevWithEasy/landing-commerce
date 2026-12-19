@@ -24,6 +24,7 @@ import {
     ColorControl,
     ControlGrid,
     ControlSection,
+    IconPickerControl,
     SelectControl,
     SliderControl,
     TextControl,
@@ -538,7 +539,7 @@ export function BenefitsGridBlockInspector({
                                     <Trash2 className="h-3 w-3" />
                                 </button>
                             </div>
-                            <SelectControl
+                            <IconPickerControl
                                 label={t("Icon")}
                                 value={item.icon || 'Sparkles'}
                                 options={BENEFIT_ICON_OPTIONS.map((name) => ({
@@ -546,6 +547,7 @@ export function BenefitsGridBlockInspector({
                                     value: name,
                                 }))}
                                 onChange={(value) => handleUpdateItem(idx, 'icon', value)}
+                                compact
                             />
                             <TextControl
                                 value={item.title}

@@ -74,11 +74,17 @@ class AiDesignController extends Controller
             ];
         }
 
+        $validated = $request->validated();
+        $currentDesign = is_array($validated['current_design'] ?? null)
+            ? $validated['current_design']
+            : null;
+
         try {
             $blocks = $this->generator->generate(
                 (string) $request->input('prompt'),
                 (string) $request->input('mode', 'html'),
-                $referenceImage
+                $referenceImage,
+                $currentDesign
             );
         } catch (AiGenerationException $exception) {
             return response()->json([
@@ -94,9 +100,12 @@ class AiDesignController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => $request->cookie('admin_language') === 'bn' ? 'ডিজাইন সফলভাবে তৈরি হয়েছে।' : 'Design generated successfully.',
+            'message' => $request->cookie('admin_language') === 'bn'
+                ? ($currentDesign !== null ? 'বিদ্যমান ডিজাইন সফলভাবে আপডেট হয়েছে।' : 'ডিজাইন সফলভাবে তৈরি হয়েছে।')
+                : ($currentDesign !== null ? 'Existing design updated successfully.' : 'Design generated successfully.'),
             'blocks' => $blocks,
             'count' => count($blocks),
+            'refined' => $currentDesign !== null,
             'landing_page_id' => $landingPage->id,
         ]);
     }

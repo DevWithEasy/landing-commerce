@@ -12,7 +12,7 @@
     $target = \App\Modules\PageBuilder\Services\CtaLinks::target($props['buttonTarget'] ?? '');
     $desktopPosition = ($props['imagePosition'] ?? 'left') === 'right' ? 'right' : 'left';
     $mobileLast = ($props['mobileImagePosition'] ?? 'first') === 'last';
-    $buttonBg = $color($props['buttonBgColor'] ?? null, '#16a34a');
+    $buttonBg = $color($props['buttonBgColor'] ?? null, 'var(--lc-primary, #16a34a)');
     $buttonTextColor = $color($props['buttonTextColor'] ?? null, '#ffffff');
 @endphp
 <section {!! $styleAttribute !!} class="lc-block-root lc-image-text-root w-full">

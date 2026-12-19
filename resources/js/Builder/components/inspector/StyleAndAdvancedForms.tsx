@@ -5,7 +5,10 @@ import {
     AlignLeft,
     AlignRight,
     Box,
+    Check,
     Code,
+    Copy,
+    Hash,
     LayoutGrid,
     Maximize2,
     Palette,
@@ -16,11 +19,20 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { BackgroundControls } from './BackgroundControls';
+import {
+    hasAnyHoverStyle,
+    HoverStateFields,
+    SHADOW_PRESETS,
+    StyleStateTabs,
+} from './HoverControls';
 import { expandSpacingShorthand, spacingForViewport } from '../controls/spacing';
+import { useBuilderStore } from '../../stores/useBuilderStore';
 import type { BlockStyles, BlockType, ViewportMode } from '@/types';
 import {
     BLOCK_ELEMENT_STYLE_OPTIONS,
+    normalizeAnchorIdInput,
     resolveElementStyles,
+    sanitizeAnchorId,
 } from '../../styleSystem';
 import {
     AlignmentControl,
@@ -46,38 +58,33 @@ export interface BlockStylesFormProps {
 const TEXT_SWATCHES = ['#0f172a', '#475569', '#ffffff', '#059669', '#e11d48', '#d97706'];
 const BUTTON_SWATCHES = ['#059669', '#16a34a', '#2563eb', '#4f46e5', '#dc2626', '#0f172a'];
 
-const SHADOW_PRESETS = [
-    { id: 'none', label: 'None', val: 'none' },
-    {
-        id: 'sm',
-        label: 'Soft',
-        val: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-    },
-    {
-        id: 'md',
-        label: 'Card',
-        val: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
-    },
-    {
-        id: 'lg',
-        label: 'Float',
-        val: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
-    },
-    {
-        id: 'xl',
-        label: 'Deep',
-        val: '0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)',
-    },
-    {
-        id: 'emerald',
-        label: 'Glow',
-        val: '0 10px 25px -5px rgba(16, 185, 129, 0.3)',
-    },
+const FONT_FAMILY_OPTIONS = [
+    { label: 'Theme / Page Default', value: '' },
+    { label: 'Hind Siliguri (Bangla Sans)', value: "'Hind Siliguri', sans-serif" },
+    { label: 'Tiro Bangla (Bangla Serif)', value: "'Tiro Bangla', serif" },
+    { label: 'Inter (Modern Sans)', value: "'Inter', sans-serif" },
+    { label: 'Poppins (Geometric)', value: "'Poppins', sans-serif" },
+    { label: 'Playfair Display (Editorial)', value: "'Playfair Display', serif" },
+    { label: 'System UI', value: 'system-ui, -apple-system, sans-serif' },
+];
+
+const TEXT_SHADOW_PRESETS = [
+    { id: 'none', label: 'None', val: '' },
+    { id: 'soft', label: 'Soft', val: '0 2px 6px rgba(0,0,0,0.18)' },
+    { id: 'crisp', label: 'Crisp', val: '0 1px 2px rgba(0,0,0,0.35)' },
 ];
 
 export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStylesFormProps) {
     const bn = useAdminLanguage() === 'bn';
     const t = (text: string) => styleLabel(text, bn);
+    const [styleState, setStyleState] = useState<'normal' | 'hover'>('normal');
+    const themePrimaryColor = useBuilderStore((state) => state.themePrimaryColor);
+    const themeTextSwatches = themePrimaryColor
+        ? [themePrimaryColor, ...TEXT_SWATCHES.filter((c) => c.toLowerCase() !== themePrimaryColor.toLowerCase())]
+        : TEXT_SWATCHES;
+    const themeButtonSwatches = themePrimaryColor
+        ? [themePrimaryColor, ...BUTTON_SWATCHES.filter((c) => c.toLowerCase() !== themePrimaryColor.toLowerCase())]
+        : BUTTON_SWATCHES;
     const batch = (updates: Partial<BlockStyles>) => {
         if (onBatchChange) {
             onBatchChange(updates);
@@ -89,8 +96,34 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
         });
     };
 
+    const fontUnit = (styles.fontSize || '').endsWith('rem') || (styles.fontSize || '').endsWith('em') ? 'em' : 'px';
+
     return (
         <div className="space-y-2">
+            <StyleStateTabs
+                state={styleState}
+                hasHover={hasAnyHoverStyle(styles)}
+                onChange={setStyleState}
+            />
+
+            {styleState === 'hover' ? (
+                <HoverStateFields
+                    styles={styles}
+                    themePrimaryColor={themePrimaryColor}
+                    onChange={batch}
+                    onClearHover={() =>
+                        batch({
+                            hoverBackgroundColor: '',
+                            hoverColor: '',
+                            hoverBorderColor: '',
+                            hoverBoxShadow: '',
+                            hoverTransform: '',
+                            transitionDuration: '',
+                        })
+                    }
+                />
+            ) : (
+            <>
             <ControlSection
                 title={t('Background')}
                 icon={Palette}
@@ -103,7 +136,7 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
                     label={t('Text Color')}
                     value={styles.color || ''}
                     fallback="#0f172a"
-                    presets={TEXT_SWATCHES}
+                    presets={themeTextSwatches}
                     onChange={(value) => onChange('color', value)}
                 />
             </ControlSection>
@@ -120,12 +153,23 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
                     onChange={(value) => onChange('textAlign', value as BlockStyles['textAlign'])}
                 />
 
+                <SelectControl
+                    label={t('Font Family')}
+                    value={styles.fontFamily || ''}
+                    options={FONT_FAMILY_OPTIONS.map((opt) => ({
+                        label: bn && opt.value === '' ? 'থিম / পেজ ডিফল্ট' : opt.label,
+                        value: opt.value,
+                    }))}
+                    onChange={(value) => onChange('fontFamily', value)}
+                />
+
                 <SliderControl
                     label={t('Font Size')}
                     value={styles.fontSize || ''}
-                    unit="px"
-                    min={10}
-                    max={96}
+                    units={['px', 'rem', 'em']}
+                    min={fontUnit === 'px' ? 10 : 0.5}
+                    max={fontUnit === 'px' ? 96 : 8}
+                    step={fontUnit === 'px' ? 1 : 0.05}
                     placeholder={t('Default')}
                     onChange={(value) => onChange('fontSize', value)}
                 />
@@ -161,6 +205,60 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
                         step={0.01}
                         placeholder="0"
                         onChange={(value) => onChange('letterSpacing', value)}
+                    />
+                    <SelectControl
+                        label={t('Text Transform')}
+                        value={styles.textTransform || ''}
+                        options={[
+                            { label: t('Default'), value: '' },
+                            { label: t('None'), value: 'none' },
+                            { label: t('Uppercase'), value: 'uppercase' },
+                            { label: t('Capitalize'), value: 'capitalize' },
+                            { label: t('Lowercase'), value: 'lowercase' },
+                        ]}
+                        onChange={(value) => onChange('textTransform', value)}
+                    />
+                    <SelectControl
+                        label={t('Text Decoration')}
+                        value={styles.textDecoration || ''}
+                        options={[
+                            { label: t('Default'), value: '' },
+                            { label: t('None'), value: 'none' },
+                            { label: t('Underline'), value: 'underline' },
+                            { label: t('Line Through'), value: 'line-through' },
+                        ]}
+                        onChange={(value) => onChange('textDecoration', value)}
+                    />
+                </div>
+
+                <div className="space-y-1">
+                    <span className="block text-[10px] font-semibold text-gray-600">
+                        {t('Text Shadow')}
+                    </span>
+                    <div className="grid grid-cols-3 gap-1">
+                        {TEXT_SHADOW_PRESETS.map((preset) => {
+                            const active = (styles.textShadow || '') === preset.val;
+                            return (
+                                <button
+                                    key={preset.id}
+                                    type="button"
+                                    onClick={() => onChange('textShadow', preset.val)}
+                                    className={`h-6 rounded border text-[10px] font-medium transition ${
+                                        active
+                                            ? 'border-primary-600 bg-primary-50 font-bold text-primary-950'
+                                            : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                                    }`}
+                                >
+                                    {t(preset.label)}
+                                </button>
+                            );
+                        })}
+                    </div>
+                    <TextControl
+                        label=""
+                        value={styles.textShadow || ''}
+                        placeholder="0 2px 6px rgba(0,0,0,0.2)"
+                        onChange={(value) => onChange('textShadow', value)}
                     />
                 </div>
             </ControlSection>
@@ -200,6 +298,7 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
                     label={t('Border Color')}
                     value={styles.borderColor || ''}
                     fallback="#e2e8f0"
+                    presets={themePrimaryColor ? [themePrimaryColor, '#e2e8f0', '#cbd5e1', '#0f172a'] : undefined}
                     onChange={(value) => onChange('borderColor', value)}
                 />
 
@@ -252,8 +351,8 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
                     <ColorControl
                         label={t('Button Background')}
                         value={styles.buttonBgColor || ''}
-                        fallback="#059669"
-                        presets={BUTTON_SWATCHES}
+                        fallback={themePrimaryColor || '#059669'}
+                        presets={themeButtonSwatches}
                         onChange={(value) => onChange('buttonBgColor', value)}
                     />
                     <ColorControl
@@ -279,6 +378,8 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
                     hint={t('Adds a subtle attention animation to the button.')}
                 />
             </ControlSection>
+            </>
+            )}
         </div>
     );
 }
@@ -286,6 +387,10 @@ export function BlockStylesForm({ styles, onChange, onBatchChange }: BlockStyles
 export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyles = styles, viewport = 'desktop' }: BlockStylesFormProps) {
     const bn = useAdminLanguage() === 'bn';
     const t = (text: string) => styleLabel(text, bn);
+    const [copiedAnchor, setCopiedAnchor] = useState(false);
+    const rawAnchorValue = String(sourceStyles.anchorId ?? '');
+    const validAnchor = sanitizeAnchorId(rawAnchorValue);
+    const isAnchorInvalid = rawAnchorValue.trim() !== '' && !validAnchor;
     const batch = (updates: Partial<BlockStyles>) => {
         if (onBatchChange) {
             onBatchChange(updates);
@@ -309,6 +414,74 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyle
 
     return (
         <div className="space-y-2">
+            <ControlSection
+                title={bn ? 'কাস্টম সেকশন আইডি (Anchor ID)' : 'Custom Section ID (#Anchor)'}
+                icon={Hash}
+                description={
+                    bn
+                        ? 'যেকোনো বাটন বা লিংক দিয়ে এই ব্লকে সরাসরি স্ক্রল করে আসতে কাস্টম আইডি দিন।'
+                        : 'Set a custom ID so any button or link can jump directly to this block.'
+                }
+                defaultOpen
+            >
+                <div className="space-y-1.5">
+                    <div className="flex items-center gap-1.5">
+                        <div className="relative flex-1">
+                            <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-xs font-bold text-slate-400">
+                                #
+                            </span>
+                            <input
+                                type="text"
+                                value={rawAnchorValue}
+                                aria-label={bn ? 'কাস্টম সেকশন আইডি' : 'Custom Section ID'}
+                                placeholder={bn ? 'যেমন: pricing বা offer-1' : 'e.g. pricing or offer-section'}
+                                onChange={(event) => {
+                                    const normalized = normalizeAnchorIdInput(event.target.value);
+                                    onChange('anchorId', normalized);
+                                }}
+                                className="h-8 w-full rounded-md border border-slate-300 bg-white pl-6 pr-2 font-mono text-xs text-slate-800 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                            />
+                        </div>
+                        {validAnchor && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    try {
+                                        void navigator.clipboard?.writeText(`#${validAnchor}`);
+                                    } catch {
+                                        // Clipboard API may be unavailable in headless tests
+                                    }
+                                    setCopiedAnchor(true);
+                                    window.setTimeout(() => setCopiedAnchor(false), 1500);
+                                }}
+                                title={bn ? 'আইডি কপি করুন' : 'Copy anchor link'}
+                                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 text-[10.5px] font-bold text-slate-700 hover:bg-slate-100"
+                            >
+                                {copiedAnchor ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                                <span>{copiedAnchor ? (bn ? 'কপি' : 'Copied') : `#${validAnchor}`}</span>
+                            </button>
+                        )}
+                    </div>
+                    {isAnchorInvalid ? (
+                        <p className="text-[10px] font-medium text-amber-700">
+                            {bn
+                                ? 'আইডি ইংরেজি অক্ষর দিয়ে শুরু করুন (শুধু অক্ষর, সংখ্যা, - এবং _ ব্যবহার করুন; cod-checkout বাদে)।'
+                                : 'Start with a letter using letters, numbers, - or _ (avoid reserved IDs like cod-checkout).'}
+                        </p>
+                    ) : (
+                        <p className="text-[10px] leading-snug text-slate-500">
+                            {validAnchor
+                                ? bn
+                                    ? `যেকোনো বাটন বা লিংকের গন্তব্যে #${validAnchor} ব্যবহার করলে এই ব্লকে চলে আসবে।`
+                                    : `Use #${validAnchor} as a button or link target to scroll right to this block.`
+                                : bn
+                                  ? 'যেমন: offer, features, specs লিখলে বাটনে #offer হিসেবে পাবেন।'
+                                  : 'Example: enter "pricing" and link buttons to #pricing.'}
+                        </p>
+                    )}
+                </div>
+            </ControlSection>
+
             <ControlSection
                 title={t('Margin & Padding')}
                 icon={Maximize2}
@@ -517,6 +690,50 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyle
                     />
                 </div>
 
+                <SelectControl
+                    label={bn ? 'প্রবেশ অ্যানিমেশন (Entrance)' : 'Entrance Animation'}
+                    value={styles.entranceAnimation || 'none'}
+                    options={[
+                        { label: t('None'), value: 'none' },
+                        { label: bn ? 'ফেড ইন (Fade In)' : 'Fade In', value: 'fade-in' },
+                        { label: bn ? 'নিচ থেকে ভেসে ওঠা (Fade Up)' : 'Fade Up', value: 'fade-up' },
+                        { label: bn ? 'হালকা জুম (Soft Zoom)' : 'Soft Zoom', value: 'zoom-soft' },
+                        { label: bn ? 'ডান থেকে স্লাইড (Slide Left)' : 'Slide Left', value: 'slide-left' },
+                        { label: bn ? 'বাম থেকে স্লাইড (Slide Right)' : 'Slide Right', value: 'slide-right' },
+                    ]}
+                    onChange={(value) =>
+                        onChange('entranceAnimation', value as BlockStyles['entranceAnimation'])
+                    }
+                />
+
+                {styles.entranceAnimation && styles.entranceAnimation !== 'none' && (
+                    <div className="grid grid-cols-2 gap-1.5">
+                        <SelectControl
+                            label={bn ? 'সময়কাল' : 'Duration'}
+                            value={styles.animationDuration || '550ms'}
+                            options={[
+                                { label: '300ms (Fast)', value: '300ms' },
+                                { label: '550ms (Smooth)', value: '550ms' },
+                                { label: '800ms (Gentle)', value: '800ms' },
+                                { label: '1000ms (Slow)', value: '1000ms' },
+                            ]}
+                            onChange={(value) => onChange('animationDuration', value)}
+                        />
+                        <SelectControl
+                            label={bn ? 'বিলম্ব (Delay)' : 'Delay'}
+                            value={styles.animationDelay || '0ms'}
+                            options={[
+                                { label: '0ms', value: '0ms' },
+                                { label: '100ms', value: '100ms' },
+                                { label: '200ms', value: '200ms' },
+                                { label: '350ms', value: '350ms' },
+                                { label: '500ms', value: '500ms' },
+                            ]}
+                            onChange={(value) => onChange('animationDelay', value)}
+                        />
+                    </div>
+                )}
+
                 <ToggleControl
                     label={t('Hide on current device')}
                     checked={styles.display === 'none'}
@@ -602,7 +819,9 @@ export function ElementStylesPanel({
     const t = (text: string) => styleLabel(text, bn);
     const options = BLOCK_ELEMENT_STYLE_OPTIONS[blockType] || [];
     const [selectedElement, setSelectedElement] = useState(options[0]?.key || '');
+    const [elementState, setElementState] = useState<'normal' | 'hover'>('normal');
     const [customProperty, setCustomProperty] = useState<keyof BlockStyles>('fontSize');
+    const themePrimaryColor = useBuilderStore((state) => state.themePrimaryColor);
 
     if (options.length === 0 || !selectedElement) {
         return null;
@@ -635,6 +854,30 @@ export function ElementStylesPanel({
                 onChange={setSelectedElement}
             />
 
+            <StyleStateTabs
+                state={elementState}
+                hasHover={hasAnyHoverStyle(elementStyles)}
+                onChange={setElementState}
+            />
+
+            {elementState === 'hover' ? (
+                <HoverStateFields
+                    styles={elementStyles}
+                    themePrimaryColor={themePrimaryColor}
+                    onChange={batch}
+                    onClearHover={() =>
+                        batch({
+                            hoverBackgroundColor: '',
+                            hoverColor: '',
+                            hoverBorderColor: '',
+                            hoverBoxShadow: '',
+                            hoverTransform: '',
+                            transitionDuration: '',
+                        })
+                    }
+                />
+            ) : (
+            <>
             <ControlSection title={t('Typography')} icon={Type} defaultOpen>
                 <div className="grid grid-cols-2 gap-1.5">
                     <ColorControl
@@ -1033,6 +1276,8 @@ export function ElementStylesPanel({
                     {bn ? 'অনিরাপদ মান (url(), @import, expression(), JavaScript URL) গ্রহণ করা হয় না।' : 'Unsafe values (url(), @import, expression(), JavaScript URLs) are rejected.'}
                 </p>
             </ControlSection>
+            </>
+            )}
         </ControlSection>
     );
 }

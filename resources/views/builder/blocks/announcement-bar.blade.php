@@ -3,7 +3,7 @@
 
     $bgColor = $cleanCss($props['backgroundColor'] ?? null, '#0f172a');
     $textColor = $cleanCss($props['textColor'] ?? null, '#ffffff');
-    $badgeBg = $cleanCss($props['badgeBgColor'] ?? null, '#16a34a');
+    $badgeBg = $cleanCss($props['badgeBgColor'] ?? null, 'var(--lc-primary, #16a34a)');
     $badgeTextColor = $cleanCss($props['badgeTextColor'] ?? null, '#ffffff');
     $fontSize = $cleanCss($props['fontSize'] ?? null, '13px');
 

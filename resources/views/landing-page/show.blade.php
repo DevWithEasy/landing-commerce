@@ -4,7 +4,15 @@
     $ogImage = $metaSeo['og_image'] ?? ($landingPage->product?->primaryImage?->url ?? '');
     $primaryColor = $settings['primaryColor'] ?? '#16a34a';
     $backgroundColor = $settings['backgroundColor'] ?? '#ffffff';
-    $fontFamily = $settings['fontFamily'] ?? 'Inter, sans-serif';
+    $rawPageFont = is_string($settings['fontFamily'] ?? null) ? trim($settings['fontFamily']) : '';
+    $hasExplicitPageFont = $rawPageFont !== '' && $rawPageFont !== 'Inter';
+    $themeBodyFont = is_string($themeTokens['bodyFont'] ?? null) && trim($themeTokens['bodyFont']) !== ''
+        ? trim($themeTokens['bodyFont'])
+        : 'Inter, sans-serif';
+    $fontFamily = $hasExplicitPageFont ? $rawPageFont : $themeBodyFont;
+    if (preg_match('/[<>{};\\\\]/', $fontFamily) === 1) {
+        $fontFamily = 'Hind Siliguri, Inter, sans-serif';
+    }
 
     // Universal `--lc-*` theme tokens (printed on both the Builder Canvas and this
     // shell). Safe fallbacks keep older render callers working when the controller
@@ -87,15 +95,17 @@
     {{-- Dynamic Theme & Typography Tokens --}}
     <style>
         :root {
-            --primary-color: {{ e($primaryColor) }};
+            --primary-color: {{ e($lcTokens['primaryColor']) }};
             --lc-primary: {{ e($lcTokens['primaryColor']) }};
             --lc-primary-soft: {{ e($lcTokens['primarySoft']) }};
             --lc-surface: {{ e($lcTokens['surfaceColor']) }};
             --lc-page-bg: {{ e($lcTokens['pageBgColor']) }};
             --lc-ink: {{ e($lcTokens['inkColor']) }};
             --lc-muted: {{ e($lcTokens['mutedColor']) }};
-            --lc-heading-font: {{ e($lcTokens['headingFont']) }};
-            --lc-body-font: {{ e($lcTokens['bodyFont']) }};
+            --lc-heading-font: {{ e($hasExplicitPageFont ? $fontFamily : $lcTokens['headingFont']) }};
+            --lc-body-font: {{ e($fontFamily) }};
+            --font-sans: {!! $fontFamily !!};
+            --font-serif: {!! $fontFamily !!};
         }
         body {
             background-color: {{ e($backgroundColor) }} !important;
@@ -106,7 +116,7 @@
     {{-- Marketing Pixels & Analytics (Head) --}}
     {!! $trackingHead ?? '' !!}
 </head>
-<body class="font-sans antialiased text-slate-800">
+<body class="lc-theme-scope font-sans antialiased text-slate-800">
     {{-- Marketing Pixels & Analytics (Body Noscript) --}}
     {!! $trackingBody ?? '' !!}
 

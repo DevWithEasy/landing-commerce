@@ -138,3 +138,28 @@ test('funnel settings modal can also update and sync multiple landing page linke
         ->and($this->page->fresh()->product_ids)->toBe([])
         ->and($revision->fresh()->ast_content['blocks'][0]['props']['productIds'])->toBe([]);
 });
+
+test('funnel settings save and validate checkout product source and selection mode', function () {
+    $this->actingAs(User::factory()->create(['role' => 'super_admin']))->withUnencryptedCookie('admin_language', 'en');
+    $url = '/admin/landing-pages/'.$this->page->id.'/funnel';
+
+    $invalid = $this->config;
+    $invalid['checkout_product_source'] = 'invalid_source';
+    $invalid['product_selection_mode'] = 'invalid_mode';
+    $this->patchJson($url, $invalid)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['checkout_product_source', 'product_selection_mode']);
+
+    $valid = $this->config;
+    $valid['checkout_product_source'] = 'widgets';
+    $valid['product_selection_mode'] = 'multiple';
+
+    $this->patchJson($url, $valid)
+        ->assertOk()
+        ->assertJsonPath('funnel_settings.checkout_product_source', 'widgets')
+        ->assertJsonPath('funnel_settings.product_selection_mode', 'multiple');
+
+    $saved = $this->page->fresh()->funnel_settings;
+    expect($saved['checkout_product_source'])->toBe('widgets')
+        ->and($saved['product_selection_mode'])->toBe('multiple');
+});

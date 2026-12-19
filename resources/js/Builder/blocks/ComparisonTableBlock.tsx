@@ -16,7 +16,7 @@ export function ComparisonTableBlock({
     const isElevated = variant === 'elevated-columns';
 
     const rows = Array.isArray(props.rows) ? props.rows : [];
-    const leftAccent = props.leftAccentColor || '#16a34a';
+    const leftAccent = props.leftAccentColor || 'var(--lc-primary, #16a34a)';
     const rightAccent = props.rightAccentColor || '#64748b';
 
     const sectionStyle: CSSProperties = {
@@ -35,8 +35,8 @@ export function ComparisonTableBlock({
     };
 
     const leftCellClass = isElevated
-        ? 'px-4 py-3.5 text-center font-semibold text-emerald-800 bg-emerald-50/60'
-        : 'px-4 py-3.5 text-center font-semibold text-emerald-800 bg-emerald-50/40';
+        ? 'px-4 py-3.5 text-center font-semibold text-primary-800 bg-primary-50/60'
+        : 'px-4 py-3.5 text-center font-semibold text-primary-800 bg-primary-50/40';
     const leftCellStyle: CSSProperties | undefined = isElevated
         ? { boxShadow: `inset 0 0 0 2px color-mix(in srgb, ${leftAccent} 45%, transparent)` }
         : undefined;

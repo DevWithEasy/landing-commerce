@@ -112,6 +112,15 @@ class BlockRegistry
             static fn ($channel) => (int) round(255 * 0.92 + $channel * 0.08),
             $rgb
         ));
+        $borderTint = sprintf('#%02x%02x%02x', ...array_map(
+            static fn ($channel) => (int) round(255 * 0.74 + $channel * 0.26),
+            $rgb
+        ));
+        $primaryDark = sprintf('#%02x%02x%02x', ...array_map(
+            static fn ($channel, $idx) => (int) round(([15, 23, 42][$idx]) * 0.65 + $channel * 0.35),
+            $rgb,
+            [0, 1, 2]
+        ));
         $focusRing = sprintf('rgba(%d, %d, %d, 0.18)', ...$rgb);
 
         $defaults = match ($blockType) {
@@ -139,8 +148,8 @@ class BlockRegistry
                 'subheadlineColor' => '#475569',
                 'subheadlineFontSize' => '',
                 'subheadlineFontWeight' => '',
-                'badgeTextColor' => '#1e40af',
-                'badgeBgColor' => '#dbeafe',
+                'badgeTextColor' => $themePrimary !== null ? $primaryDeep : '#1e40af',
+                'badgeBgColor' => $themePrimary !== null ? $tint : '#dbeafe',
                 'badgeBorderRadius' => '9999px',
                 'buttonSize' => 'lg',
                 'buttonWidth' => 'auto',
@@ -579,11 +588,11 @@ class BlockRegistry
                 'minutesLabel' => 'Minutes',
                 'secondsLabel' => 'Seconds',
                 'accentColor' => $themePrimary ?? '#e11d48',
-                'sectionBgColor' => '#fff1f2',
+                'sectionBgColor' => $themePrimary !== null ? $tint : '#fff1f2',
                 'boxBgColor' => '#ffffff',
                 'boxTextColor' => $themePrimary ?? '#e11d48',
-                'labelColor' => '#9f1239',
-                'borderColor' => '#fecdd3',
+                'labelColor' => $themePrimary !== null ? $primaryDark : '#9f1239',
+                'borderColor' => $themePrimary !== null ? $borderTint : '#fecdd3',
             ],
             'StickyBarBlock' => [
                 'message' => 'Special Campaign Discount - Order Now & Save ৳200!',
@@ -598,13 +607,18 @@ class BlockRegistry
                 'secondaryActionTarget' => '',
             ],
             'HtmlBlock' => [
-                'html' => '<div class="custom-promo p-5 text-center bg-white rounded-2xl shadow-sm border border-gray-100 max-w-2xl mx-auto my-1">'."\n".
-                          '    <h3 class="text-xl font-bold text-gray-900 mb-1.5">কাস্টম সেকশন বা ব্যানার</h3>'."\n".
-                          '    <p class="text-sm text-gray-600 mb-3">এখানে কাস্টম HTML ও CSS কোড লিখে সরাসরি ক্যানভাসে প্রিভিউ দেখুন।</p>'."\n".
-                          '    <a href="#cod-checkout" class="inline-block px-5 py-2.5 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition text-sm">অর্ডার করুন</a>'."\n".
-                          '</div>',
-                'css' => '.custom-promo { transition: transform 0.2s ease, box-shadow 0.2s ease; }'."\n".
-                         '.custom-promo:hover { transform: translateY(-2px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08); }',
+                'html' => '<section class="custom-promo">'."\n".
+                          '    <span class="custom-promo-badge">বিশেষ অফার</span>'."\n".
+                          '    <h3>কাস্টম সেকশন বা ব্যানার</h3>'."\n".
+                          '    <p>এখানে কাস্টম HTML ও CSS কোড লিখে সরাসরি ক্যানভাসে প্রিভিউ দেখুন।</p>'."\n".
+                          '    <a href="#cod-checkout" class="custom-promo-btn">অর্ডার করুন</a>'."\n".
+                          '</section>',
+                'css' => '.custom-promo { max-width: 720px; margin: 4px auto; padding: 28px 24px; text-align: center; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; box-shadow: 0 6px 20px -6px rgba(15, 23, 42, 0.08); font-family: "Hind Siliguri", "Inter", sans-serif; transition: transform 0.2s ease, box-shadow 0.2s ease; }'."\n".
+                         '.custom-promo:hover { transform: translateY(-2px); box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.12); }'."\n".
+                         '.custom-promo-badge { display: inline-block; margin-bottom: 10px; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--lc-primary, #16a34a); background: var(--lc-primary-soft, #dcfce7); }'."\n".
+                         '.custom-promo h3 { margin: 0 0 8px; font-size: 22px; font-weight: 800; line-height: 1.3; color: #0f172a; }'."\n".
+                         '.custom-promo p { margin: 0 0 18px; font-size: 15px; line-height: 1.6; color: #475569; }'."\n".
+                         '.custom-promo-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 24px; border-radius: 12px; background: var(--lc-primary, #16a34a); color: #ffffff; font-size: 14px; font-weight: 700; text-decoration: none; box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.2); }',
             ],
             'ContainerBlock' => [
                 'direction' => 'column',
@@ -814,7 +828,7 @@ class BlockRegistry
                 'iconColor' => $primary,
                 'textColor' => '#1e293b',
                 'pillStyle' => 'none',
-                'pillBgColor' => '#f0fdf4',
+                'pillBgColor' => $themePrimary !== null ? $tint : '#f0fdf4',
                 'fontSize' => '15px',
                 'gap' => '10px',
                 'items' => [
@@ -887,10 +901,10 @@ class BlockRegistry
                     ['id' => 'gh3', 'text' => '২ বছরের সার্ভিস ওয়ারেন্টি'],
                 ],
                 'accentColor' => $primaryDeep,
-                'bgColor' => '#ecfdf5',
-                'borderColor' => '#a7f3d0',
-                'titleColor' => '#064e3b',
-                'textColor' => '#065f46',
+                'bgColor' => $themePrimary !== null ? $tint : '#ecfdf5',
+                'borderColor' => $themePrimary !== null ? $borderTint : '#a7f3d0',
+                'titleColor' => $themePrimary !== null ? $primaryDark : '#064e3b',
+                'textColor' => $themePrimary !== null ? $primaryDeep : '#065f46',
             ],
             'WhatsAppCallCtaBlock' => [
                 'layout' => 'card',
@@ -902,8 +916,8 @@ class BlockRegistry
                 'whatsappMessage' => 'আসসালামু আলাইকুম, আমি এই প্রোডাক্টটি সম্পর্কে জানতে / অর্ডার করতে চাই।',
                 'whatsappButtonLabel' => 'WhatsApp-এ মেসেজ দিন',
                 'availabilityNote' => 'সকাল ৯টা – রাত ১১টা (সপ্তাহে ৭ দিন)',
-                'bgColor' => '#f0fdf4',
-                'borderColor' => '#bbf7d0',
+                'bgColor' => $themePrimary !== null ? $tint : '#f0fdf4',
+                'borderColor' => $themePrimary !== null ? $borderTint : '#bbf7d0',
                 'titleColor' => '#0f172a',
                 'callButtonBgColor' => '#0f172a',
                 'whatsappButtonBgColor' => '#16a34a',
@@ -1454,11 +1468,14 @@ class BlockRegistry
             : ($productId ? [$productId] : []);
         $primaryProductId = $resolvedIds[0] ?? 0;
 
+        $hasExplicitPrimary = is_string($settings['primaryColor'] ?? null) && trim((string) $settings['primaryColor']) !== '';
+
         return [
             'version' => 1,
             'settings' => array_merge([
                 'primaryColor' => $primary,
-                'fontFamily' => 'Inter',
+                'primaryColorSource' => $hasExplicitPrimary ? 'custom' : 'theme',
+                'fontFamily' => '',
                 'containerMaxWidth' => '1200px',
             ], $settings),
             'blocks' => [

@@ -152,7 +152,7 @@
                         </div>
 
                         @if(!empty($review['verifiedPurchase']))
-                            <span data-lc-el="verified" class="inline-flex items-center space-x-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold {{ $isCompactStrip ? 'px-2 py-0.5 shrink-0' : 'px-2 py-0.5' }}">
+                            <span data-lc-el="verified" class="inline-flex items-center space-x-1 rounded-full bg-primary-50 text-primary-700 text-[10px] font-semibold {{ $isCompactStrip ? 'px-2 py-0.5 shrink-0' : 'px-2 py-0.5' }}">
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
                                     <path stroke-linecap="round" stroke-linejoin="round" d="m9 11 3 3L22 4"></path>

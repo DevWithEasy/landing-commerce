@@ -89,7 +89,12 @@ final class UndoIndustryThemePresetAction
             }
         }
         // Earlier ranges take precedence where IDs overlap after deletions or repeated undo.
-        $ranges[] = ['from' => $cutoff + 1, 'until' => $lastRevisionId, 'color' => $this->settings->resolveBuilderPrimaryColor()];
+        $ranges[] = [
+            'from' => $cutoff + 1,
+            'until' => $lastRevisionId,
+            'color' => $this->settings->resolveBuilderPrimaryColor(),
+            'font' => $this->settings->resolveBuilderFontFamily(),
+        ];
         $this->settings->set(self::CAMPAIGN_UNDO_FALLBACK_KEY, ApplyIndustryThemePresetAction::encode($ranges), 'appearance');
     }
 }

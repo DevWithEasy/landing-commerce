@@ -37,3 +37,52 @@ test('custom payment or paid shipping without available options disables orderin
 test('paid shipping and optional bump display precise totals',()=>{
  const {dom,doc}=setup({free:false});try {assert.equal(doc.getElementById('cod-summary-total').innerText,'৳175.6');const b=doc.getElementById('cod-order-bump');b.checked=true;change(b,dom.window);assert.equal(doc.getElementById('cod-summary-total').innerText,'৳210.85');b.checked=false;change(b,dom.window);assert.equal(doc.getElementById('cod-bump-summary').classList.contains('hidden'),true);} finally {dom.window.close();}
 });
+
+test('empty checkout hides form until a product is picked and jump button scrolls to product section', () => {
+    const dom = new JSDOM(`<!doctype html>
+        <section id="showcase" data-lc-product-source="1"></section>
+        <form id="landing-cod-form" action="/checkout/cod" data-shipping-free="1" data-payment-mode="global">
+            <input name="checkout_form" value="signed-token">
+            <input id="cod_district" name="district" value="Dhaka">
+            <div id="cod-checkout-empty-state" data-lc-el="empty-checkout">
+                <button type="button" id="cod-empty-jump-btn" data-scroll-target="">পছন্দের প্রোডাক্ট দেখুন ↑</button>
+            </div>
+            <div id="cod-items-container"></div>
+            <div id="cod-checkout-form-body" class="hidden">
+                <div id="cod-order-items-list"></div>
+                <span id="cod-summary-subtotal"></span>
+                <span id="cod-summary-shipping"></span>
+                <span id="cod-summary-total"></span>
+                <div id="cod-error-box"></div>
+                <button id="cod-submit-btn" data-default-text="Order"><span id="cod-btn-text"></span></button>
+            </div>
+        </form>`, { url: 'https://example.test/p/demo', runScripts: 'outside-only' });
+
+    try {
+        dom.window.eval(script);
+        dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+        const doc = dom.window.document;
+
+        const emptyCard = doc.getElementById('cod-checkout-empty-state');
+        const formBody = doc.getElementById('cod-checkout-form-body');
+        assert.equal(emptyCard.classList.contains('hidden'), false, 'Empty checkout card shows when no products selected');
+        assert.equal(formBody.classList.contains('hidden'), true, 'Checkout form body stays hidden while empty');
+
+        let scrolledTo = null;
+        doc.getElementById('showcase').scrollIntoView = (opts) => {
+            scrolledTo = opts;
+        };
+        doc.getElementById('cod-empty-jump-btn').click();
+        assert.ok(scrolledTo, 'Clicking jump button scrolls to [data-lc-product-source="1"]');
+
+        // Selecting a product via custom event unlocks checkout form & hides empty card
+        dom.window.dispatchEvent(new dom.window.CustomEvent('landing-selection-updated', {
+            detail: { productId: 55, variantId: 12, price: 990, title: 'Spearmint Tea' },
+        }));
+        assert.equal(emptyCard.classList.contains('hidden'), true, 'Empty checkout card hides after selecting a product');
+        assert.equal(formBody.classList.contains('hidden'), false, 'Checkout form body reveals after selecting a product');
+        assert.equal(doc.getElementById('cod-summary-total').innerText, '৳990');
+    } finally {
+        dom.window.close();
+    }
+});

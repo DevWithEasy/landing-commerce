@@ -8,8 +8,11 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import {
     Box,
+    Check,
     ChevronDown,
     ChevronUp,
+    ClipboardCopy,
+    ClipboardPaste,
     Copy,
     Eye,
     EyeOff,
@@ -18,7 +21,9 @@ import {
     Layers,
     Plus,
     RotateCcw,
+    Sparkles,
     Trash2,
+    X,
 } from 'lucide-react';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, PointerEvent as ReactPointerEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
@@ -26,6 +31,7 @@ import { BuilderStartChoices } from './BuilderStartChoices';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { MediaPickerModal } from './MediaPickerModal';
 import { CtaDestinationControl } from './CtaDestinationControl';
+import { resolveEffectivePagePrimaryColor } from '../styleSystem';
 import { ContainerBlock } from '../blocks/ContainerBlock';
 import { GridBlock } from '../blocks/GridBlock';
 import { renderAstBlock } from '../blocks';
@@ -43,6 +49,7 @@ import {
     getBlockScopeClass,
     getBlockWrapperStyle,
     resolveBlocksForViewport,
+    sanitizeAnchorId,
 } from '../styleSystem';
 import type {
     Block,
@@ -63,10 +70,11 @@ export interface CanvasProps {
     onAddBlockToContainer?: (containerId: string) => void;
     onOpenTemplates: () => void;
     onOpenAi: () => void;
+    onEditWithAi?: (blockId: string) => void;
     onAddSectionNear?: (rootId: string) => void;
 }
 
-export function Canvas({ blockDefinitions, themeTokens, onAddBlockToContainer, onOpenTemplates, onOpenAi, onAddSectionNear }: CanvasProps) {
+export function Canvas({ blockDefinitions, themeTokens, onAddBlockToContainer, onOpenTemplates, onOpenAi, onEditWithAi, onAddSectionNear }: CanvasProps) {
     const bn = useAdminLanguage() === 'bn';
     const [showStartChoices, setShowStartChoices] = useState(true);
     const {
@@ -80,6 +88,7 @@ export function Canvas({ blockDefinitions, themeTokens, onAddBlockToContainer, o
         lastDeleted,
         operationError,
         clearOperationError,
+        clearLastDeleted,
         undo,
     } = useBuilderStore();
     const { setNodeRef: setEndDropRef, isOver: isEndDropOver } = useDroppable({
@@ -105,6 +114,18 @@ export function Canvas({ blockDefinitions, themeTokens, onAddBlockToContainer, o
         onDragEnd: () => { setIsDragging(false); setPlacement(null); },
         onDragCancel: () => { setIsDragging(false); setPlacement(null); },
     });
+
+    useEffect(() => {
+        if (!lastDeleted) {
+            return;
+        }
+
+        const timer = window.setTimeout(() => {
+            clearLastDeleted();
+        }, 5000);
+
+        return () => window.clearTimeout(timer);
+    }, [lastDeleted, clearLastDeleted]);
 
     useEffect(() => {
         const element = viewportMeasureRef.current;
@@ -157,7 +178,10 @@ export function Canvas({ blockDefinitions, themeTokens, onAddBlockToContainer, o
         [ast.blocks, viewport]
     );
     const settings = ast.settings || {};
-    const pageFontFamily = settings.fontFamily || "'Inter', sans-serif";
+    const rawPageFont = typeof settings.fontFamily === 'string' ? settings.fontFamily.trim() : '';
+    const hasExplicitPageFont = rawPageFont !== '' && rawPageFont !== 'Inter';
+    const themeDefaultFont = themeTokens?.bodyFont || "'Hind Siliguri', 'Inter', sans-serif";
+    const pageFontFamily = hasExplicitPageFont ? rawPageFont : themeDefaultFont;
     const pageBgColor = settings.backgroundColor || '#ffffff';
 
     const designWidth = previewWidths[viewport];
@@ -173,18 +197,21 @@ export function Canvas({ blockDefinitions, themeTokens, onAddBlockToContainer, o
         mobile: 'shadow-xl ring-4 ring-slate-800',
     }[viewport];
 
+    const effectivePrimaryColor = resolveEffectivePagePrimaryColor(settings, themeTokens?.primaryColor);
     const canvasStyle: CSSProperties & Record<string, string | number | undefined> = {
-        '--primary-color': themeTokens?.primaryColor || settings.primaryColor || '#16a34a',
+        '--primary-color': effectivePrimaryColor,
         // Universal `--lc-*` theme tokens — must mirror show.blade.php exactly so
         // the Editor Canvas and published page render with zero drift.
-        '--lc-primary': themeTokens?.primaryColor || settings.primaryColor || '#16a34a',
+        '--lc-primary': effectivePrimaryColor,
         '--lc-primary-soft': themeTokens?.primarySoft || 'color-mix(in srgb, var(--lc-primary) 12%, #ffffff)',
         '--lc-surface': themeTokens?.surfaceColor || '#ffffff',
         '--lc-page-bg': themeTokens?.pageBgColor || pageBgColor,
         '--lc-ink': themeTokens?.inkColor || '#1c1917',
         '--lc-muted': themeTokens?.mutedColor || '#78716c',
-        '--lc-heading-font': themeTokens?.headingFont || pageFontFamily,
-        '--lc-body-font': themeTokens?.bodyFont || pageFontFamily,
+        '--lc-heading-font': hasExplicitPageFont ? pageFontFamily : themeTokens?.headingFont || themeDefaultFont,
+        '--lc-body-font': pageFontFamily,
+        '--font-sans': pageFontFamily,
+        '--font-serif': pageFontFamily,
         fontFamily: pageFontFamily,
         backgroundColor: pageBgColor,
         containerType: 'inline-size',
@@ -209,15 +236,61 @@ export function Canvas({ blockDefinitions, themeTokens, onAddBlockToContainer, o
     return (
         <DragPlacementContext.Provider value={placement}>
         <main
-            className="flex-1 h-full min-h-0 min-w-0 w-full bg-slate-100/90 overflow-auto p-4 sm:p-6 pb-28"
+            className="flex-1 h-full min-h-0 min-w-0 w-full bg-slate-100/90 flex flex-col overflow-hidden"
             onClick={() => setSelectedBlockId(null)}
         >
-            {(operationError || (lastDeleted && lastDeleted.after === ast) || (isDragging && placement)) && !cleanView && (
-                <div className="sticky top-0 z-50 mx-auto mb-3 flex max-w-2xl items-center justify-between gap-3 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 shadow" role={operationError ? 'alert' : 'status'} onClick={(event) => event.stopPropagation()}>
-                    {operationError ? <><span>{canvasErrorLabel(operationError, bn)}</span><button type="button" onClick={clearOperationError} className="font-bold">{bn ? 'বন্ধ করুন' : 'Dismiss'}</button></> : isDragging && placement ? <span>{placement.error ? canvasErrorLabel(placement.error, bn) : placement.position === 'inside' ? (bn ? 'এই Container-এর ভেতরে বসবে' : 'Place inside this Container') : placement.position === 'end' ? (bn ? 'পেজের শেষে বসবে' : 'Place at the end of the page') : placement.position === 'before' ? (bn ? 'নীল রেখার আগে বসবে' : 'Place before the blue line') : (bn ? 'নীল রেখার পরে বসবে' : 'Place after the blue line')}</span> : <><span>{bn ? 'Block মুছে ফেলা হয়েছে।' : 'Block deleted.'}</span><button type="button" onClick={undo} className="font-bold text-primary-700 underline">{bn ? 'মুছে ফেলা ফেরান' : 'Undo delete'}</button></>}
-                </div>
-            )}
-            <div className="sticky top-0 z-40 mx-auto mb-5 flex w-fit max-w-full flex-wrap items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 text-xs text-slate-600 shadow-sm" onClick={(event) => event.stopPropagation()}>
+            <div className="shrink-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-xs px-4 py-2" onClick={(event) => event.stopPropagation()}>
+                {(operationError || (lastDeleted && lastDeleted.after === ast) || (isDragging && placement)) && !cleanView && (
+                    <div className="mx-auto mb-2 flex max-w-2xl items-center justify-between gap-3 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 shadow" role={operationError ? 'alert' : 'status'}>
+                        {operationError ? (
+                            <>
+                                <span>{canvasErrorLabel(operationError, bn)}</span>
+                                <button type="button" onClick={clearOperationError} className="font-bold">
+                                    {bn ? 'বন্ধ করুন' : 'Dismiss'}
+                                </button>
+                            </>
+                        ) : isDragging && placement ? (
+                            <span>
+                                {placement.error
+                                    ? canvasErrorLabel(placement.error, bn)
+                                    : placement.position === 'inside'
+                                      ? bn
+                                          ? 'এই Container-এর ভেতরে বসবে'
+                                          : 'Place inside this Container'
+                                      : placement.position === 'end'
+                                        ? bn
+                                            ? 'পেজের শেষে বসবে'
+                                            : 'Place at the end of the page'
+                                        : placement.position === 'before'
+                                          ? bn
+                                              ? 'নীল রেখার আগে বসবে'
+                                              : 'Place before the blue line'
+                                          : bn
+                                            ? 'নীল রেখার পরে বসবে'
+                                            : 'Place after the blue line'}
+                            </span>
+                        ) : (
+                            <>
+                                <span>{bn ? 'Block মুছে ফেলা হয়েছে।' : 'Block deleted.'}</span>
+                                <div className="flex items-center gap-2">
+                                    <button type="button" onClick={undo} className="font-bold text-primary-700 underline">
+                                        {bn ? 'মুছে ফেলা ফেরান' : 'Undo delete'}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={clearLastDeleted}
+                                        aria-label={bn ? 'বার্তাটি বন্ধ করুন' : 'Dismiss delete notice'}
+                                        title={bn ? 'বন্ধ করুন' : 'Dismiss'}
+                                        className="rounded p-0.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                                    >
+                                        <X className="h-3.5 w-3.5" />
+                                    </button>
+                                </div>
+                            </>
+                        )}
+                    </div>
+                )}
+                <div className="mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50/90 px-3 py-1.5 text-xs text-slate-600 shadow-2xs">
                 <span className="font-bold text-slate-800">{bn ? ({ desktop: 'ডেস্কটপ', tablet: 'ট্যাবলেট', mobile: 'মোবাইল' }[viewport]) : DEVICE_LABELS[viewport]} {bn ? 'প্রিভিউ' : 'preview'}</span>
                 <span className="h-4 w-px bg-slate-200" aria-hidden="true" />
                 <label htmlFor="preview-width" className="font-medium">Width</label>
@@ -259,6 +332,8 @@ export function Canvas({ blockDefinitions, themeTokens, onAddBlockToContainer, o
                     <span>{cleanView ? (bn ? 'প্রকৃত ভিউ বন্ধ করুন' : 'Exit Real View') : (bn ? 'প্রকৃত ভিউ' : 'Real View')}</span>
                 </button>
             </div>
+            </div>
+            <div className="flex-1 min-h-0 overflow-auto p-4 sm:p-6 pt-6 pb-28">
             {viewport === 'mobile' && !cleanView && (
                 <div className="mx-auto mb-4 max-w-2xl rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950" onClick={event => event.stopPropagation()}>
                     <div className="flex flex-wrap items-center justify-between gap-2"><span>{bn ? 'মোবাইল প্রিভিউ: ছোট CTA বা পেজের বাইরে চলে যাওয়া অংশ পরীক্ষা করুন।' : 'Mobile preview: check for small CTAs or content extending beyond the page.'}</span><button type="button" className="rounded border border-amber-500 bg-white px-2 py-1 font-bold" onClick={() => setMobileWarnings(surfaceRef.current ? inspectMobilePreview(surfaceRef.current, scale) : [])}>{bn ? 'মোবাইল পরীক্ষা করুন' : 'Check mobile'}</button></div>
@@ -285,7 +360,7 @@ export function Canvas({ blockDefinitions, themeTokens, onAddBlockToContainer, o
                 <div
                     ref={surfaceRef}
                     style={canvasStyle}
-                    className={`relative ${viewportClasses}`}
+                    className={`lc-theme-scope relative ${viewportClasses}`}
                     onClick={(e) => e.stopPropagation()}
                     onMouseLeave={() => setHoveredBlockId(null)}
                     data-lc-device={viewport}
@@ -346,6 +421,7 @@ export function Canvas({ blockDefinitions, themeTokens, onAddBlockToContainer, o
                                         }
                                         onAddBlockToContainer={onAddBlockToContainer}
                                         onAddSectionNear={onAddSectionNear}
+                                        onEditWithAi={onEditWithAi}
                                     />
                                 ))}
                             </div>
@@ -367,6 +443,7 @@ export function Canvas({ blockDefinitions, themeTokens, onAddBlockToContainer, o
                         </div>
                     )}
                 </div>
+            </div>
             </div>
         </main>
         </DragPlacementContext.Provider>
@@ -393,6 +470,7 @@ interface SortableBlockWrapperProps {
     onMoveDown: (index: number, total: number, parentId: string | null) => void;
     onAddBlockToContainer?: (containerId: string) => void;
     onAddSectionNear?: (rootId: string) => void;
+    onEditWithAi?: (blockId: string) => void;
 }
 
 function SortableBlockWrapper({
@@ -415,6 +493,7 @@ function SortableBlockWrapper({
     onMoveDown,
     onAddBlockToContainer,
     onAddSectionNear,
+    onEditWithAi,
 }: SortableBlockWrapperProps) {
     const bn = useAdminLanguage() === 'bn';
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -426,16 +505,66 @@ function SortableBlockWrapper({
     const wrapperRef = useRef<HTMLDivElement | null>(null);
     const resizeRef = useRef<{ pointerId: number; startX: number; startPercent: number; parentWidth: number; scale: number; latest: number; viewport: typeof viewport; alignment?: string } | null>(null);
     const [liveWidth, setLiveWidth] = useState<number | null>(null);
-    const [editingText, setEditingText] = useState(false);
+    const [inlineEditTarget, setInlineEditTarget] = useState<{
+        propKey: string;
+        selector: string;
+        multiline: boolean;
+        labelEn: string;
+        labelBn: string;
+    } | null>(null);
+    const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+    const contextMenuRef = useRef<HTMLDivElement | null>(null);
     const [imagePickerOpen, setImagePickerOpen] = useState(false);
     const [buttonControlsOpen, setButtonControlsOpen] = useState(false);
+    const [copiedStyleToast, setCopiedStyleToast] = useState(false);
+    const hasCopiedStyle = useBuilderStore((state) => state.copiedStyles !== null);
+    const copyBlockStyles = useBuilderStore((state) => state.copyBlockStyles);
+    const pasteBlockStyles = useBuilderStore((state) => state.pasteBlockStyles);
+    const resetBlockStyles = useBuilderStore((state) => state.resetBlockStyles);
+
+    const resolveDefaultInlineTarget = (
+        type: BlockType
+    ): { propKey: string; selector: string; multiline: boolean; labelEn: string; labelBn: string } | null => {
+        if (type === 'HeadingBlock') {
+            return { propKey: 'text', selector: '[data-lc-el="title"]', multiline: false, labelEn: 'Edit heading', labelBn: 'শিরোনাম সম্পাদনা করুন' };
+        }
+        if (type === 'TextBlock') {
+            return { propKey: 'content', selector: '[data-lc-el="text"]', multiline: true, labelEn: 'Edit text', labelBn: 'লেখা সম্পাদনা করুন' };
+        }
+        if (type === 'HeroBlock') {
+            return { propKey: 'headline', selector: '[data-lc-el="title"]', multiline: false, labelEn: 'Edit hero headline', labelBn: 'হিরো শিরোনাম সম্পাদনা করুন' };
+        }
+        if (type === 'ButtonBlock') {
+            return { propKey: 'text', selector: '[data-lc-inline="text"]', multiline: false, labelEn: 'Edit button label', labelBn: 'বাটনের লেখা সম্পাদনা করুন' };
+        }
+        if (type === 'GuaranteeBannerBlock') {
+            return { propKey: 'headline', selector: '[data-lc-el="title"]', multiline: false, labelEn: 'Edit guarantee headline', labelBn: 'গ্যারান্টি শিরোনাম সম্পাদনা করুন' };
+        }
+        return null;
+    };
 
     useEffect(() => {
-        if (!editingText || !isSelected || cleanView) return;
-        const key = block.type === 'HeadingBlock' ? 'text' : 'content';
-        const element = wrapperRef.current?.querySelector<HTMLElement>(
-            block.type === 'HeadingBlock' ? '[data-lc-el="title"]' : '[data-lc-el="text"]'
-        );
+        if (!contextMenu) return;
+        const closeOnOutside = (event: globalThis.MouseEvent) => {
+            if (contextMenuRef.current && !contextMenuRef.current.contains(event.target as Node)) {
+                setContextMenu(null);
+            }
+        };
+        const closeOnEsc = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setContextMenu(null);
+        };
+        document.addEventListener('mousedown', closeOnOutside);
+        document.addEventListener('keydown', closeOnEsc);
+        return () => {
+            document.removeEventListener('mousedown', closeOnOutside);
+            document.removeEventListener('keydown', closeOnEsc);
+        };
+    }, [contextMenu]);
+
+    useEffect(() => {
+        if (!inlineEditTarget || !isSelected || cleanView) return;
+        const key = inlineEditTarget.propKey;
+        const element = wrapperRef.current?.querySelector<HTMLElement>(inlineEditTarget.selector);
         if (!element) return;
         const original = String((block.props as unknown as Record<string, unknown>)[key] ?? '');
         let cancelled = false;
@@ -443,8 +572,8 @@ function SortableBlockWrapper({
         element.textContent = original;
         element.setAttribute('contenteditable', 'plaintext-only');
         element.setAttribute('role', 'textbox');
-        element.setAttribute('aria-label', block.type === 'HeadingBlock' ? 'Edit heading' : 'Edit text');
-        element.setAttribute('aria-multiline', block.type === 'TextBlock' ? 'true' : 'false');
+        element.setAttribute('aria-label', bn ? inlineEditTarget.labelBn : inlineEditTarget.labelEn);
+        element.setAttribute('aria-multiline', inlineEditTarget.multiline ? 'true' : 'false');
         element.style.cursor = 'text';
         element.style.whiteSpace = 'pre-wrap';
         element.focus();
@@ -462,7 +591,7 @@ function SortableBlockWrapper({
             const store = useBuilderStore.getState();
             const current = findBlockInTree(store.ast.blocks, block.id);
             if (!cancelled && current && value !== original) store.updateBlockProps(block.id, { [key]: value });
-            setEditingText(false);
+            setInlineEditTarget(null);
         };
         const keydown = (event: KeyboardEvent) => {
             if (event.isComposing) return;
@@ -470,7 +599,7 @@ function SortableBlockWrapper({
                 event.preventDefault();
                 cancelled = true;
                 element.blur();
-            } else if (event.key === 'Enter' && block.type === 'HeadingBlock') {
+            } else if (event.key === 'Enter' && !inlineEditTarget.multiline) {
                 event.preventDefault();
                 element.blur();
             }
@@ -478,7 +607,7 @@ function SortableBlockWrapper({
         const paste = (event: ClipboardEvent) => {
             event.preventDefault();
             const text = event.clipboardData?.getData('text/plain') ?? '';
-            document.execCommand('insertText', false, block.type === 'HeadingBlock' ? text.replace(/[\r\n]+/g, ' ') : text);
+            document.execCommand('insertText', false, !inlineEditTarget.multiline ? text.replace(/[\r\n]+/g, ' ') : text);
         };
         element.addEventListener('blur', finish);
         element.addEventListener('keydown', keydown);
@@ -497,14 +626,14 @@ function SortableBlockWrapper({
         };
     // Snapshot the value when editing starts; other store changes must not reset the caret.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [editingText, isSelected, cleanView, block.id, block.type]);
+    }, [inlineEditTarget, isSelected, cleanView, block.id, block.type]);
 
 
     useEffect(() => {
-        if (!editingText || !isSelected || cleanView) return;
+        if (!inlineEditTarget || !isSelected || cleanView) return;
         const element = wrapperRef.current?.querySelector<HTMLElement>('[contenteditable]');
-        element?.setAttribute('aria-label', block.type === 'HeadingBlock' ? (bn ? 'শিরোনাম সম্পাদনা করুন' : 'Edit heading') : (bn ? 'লেখা সম্পাদনা করুন' : 'Edit text'));
-    }, [bn, editingText, isSelected, cleanView, block.type]);
+        element?.setAttribute('aria-label', bn ? inlineEditTarget.labelBn : inlineEditTarget.labelEn);
+    }, [bn, inlineEditTarget, isSelected, cleanView]);
 
     useEffect(() => {
         resizeRef.current = null;
@@ -611,19 +740,43 @@ function SortableBlockWrapper({
 
     const isDirectHover = !cleanView && hoveredBlockId === block.id;
     const isAutoWidthChild = block.styles?.width === 'auto';
+    const customAnchorId = sanitizeAnchorId(block.styles?.anchorId);
 
     return (
         <div
             ref={(node) => { wrapperRef.current = node; setNodeRef(node); }}
+            id={customAnchorId}
             style={style}
             data-lc-block-scope={scopeClass}
             data-lc-block-id={block.id}
             onDoubleClick={(e) => {
-                if (!cleanView && (block.type === 'HeadingBlock' || block.type === 'TextBlock')) {
+                if (cleanView) return;
+                if (block.type === 'HeroBlock') {
+                    const subtitleEl = wrapperRef.current?.querySelector<HTMLElement>('[data-lc-el="subtitle"]');
+                    const rect = subtitleEl?.getBoundingClientRect();
+                    const hitSubtitle = rect && rect.width > 0 && e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
                     e.stopPropagation();
                     onSelect(block.id);
-                    setEditingText(true);
+                    setInlineEditTarget(
+                        hitSubtitle
+                            ? { propKey: 'subheadline', selector: '[data-lc-el="subtitle"]', multiline: true, labelEn: 'Edit hero subheadline', labelBn: 'হিরো উপশিরোনাম সম্পাদনা করুন' }
+                            : resolveDefaultInlineTarget('HeroBlock')
+                    );
+                    return;
                 }
+                const target = resolveDefaultInlineTarget(block.type);
+                if (target) {
+                    e.stopPropagation();
+                    onSelect(block.id);
+                    setInlineEditTarget(target);
+                }
+            }}
+            onContextMenu={(e) => {
+                if (cleanView) return;
+                e.preventDefault();
+                e.stopPropagation();
+                onSelect(block.id);
+                setContextMenu({ x: e.clientX, y: e.clientY });
             }}
             onMouseOver={(e) => {
                 if (cleanView) return;
@@ -712,7 +865,7 @@ function SortableBlockWrapper({
                     {isContainer && children.length > 0 && <button type="button" onClick={() => onSelect(children[0].id)} className="rounded px-1.5 py-1 hover:bg-slate-700" title={bn ? 'প্রথম Child নির্বাচন করুন' : 'Select first child'}>{bn ? 'ভেতরে যান' : 'Enter'}</button>}
                     {isContainer && depth + 1 >= MAX_BLOCK_DEPTH && <span className="px-1 text-[10px] text-amber-300" title={bn ? 'সর্বোচ্চ nesting সীমায় পৌঁছেছে' : 'Maximum nesting depth reached'}>{bn ? 'সর্বোচ্চ গভীরতা' : 'Max depth'}</span>}
                     {(block.type === 'HeadingBlock' || block.type === 'TextBlock') && (
-                        <button type="button" onClick={() => setEditingText(true)} className="rounded px-1.5 py-1 hover:bg-slate-700" title={bn ? 'Canvas-এ সরাসরি সম্পাদনা করুন' : 'Edit directly on canvas'}>{bn ? 'লেখা সম্পাদনা' : 'Edit text'}</button>
+                        <button type="button" onClick={() => setInlineEditTarget(resolveDefaultInlineTarget(block.type))} className="rounded px-1.5 py-1 hover:bg-slate-700" title={bn ? 'Canvas-এ সরাসরি সম্পাদনা করুন' : 'Edit directly on canvas'}>{bn ? 'লেখা সম্পাদনা' : 'Edit text'}</button>
                     )}
                     {block.type === 'ImageBlock' && (
                         <button type="button" onClick={() => setImagePickerOpen(true)} className="rounded px-1.5 py-1 hover:bg-slate-700">{bn ? 'ছবি বদলান' : 'Replace image'}</button>
@@ -734,7 +887,49 @@ function SortableBlockWrapper({
                         </button>
                     )}
 
+                    {onEditWithAi && (
+                        <button
+                            type="button"
+                            onClick={(e) => handleActionClick(e, () => onEditWithAi(block.id))}
+                            className="flex items-center gap-1 rounded px-1.5 py-1 text-[10px] font-semibold text-violet-300 hover:bg-slate-800 hover:text-white"
+                            title={bn ? 'AI দিয়ে এই ডিজাইন পরিবর্তন করুন' : 'Refine this design with AI'}
+                            aria-label={bn ? 'AI দিয়ে এই ডিজাইন পরিবর্তন করুন' : 'Refine this design with AI'}
+                        >
+                            <Sparkles className="h-3 w-3" />
+                            <span>{bn ? 'AI এডিট' : 'AI Edit'}</span>
+                        </button>
+                    )}
+
                     <div className="mx-0.5 h-3.5 w-px bg-slate-700" />
+
+                    <button
+                        type="button"
+                        onClick={(e) =>
+                            handleActionClick(e, () => {
+                                if (copyBlockStyles(block.id)) {
+                                    setCopiedStyleToast(true);
+                                    setTimeout(() => setCopiedStyleToast(false), 1200);
+                                }
+                            })
+                        }
+                        className="rounded p-1 text-slate-300 hover:bg-slate-800 hover:text-white"
+                        title={bn ? 'ব্লকের স্টাইল কপি করুন' : 'Copy Style'}
+                        aria-label={bn ? 'ব্লকের স্টাইল কপি করুন' : 'Copy Style'}
+                    >
+                        {copiedStyleToast ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <ClipboardCopy className="h-3.5 w-3.5" />}
+                    </button>
+
+                    {hasCopiedStyle && (
+                        <button
+                            type="button"
+                            onClick={(e) => handleActionClick(e, () => pasteBlockStyles(block.id))}
+                            className="rounded p-1 text-amber-300 hover:bg-slate-800 hover:text-white"
+                            title={bn ? 'কপি করা স্টাইল পেস্ট করুন' : 'Paste Style'}
+                            aria-label={bn ? 'কপি করা স্টাইল পেস্ট করুন' : 'Paste Style'}
+                        >
+                            <ClipboardPaste className="h-3.5 w-3.5" />
+                        </button>
+                    )}
 
                     <button
                         type="button"
@@ -789,6 +984,124 @@ function SortableBlockWrapper({
             )}
             {imagePickerOpen && <MediaPickerModal open onClose={() => setImagePickerOpen(false)} onSelect={(item) => { useBuilderStore.getState().updateBlockProps(block.id, { imageUrl: item.url }); setImagePickerOpen(false); }} language={bn ? 'bn' : 'en'} title={bn ? 'ছবি পরিবর্তন করুন' : 'Replace image'} />}
 
+            {contextMenu && !cleanView && (
+                <div
+                    ref={contextMenuRef}
+                    role="menu"
+                    aria-label={bn ? 'ব্লক কনটেক্সট মেনু' : 'Block context menu'}
+                    style={{
+                        left: typeof window !== 'undefined' ? Math.min(contextMenu.x, Math.max(12, window.innerWidth - 210)) : contextMenu.x,
+                        top: typeof window !== 'undefined' ? Math.min(contextMenu.y, Math.max(12, window.innerHeight - 310)) : contextMenu.y,
+                    }}
+                    className="fixed z-50 w-48 rounded-lg border border-slate-200 bg-white py-1.5 text-xs text-slate-700 shadow-2xl"
+                    onClick={(e) => e.stopPropagation()}
+                >
+                    <div className="border-b border-slate-100 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        {blockLabel(block.type, blockDefinition?.name || block.type, bn)}
+                    </div>
+                    {resolveDefaultInlineTarget(block.type) && (
+                        <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                                setInlineEditTarget(resolveDefaultInlineTarget(block.type));
+                                setContextMenu(null);
+                            }}
+                            className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-slate-100"
+                        >
+                            <span>{bn ? 'সরাসরি লেখা সম্পাদনা' : 'Edit inline text'}</span>
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                            copyBlockStyles(block.id);
+                            setContextMenu(null);
+                        }}
+                        className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-slate-100"
+                    >
+                        <ClipboardCopy className="h-3.5 w-3.5 text-slate-500" />
+                        <span>{bn ? 'স্টাইল কপি করুন' : 'Copy Style'}</span>
+                    </button>
+                    <button
+                        type="button"
+                        role="menuitem"
+                        disabled={!hasCopiedStyle}
+                        onClick={() => {
+                            pasteBlockStyles(block.id);
+                            setContextMenu(null);
+                        }}
+                        className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                        <ClipboardPaste className="h-3.5 w-3.5 text-slate-500" />
+                        <span>{bn ? 'স্টাইল পেস্ট করুন' : 'Paste Style'}</span>
+                    </button>
+                    <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                            onDuplicate(block.id);
+                            setContextMenu(null);
+                        }}
+                        className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-slate-100"
+                    >
+                        <Copy className="h-3.5 w-3.5 text-slate-500" />
+                        <span>{bn ? 'ডুপ্লিকেট করুন' : 'Duplicate'}</span>
+                    </button>
+                    <button
+                        type="button"
+                        role="menuitem"
+                        disabled={index === 0}
+                        onClick={() => {
+                            onMoveUp(index, parentId);
+                            setContextMenu(null);
+                        }}
+                        className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                        <ChevronUp className="h-3.5 w-3.5 text-slate-500" />
+                        <span>{bn ? 'ওপরে সরান' : 'Move Up'}</span>
+                    </button>
+                    <button
+                        type="button"
+                        role="menuitem"
+                        disabled={index === totalBlocks - 1}
+                        onClick={() => {
+                            onMoveDown(index, totalBlocks, parentId);
+                            setContextMenu(null);
+                        }}
+                        className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                        <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
+                        <span>{bn ? 'নিচে সরান' : 'Move Down'}</span>
+                    </button>
+                    <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                            resetBlockStyles(block.id);
+                            setContextMenu(null);
+                        }}
+                        className="flex w-full items-center gap-2 border-t border-slate-100 px-3 py-1.5 text-left hover:bg-slate-100"
+                    >
+                        <RotateCcw className="h-3.5 w-3.5 text-slate-500" />
+                        <span>{bn ? 'সব স্টাইল রিসেট করুন' : 'Reset Styles'}</span>
+                    </button>
+                    <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                            onRemove(block.id);
+                            setContextMenu(null);
+                        }}
+                        className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-rose-600 hover:bg-rose-50"
+                    >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>{bn ? 'মুছুন' : 'Delete'}</span>
+                    </button>
+                </div>
+            )}
+
             {/* Block Content Component */}
             {isContainer ? (
                 <ContainerWrapper
@@ -809,7 +1122,7 @@ function SortableBlockWrapper({
                     onAddBlockToContainer={onAddBlockToContainer}
                 />
             ) : (
-                <div data-lc-preview-content className={cleanView || editingText ? '' : 'pointer-events-none select-none'}>{renderAstBlock(block, !cleanView)}</div>
+                <div data-lc-preview-content className={cleanView || inlineEditTarget ? '' : 'pointer-events-none select-none'}>{renderAstBlock(block, !cleanView)}</div>
             )}
         </div>
     );
@@ -831,6 +1144,7 @@ interface ContainerWrapperProps {
     onMoveUp: (index: number, parentId: string | null) => void;
     onMoveDown: (index: number, total: number, parentId: string | null) => void;
     onAddBlockToContainer?: (containerId: string) => void;
+    onEditWithAi?: (blockId: string) => void;
 }
 
 function ContainerWrapper({
@@ -849,6 +1163,7 @@ function ContainerWrapper({
     onMoveUp,
     onMoveDown,
     onAddBlockToContainer,
+    onEditWithAi,
 }: ContainerWrapperProps) {
     const bn = useAdminLanguage() === 'bn';
     const { setNodeRef: setDropRef, isOver } = useDroppable({
@@ -882,6 +1197,7 @@ function ContainerWrapper({
             onMoveUp={onMoveUp}
             onMoveDown={onMoveDown}
             onAddBlockToContainer={onAddBlockToContainer}
+            onEditWithAi={onEditWithAi}
         />
     );
 

@@ -412,3 +412,84 @@ test('editable generation builds nested 2-column split hero trees using named co
 
     Http::assertSentCount(1);
 });
+
+test('refining html mode unwraps old scope class and guides gemini with existing markup', function () {
+    $capturedRequest = null;
+
+    Http::fake(function (ClientRequest $request) use (&$capturedRequest) {
+        $capturedRequest = $request->data();
+
+        return Http::response(aiGeneratorDesignBody(
+            '<section class="hero"><h1>Updated headline</h1><a class="cta" href="#cod-checkout">Buy now</a></section>',
+            '.hero { padding: 48px 20px; } .cta { background: #db2777; color: #fff; }'
+        ), 200);
+    });
+
+    $blocks = aiGeneratorInstance()->generate(
+        'Change the CTA button color to pink and update the headline',
+        'html',
+        null,
+        [
+            'html' => '<div class="ai-design-a1b2c3d4e5f6"><section class="hero"><h1>Old headline</h1><a class="cta" href="#cod-checkout">Order</a></section></div>',
+            'css' => '.ai-design-a1b2c3d4e5f6 { font-family: sans-serif; } .ai-design-a1b2c3d4e5f6 .hero { padding: 48px 20px; } .ai-design-a1b2c3d4e5f6 .cta { background: #16a34a; }',
+        ]
+    );
+
+    expect($blocks)->toHaveCount(1)
+        ->and($blocks[0]['type'])->toBe('HtmlBlock')
+        ->and($blocks[0]['props']['html'])->toContain('Updated headline')
+        ->and($blocks[0]['props']['css'])->toContain('#db2777');
+
+    $userPromptText = $capturedRequest['contents'][0]['parts'][0]['text'] ?? '';
+    $systemInstruction = $capturedRequest['systemInstruction']['parts'][0]['text'] ?? '';
+
+    expect($systemInstruction)->toContain('Refinement rule:')
+        ->and($userPromptText)->toContain('Old headline')
+        ->and($userPromptText)->toContain('body { font-family: sans-serif; }')
+        ->and($userPromptText)->not->toContain('ai-design-a1b2c3d4e5f6');
+});
+
+test('refining blocks mode flattens nested trees and preserves existing block media urls', function () {
+    $capturedRequest = null;
+    $updatedPayload = [
+        'blocks' => [
+            ['type' => 'ContainerBlock', 'key' => 'blk_1', 'props' => ['direction' => 'column', 'gap' => '16px']],
+            ['type' => 'HeadingBlock', 'parentKey' => 'blk_1', 'props' => ['text' => 'নতুন শিরোনাম', 'tag' => 'h1']],
+            ['type' => 'ImageBlock', 'parentKey' => 'blk_1', 'props' => ['imageUrl' => '/storage/media/existing-shirt.webp', 'altText' => 'Shirt']],
+        ],
+    ];
+
+    Http::fake(function (ClientRequest $request) use (&$capturedRequest, $updatedPayload) {
+        $capturedRequest = $request->data();
+
+        return Http::response(aiGeneratorResponseBody($updatedPayload), 200);
+    });
+
+    $blocks = aiGeneratorInstance()->generate(
+        'Change only the heading text to নতুন শিরোনাম',
+        'blocks',
+        null,
+        [
+            'blocks' => [
+                [
+                    'id' => 'blk_orig_container',
+                    'type' => 'ContainerBlock',
+                    'props' => ['direction' => 'column', 'gap' => '16px'],
+                    'children' => [
+                        ['id' => 'blk_orig_heading', 'type' => 'HeadingBlock', 'props' => ['text' => 'পুরোনো শিরোনাম', 'tag' => 'h1']],
+                        ['id' => 'blk_orig_img', 'type' => 'ImageBlock', 'props' => ['imageUrl' => '/storage/media/existing-shirt.webp', 'altText' => 'Shirt']],
+                    ],
+                ],
+            ],
+        ]
+    );
+
+    expect($blocks)->toHaveCount(1)
+        ->and($blocks[0]['type'])->toBe('ContainerBlock')
+        ->and($blocks[0]['children'][0]['props']['text'])->toBe('নতুন শিরোনাম')
+        ->and($blocks[0]['children'][1]['props']['imageUrl'])->toBe('/storage/media/existing-shirt.webp');
+
+    $userPromptText = $capturedRequest['contents'][0]['parts'][0]['text'] ?? '';
+    expect($userPromptText)->toContain('পুরোনো শিরোনাম')
+        ->and($userPromptText)->not->toContain('blk_orig_container');
+});

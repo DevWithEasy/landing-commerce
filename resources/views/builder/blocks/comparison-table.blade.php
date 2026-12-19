@@ -9,7 +9,7 @@
     $isElevated = $designVariant === 'elevated-columns';
 
     $safeColor = static fn ($val, string $fallback): string => is_string($val) && preg_match('/^#[0-9a-fA-F]{3,8}$/', trim($val)) ? trim($val) : $fallback;
-    $leftAccent = $safeColor($props['leftAccentColor'] ?? null, '#16a34a');
+    $leftAccent = $safeColor($props['leftAccentColor'] ?? null, 'var(--lc-primary, #16a34a)');
     $rightAccent = $safeColor($props['rightAccentColor'] ?? null, '#64748b');
 @endphp
 
@@ -57,7 +57,7 @@
                         @foreach($rows as $row)
                             <tr class="hover:bg-slate-50/70 transition-colors">
                                 <td class="px-4 py-3.5 font-semibold text-slate-800">{{ (string) ($row['feature'] ?? '') }}</td>
-                                <td class="{{ $isElevated ? 'px-4 py-3.5 text-center font-semibold text-emerald-800 bg-emerald-50/60' : 'px-4 py-3.5 text-center font-semibold text-emerald-800 bg-emerald-50/40' }}"@if($isElevated) style="box-shadow: inset 0 0 0 2px color-mix(in srgb, {{ $leftAccent }} 45%, transparent);"@endif>
+                                <td class="{{ $isElevated ? 'px-4 py-3.5 text-center font-semibold text-primary-800 bg-primary-50/60' : 'px-4 py-3.5 text-center font-semibold text-primary-800 bg-primary-50/40' }}"@if($isElevated) style="box-shadow: inset 0 0 0 2px color-mix(in srgb, {{ $leftAccent }} 45%, transparent);"@endif>
                                     <span class="inline-flex items-center justify-center gap-1.5">
                                         @if($isElevated)
                                             <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold" style="background-color: color-mix(in srgb, {{ $leftAccent }} 12%, transparent); color: {{ $leftAccent }};">

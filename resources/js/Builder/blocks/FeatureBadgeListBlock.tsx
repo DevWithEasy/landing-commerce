@@ -16,9 +16,9 @@ export function FeatureBadgeListBlock({
     const layout = props.layout || 'vertical';
     const iconType = props.iconType || 'check';
     const pillStyle = props.pillStyle || 'none';
-    const iconColor = props.iconColor || '#16a34a';
+    const iconColor = props.iconColor || 'var(--lc-primary, #16a34a)';
     const textColor = props.textColor || '#1e293b';
-    const pillBgColor = props.pillBgColor || '#f0fdf4';
+    const pillBgColor = props.pillBgColor || 'var(--lc-primary-soft, #f0fdf4)';
     const fontSize = props.fontSize || '15px';
     const gap = props.gap || '10px';
 
@@ -62,7 +62,7 @@ export function FeatureBadgeListBlock({
     return (
         <div
             style={wrapperStyle}
-            className="lc-block-root lc-feature-badges w-full max-w-7xl mx-auto px-4 @min-[640px]:px-6 @min-[1024px]:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0"
+            className="lc-block-root lc-feature-badges relative isolate overflow-hidden w-full max-w-7xl mx-auto px-4 @min-[640px]:px-6 @min-[1024px]:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0"
         >
             <ul className={`list-none p-0 m-0 ${listClass}`} style={{ gap }}>
                 {items.map((item) => (

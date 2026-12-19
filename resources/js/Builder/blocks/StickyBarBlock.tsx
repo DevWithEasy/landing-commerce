@@ -55,7 +55,7 @@ export function StickyBarBlock({
                             data-lc-el="price"
                             className="inline-flex items-baseline gap-1.5 shrink-0"
                         >
-                            <span className="text-base @min-[640px]:text-lg font-extrabold text-emerald-400 leading-none">
+                            <span className="text-base @min-[640px]:text-lg font-extrabold text-primary-400 leading-none">
                                 {props.priceText}
                             </span>
                             {props.oldPriceText && (
@@ -64,7 +64,7 @@ export function StickyBarBlock({
                                 </span>
                             )}
                             {props.discountBadge && (
-                                <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
+                                <span className="px-1.5 py-0.5 rounded bg-primary-500/20 text-primary-300 border border-primary-500/30 text-[10px] font-bold">
                                     {props.discountBadge}
                                 </span>
                             )}

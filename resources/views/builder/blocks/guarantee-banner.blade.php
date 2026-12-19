@@ -4,11 +4,11 @@
         : 'card';
     $cleanCss = static fn (?string $v, string $fallback): string => str_replace(['"', ';', '<', '>'], '', trim((string) $v)) ?: $fallback;
 
-    $accentColor = $cleanCss($props['accentColor'] ?? null, '#059669');
-    $bgColor = $cleanCss($props['bgColor'] ?? null, '#ecfdf5');
-    $borderColor = $cleanCss($props['borderColor'] ?? null, '#a7f3d0');
-    $titleColor = $cleanCss($props['titleColor'] ?? null, '#064e3b');
-    $textColor = $cleanCss($props['textColor'] ?? null, '#065f46');
+    $accentColor = $cleanCss($props['accentColor'] ?? null, 'var(--lc-primary, #059669)');
+    $bgColor = $cleanCss($props['bgColor'] ?? null, 'var(--lc-primary-soft, #ecfdf5)');
+    $borderColor = $cleanCss($props['borderColor'] ?? null, 'color-mix(in srgb, ' . $accentColor . ' 26%, #ffffff)');
+    $titleColor = $cleanCss($props['titleColor'] ?? null, 'color-mix(in srgb, ' . $accentColor . ' 35%, #0f172a)');
+    $textColor = $cleanCss($props['textColor'] ?? null, 'color-mix(in srgb, ' . $accentColor . ' 65%, #0f172a)');
     $sealText = trim((string) ($props['sealText'] ?? ''));
     $headline = (string) ($props['headline'] ?? '১০০% অরিজিনাল প্রোডাক্ট ও সহজ রিপ্লেসমেন্ট গ্যারান্টি');
     $description = trim((string) ($props['description'] ?? ''));

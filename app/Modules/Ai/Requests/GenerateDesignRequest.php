@@ -26,6 +26,10 @@ class GenerateDesignRequest extends FormRequest
             'prompt' => ['required', 'string', 'min:5', 'max:2000'],
             'landing_page_id' => ['required', 'integer', 'exists:landing_pages,id'],
             'reference_image' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp', 'max:4096'],
+            'current_design' => ['nullable', 'array'],
+            'current_design.html' => ['nullable', 'string', 'max:90000'],
+            'current_design.css' => ['nullable', 'string', 'max:45000'],
+            'current_design.blocks' => ['nullable', 'array', 'max:100'],
         ];
     }
 
@@ -35,6 +39,7 @@ class GenerateDesignRequest extends FormRequest
         return $this->usesBengaliAdminLanguage() ? [
             'mode' => 'ডিজাইনের ধরন', 'prompt' => 'ডিজাইনের নির্দেশনা',
             'landing_page_id' => 'ল্যান্ডিং পেজ', 'reference_image' => 'নমুনা ছবি',
+            'current_design' => 'বিদ্যমান ডিজাইন',
         ] : [];
     }
 
@@ -42,6 +47,14 @@ class GenerateDesignRequest extends FormRequest
     {
         if (is_string($this->input('prompt'))) {
             $this->merge(['prompt' => trim($this->input('prompt'))]);
+        }
+
+        $currentDesign = $this->input('current_design');
+        if (is_string($currentDesign) && $currentDesign !== '' && strlen($currentDesign) <= 140_000) {
+            $decoded = json_decode($currentDesign, true);
+            if (is_array($decoded)) {
+                $this->merge(['current_design' => $decoded]);
+            }
         }
     }
 

@@ -15,6 +15,8 @@ final class LandingPageFunnelConfig
     public static function defaults(): array
     {
         return [
+            'checkout_product_source' => 'block_default',
+            'product_selection_mode' => 'block_default',
             'shipping_mode' => 'global',
             'free_shipping_label' => 'Free Delivery',
             'shipping_method_ids' => [],
@@ -53,6 +55,8 @@ final class LandingPageFunnelConfig
         $color = $bump['highlight_color'] ?? null;
 
         return [
+            'checkout_product_source' => in_array($input['checkout_product_source'] ?? null, ['block_default', 'linked', 'widgets'], true) ? $input['checkout_product_source'] : 'block_default',
+            'product_selection_mode' => in_array($input['product_selection_mode'] ?? null, ['block_default', 'single', 'multiple'], true) ? $input['product_selection_mode'] : 'block_default',
             'shipping_mode' => in_array($input['shipping_mode'] ?? null, ['global', 'free', 'custom_methods'], true) ? $input['shipping_mode'] : 'global',
             'free_shipping_label' => self::text($input['free_shipping_label'] ?? $defaults['free_shipping_label'], 120),
             'shipping_method_ids' => array_values($ids),

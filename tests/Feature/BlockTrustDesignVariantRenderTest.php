@@ -53,7 +53,7 @@ final class BlockTrustDesignVariantRenderTest extends TestCase
             'designVariant' => 'elevated-columns',
         ]);
         expect($table)->toContain('সেরা পছন্দ')
-            ->toContain('bg-emerald-50/60')
+            ->toContain('bg-primary-50/60')
             ->toContain('inset 0 0 0 2px');
 
         $stats = $this->render('StatsCounterBlock', [

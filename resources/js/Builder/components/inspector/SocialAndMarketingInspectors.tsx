@@ -3,6 +3,7 @@ import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import {
     Clock,
     Code,
+    Eye,
     Palette,
     Plus,
     Quote,
@@ -10,6 +11,9 @@ import {
     Trash2,
     Zap,
 } from 'lucide-react';
+import { useState } from 'react';
+import { HtmlVisualEditor } from './HtmlVisualEditor';
+import { findBlockInTree, useBuilderStore } from '../../stores/useBuilderStore';
 import { createTestimonialItem, resolveTestimonialItems } from '../../blocks/testimonialItems';
 import { CodeEditor } from '../CodeEditor';
 import { MediaField } from '../MediaPickerModal';
@@ -864,61 +868,169 @@ export function StickyBarBlockInspector({
 export function HtmlBlockInspector({
     block,
     props: p,
+    products = [],
     onChange,
 }: BlockInspectorProps<HtmlBlockProps>) {
     const bn = useAdminLanguage() === 'bn';
+    const [mode, setMode] = useState<'visual' | 'code'>('visual');
+    const containerWidth = p.containerWidth === 'boxed' || p.containerWidth === 'full' ? p.containerWidth : 'contained';
+
     return (
         <div className="space-y-3">
-            <SettingsNotice>
-                {bn ? 'সঠিক HTML ও scoped CSS class লিখুন। লেখার সঙ্গে সঙ্গে canvas-এ প্রিভিউ দেখা যাবে।' : 'Write valid HTML markup and scoped CSS classes. The canvas previews changes live as you type.'}
-            </SettingsNotice>
-
-            <div>
-                <div className="mb-1 flex items-center justify-between">
-                    <span className="flex items-center gap-1 text-[10.5px] font-bold text-gray-800">
-                        <Code className="h-3.5 w-3.5 text-emerald-600" />
-                        <span>{bn ? 'নিজস্ব HTML কোড' : 'Custom HTML Code'}</span>
+            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2">
+                <div className="mb-1.5 flex items-center justify-between">
+                    <span className="text-[10px] font-bold text-slate-700">
+                        {bn ? 'কনটেইনার ও প্রস্থ (Container Width)' : 'Container & Width'}
                     </span>
-                    <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[9.5px] text-gray-500">
-                        &lt;html&gt;
-                    </span>
+                    <span className="text-[9px] font-medium text-slate-400">1280px</span>
                 </div>
-                <CodeEditor
-                    key={`${block.id}-html`}
-                    language="html"
-                    value={p.html || ''}
-                    onChange={(value) => onChange('html', value)}
-                    ariaLabel={bn ? 'নিজস্ব HTML কোড' : 'Custom HTML code'}
-                    placeholder={
-                        "<div class='my-card'>\n  <h2>Special Title</h2>\n  <p>Your description...</p>\n</div>"
-                    }
-                />
+                <div
+                    role="group"
+                    aria-label={bn ? 'HTML ব্লক কনটেইনার প্রস্থ' : 'HTML container width'}
+                    className="grid grid-cols-3 gap-1 rounded-md border border-slate-200 bg-slate-100 p-0.5"
+                >
+                    {(
+                        [
+                            { value: 'contained', label: bn ? 'সেন্টার' : 'Centered' },
+                            { value: 'boxed', label: bn ? 'বক্সড' : 'Boxed' },
+                            { value: 'full', label: bn ? 'ফুল ১০০%' : 'Full 100%' },
+                        ] as const
+                    ).map((opt) => (
+                        <button
+                            key={opt.value}
+                            type="button"
+                            aria-pressed={containerWidth === opt.value}
+                            onClick={() => onChange('containerWidth', opt.value)}
+                            className={`rounded px-2 py-1 text-[10.5px] font-bold transition ${
+                                containerWidth === opt.value
+                                    ? 'bg-white text-primary-700 shadow-xs'
+                                    : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                        >
+                            {opt.label}
+                        </button>
+                    ))}
+                </div>
+                <p className="mt-1 text-[9.5px] leading-snug text-slate-500">
+                    {containerWidth === 'contained'
+                        ? bn
+                            ? 'ব্যাকগ্রাউন্ড ফুল-উইডথ থাকবে, কিন্তু ভেতরের লেখা ও কার্ড মাঝখানে (১২৮০px) সেন্টার হয়ে থাকবে।'
+                            : 'Full-width background with inner content aligned to the centered 1280px container.'
+                        : containerWidth === 'boxed'
+                          ? bn
+                              ? 'সম্পূর্ণ ডিজাইন (ব্যাকগ্রাউন্ডসহ) মাঝখানে ১২৮০px কনটেইনারের ভেতরে থাকবে।'
+                              : 'Constrains the entire HTML block cleanly inside the centered 1280px container.'
+                          : bn
+                              ? 'ডিজাইনটি একদম দুই ধার (১০০% edge-to-edge) জুড়ে দেখাবে।'
+                              : 'Spans 100% edge-to-edge across the full viewport width.'}
+                </p>
             </div>
 
-            <div>
-                <div className="mb-1 flex items-center justify-between">
-                    <span className="text-[10.5px] font-bold text-gray-800">
-                        {bn ? 'নিজস্ব Scoped CSS' : 'Custom Scoped CSS'}
-                    </span>
-                    <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[9.5px] text-emerald-700">
-                        &#123;css&#125;
-                    </span>
-                </div>
-                <CodeEditor
-                    key={`${block.id}-css`}
-                    language="css"
-                    value={p.css || ''}
-                    onChange={(value) => onChange('css', value)}
-                    ariaLabel={bn ? 'নিজস্ব scoped CSS' : 'Custom scoped CSS'}
-                    placeholder={
-                        '.my-card {\n  background: #ffffff;\n  border-radius: 12px;\n  padding: 20px;\n}'
-                    }
-                />
+            <div
+                role="group"
+                aria-label={bn ? 'HTML ব্লক এডিটিং মোড' : 'HTML block editor mode'}
+                className="grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1"
+            >
+                <button
+                    type="button"
+                    aria-pressed={mode === 'visual'}
+                    onClick={() => setMode('visual')}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-bold transition ${
+                        mode === 'visual'
+                            ? 'bg-white text-primary-700 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                >
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>{bn ? 'ভিজ্যুয়াল এডিটর' : 'Visual Editor'}</span>
+                </button>
+                <button
+                    type="button"
+                    aria-pressed={mode === 'code'}
+                    onClick={() => setMode('code')}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-bold transition ${
+                        mode === 'code'
+                            ? 'bg-white text-slate-900 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                >
+                    <Code className="h-3.5 w-3.5" />
+                    <span>{bn ? 'কোড (HTML/CSS)' : 'HTML & CSS Code'}</span>
+                </button>
             </div>
 
-            <SettingsNotice tone="warning">
-                {bn ? 'নিরাপত্তার জন্য AST validator <script> ট্যাগ এবং inline event handler (onclick, onerror) ব্লক করে।' : 'For security, <script> tags and inline event handlers (onclick, onerror) are blocked by the AST validator.'}
-            </SettingsNotice>
+            {mode === 'visual' ? (
+                <HtmlVisualEditor
+                    key={block.id}
+                    html={p.html || ''}
+                    css={p.css || ''}
+                    products={products}
+                    onChangeHtml={(value) => onChange('html', value)}
+                    onChangeCss={(value) => onChange('css', value)}
+                    onChangeBoth={(patch) => {
+                        const store = useBuilderStore.getState();
+                        if (findBlockInTree(store.ast.blocks, block.id)) {
+                            store.updateBlockProps(block.id, patch);
+                            return;
+                        }
+                        if (patch.html !== undefined) onChange('html', patch.html);
+                        if (patch.css !== undefined) onChange('css', patch.css);
+                    }}
+                />
+            ) : (
+                <>
+                    <SettingsNotice>
+                        {bn ? 'সঠিক HTML ও scoped CSS class লিখুন। লেখার সঙ্গে সঙ্গে canvas-এ প্রিভিউ দেখা যাবে।' : 'Write valid HTML markup and scoped CSS classes. The canvas previews changes live as you type.'}
+                    </SettingsNotice>
+
+                    <div>
+                        <div className="mb-1 flex items-center justify-between">
+                            <span className="flex items-center gap-1 text-[10.5px] font-bold text-gray-800">
+                                <Code className="h-3.5 w-3.5 text-emerald-600" />
+                                <span>{bn ? 'নিজস্ব HTML কোড' : 'Custom HTML Code'}</span>
+                            </span>
+                            <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[9.5px] text-gray-500">
+                                &lt;html&gt;
+                            </span>
+                        </div>
+                        <CodeEditor
+                            key={`${block.id}-html`}
+                            language="html"
+                            value={p.html || ''}
+                            onChange={(value) => onChange('html', value)}
+                            ariaLabel={bn ? 'নিজস্ব HTML কোড' : 'Custom HTML code'}
+                            placeholder={
+                                "<div class='my-card'>\n  <h2>Special Title</h2>\n  <p>Your description...</p>\n</div>"
+                            }
+                        />
+                    </div>
+
+                    <div>
+                        <div className="mb-1 flex items-center justify-between">
+                            <span className="text-[10.5px] font-bold text-gray-800">
+                                {bn ? 'নিজস্ব Scoped CSS' : 'Custom Scoped CSS'}
+                            </span>
+                            <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[9.5px] text-emerald-700">
+                                &#123;css&#125;
+                            </span>
+                        </div>
+                        <CodeEditor
+                            key={`${block.id}-css`}
+                            language="css"
+                            value={p.css || ''}
+                            onChange={(value) => onChange('css', value)}
+                            ariaLabel={bn ? 'নিজস্ব scoped CSS' : 'Custom scoped CSS'}
+                            placeholder={
+                                '.my-card {\n  background: #ffffff;\n  border-radius: 12px;\n  padding: 20px;\n}'
+                            }
+                        />
+                    </div>
+
+                    <SettingsNotice tone="warning">
+                        {bn ? 'নিরাপত্তার জন্য AST validator <script> ট্যাগ এবং inline event handler (onclick, onerror) ব্লক করে।' : 'For security, <script> tags and inline event handlers (onclick, onerror) are blocked by the AST validator.'}
+                    </SettingsNotice>
+                </>
+            )}
         </div>
     );
 }

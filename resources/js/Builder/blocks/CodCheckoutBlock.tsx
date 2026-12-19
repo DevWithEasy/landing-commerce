@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import {
+    ArrowUp,
     Check,
     CheckCircle2,
     Layers,
@@ -16,6 +17,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { SafeImage } from '@/Shared/SafeImage';
 import { resolveBlockStyles } from '../styleSystem';
 import { useBuilderStore } from '../stores/useBuilderStore';
+import { safeCtaTarget } from './ctaLinks';
 import type { CheckoutField, Product } from '@/types';
 import type { BlockStyles, CodCheckoutBlockProps } from '@/types/builder';
 import {
@@ -49,6 +51,7 @@ export function CodCheckoutBlock({
 }: CodCheckoutBlockComponentProps) {
     const availableProducts = useBuilderStore((state) => state.availableProducts);
     const pageProductIds = useBuilderStore((state) => state.pageProductIds);
+    const funnelSettings = useBuilderStore((state) => state.funnelSettings);
     const pageData = usePage().props;
     const pageFields = pageData.checkoutFields as CheckoutField[] | undefined;
     const useBlockDefaults = pageData.checkoutUsesBlockDefaults === true;
@@ -61,7 +64,20 @@ export function CodCheckoutBlock({
     const [comboSizeMap, setComboSizeMap] = useState<Record<number, string>>({});
     const [comboColorModal, setComboColorModal] = useState<{ product: Product; slotIndex: number } | null>(null);
 
-    const usePredefinedProducts = props.usePredefinedProducts !== false;
+    const funnelSource = funnelSettings?.checkout_product_source;
+    const usePredefinedProducts =
+        funnelSource === 'linked'
+            ? true
+            : funnelSource === 'widgets'
+              ? false
+              : props.usePredefinedProducts !== false;
+    const effectiveSelectionMode: 'single' | 'multiple' =
+        funnelSettings?.product_selection_mode === 'single' ||
+        funnelSettings?.product_selection_mode === 'multiple'
+            ? funnelSettings.product_selection_mode
+            : props.selectionMode === 'multiple'
+              ? 'multiple'
+              : 'single';
     const productIds = usePredefinedProducts
         ? resolveBlockProductIdsWithPageFallback(
               props.productIds,
@@ -151,7 +167,7 @@ export function CodCheckoutBlock({
             if (!detail?.productId) return;
             const pid = detail.productId;
 
-            if (props.selectionMode === 'multiple') {
+            if (effectiveSelectionMode === 'multiple') {
                 setSelectedProductIds((prev) => (prev.includes(pid) ? prev : [...prev, pid]));
             } else {
                 setSelectedProductIds([pid]);
@@ -182,13 +198,13 @@ export function CodCheckoutBlock({
 
         window.addEventListener('landing-selection-updated', handleExternalSelection);
         return () => window.removeEventListener('landing-selection-updated', handleExternalSelection);
-    }, [availableProducts, props.selectionMode, comboSlotsMap]);
+    }, [availableProducts, effectiveSelectionMode, comboSlotsMap]);
 
     const handleToggleProduct = (pid: number) => {
         const isCurrentlySelected = selectedProductIds.includes(pid);
-        const willBeSelected = props.selectionMode === 'multiple' ? !isCurrentlySelected : true;
+        const willBeSelected = effectiveSelectionMode === 'multiple' ? !isCurrentlySelected : true;
 
-        if (props.selectionMode === 'multiple') {
+        if (effectiveSelectionMode === 'multiple') {
             setSelectedProductIds((prev) =>
                 prev.includes(pid) ? prev.filter((id) => id !== pid) : [...prev, pid]
             );
@@ -216,7 +232,7 @@ export function CodCheckoutBlock({
         }));
     };
 
-    const accentColor = safeCheckoutCss(props.accentColor || props.highlightColor) || '#059669';
+    const accentColor = safeCheckoutCss(props.accentColor || props.highlightColor) || 'var(--lc-primary, #059669)';
     const requiredMarkColor = safeCheckoutCss(props.requiredMarkColor) || '#f43f5e';
 
     const inlineStyles: CSSProperties = {
@@ -287,7 +303,11 @@ export function CodCheckoutBlock({
 
     const cardStyle: CSSProperties = {
         backgroundColor: safeCheckoutCss(props.cardBgColor) || '#ffffff',
-        borderColor: pickCardToken(props.cardBorderColor, '#10b981', styles.borderColor),
+        borderColor: pickCardToken(
+            props.cardBorderColor,
+            '#10b981',
+            styles.borderColor ?? 'var(--lc-primary, #10b981)'
+        ),
         borderWidth: isCardBorderless ? '0px' : resolvedCardBorderWidth,
         borderStyle: isCardBorderless ? 'none' : resolvedCardBorderStyle,
         borderRadius: pickCardToken(props.cardBorderRadius, '24px', styles.borderRadius),
@@ -318,8 +338,8 @@ export function CodCheckoutBlock({
         gap: '6px',
         padding: `${safeCheckoutCss(props.badgePaddingY) ?? '4px'} ${safeCheckoutCss(props.badgePaddingX) ?? '12px'}`,
         borderRadius: safeCheckoutCss(props.badgeBorderRadius) ?? '9999px',
-        backgroundColor: safeCheckoutCss(props.badgeBgColor) || '#d1fae5',
-        color: safeCheckoutCss(props.badgeTextColor) || '#065f46',
+        backgroundColor: safeCheckoutCss(props.badgeBgColor) || 'var(--lc-primary-soft, #d1fae5)',
+        color: safeCheckoutCss(props.badgeTextColor) || 'var(--lc-primary, #065f46)',
         fontSize: safeCheckoutCss(props.badgeFontSize) || '11px',
         fontWeight: safeCheckoutCss(props.badgeFontWeight) || '700',
         letterSpacing: '0.05em',
@@ -429,9 +449,9 @@ export function CodCheckoutBlock({
 
     const shippingStyle: CSSProperties = {
         width: '100%',
-        backgroundColor: safeCheckoutCss(props.shippingBgColor) || '#ecfdf5',
+        backgroundColor: safeCheckoutCss(props.shippingBgColor) || 'var(--lc-primary-soft, #ecfdf5)',
         color: safeCheckoutCss(props.shippingTextColor) || '#0f172a',
-        borderColor: safeCheckoutCss(props.shippingBorderColor) || '#10b981',
+        borderColor: safeCheckoutCss(props.shippingBorderColor) || 'var(--lc-primary, #10b981)',
         borderWidth: safeCheckoutCss(props.shippingBorderWidth) ?? '2px',
         borderStyle: 'solid',
         borderRadius: safeCheckoutCss(props.shippingBorderRadius) ?? '12px',
@@ -477,7 +497,7 @@ export function CodCheckoutBlock({
         borderRadius: safeCheckoutCss(props.buttonBorderRadius) ?? '12px',
         borderWidth: safeCheckoutCss(props.buttonBorderWidth) ?? '0px',
         borderStyle: 'solid',
-        borderColor: safeCheckoutCss(props.buttonBorderColor) || safeCheckoutCss(props.buttonBgColor) || '#059669',
+        borderColor: safeCheckoutCss(props.buttonBorderColor) || safeCheckoutCss(props.buttonBgColor) || accentColor,
         minHeight: safeCheckoutCss(props.buttonMinHeight),
         paddingTop: safeCheckoutCss(props.buttonPaddingY) ?? '16px',
         paddingBottom: safeCheckoutCss(props.buttonPaddingY) ?? '16px',
@@ -487,7 +507,7 @@ export function CodCheckoutBlock({
         fontWeight: safeCheckoutCss(props.buttonFontWeight) || '800',
         boxShadow:
             safeCheckoutCss(props.buttonShadow) ||
-            '0 20px 25px -5px rgb(5 150 105 / 0.3)',
+            '0 20px 25px -5px color-mix(in srgb, var(--lc-primary, #059669) 30%, transparent)',
         textTransform: props.buttonTextTransform || 'none',
         letterSpacing: safeCheckoutCss(props.buttonLetterSpacing) ?? '0px',
         transition: 'background-color 0.15s ease, transform 0.15s ease',
@@ -542,9 +562,41 @@ export function CodCheckoutBlock({
     const privacyNoticeText =
         props.privacyNoticeText ??
         'Your personal data will be used to process your order, support your experience throughout this website, and for other purposes described in our privacy policy.';
+    const emptyTitle =
+        props.emptyTitle || 'অর্ডার করতে আগে প্রোডাক্ট সিলেক্ট করুন';
     const emptyProductMessage =
         props.emptyProductMessage ||
-        'অর্ডার করতে উপরে থেকে একটি প্রোডাক্ট সিলেক্ট করুন অথবা অর্ডার বাটনে ক্লিক করুন।';
+        'উপরের প্রোডাক্ট তালিকা অথবা অর্ডার বাটনে ক্লিক করে পছন্দের পণ্যটি বেছে নিন — সাথে সাথেই অর্ডার ফর্ম চালু হবে।';
+    const emptyActionText =
+        props.emptyActionText || 'পছন্দের প্রোডাক্ট দেখুন';
+    const scrollTargetHref = props.productSectionTarget
+        ? safeCtaTarget(props.productSectionTarget.trim())
+        : '';
+    const isCheckoutEmpty = selectedProductIds.length === 0;
+
+    const handleJumpToProducts = () => {
+        if (isEditor) return;
+        if (scrollTargetHref.startsWith('#')) {
+            const target = document.getElementById(scrollTargetHref.slice(1));
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                return;
+            }
+        } else if (scrollTargetHref !== '') {
+            window.location.assign(scrollTargetHref);
+            return;
+        }
+
+        const productSection = document.querySelector(
+            '[data-lc-product-source], #product-selection-section, [data-lc-products-block]'
+        );
+        if (productSection instanceof HTMLElement) {
+            productSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
+        }
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
     const productBadges = props.productBadges || {};
     const showRequiredMark = props.showRequiredMark !== false;
 
@@ -790,7 +842,58 @@ export function CodCheckoutBlock({
                             gap: safeCheckoutCss(props.fieldGap) || '24px',
                         }}
                     >
-                        {/* Top Full-Width Products Selector */}
+                        {!isEditor && isCheckoutEmpty ? (
+                            <div
+                                data-lc-el="empty-checkout"
+                                className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/80 px-6 py-10 text-center space-y-4"
+                            >
+                                <div
+                                    className="mx-auto flex h-12 w-12 items-center justify-center rounded-full"
+                                    style={{
+                                        backgroundColor: `color-mix(in srgb, ${accentColor} 14%, transparent)`,
+                                        color: accentColor,
+                                    }}
+                                >
+                                    <ShoppingCart className="h-6 w-6" />
+                                </div>
+                                <div className="space-y-1.5 max-w-md mx-auto">
+                                    <h3 className="text-base @min-[640px]:text-lg font-extrabold text-slate-900">
+                                        {emptyTitle}
+                                    </h3>
+                                    <p className="text-xs @min-[640px]:text-sm leading-relaxed text-slate-600">
+                                        {emptyProductMessage}
+                                    </p>
+                                </div>
+                                <div className="flex justify-center">
+                                    <button
+                                        type="button"
+                                        onClick={handleJumpToProducts}
+                                        data-lc-el="empty-jump-button"
+                                        style={{
+                                            ...buttonStyle,
+                                            width: 'auto',
+                                        }}
+                                        className="inline-flex items-center justify-center gap-2 cursor-pointer"
+                                    >
+                                        <ArrowUp className="h-4 w-4" />
+                                        <span>{emptyActionText}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        ) : (
+                            <>
+                                {isEditor && isCheckoutEmpty && (
+                                    <div
+                                        data-lc-el="empty-checkout-editor-notice"
+                                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-900"
+                                    >
+                                        <span>
+                                            লাইভ পেজে কাস্টমার প্রোডাক্ট সিলেক্ট না করা পর্যন্ত ফর্ম হাইড হয়ে &ldquo;{emptyActionText}&rdquo; কার্ড দেখাবে (ডিজাইনের সুবিধার্থে এডিটরে ফর্ম চালু রাখা হয়েছে)।
+                                        </span>
+                                    </div>
+                                )}
+
+                                {/* Top Full-Width Products Selector */}
                         {productIds.length > 0 && props.showProductSelector !== false && (
                             <div style={productPanelStyle}>
                                 <div
@@ -804,7 +907,7 @@ export function CodCheckoutBlock({
                                 >
                                     <span>{productsSectionTitle}</span>
                                     <span className="text-xs font-semibold" style={{ color: accentColor }}>
-                                        {props.selectionMode === 'multiple'
+                                        {effectiveSelectionMode === 'multiple'
                                             ? productsSectionHintMultiple
                                             : productsSectionHintSingle}
                                     </span>
@@ -886,7 +989,7 @@ export function CodCheckoutBlock({
                                                     <div className="flex min-w-[160px] flex-1 items-center space-x-2.5">
                                                         <span
                                                             className={`flex ${
-                                                                props.selectionMode === 'multiple'
+                                                                effectiveSelectionMode === 'multiple'
                                                                     ? 'rounded'
                                                                     : 'rounded-full'
                                                             } h-4 w-4 shrink-0 items-center justify-center border text-[10px] font-bold`}
@@ -1442,6 +1545,8 @@ export function CodCheckoutBlock({
                                 )}
                             </div>
                         </div>
+                            </>
+                        )}
                     </div>
                 </div>
             </div>

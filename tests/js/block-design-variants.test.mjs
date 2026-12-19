@@ -9,7 +9,17 @@ import { readFileSync } from 'node:fs';
 const out = resolve('node_modules/.cache/builder-design-variants.mjs');
 await build({
     stdin: {
-        contents: `export { HeroBlock } from './resources/js/Builder/blocks/HeroBlock'; export { OfferBundleBlock } from './resources/js/Builder/blocks/OfferBundleBlock'; export { PriceBoxBlock } from './resources/js/Builder/blocks/PriceBoxBlock'; export { ButtonBlock } from './resources/js/Builder/blocks/ButtonBlock';`,
+        contents: `
+            export { HeroBlock } from './resources/js/Builder/blocks/HeroBlock';
+            export { OfferBundleBlock } from './resources/js/Builder/blocks/OfferBundleBlock';
+            export { PriceBoxBlock } from './resources/js/Builder/blocks/PriceBoxBlock';
+            export { ButtonBlock } from './resources/js/Builder/blocks/ButtonBlock';
+            export { CountdownTimerBlock } from './resources/js/Builder/blocks/CountdownTimerBlock';
+            export { GuaranteeBannerBlock } from './resources/js/Builder/blocks/GuaranteeBannerBlock';
+            export { AnnouncementBarBlock } from './resources/js/Builder/blocks/AnnouncementBarBlock';
+            export { FeatureBadgeListBlock } from './resources/js/Builder/blocks/FeatureBadgeListBlock';
+            export { BeforeAfterBlock } from './resources/js/Builder/blocks/BeforeAfterBlock';
+        `,
         resolveDir: resolve('.'),
         loader: 'ts',
     },
@@ -21,7 +31,17 @@ await build({
     alias: { '@': resolve('resources/js') },
     outfile: out,
 });
-const { HeroBlock, OfferBundleBlock, PriceBoxBlock, ButtonBlock } = await import(`file://${out}`);
+const {
+    HeroBlock,
+    OfferBundleBlock,
+    PriceBoxBlock,
+    ButtonBlock,
+    CountdownTimerBlock,
+    GuaranteeBannerBlock,
+    AnnouncementBarBlock,
+    FeatureBadgeListBlock,
+    BeforeAfterBlock,
+} = await import(`file://${out}`);
 const h = React.createElement;
 
 function renderComponent(element) {
@@ -57,7 +77,7 @@ const HERO_PROPS = {
 test('hero block renders every design variant safely in React with hooks intact', async () => {
     const cases = [
         ['editorial-split', 'font-serif leading-[1.1]', 'data-lc-el="verified-badge"'],
-        ['spotlight-dark', 'shadow-[0_0_28px_rgba(16,185,129,0.45)]', 'data-lc-el="eyebrow"'],
+        ['spotlight-dark', 'shadow-[0_0_28px_color-mix(in_srgb,var(--lc-primary,#16a34a)_45%,transparent)]', 'data-lc-el="eyebrow"'],
         ['centered-minimal', 'rounded-full border px-4 py-1.5', 'data-lc-el="trust-note"'],
         ['immersive-banner', 'rounded-full border border-white/20 bg-white/10', 'data-lc-el="trust-note"'],
     ];
@@ -85,6 +105,17 @@ test('legacy hero ast without designvariant renders the pre-variant layout exact
     assert.ok(!html.includes('font-serif'));
     assert.ok(!html.includes('radial-gradient(closest-side'));
     assert.ok(!html.includes('rounded-full border px-4 py-1.5'));
+});
+
+test('hero block hides empty showcase placeholder outside the editor canvas', async () => {
+    const props = { ...HERO_PROPS, imageUrl: '', showImagePlaceholder: true, designVariant: 'editorial-split' };
+    const publicHtml = await renderComponent(h(HeroBlock, { props, styles: {}, isEditor: false }));
+    const editorHtml = await renderComponent(h(HeroBlock, { props, styles: {}, isEditor: true }));
+
+    assert.ok(!publicHtml.includes('Add an image in Showcase Image settings'));
+    assert.ok(!publicHtml.includes('data-lc-el="image"'));
+    assert.ok(editorHtml.includes('Add an image in Showcase Image settings'));
+    assert.ok(editorHtml.includes('data-lc-el="image"'));
 });
 
 test('offer bundle renders every design variant safely in React with hooks intact', async () => {
@@ -218,4 +249,29 @@ test('phase 3 variant markup keeps the security guardrails', () => {
         assert.ok(!/@import|expression\s*\(/i.test(src), `unsafe css in ${file}`);
         assert.ok(!/position\s*:\s*fixed/i.test(src), `unexpected fixed positioning in ${file}`);
     }
+});
+
+test('builder theme scope overrides primary utilities and blocks fall back to lc-primary', async () => {
+    const css = readFileSync(resolve('resources/css/app.css'), 'utf8');
+    const canvas = readFileSync(resolve('resources/js/Builder/components/Canvas.tsx'), 'utf8');
+    const modal = readFileSync(resolve('resources/js/Builder/components/TemplateLivePreviewModal.tsx'), 'utf8');
+
+    assert.ok(css.includes('.lc-theme-scope'), '.lc-theme-scope missing from app.css');
+    assert.ok(css.includes('--color-primary-600: var(--lc-primary'), 'primary-600 override missing');
+    assert.ok(canvas.includes('lc-theme-scope'), 'Canvas.tsx missing lc-theme-scope');
+    assert.ok(modal.includes('lc-theme-scope'), 'TemplateLivePreviewModal.tsx missing lc-theme-scope');
+
+    const timerHtml = await renderComponent(h(CountdownTimerBlock, { props: { targetDate: new Date(Date.now() + 86400000).toISOString() }, styles: {} }));
+    const guaranteeHtml = await renderComponent(h(GuaranteeBannerBlock, { props: { headline: 'Guaranteed' }, styles: {} }));
+    const annHtml = await renderComponent(h(AnnouncementBarBlock, { props: { badgeText: 'New', message: 'Sale' }, styles: {} }));
+    const btnHtml = await renderComponent(h(ButtonBlock, { props: { text: 'Order' }, styles: {} }));
+    const featHtml = await renderComponent(h(FeatureBadgeListBlock, { props: { pillStyle: 'soft', items: [{ id: '1', text: 'Fast' }] }, styles: {} }));
+    const baHtml = await renderComponent(h(BeforeAfterBlock, { props: {}, styles: {} }));
+
+    assert.ok(timerHtml.includes('var(--lc-primary'), 'CountdownTimerBlock should fall back to --lc-primary');
+    assert.ok(guaranteeHtml.includes('var(--lc-primary'), 'GuaranteeBannerBlock should fall back to --lc-primary');
+    assert.ok(annHtml.includes('var(--lc-primary'), 'AnnouncementBarBlock should fall back to --lc-primary');
+    assert.ok(btnHtml.includes('var(--lc-primary'), 'ButtonBlock should fall back to --lc-primary');
+    assert.ok(featHtml.includes('var(--lc-primary'), 'FeatureBadgeListBlock should fall back to --lc-primary');
+    assert.ok(baHtml.includes('var(--lc-primary'), 'BeforeAfterBlock should fall back to --lc-primary');
 });

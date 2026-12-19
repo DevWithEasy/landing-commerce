@@ -76,7 +76,7 @@
     $showArrows = $props['showArrows'] ?? true;
     $showDots = $props['showDots'] ?? true;
 
-    $accentColor = $safeCss($props['accentColor'] ?? '#059669') ?: '#059669';
+    $accentColor = $safeCss($props['accentColor'] ?? 'var(--lc-primary, #059669)') ?: 'var(--lc-primary, #059669)';
     $quoteColor = $safeCss($props['quoteColor'] ?? '#1e293b') ?: '#1e293b';
     $authorColor = $safeCss($props['authorColor'] ?? '#0f172a') ?: '#0f172a';
     $quoteFontSize = $safeCss($props['quoteFontSize'] ?? '20px') ?: '20px';

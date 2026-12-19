@@ -637,6 +637,43 @@ class SettingsService
         return $luminance > 0.42 ? '#18181b' : '#ffffff';
     }
 
+    public const LEGACY_DEFAULT_PAGE_PRIMARY_COLOR = '#16a34a';
+
+    /**
+     * Resolve an explicit page-level primary color override from AST `settings`,
+     * returning `null` when the page should inherit the active Store Theme CTA color.
+     *
+     * Pages marked `primaryColorSource === 'theme'`, empty values, and legacy pages
+     * whose stored default `#16a34a` was written before explicit source tracking
+     * automatically inherit the active storefront theme.
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    public function resolveExplicitAstPrimaryColor(array $settings): ?string
+    {
+        $source = is_string($settings['primaryColorSource'] ?? null)
+            ? strtolower(trim((string) $settings['primaryColorSource']))
+            : '';
+
+        if ($source === 'theme') {
+            return null;
+        }
+
+        $raw = is_string($settings['primaryColor'] ?? null)
+            ? strtolower(trim((string) $settings['primaryColor']))
+            : '';
+
+        if (preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/', $raw) !== 1) {
+            return null;
+        }
+
+        if ($source === 'custom') {
+            return $raw;
+        }
+
+        return $raw !== self::LEGACY_DEFAULT_PAGE_PRIMARY_COLOR ? $raw : null;
+    }
+
     /**
      * Resolve the default primary color for newly added Page Builder widgets and new landing pages.
      *
@@ -689,11 +726,7 @@ class SettingsService
         $ctaColor = $hex($colors['cta'] ?? '', self::STOREFRONT_COLOR_DEFAULTS['cta']);
         $primaryColor = is_string($astPrimaryColor) ? $hex($astPrimaryColor, $ctaColor) : $ctaColor;
         $brandColor = $hex($colors['brand'] ?? '', self::STOREFRONT_COLOR_DEFAULTS['brand']);
-
-        $bodyFont = trim((string) $this->get('theme.font_family', 'Hind Siliguri, Inter, sans-serif'));
-        if ($bodyFont === '' || preg_match('/[<>{};\\\\]/', $bodyFont) === 1) {
-            $bodyFont = 'Hind Siliguri, Inter, sans-serif';
-        }
+        $bodyFont = $this->resolveBuilderFontFamily();
 
         return [
             'primaryColor' => $primaryColor,
@@ -708,6 +741,19 @@ class SettingsService
             'headingFont' => $bodyFont,
             'bodyFont' => $bodyFont,
         ];
+    }
+
+    /**
+     * Resolve the sanitized global font family configured in Appearance -> Theme & Colors.
+     */
+    public function resolveBuilderFontFamily(): string
+    {
+        $font = trim((string) $this->get('theme.font_family', 'Hind Siliguri, Inter, sans-serif'));
+        if ($font === '' || preg_match('/[<>{};\\\\]/', $font) === 1) {
+            return 'Hind Siliguri, Inter, sans-serif';
+        }
+
+        return $font;
     }
 
     /**

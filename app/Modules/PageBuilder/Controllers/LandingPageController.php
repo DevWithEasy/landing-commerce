@@ -107,6 +107,8 @@ class LandingPageController extends Controller
             'product_id' => ['sometimes', 'nullable', 'integer', Rule::exists('products', 'id')],
             'product_ids' => ['sometimes', 'nullable', 'array', 'max:100'],
             'product_ids.*' => ['integer', 'min:1', 'distinct', Rule::exists('products', 'id')],
+            'checkout_product_source' => ['sometimes', 'nullable', Rule::in(['block_default', 'linked', 'widgets'])],
+            'product_selection_mode' => ['sometimes', 'nullable', Rule::in(['block_default', 'single', 'multiple'])],
             'shipping_mode' => ['required', Rule::in(['global', 'free', 'custom_methods'])],
             'free_shipping_label' => ['nullable', 'string', 'max:120'],
             'shipping_method_ids' => [$customShipping ? 'required' : 'present', 'array', 'max:100', ...($customShipping ? ['min:1'] : [])],
@@ -230,13 +232,15 @@ class LandingPageController extends Controller
             // Generate initial AST document: validate pre-selected template blocks when supplied,
             // otherwise keep drafts empty so Builder offers Template / AI / Blank choices.
             $settings = $validated['settings'] ?? [];
+            $hasExplicitPrimary = is_string($settings['primaryColor'] ?? null) && trim((string) $settings['primaryColor']) !== '';
             $templateBlocks = $validated['template_blocks'] ?? null;
             if (is_array($templateBlocks) && $templateBlocks !== []) {
                 $candidateAst = [
                     'version' => 1,
                     'settings' => array_merge([
                         'primaryColor' => app(SettingsService::class)->resolveBuilderPrimaryColor(),
-                        'fontFamily' => 'Inter',
+                        'primaryColorSource' => $hasExplicitPrimary ? 'custom' : 'theme',
+                        'fontFamily' => '',
                         'containerMaxWidth' => '1200px',
                     ], $settings),
                     'blocks' => array_values($templateBlocks),

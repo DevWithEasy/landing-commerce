@@ -3,6 +3,7 @@ import { whatsappTarget } from './ctaLinks';
 import { Mail, MessageCircle, MessageSquare, Phone, Send, X } from 'lucide-react';
 import { useState, type CSSProperties } from 'react';
 import { useBuilderStore } from '../stores/useBuilderStore';
+import { resolveEffectivePagePrimaryColor } from '../styleSystem';
 import type { BlockStyles, FloatingChatBlockProps } from '@/types/builder';
 
 export interface FloatingChatBlockComponentProps {
@@ -41,11 +42,13 @@ export function FloatingChatBlock({
     styles = {},
     isEditor = false,
 }: FloatingChatBlockComponentProps) {
-    const pagePrimaryColor = useBuilderStore((state) => state.ast.settings?.primaryColor);
+    const pageSettings = useBuilderStore((state) => state.ast.settings);
+    const themePrimaryColor = useBuilderStore((state) => state.themePrimaryColor);
     const [isOpen, setIsOpen] = useState<boolean>(Boolean(props.defaultOpen) || isEditor);
 
     const isLeft = props.position === 'bottom-left';
-    const primaryColor = props.primaryColor || pagePrimaryColor || '#22c55e';
+    const primaryColor =
+        props.primaryColor || resolveEffectivePagePrimaryColor(pageSettings, themePrimaryColor);
     const buttonLabel = (props.buttonLabel ?? 'কথা বলুন').trim();
     const greetingTitle = props.greetingTitle || 'সাহায্য প্রয়োজন?';
     const greetingSubtitle =

@@ -32,7 +32,7 @@ function renderDeliveryIcon(icon: string | undefined): ReactNode {
 }
 
 export function DeliveryPaymentBlock({ props, isEditor = false }: { props: DeliveryPaymentBlockProps; isEditor?: boolean }) {
-    const accent = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(props.accentColor || '') ? props.accentColor : '#16a34a';
+    const accent = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(props.accentColor || '') ? props.accentColor : 'var(--lc-primary, #16a34a)';
     const items = (Array.isArray(props.items) ? props.items : []).filter((item) =>
         item && item.visible !== false && (isEditor || (typeof item.description === 'string' && item.description.trim() !== ''))
     );

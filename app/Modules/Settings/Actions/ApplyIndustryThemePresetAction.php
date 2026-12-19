@@ -64,7 +64,11 @@ final class ApplyIndustryThemePresetAction
             $lastRevisionId = (int) LandingPageRevision::query()->max('id');
             $lastCutoff = $history === [] ? 0 : $history[array_key_last($history)]['until'];
             if ($lastRevisionId > $lastCutoff) {
-                $history[] = ['until' => $lastRevisionId, 'color' => $this->settings->resolveBuilderPrimaryColor()];
+                $history[] = [
+                    'until' => $lastRevisionId,
+                    'color' => $this->settings->resolveBuilderPrimaryColor(),
+                    'font' => $this->settings->resolveBuilderFontFamily(),
+                ];
             }
 
             $this->settings->set(self::SNAPSHOT_KEY, self::encode($snapshot), 'appearance');

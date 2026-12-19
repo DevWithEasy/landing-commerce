@@ -19,7 +19,7 @@ export function OfferBundleBlock({
     const isCleanHorizontal = variant === 'clean-horizontal';
     const isDarkLuxury = variant === 'dark-luxury';
 
-    const accentColor = props.accentColor || '#16a34a';
+    const accentColor = props.accentColor || 'var(--lc-primary, #16a34a)';
     const cardBgColor = props.cardBgColor || '#ffffff';
     const borderColor = props.borderColor || '#e2e8f0';
     const bundles = Array.isArray(props.bundles) ? props.bundles : [];

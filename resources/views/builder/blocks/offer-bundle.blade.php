@@ -6,7 +6,7 @@
     $isCleanHorizontal = $designVariant === 'clean-horizontal';
     $isDarkLuxury = $designVariant === 'dark-luxury';
 
-    $accentColor = $cleanCss($props['accentColor'] ?? null, '#16a34a');
+    $accentColor = $cleanCss($props['accentColor'] ?? null, 'var(--lc-primary, #16a34a)');
     $cardBgColor = $cleanCss($props['cardBgColor'] ?? null, '#ffffff');
     $borderColor = $cleanCss($props['borderColor'] ?? null, '#e2e8f0');
     $bundles = is_array($props['bundles'] ?? null) ? $props['bundles'] : [];

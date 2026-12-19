@@ -23,6 +23,20 @@ export interface ProductSelectorBlockComponentProps {
     isEditor?: boolean;
 }
 
+function stripProductHtml(raw: string | null | undefined): string {
+    if (!raw) return '';
+    return raw
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&amp;/gi, '&')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;/gi, "'")
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
 export function ProductSelectorBlock({
     props,
     styles = {},
@@ -30,7 +44,14 @@ export function ProductSelectorBlock({
 }: ProductSelectorBlockComponentProps) {
     const availableProducts = useBuilderStore((state) => state.availableProducts);
     const pageProductIds = useBuilderStore((state) => state.pageProductIds);
+    const funnelSettings = useBuilderStore((state) => state.funnelSettings);
+    const variant = (props.designVariant ?? '').trim();
+    const isSplitSpotlight = variant === 'split-spotlight';
+    const isCleanCards = variant === 'clean-cards';
+    const isDarkEdition = variant === 'dark-edition';
     const [selectedVariantMap, setSelectedVariantMap] = useState<Record<number, number>>({});
+    const [checkedProductIds, setCheckedProductIds] = useState<number[]>([]);
+    const [addedFeedbackId, setAddedFeedbackId] = useState<number | null>(null);
     const [variantModalProduct, setVariantModalProduct] = useState<Product | null>(null);
     const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
     const [quickViewSelectedImage, setQuickViewSelectedImage] = useState<string | null>(null);
@@ -78,6 +99,13 @@ export function ProductSelectorBlock({
     );
 
     const isMultiple = Boolean(productIds.length > 1);
+    const effectiveSelectionMode: 'single' | 'multiple' =
+        funnelSettings?.product_selection_mode === 'single' ||
+        funnelSettings?.product_selection_mode === 'multiple'
+            ? funnelSettings.product_selection_mode
+            : props.selectionMode === 'multiple'
+              ? 'multiple'
+              : 'single';
     const orderButtonText = props.orderButtonText || 'অর্ডার করুন';
     const productBadges = props.productBadges || {};
 
@@ -132,6 +160,61 @@ export function ProductSelectorBlock({
         setComboModalActiveSlot(slotIndex);
     };
 
+    const toggleCardCheckbox = (pid: number) => {
+        setCheckedProductIds((prev) =>
+            prev.includes(pid) ? prev.filter((id) => id !== pid) : [...prev, pid]
+        );
+    };
+
+    const handleOrderCheckedProducts = () => {
+        if (isEditor || checkedProductIds.length === 0) return;
+        const selectedItems = checkedProductIds
+            .map((pid) => {
+                const prod = availableProducts.find((p) => p.id === pid);
+                if (!prod) return null;
+                const activeVarId = selectedVariantMap[pid] || prod.variants?.[0]?.id || 0;
+                const activeVar = prod.variants?.find((v) => v.id === activeVarId) || prod.variants?.[0];
+                const effPrice = activeVar
+                    ? Number(activeVar.sale_price ?? activeVar.regular_price ?? 0)
+                    : Number(prod.sale_price ?? prod.regular_price ?? 0);
+                const img = activeVar?.images?.[0]?.url || getProductFallbackImage(prod) || '';
+                const isCombo = isComboProduct(prod);
+                const slots = isCombo ? getSlotsForProduct(prod) : undefined;
+                const sizeVal = isCombo ? getSizeForProduct(prod) : undefined;
+                const comboSummary = isCombo ? buildComboSummary(prod, slots, sizeVal) : undefined;
+                return {
+                    productId: prod.id,
+                    variantId: activeVarId,
+                    price: effPrice,
+                    title: activeVar ? `${prod.title} (${activeVar.name})` : prod.title,
+                    image: img,
+                    quantity: 1,
+                    isFreeShipping: Boolean(prod.is_free_shipping),
+                    ...(isCombo ? { comboSlots: slots, comboSize: sizeVal, comboSummary } : {}),
+                };
+            })
+            .filter((item): item is NonNullable<typeof item> => item !== null);
+
+        if (selectedItems.length === 0) return;
+        const total = selectedItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+        window.dispatchEvent(
+            new CustomEvent('landing-selection-updated', {
+                detail: {
+                    mode: 'multiple',
+                    append: false,
+                    selectedItems,
+                    total,
+                },
+            })
+        );
+
+        const checkoutEl = document.getElementById('cod-checkout');
+        if (checkoutEl) {
+            checkoutEl.scrollIntoView({ behavior: 'smooth' });
+        }
+    };
+
     const dispatchSelectionToCheckout = (
         prod: Product,
         slotsOverride?: Array<ComboColorOption | null>,
@@ -142,12 +225,16 @@ export function ProductSelectorBlock({
         const slots = isComboProduct(prod) ? (slotsOverride ?? getSlotsForProduct(prod)) : undefined;
         const sizeVal = isComboProduct(prod) ? (sizeOverride ?? getSizeForProduct(prod)) : undefined;
         const comboSummary = isComboProduct(prod) ? buildComboSummary(prod, slots, sizeVal) : null;
+        const isMultiMode = effectiveSelectionMode === 'multiple';
 
         window.dispatchEvent(
             new CustomEvent('landing-selection-updated', {
                 detail: {
+                    mode: effectiveSelectionMode,
+                    append: isMultiMode,
                     productId: prod.id,
                     variantId,
+                    isFreeShipping: Boolean(prod.is_free_shipping),
                     ...(isComboProduct(prod)
                         ? {
                               comboSlots: slots,
@@ -159,9 +246,19 @@ export function ProductSelectorBlock({
             })
         );
 
-        const checkoutEl = document.getElementById('cod-checkout');
-        if (checkoutEl) {
-            checkoutEl.scrollIntoView({ behavior: 'smooth' });
+        if (isMultiMode) {
+            setCheckedProductIds((prev) => (prev.includes(prod.id) ? prev : [...prev, prod.id]));
+            setAddedFeedbackId(prod.id);
+            window.setTimeout(() => {
+                setAddedFeedbackId((prev) => (prev === prod.id ? null : prev));
+            }, 1800);
+        }
+
+        if (!(isMultiple && isMultiMode)) {
+            const checkoutEl = document.getElementById('cod-checkout');
+            if (checkoutEl) {
+                checkoutEl.scrollIntoView({ behavior: 'smooth' });
+            }
         }
     };
 
@@ -910,13 +1007,13 @@ export function ProductSelectorBlock({
                                         )}
 
                                         {/* Description */}
-                                        {quickViewProduct.description && (
+                                        {quickViewProduct.description && stripProductHtml(quickViewProduct.description) && (
                                             <div className="pt-2 border-t border-gray-100">
                                                 <span className="text-xs font-bold text-gray-700 block mb-1">
                                                     Product Description:
                                                 </span>
                                                 <p className="text-xs text-gray-600 leading-relaxed max-h-36 overflow-y-auto pr-1">
-                                                    {quickViewProduct.description}
+                                                    {stripProductHtml(quickViewProduct.description)}
                                                 </p>
                                             </div>
                                         )}
@@ -1033,19 +1130,35 @@ export function ProductSelectorBlock({
 
     if (isMultiple) {
         return (
-            <section style={inlineStyles} data-lc-el="section" className="lc-block-root w-full py-8">
+            <section
+                style={inlineStyles}
+                data-lc-el="section"
+                data-lc-product-source="1"
+                data-design-variant={variant || undefined}
+                data-selection-mode={effectiveSelectionMode}
+                className={`lc-block-root w-full py-8 ${isDarkEdition ? 'bg-slate-950 text-white' : ''}`}
+            >
                 <div className="w-full max-w-7xl mx-auto px-4 @min-[640px]:px-6 @min-[1024px]:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0">
                     {/* Header */}
                     <div className="text-center mb-8">
-                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-primary-50 text-primary-700 mb-2">
-                            Featured Products
+                        <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2 ${
+                            isDarkEdition ? 'bg-slate-800 text-primary-400' : 'bg-primary-50 text-primary-700'
+                        }`}>
+                            {effectiveSelectionMode === 'multiple'
+                                ? 'Multiple Selection'
+                                : 'Featured Products'}
                         </span>
                         <h2
                             data-lc-el="title"
-                            className="text-2xl @min-[640px]:text-3xl font-extrabold text-gray-900"
+                            className={`text-2xl @min-[640px]:text-3xl font-extrabold ${isDarkEdition ? 'text-white' : 'text-gray-900'}`}
                         >
                             Select Your Preferred Product
                         </h2>
+                        {effectiveSelectionMode === 'multiple' && (
+                            <p className={`text-xs @min-[640px]:text-sm mt-1 max-w-xl mx-auto ${isDarkEdition ? 'text-slate-300' : 'text-gray-500'}`}>
+                                একাধিক পণ্য টিক দিয়ে বাছাই করুন অথবা সরাসরি অর্ডার লিস্টে যোগ করুন।
+                            </p>
+                        )}
                     </div>
 
                     {/* Products Grid with Guaranteed Equal Height */}
@@ -1076,29 +1189,73 @@ export function ProductSelectorBlock({
 
                             const imgUrl = activeVariant?.images?.[0]?.url || getProductFallbackImage(realProd);
                             const cardBadge = productBadges[pid] || (idx === 0 ? props.badgeText : '');
+                            const isCardChecked =
+                                effectiveSelectionMode === 'multiple' && checkedProductIds.includes(pid);
 
                             return (
                                 <div
                                     key={pid}
                                     data-lc-el="card"
-                                    className="group/card relative rounded-2xl border border-gray-200 hover:border-primary-500 shadow-sm hover:shadow-xl transition-all duration-300 bg-white p-4 flex flex-col justify-between h-full"
+                                    onClick={() => {
+                                        if (effectiveSelectionMode === 'multiple') {
+                                            toggleCardCheckbox(pid);
+                                        }
+                                    }}
+                                    className={`group/card relative border transition-all duration-300 p-4 flex flex-col justify-between h-full ${
+                                        effectiveSelectionMode === 'multiple' ? 'cursor-pointer ' : ''
+                                    }${
+                                        isDarkEdition
+                                            ? isCardChecked
+                                                ? 'rounded-2xl border-primary-500 ring-2 ring-primary-500/30 bg-slate-900 shadow-lg'
+                                                : 'rounded-2xl border-slate-800 hover:border-primary-500 bg-slate-900/95 shadow-lg'
+                                            : isCleanCards
+                                              ? isCardChecked
+                                                  ? 'rounded-3xl border-primary-600 ring-2 ring-primary-500/20 bg-white'
+                                                  : 'rounded-3xl border-slate-200/80 bg-slate-50/70 hover:bg-white shadow-none hover:shadow-md'
+                                              : isSplitSpotlight
+                                                ? isCardChecked
+                                                    ? 'rounded-2xl border-primary-600 ring-2 ring-primary-500/25 bg-primary-50/25 shadow-md'
+                                                    : 'rounded-2xl border-primary-200/80 bg-gradient-to-b from-white to-primary-50/30 shadow-md hover:shadow-xl hover:border-primary-500'
+                                                : isCardChecked
+                                                  ? 'rounded-2xl border-primary-600 ring-2 ring-primary-500/20 bg-primary-50/15 shadow-sm hover:shadow-xl'
+                                                  : 'rounded-2xl border-gray-200 hover:border-primary-500 bg-white shadow-sm hover:shadow-xl'
+                                    }`}
                                 >
                                     <div className="flex-1 flex flex-col">
-                                        {/* Badges */}
-                                        <div className="flex items-center justify-between pointer-events-none z-10 mb-2 min-h-[22px]">
-                                            {cardBadge ? (
-                                                <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold shadow-xs">
-                                                    🔥 {cardBadge}
-                                                </span>
-                                            ) : (
-                                                <span />
-                                            )}
+                                        {/* Badges + Multi-select Checkbox */}
+                                        <div className="flex items-center justify-between gap-2 z-10 mb-2 min-h-[22px]">
+                                            <div className="flex items-center gap-1.5 pointer-events-none">
+                                                {cardBadge ? (
+                                                    <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold shadow-xs">
+                                                        🔥 {cardBadge}
+                                                    </span>
+                                                ) : null}
 
-                                            {props.showDiscountBadge !== false && hasDiscount ? (
-                                                <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[10px] font-extrabold">
-                                                    {discountPct}% OFF
-                                                </span>
-                                            ) : null}
+                                                {props.showDiscountBadge !== false && hasDiscount ? (
+                                                    <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[10px] font-extrabold">
+                                                        {discountPct}% OFF
+                                                    </span>
+                                                ) : null}
+                                            </div>
+
+                                            {effectiveSelectionMode === 'multiple' && (
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        toggleCardCheckbox(pid);
+                                                    }}
+                                                    aria-pressed={isCardChecked}
+                                                    aria-label={`Select ${realProd?.title || pid}`}
+                                                    className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[11px] font-bold transition ${
+                                                        isCardChecked
+                                                            ? 'border-primary-600 bg-primary-600 text-white shadow-xs'
+                                                            : 'border-gray-300 bg-white text-transparent hover:border-primary-400'
+                                                    }`}
+                                                >
+                                                    <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                                                </button>
+                                            )}
                                         </div>
 
                                         {/* Product Thumbnail with Blur Hover & Eye Quick-View Icon */}
@@ -1151,7 +1308,7 @@ export function ProductSelectorBlock({
                                         {/* Title (Guaranteed consistent height) */}
                                         <h3
                                             data-lc-el="product-title"
-                                            className="text-sm font-bold text-gray-900 mb-1.5 line-clamp-2 min-h-[2.5rem] leading-snug"
+                                            className={`text-sm font-bold mb-1.5 line-clamp-2 min-h-[2.5rem] leading-snug ${isDarkEdition ? 'text-white' : 'text-gray-900'}`}
                                             title={realProd?.title || `Product Item #${pid}`}
                                         >
                                             {realProd?.title || `Product Item #${pid}`}
@@ -1162,12 +1319,12 @@ export function ProductSelectorBlock({
                                             <div className="flex items-baseline space-x-2 mb-2">
                                                 <span
                                                     data-lc-el="price"
-                                                    className="text-base font-extrabold text-primary-600 tabular-nums"
+                                                    className={`text-base font-extrabold tabular-nums ${isDarkEdition ? 'text-primary-400' : 'text-primary-600'}`}
                                                 >
                                                     ৳{effPrice.toLocaleString()}
                                                 </span>
                                                 {hasDiscount && (
-                                                    <span className="text-xs text-gray-400 line-through">
+                                                    <span className={`text-xs line-through ${isDarkEdition ? 'text-slate-400' : 'text-gray-400'}`}>
                                                         ৳{regPrice.toLocaleString()}
                                                     </span>
                                                 )}
@@ -1182,18 +1339,18 @@ export function ProductSelectorBlock({
                                         )}
 
                                         {/* Optional Description */}
-                                        {props.showDescription && realProd?.description && (
+                                        {props.showDescription && realProd?.description && stripProductHtml(realProd.description) && (
                                             <p
                                                 data-lc-el="description"
-                                                className="text-xs text-gray-500 line-clamp-2 mb-2 leading-relaxed"
+                                                className={`text-xs line-clamp-2 mb-2 leading-relaxed ${isDarkEdition ? 'text-slate-300' : 'text-gray-500'}`}
                                             >
-                                                {realProd.description}
+                                                {stripProductHtml(realProd.description)}
                                             </p>
                                         )}
                                     </div>
 
                                     {/* Order Button (Fixed at bottom) */}
-                                    <div className="mt-auto pt-3 border-t border-gray-100">
+                                    <div className={`mt-auto pt-3 border-t ${isDarkEdition ? 'border-slate-800' : 'border-gray-100'}`}>
                                         <button
                                             type="button"
                                             onClick={(e) => {
@@ -1202,16 +1359,37 @@ export function ProductSelectorBlock({
                                             }}
                                             style={buttonCustomStyle}
                                             data-lc-el="button"
-                                            className={`w-full py-2.5 px-4 text-xs font-bold text-white bg-primary-600 hover:bg-primary-700 active:bg-primary-800 rounded-xl shadow-sm hover:shadow-md transition flex items-center justify-center space-x-1.5 cursor-pointer ${buttonPulseClass}`}
+                                            className={`w-full min-h-[44px] py-2.5 px-4 text-xs font-bold text-white bg-primary-600 hover:bg-primary-700 active:bg-primary-800 rounded-xl shadow-sm hover:shadow-md transition flex items-center justify-center space-x-1.5 cursor-pointer ${buttonPulseClass}`}
                                         >
                                             <ShoppingBag className="w-4 h-4" />
-                                            <span>{orderButtonText}</span>
+                                            <span>
+                                                {addedFeedbackId === pid
+                                                    ? '✓ অর্ডারে যোগ হয়েছে'
+                                                    : orderButtonText}
+                                            </span>
                                         </button>
                                     </div>
                                 </div>
                             );
                         })}
                     </div>
+
+                    {effectiveSelectionMode === 'multiple' && checkedProductIds.length > 0 && (
+                        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary-200 bg-primary-50/70 px-5 py-3.5 shadow-sm">
+                            <div className="text-xs @min-[640px]:text-sm font-bold text-primary-950">
+                                নির্বাচিত পণ্য: {checkedProductIds.length}টি
+                            </div>
+                            <button
+                                type="button"
+                                onClick={handleOrderCheckedProducts}
+                                style={buttonCustomStyle}
+                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-600 hover:bg-primary-700 px-5 py-2.5 text-xs @min-[640px]:text-sm font-bold text-white shadow-sm transition cursor-pointer"
+                            >
+                                <ShoppingBag className="w-4 h-4" />
+                                <span>নির্বাচিত ({checkedProductIds.length}টি) অর্ডারে নিন</span>
+                            </button>
+                        </div>
+                    )}
                 </div>
 
                 {renderModals()}
@@ -1229,11 +1407,19 @@ export function ProductSelectorBlock({
     const singleIsCombo = isComboProduct(singleProd);
 
     return (
-        <section style={inlineStyles} data-lc-el="section" className="lc-block-root w-full py-8">
+        <section style={inlineStyles} data-lc-el="section" data-lc-product-source="1" data-design-variant={variant || undefined} className={`lc-block-root w-full py-8 ${isDarkEdition ? 'bg-slate-950 text-white' : ''}`}>
             <div className="w-full max-w-7xl mx-auto px-4 @min-[640px]:px-6 @min-[1024px]:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0">
                 <div
                     data-lc-el="card"
-                    className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden p-6 @min-[640px]:p-8"
+                    className={`overflow-hidden p-6 @min-[640px]:p-8 border ${
+                        isDarkEdition
+                            ? 'bg-slate-900 border-slate-800 rounded-2xl shadow-xl text-white'
+                            : isCleanCards
+                              ? 'bg-slate-50/70 border-slate-200/80 rounded-3xl shadow-none'
+                              : isSplitSpotlight
+                                ? 'bg-gradient-to-br from-white via-white to-primary-50/40 border-primary-200/80 rounded-2xl shadow-md'
+                                : 'bg-white border-gray-200 rounded-2xl shadow-sm'
+                    }`}
                 >
                     <div className="flex flex-col @min-[768px]:flex-row gap-8 items-center">
                         {/* Product Visual Container with Hover Quick View */}
@@ -1280,18 +1466,18 @@ export function ProductSelectorBlock({
 
                             <h2
                                 data-lc-el="title"
-                                className="text-2xl @min-[640px]:text-3xl font-extrabold text-gray-900 leading-tight"
+                                className={`text-2xl @min-[640px]:text-3xl font-extrabold leading-tight ${isDarkEdition ? 'text-white' : 'text-gray-900'}`}
                             >
                                 {singleProd?.title || 'Premium Product Selection'}
                             </h2>
 
-                            {props.showDescription !== false && singleProd.description && (
-                                <p data-lc-el="description" className="text-sm text-gray-600 leading-relaxed">{singleProd.description}</p>
+                            {props.showDescription !== false && singleProd.description && stripProductHtml(singleProd.description) && (
+                                <p data-lc-el="description" className={`text-sm leading-relaxed ${isDarkEdition ? 'text-slate-300' : 'text-gray-600'}`}>{stripProductHtml(singleProd.description)}</p>
                             )}
 
                             {props.showPrice !== false && (
                                 <div className="flex items-baseline space-x-3 pt-2">
-                                    <span data-lc-el="price" className="text-3xl font-extrabold text-primary-600">
+                                    <span data-lc-el="price" className={`text-3xl font-extrabold ${isDarkEdition ? 'text-primary-400' : 'text-primary-600'}`}>
                                         ৳{singleEff.toLocaleString()}
                                     </span>
                                     {singleReg > singleEff && <span className="text-lg text-gray-400 line-through">৳{singleReg.toLocaleString()}</span>}
@@ -1347,7 +1533,7 @@ export function ProductSelectorBlock({
                                     onClick={() => handleOrderClick(singleProd)}
                                     style={buttonCustomStyle}
                                     data-lc-el="button"
-                                    className={`w-full inline-flex items-center justify-center px-6 py-3.5 text-base font-bold text-white bg-primary-600 hover:bg-primary-700 rounded-xl shadow-md transition-all text-center cursor-pointer ${buttonPulseClass}`}
+                                    className={`w-full min-h-[44px] inline-flex items-center justify-center px-6 py-3.5 text-base font-bold text-white bg-primary-600 hover:bg-primary-700 rounded-xl shadow-md transition-all text-center cursor-pointer ${buttonPulseClass}`}
                                 >
                                     <ShoppingBag className="w-4 h-4 mr-2" />
                                     <span>{orderButtonText}</span>

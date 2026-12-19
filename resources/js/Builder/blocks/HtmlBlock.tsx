@@ -75,6 +75,53 @@ function resolveViewportHeightUnits(css: string, viewportHeight: number): string
     });
 }
 
+function escapeStyleFont(font?: string | null): string {
+    const clean = (font || '').trim();
+    if (!clean || /[<>{};\\]/.test(clean)) {
+        return "'Hind Siliguri', 'Inter', sans-serif";
+    }
+    return clean;
+}
+
+const LAYOUT_CONTAINER_MAX_WIDTH = /max-width\s*:\s*(?:(?:[6-9]\d{2}|1[0-4]\d{2})px|(?:4\d|[5-9]\d)rem)\b/i;
+const LAYOUT_CONTAINER_AUTO_MARGIN = /margin(?:-(?:inline|left|right))?\s*:\s*[^;{}]*\bauto\b/i;
+
+export function hasCenteredLayoutContainer(css?: string): boolean {
+    if (!css) return false;
+    const base = css.split('/* lc-visual-overrides */')[0] || css;
+    const blocks = base.match(/\{[^{}]*\}/g) || [];
+    return blocks.some(
+        (block) => LAYOUT_CONTAINER_MAX_WIDTH.test(block) && LAYOUT_CONTAINER_AUTO_MARGIN.test(block)
+    );
+}
+
+const CONTAINED_LAYOUT_TARGETS = [
+    '.lc-html-stage.lc-html-contained > section',
+    '.lc-html-stage.lc-html-contained > header',
+    '.lc-html-stage.lc-html-contained > footer',
+    '.lc-html-stage.lc-html-contained > main',
+    '.lc-html-stage.lc-html-contained > article',
+    '.lc-html-stage.lc-html-contained > aside',
+    '.lc-html-stage.lc-html-contained > nav',
+    '.lc-html-stage.lc-html-contained > div:not([class^="ai-design-"])',
+    '.lc-html-stage.lc-html-contained > div[class^="ai-design-"]:not(:has(> section, > header, > footer, > main, > article, > aside, > nav, > div))',
+    '.lc-html-stage.lc-html-contained > div[class^="ai-design-"] > section',
+    '.lc-html-stage.lc-html-contained > div[class^="ai-design-"] > header',
+    '.lc-html-stage.lc-html-contained > div[class^="ai-design-"] > footer',
+    '.lc-html-stage.lc-html-contained > div[class^="ai-design-"] > main',
+    '.lc-html-stage.lc-html-contained > div[class^="ai-design-"] > article',
+    '.lc-html-stage.lc-html-contained > div[class^="ai-design-"] > aside',
+    '.lc-html-stage.lc-html-contained > div[class^="ai-design-"] > nav',
+    '.lc-html-stage.lc-html-contained > div[class^="ai-design-"] > div',
+].join(',');
+
+const CONTAINED_LAYOUT_CSS = [
+    '.lc-html-stage.lc-html-contained{--lc-stage-pad:max(16px,calc(50% - 624px));}',
+    '@media (min-width:640px){.lc-html-stage.lc-html-contained{--lc-stage-pad:max(24px,calc(50% - 616px));}}',
+    '@media (min-width:1024px){.lc-html-stage.lc-html-contained{--lc-stage-pad:max(32px,calc(50% - 608px));}}',
+    `${CONTAINED_LAYOUT_TARGETS}{box-sizing:border-box;padding-left:var(--lc-stage-pad);padding-right:var(--lc-stage-pad);}`,
+].join('');
+
 /**
  * Build a self-contained document for the preview iframe.
  *
@@ -83,20 +130,33 @@ function resolveViewportHeightUnits(css: string, viewportHeight: number): string
  * are evaluated against the iframe width, which matches the selected builder
  * viewport (desktop / tablet / mobile) instead of the whole browser window.
  */
-function buildPreviewDocument(html: string, css: string): string {
+function buildPreviewDocument(
+    html: string,
+    css: string,
+    baseFont: string,
+    containerWidth: 'contained' | 'boxed' | 'full'
+): string {
+    const applyContainedAutoPad = containerWidth === 'contained' && !hasCenteredLayoutContainer(css);
+    const stageClass = applyContainedAutoPad ? 'lc-html-stage lc-html-contained' : 'lc-html-stage';
+
     return [
         '<!DOCTYPE html>',
         '<html>',
         '<head>',
         '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        '<link rel="preconnect" href="https://fonts.googleapis.com">',
+        '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
+        '<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Tiro+Bangla:ital@0;1&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">',
         '<style>',
         'html,body{margin:0;padding:0;background:transparent;overflow:hidden;}',
+        `body{font-family:${escapeStyleFont(baseFont)};}`,
         '*,*::before,*::after{box-sizing:border-box;}',
         css,
+        applyContainedAutoPad ? CONTAINED_LAYOUT_CSS : '',
         '</style>',
         '</head>',
-        `<body>${html}</body>`,
+        `<body><div class="${stageClass}">${html}</div></body>`,
         '</html>',
     ].join('');
 }
@@ -105,10 +165,16 @@ export function HtmlBlock({ props, styles = {}, isEditor = false }: HtmlBlockCom
     const rawUniqueId = useId();
     const scopeId = `html-block-${rawUniqueId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
     const viewport = useBuilderStore((state) => state.viewport);
+    const pageFontFamily = useBuilderStore((state) => state.ast.settings?.fontFamily);
+    const themeFontFamily = useBuilderStore((state) => state.themeFontFamily);
+    const effectiveFont = escapeStyleFont(
+        pageFontFamily && pageFontFamily.trim() !== '' && pageFontFamily.trim() !== 'Inter'
+            ? pageFontFamily
+            : themeFontFamily
+    );
     const frameRef = useRef<HTMLIFrameElement | null>(null);
-    // Start tall enough to avoid a visible layout jump while the first
-    // measurement runs; the iframe shrinks to the real content height on load.
-    const [frameHeight, setFrameHeight] = useState(800);
+    // Start compact to avoid oversized blank whitespace while initial ResizeObserver measurement runs.
+    const [frameHeight, setFrameHeight] = useState(220);
 
     const inlineStyles: CSSProperties = {
         backgroundColor: styles.backgroundColor,
@@ -136,6 +202,11 @@ export function HtmlBlock({ props, styles = {}, isEditor = false }: HtmlBlockCom
 
     const sanitizedCss = useMemo(() => sanitizeCssForPreview(props.css || ''), [props.css]);
 
+    const containerWidth: 'contained' | 'boxed' | 'full' =
+        props.containerWidth === 'boxed' || props.containerWidth === 'full'
+            ? props.containerWidth
+            : 'contained';
+
     const hasContent = Boolean(sanitizedHtml.trim());
 
     const previewDocument = useMemo(
@@ -145,9 +216,11 @@ export function HtmlBlock({ props, styles = {}, isEditor = false }: HtmlBlockCom
                 resolveViewportHeightUnits(
                     sanitizedCss,
                     PREVIEW_VIEWPORT_HEIGHTS[viewport] ?? PREVIEW_VIEWPORT_HEIGHTS.desktop
-                )
+                ),
+                effectiveFont,
+                containerWidth
             ),
-        [sanitizedCss, sanitizedHtml, viewport]
+        [sanitizedCss, sanitizedHtml, viewport, effectiveFont, containerWidth]
     );
 
     const syncPreviewFrame = useCallback(() => {
@@ -183,9 +256,42 @@ export function HtmlBlock({ props, styles = {}, isEditor = false }: HtmlBlockCom
         if (!frame) return;
 
         let observer: ResizeObserver | null = null;
+        let boundDoc: Document | null = null;
+
+        const handlePreviewClick = (ev: MouseEvent) => {
+            if (isEditor) return;
+            const rawTarget = ev.target as { closest?: (selector: string) => Element | null } | null;
+            const btn = rawTarget?.closest ? rawTarget.closest('[data-lc-order-product-id]') : null;
+            if (!btn) return;
+
+            const linkedPid = Number.parseInt(btn.getAttribute('data-lc-order-product-id') || '0', 10);
+            if (!Number.isFinite(linkedPid) || linkedPid <= 0) return;
+
+            window.dispatchEvent(
+                new CustomEvent('landing-selection-updated', {
+                    detail: {
+                        productId: linkedPid,
+                        isFreeShipping: btn.getAttribute('data-is-free-shipping') === '1',
+                    },
+                })
+            );
+
+            const href = (btn.getAttribute('href') || '#cod-checkout').trim();
+            if (href.startsWith('#')) {
+                ev.preventDefault();
+                const targetEl = document.getElementById(href.slice(1));
+                if (targetEl) {
+                    targetEl.scrollIntoView({ behavior: 'smooth' });
+                }
+            }
+        };
 
         const attach = () => {
             observer?.disconnect();
+            if (boundDoc) {
+                boundDoc.removeEventListener('click', handlePreviewClick);
+                boundDoc = null;
+            }
             syncPreviewFrame();
 
             const doc = frame.contentDocument;
@@ -194,6 +300,10 @@ export function HtmlBlock({ props, styles = {}, isEditor = false }: HtmlBlockCom
                 observer.observe(doc.body);
                 observer.observe(doc.documentElement);
             }
+            if (doc && !isEditor) {
+                doc.addEventListener('click', handlePreviewClick);
+                boundDoc = doc;
+            }
         };
 
         frame.addEventListener('load', attach);
@@ -201,34 +311,48 @@ export function HtmlBlock({ props, styles = {}, isEditor = false }: HtmlBlockCom
 
         return () => {
             frame.removeEventListener('load', attach);
+            if (boundDoc) {
+                boundDoc.removeEventListener('click', handlePreviewClick);
+            }
             observer?.disconnect();
         };
-    }, [previewDocument, syncPreviewFrame]);
+    }, [previewDocument, syncPreviewFrame, isEditor]);
+
+    const iframeNode = (
+        <iframe
+            ref={frameRef}
+            title="Custom HTML/CSS preview"
+            srcDoc={previewDocument}
+            sandbox="allow-same-origin"
+            referrerPolicy="no-referrer"
+            scrolling="no"
+            style={{
+                width: '100%',
+                height: `${frameHeight}px`,
+                border: 0,
+                display: 'block',
+                overflow: 'hidden',
+            }}
+        />
+    );
 
     return (
         <section
             id={scopeId}
             style={inlineStyles}
             data-lc-el="html"
+            data-lc-container={containerWidth}
             className="lc-block-root w-full relative transition-all duration-150"
         >
             {/* Custom HTML Content or Placeholder */}
             {hasContent ? (
-                <iframe
-                    ref={frameRef}
-                    title="Custom HTML/CSS preview"
-                    srcDoc={previewDocument}
-                    sandbox="allow-same-origin"
-                    referrerPolicy="no-referrer"
-                    scrolling="no"
-                    style={{
-                        width: '100%',
-                        height: `${frameHeight}px`,
-                        border: 0,
-                        display: 'block',
-                        overflow: 'hidden',
-                    }}
-                />
+                containerWidth === 'boxed' ? (
+                    <div className="w-full max-w-7xl mx-auto px-4 @min-[640px]:px-6 @min-[1024px]:px-8">
+                        {iframeNode}
+                    </div>
+                ) : (
+                    iframeNode
+                )
             ) : isEditor ? (
                 <div className="max-w-2xl mx-auto my-2 p-4 border-2 border-dashed border-gray-300 rounded-xl bg-gray-50/80 text-center select-none">
                     <div className="w-9 h-9 mx-auto rounded-lg bg-gray-100 flex items-center justify-center text-gray-500 mb-2">

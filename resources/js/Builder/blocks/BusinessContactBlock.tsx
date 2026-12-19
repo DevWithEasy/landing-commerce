@@ -9,7 +9,7 @@ const layoutCss = `
 }`;
 
 export function BusinessContactBlock({ props, isEditor = false }: { props: BusinessContactBlockProps; isEditor?: boolean }) {
-    const accent = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(props.accentColor || '') ? props.accentColor : '#16a34a';
+    const accent = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(props.accentColor || '') ? props.accentColor : 'var(--lc-primary, #16a34a)';
     const cards = props.displayLayout !== 'list';
     const phone = safeContactPhone(props.phone);
     const email = safeContactEmail(props.email);
@@ -40,7 +40,22 @@ export function BusinessContactBlock({ props, isEditor = false }: { props: Busin
                 {links.length > 0 && <nav aria-label="Social and contact links" className="mt-5 flex flex-wrap gap-3">
                     {links.map(link => <a key={link.id} data-lc-el="link" href={safeContactWeb(link.url)} target="_blank" rel="noopener noreferrer" onClick={isEditor ? event => event.preventDefault() : undefined} className="break-words rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 underline-offset-2 hover:underline">{link.label}</a>)}
                 </nav>}
-                {isEditor && fields.length === 0 && links.length === 0 && <p className="text-sm text-slate-500">Content থেকে আপনার প্রকৃত যোগাযোগের তথ্য যোগ করুন।</p>}
+                {isEditor && fields.length === 0 && links.length === 0 && (
+                    <div className="space-y-3">
+                        <div className={`lc-business-contact-items ${cards ? 'lc-business-contact-cards' : 'lc-business-contact-list'}`}>
+                            {[
+                                { label: 'ফোন / হটলাইন', hint: 'Content থেকে আপনার প্রকৃত ফোন নম্বর যোগ করুন।' },
+                                { label: 'অফিস / দোকানের ঠিকানা', hint: 'Content থেকে আপনার প্রকৃত ঠিকানা ও সময়সূচি যোগ করুন।' },
+                            ].map((item) => (
+                                <div key={item.label} className={cards ? 'min-w-0 rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-4' : 'min-w-0 border-b border-dashed border-slate-300 py-3'}>
+                                    <div className="text-sm font-semibold text-slate-800">{item.label}</div>
+                                    <div className="mt-1 text-xs text-slate-500">{item.hint}</div>
+                                </div>
+                            ))}
+                        </div>
+                        <p className="text-xs text-slate-500">Content থেকে আপনার প্রকৃত যোগাযোগের তথ্য যোগ করুন।</p>
+                    </div>
+                )}
             </div>
         </section>
     );

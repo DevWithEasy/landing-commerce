@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { Block, BlockStyles, BlockType, ViewportMode } from '@/types/builder';
+import type { Block, BlockStyles, BlockType, PageSettings, ViewportMode } from '@/types/builder';
 
 /**
  * The builder always renders each device at its true design width. The visual
@@ -26,11 +26,135 @@ export const NON_CSS_STYLE_KEYS = new Set<string>([
     'buttonTextColor',
     'buttonBorderRadius',
     'buttonPulseAnimation',
+    'backgroundImageUrl',
+    'backgroundOverlayColor',
+    'backgroundOverlayOpacity',
+    'hoverBackgroundColor',
+    'hoverColor',
+    'hoverBorderColor',
+    'hoverBoxShadow',
+    'hoverTransform',
+    'transitionDuration',
+    'anchorId',
+    'entranceAnimation',
+    'animationDuration',
+    'animationDelay',
 ]);
+
+const SAFE_ANCHOR_ID_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
+const RESERVED_ANCHOR_IDS = new Set(['cod-checkout', 'landing-cod-form']);
+
+export function sanitizeAnchorId(value: unknown): string | undefined {
+    if (typeof value !== 'string') {
+        return undefined;
+    }
+    const clean = value.trim().replace(/^#+/, '');
+    if (!clean || RESERVED_ANCHOR_IDS.has(clean.toLowerCase()) || !SAFE_ANCHOR_ID_PATTERN.test(clean)) {
+        return undefined;
+    }
+    return clean;
+}
+
+export function normalizeAnchorIdInput(raw: string): string {
+    return raw
+        .trim()
+        .replace(/^#+/, '')
+        .replace(/\s+/g, '-')
+        .replace(/[^A-Za-z0-9_-]/g, '')
+        .slice(0, 64);
+}
+
+export interface PageAnchorSummary {
+    id: string;
+    blockId: string;
+    blockType: BlockType;
+}
+
+export function collectPageAnchors(blocks: Block[]): PageAnchorSummary[] {
+    const seen = new Set<string>();
+    const results: PageAnchorSummary[] = [];
+
+    const visit = (list: Block[]) => {
+        for (const blk of list) {
+            const anchor = sanitizeAnchorId(blk.styles?.anchorId);
+            if (anchor && !seen.has(anchor)) {
+                seen.add(anchor);
+                results.push({ id: anchor, blockId: blk.id, blockType: blk.type });
+            }
+            if (Array.isArray(blk.children) && blk.children.length > 0) {
+                visit(blk.children);
+            }
+        }
+    };
+
+    visit(blocks);
+    return results;
+}
 
 const SAFE_CSS_VALUE_PATTERN = /(?:expression\s*\(|@import|url\s*\(|javascript\s*:|behavior\s*:|-moz-binding|[;{}<>\\])/i;
 
 const ELEMENT_KEY_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
+
+const HEX_COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+export const LEGACY_DEFAULT_PAGE_PRIMARY_COLOR = '#16a34a';
+
+export function normalizeHexColor(value: unknown): string | undefined {
+    if (typeof value !== 'string') {
+        return undefined;
+    }
+
+    const trimmed = value.trim().toLowerCase();
+
+    return HEX_COLOR_PATTERN.test(trimmed) ? trimmed : undefined;
+}
+
+/**
+ * Resolve an explicit page-level primary color override from AST `settings`,
+ * returning `undefined` when the page should follow the active Store Theme.
+ */
+export function resolveExplicitPagePrimaryColor(settings?: PageSettings | null): string | undefined {
+    if (!settings) {
+        return undefined;
+    }
+
+    const source = settings.primaryColorSource;
+    if (source === 'theme') {
+        return undefined;
+    }
+
+    const hex = normalizeHexColor(settings.primaryColor);
+    if (!hex) {
+        return undefined;
+    }
+
+    if (source === 'custom') {
+        return hex;
+    }
+
+    return hex !== LEGACY_DEFAULT_PAGE_PRIMARY_COLOR ? hex : undefined;
+}
+
+/**
+ * Resolve the effective primary color shared identically across the Builder
+ * Canvas, Page Settings inspector, Preview, and Live page shells.
+ */
+export function resolveEffectivePagePrimaryColor(
+    settings?: PageSettings | null,
+    themePrimaryColor?: string | null
+): string {
+    const explicitPrimary = resolveExplicitPagePrimaryColor(settings);
+    if (explicitPrimary) {
+        return explicitPrimary;
+    }
+
+    const themeHex = normalizeHexColor(themePrimaryColor);
+    if (themeHex) {
+        return themeHex;
+    }
+
+    return normalizeHexColor(settings?.primaryColor) || LEGACY_DEFAULT_PAGE_PRIMARY_COLOR;
+}
 
 export function sanitizeStyleValue(value: unknown): string | undefined {
     if (value === undefined || value === null || typeof value === 'boolean') {
@@ -175,12 +299,144 @@ export function getBlockScopeClass(blockId: string): string {
     return `lc-scope-${blockId.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
 }
 
+const SAFE_MEDIA_IMAGE_URL_PATTERN = /^(?:\/(?!\/)|https?:\/\/)[^\s"'()<>{};\\]+$/i;
+
+export function sanitizeBackgroundImageUrl(value: unknown): string | undefined {
+    if (typeof value !== 'string') {
+        return undefined;
+    }
+
+    const trimmed = value.trim();
+    if (trimmed === '' || !SAFE_MEDIA_IMAGE_URL_PATTERN.test(trimmed)) {
+        return undefined;
+    }
+
+    if (/^(?:javascript|data|vbscript|file|about)\s*:/i.test(trimmed)) {
+        return undefined;
+    }
+
+    return trimmed;
+}
+
+function overlayColorWithOpacity(color: unknown, opacityValue: unknown): string | undefined {
+    const safeColor = sanitizeStyleValue(color);
+    if (!safeColor) {
+        return undefined;
+    }
+
+    const rawOpacity = opacityValue === undefined || opacityValue === '' ? 0.45 : Number(opacityValue);
+    if (!Number.isFinite(rawOpacity) || rawOpacity <= 0) {
+        return undefined;
+    }
+
+    const alpha = Math.min(1, Math.max(0, Math.round(rawOpacity * 100) / 100));
+    const hexMatch = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(safeColor);
+    if (hexMatch) {
+        const hex = hexMatch[1].length === 3
+            ? hexMatch[1].split('').map((ch) => ch + ch).join('')
+            : hexMatch[1];
+        const r = Number.parseInt(hex.slice(0, 2), 16);
+        const g = Number.parseInt(hex.slice(2, 4), 16);
+        const b = Number.parseInt(hex.slice(4, 6), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    const rgbMatch = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*[\d.]+)?\s*\)$/i.exec(safeColor);
+    if (rgbMatch) {
+        return `rgba(${rgbMatch[1]}, ${rgbMatch[2]}, ${rgbMatch[3]}, ${alpha})`;
+    }
+
+    return safeColor;
+}
+
+function buildBackgroundImageDeclarations(styles: Partial<BlockStyles> | undefined): string[] {
+    if (!styles) {
+        return [];
+    }
+
+    const imageUrl = sanitizeBackgroundImageUrl(styles.backgroundImageUrl);
+    if (!imageUrl) {
+        return [];
+    }
+
+    const overlay = overlayColorWithOpacity(styles.backgroundOverlayColor, styles.backgroundOverlayOpacity);
+    const backgroundImage = overlay
+        ? `linear-gradient(${overlay}, ${overlay}), url("${imageUrl}")`
+        : `url("${imageUrl}")`;
+
+    const size = sanitizeStyleValue(styles.backgroundSize) || 'cover';
+    const position = sanitizeStyleValue(styles.backgroundPosition) || 'center center';
+    const repeat = sanitizeStyleValue(styles.backgroundRepeat) || 'no-repeat';
+
+    return [
+        `background-image: ${backgroundImage} !important;`,
+        `background-size: ${size} !important;`,
+        `background-position: ${position} !important;`,
+        `background-repeat: ${repeat} !important;`,
+    ];
+}
+
+function buildHoverDeclarations(styles: Partial<BlockStyles> | undefined): string[] {
+    if (!styles) {
+        return [];
+    }
+
+    const declarations: string[] = [];
+    const bg = sanitizeStyleValue(styles.hoverBackgroundColor);
+    const color = sanitizeStyleValue(styles.hoverColor);
+    const border = sanitizeStyleValue(styles.hoverBorderColor);
+    const shadow = sanitizeStyleValue(styles.hoverBoxShadow);
+    const transform = sanitizeStyleValue(styles.hoverTransform);
+
+    if (bg) {
+        declarations.push(`background-color: ${bg} !important;`);
+        if (!sanitizeBackgroundImageUrl(styles.backgroundImageUrl)) {
+            declarations.push('background-image: none !important;');
+        }
+    }
+    if (color) {
+        declarations.push(`color: ${color} !important;`);
+    }
+    if (border) {
+        declarations.push(`border-color: ${border} !important;`);
+    }
+    if (shadow) {
+        declarations.push(`box-shadow: ${shadow} !important;`);
+    }
+    if (transform) {
+        declarations.push(`transform: ${transform} !important;`);
+    }
+
+    return declarations;
+}
+
+function buildTransitionDeclarations(styles: Partial<BlockStyles> | undefined, hasHover: boolean): string[] {
+    if (!styles) {
+        return [];
+    }
+
+    const explicitTransition = sanitizeStyleValue(styles.transition);
+    if (explicitTransition) {
+        return [];
+    }
+
+    const rawDuration = sanitizeStyleValue(styles.transitionDuration);
+    if (!hasHover && !rawDuration) {
+        return [];
+    }
+
+    const duration = rawDuration && /^(?:\d+(?:\.\d+)?)(?:ms|s)$/i.test(rawDuration) ? rawDuration : '200ms';
+    return [
+        `transition: background-color ${duration} ease, color ${duration} ease, border-color ${duration} ease, box-shadow ${duration} ease, transform ${duration} ease !important;`,
+    ];
+}
+
 function buildDeclarations(styles: Partial<BlockStyles> | undefined): string[] {
     if (!styles) {
         return [];
     }
 
-    return Object.entries(styles).flatMap(([property, value]) => {
+    const baseDeclarations = Object.entries(styles).flatMap(([property, value]) => {
         if (NON_CSS_STYLE_KEYS.has(property) || !/^[a-zA-Z][a-zA-Z0-9-]*$/.test(property)) {
             return [];
         }
@@ -210,6 +466,38 @@ function buildDeclarations(styles: Partial<BlockStyles> | undefined): string[] {
 
         return [`${cssProperty}: ${safeValue} !important;`];
     });
+
+    const hoverDecls = buildHoverDeclarations(styles);
+    return [
+        ...baseDeclarations,
+        ...buildBackgroundImageDeclarations(styles),
+        ...buildTransitionDeclarations(styles, hoverDecls.length > 0),
+    ];
+}
+
+const ENTRANCE_KEYFRAMES: Record<string, string> = {
+    'fade-in': '@keyframes lc-anim-fade-in { from { opacity: 0; } to { opacity: 1; } }',
+    'fade-up': '@keyframes lc-anim-fade-up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }',
+    'zoom-soft': '@keyframes lc-anim-zoom-soft { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }',
+    'slide-left': '@keyframes lc-anim-slide-left { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }',
+    'slide-right': '@keyframes lc-anim-slide-right { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }',
+};
+
+function buildEntranceAnimationRules(styles: Partial<BlockStyles> | undefined, roots: string[]): string[] {
+    const preset = styles?.entranceAnimation;
+    if (!preset || !ENTRANCE_KEYFRAMES[preset]) {
+        return [];
+    }
+
+    const rawDuration = sanitizeStyleValue(styles.animationDuration);
+    const rawDelay = sanitizeStyleValue(styles.animationDelay);
+    const duration = rawDuration && /^(?:\d+(?:\.\d+)?)(?:ms|s)$/i.test(rawDuration) ? rawDuration : '550ms';
+    const delay = rawDelay && /^(?:\d+(?:\.\d+)?)(?:ms|s)$/i.test(rawDelay) ? rawDelay : '0ms';
+
+    return [
+        ENTRANCE_KEYFRAMES[preset],
+        `${roots.join(', ')} { animation: lc-anim-${preset} ${duration} cubic-bezier(0.16, 1, 0.3, 1) ${delay} both !important; }`,
+    ];
 }
 
 /** Apply the same resolved root styles in the editor as the published CSS. */
@@ -219,21 +507,27 @@ export function buildRootStyleCss(block: Block): string {
     // Width/alignment belong to the canvas wrapper, as on the published page.
     delete styles.width;
     if (block.type === 'CodCheckoutBlock') {
-        for (const key of ['padding', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderColor', 'borderWidth', 'borderStyle', 'borderRadius', 'boxShadow'] as const) {
+        for (const key of ['padding', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderColor', 'borderWidth', 'borderStyle', 'borderRadius', 'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius', 'boxShadow'] as const) {
             delete styles[key];
         }
     }
     const declarations = buildDeclarations(styles);
+    const hoverDeclarations = buildHoverDeclarations(styles);
     const roots = [
         `${scope} > .lc-block-root`,
         `${scope} > [data-lc-preview-content] > .lc-block-root`,
         `${scope} > [data-lc-preview-content] > :not([data-lc-block-scope]) > .lc-block-root`,
     ];
     const rules = declarations.length ? [`${roots.join(', ')} { ${declarations.join(' ')} }`] : [];
+    rules.push(...buildEntranceAnimationRules(styles, roots));
+    if (hoverDeclarations.length) {
+        const hoverRoots = roots.map((root) => `${root}:hover`);
+        rules.push(`${hoverRoots.join(', ')} { ${hoverDeclarations.join(' ')} }`);
+    }
     if (block.type === 'CodCheckoutBlock') {
         const source = block.styles || {};
         const container = buildDeclarations({ padding: source.padding, paddingTop: source.paddingTop, paddingRight: source.paddingRight, paddingBottom: source.paddingBottom, paddingLeft: source.paddingLeft });
-        const card = buildDeclarations({ borderColor: source.borderColor, borderWidth: source.borderWidth, borderStyle: source.borderStyle, borderRadius: source.borderRadius, boxShadow: source.boxShadow });
+        const card = buildDeclarations({ borderColor: source.borderColor, borderWidth: source.borderWidth, borderStyle: source.borderStyle, borderRadius: source.borderRadius, borderTopLeftRadius: source.borderTopLeftRadius, borderTopRightRadius: source.borderTopRightRadius, borderBottomRightRadius: source.borderBottomRightRadius, borderBottomLeftRadius: source.borderBottomLeftRadius, boxShadow: source.boxShadow });
         if (container.length) rules.push(`${scope} [data-lc-el="container"] { ${container.join(' ')} }`);
         if (card.length) rules.push(`${scope} [data-lc-el="card"] { ${card.join(' ')} }`);
     }
@@ -262,17 +556,21 @@ export function buildElementStyleCss(
             return;
         }
 
-        const declarations = buildDeclarations(
-            resolveElementStyles(styles, element, viewport)
-        );
+        const resolvedElement = resolveElementStyles(styles, element, viewport);
+        const declarations = buildDeclarations(resolvedElement);
+        const hoverDeclarations = buildHoverDeclarations(resolvedElement);
 
-        if (declarations.length === 0) {
-            return;
+        if (declarations.length > 0) {
+            rules.push(
+                `[data-lc-block-scope="${scope}"] [data-lc-el="${element}"] { ${declarations.join(' ')} }`
+            );
         }
 
-        rules.push(
-            `[data-lc-block-scope="${scope}"] [data-lc-el="${element}"] { ${declarations.join(' ')} }`
-        );
+        if (hoverDeclarations.length > 0) {
+            rules.push(
+                `[data-lc-block-scope="${scope}"] [data-lc-el="${element}"]:hover { ${hoverDeclarations.join(' ')} }`
+            );
+        }
     });
 
     return rules.join('\n');

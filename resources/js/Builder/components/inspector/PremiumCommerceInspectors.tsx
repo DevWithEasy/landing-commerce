@@ -1,6 +1,7 @@
 import { useInspectorLabels } from './inspectorLabels';
 import { Plus, Trash2 } from 'lucide-react';
 import { MediaField } from '../MediaPickerModal';
+import { IconPickerControl } from '../controls';
 import { CtaDestinationControl } from '../CtaDestinationControl';
 import { safeContactPhone } from '../../blocks/businessContactLinks';
 import { whatsappNumber } from '../../blocks/ctaLinks';
@@ -231,18 +232,19 @@ export function FeatureBadgeListBlockInspector({
                     </select>
                 </div>
                 <div>
-                    <label className={labelClass}>{t("Icon")}</label>
-                    <select
+                    <IconPickerControl
+                        label={t("Icon")}
                         value={props.iconType || 'check'}
-                        onChange={(e) => onChange('iconType', e.target.value)}
-                        className={inputClass}
-                    >
-                        <option value="check">{t("Checkmark (✓)")}</option>
-                        <option value="shield">{t("Shield")}</option>
-                        <option value="truck">{t("Delivery Truck")}</option>
-                        <option value="star">{t("Star")}</option>
-                        <option value="sparkles">{t("Sparkles")}</option>
-                    </select>
+                        options={[
+                            { label: t("Checkmark"), value: 'check' },
+                            { label: t("Shield"), value: 'shield' },
+                            { label: t("Delivery Truck"), value: 'truck' },
+                            { label: t("Star"), value: 'star' },
+                            { label: t("Sparkles"), value: 'sparkles' },
+                        ]}
+                        onChange={(value) => onChange('iconType', value)}
+                        compact
+                    />
                 </div>
             </div>
 
@@ -522,19 +524,20 @@ export function AnnouncementBarBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>{t("Icon")}</label>
-                    <select
+                    <IconPickerControl
+                        label={t("Icon")}
                         value={props.icon || 'truck'}
-                        onChange={(e) => onChange('icon', e.target.value)}
-                        className={inputClass}
-                    >
-                        <option value="none">{t("None")}</option>
-                        <option value="truck">{t("Truck (Delivery)")}</option>
-                        <option value="sparkles">{t("Sparkles")}</option>
-                        <option value="flame">{t("Flame (Urgent)")}</option>
-                        <option value="tag">{t("Discount Tag")}</option>
-                        <option value="gift">{t("Gift")}</option>
-                    </select>
+                        options={[
+                            { label: t("None"), value: 'none' },
+                            { label: t("Truck (Delivery)"), value: 'truck' },
+                            { label: t("Sparkles"), value: 'sparkles' },
+                            { label: t("Flame (Urgent)"), value: 'flame' },
+                            { label: t("Discount Tag"), value: 'tag' },
+                            { label: t("Gift"), value: 'gift' },
+                        ]}
+                        onChange={(value) => onChange('icon', value)}
+                        compact
+                    />
                 </div>
             </div>
 
@@ -1015,18 +1018,19 @@ export function GuaranteeBannerBlockInspector({
                     </select>
                 </div>
                 <div>
-                    <label className={labelClass}>Seal Icon</label>
-                    <select
+                    <IconPickerControl
+                        label="Seal Icon"
                         value={props.icon || 'shield'}
-                        onChange={(e) => onChange('icon', e.target.value)}
-                        className={inputClass}
-                    >
-                        <option value="shield">{t("Shield Check")}</option>
-                        <option value="award">{t("Warranty Award")}</option>
-                        <option value="check">{t("Verified Check")}</option>
-                        <option value="refresh">{t("Easy Return")}</option>
-                        <option value="truck">{t("Fast Delivery")}</option>
-                    </select>
+                        options={[
+                            { label: t("Shield Check"), value: 'shield' },
+                            { label: t("Warranty Award"), value: 'award' },
+                            { label: t("Verified Check"), value: 'check' },
+                            { label: t("Easy Return"), value: 'refresh' },
+                            { label: t("Fast Delivery"), value: 'truck' },
+                        ]}
+                        onChange={(value) => onChange('icon', value)}
+                        compact
+                    />
                 </div>
             </div>
 
@@ -1464,23 +1468,24 @@ export function StatsCounterBlockInspector({
                             placeholder={t("Optional sub-caption")}
                             className={inputClass}
                         />
-                        <div className="flex items-center gap-2">
-                            <select
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 items-center">
+                            <IconPickerControl
+                                label={t("Metric Icon")}
                                 value={stat.icon || 'none'}
-                                onChange={(e) => updateStat(idx, 'icon', e.target.value)}
-                                className={inputClass}
-                                aria-label={t("Metric Icon")}
-                            >
-                                <option value="none">{t("No Icon")}</option>
-                                <option value="users">{t("Users")}</option>
-                                <option value="truck">{t("Truck")}</option>
-                                <option value="shield-check">{t("Shield Check")}</option>
-                                <option value="star">{t("Star")}</option>
-                                <option value="map-pin">{t("Map Pin")}</option>
-                                <option value="package">{t("Package")}</option>
-                                <option value="heart">{t("Heart")}</option>
-                                <option value="award">{t("Award")}</option>
-                            </select>
+                                options={[
+                                    { label: t("No Icon"), value: 'none' },
+                                    { label: t("Users"), value: 'users' },
+                                    { label: t("Truck"), value: 'truck' },
+                                    { label: t("Shield Check"), value: 'shield-check' },
+                                    { label: t("Star"), value: 'star' },
+                                    { label: t("Map Pin"), value: 'map-pin' },
+                                    { label: t("Package"), value: 'package' },
+                                    { label: t("Heart"), value: 'heart' },
+                                    { label: t("Award"), value: 'award' },
+                                ]}
+                                onChange={(value) => updateStat(idx, 'icon', value)}
+                                compact
+                            />
                             <label className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600">
                                 <input
                                     type="checkbox"

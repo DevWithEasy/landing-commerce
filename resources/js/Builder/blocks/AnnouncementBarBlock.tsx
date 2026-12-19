@@ -47,7 +47,7 @@ export function AnnouncementBarBlock({
 }: AnnouncementBarBlockComponentProps) {
     const bgColor = props.backgroundColor || '#0f172a';
     const textColor = props.textColor || '#ffffff';
-    const badgeBg = props.badgeBgColor || '#16a34a';
+    const badgeBg = props.badgeBgColor || 'var(--lc-primary, #16a34a)';
     const badgeText = props.badgeTextColor || '#ffffff';
 
     const inlineStyles: CSSProperties = {

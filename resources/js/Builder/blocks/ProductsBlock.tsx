@@ -6,6 +6,7 @@ import {
 } from '@/Shared/ProductQuickSelectModal';
 import { SafeImage } from '@/Shared/SafeImage';
 import { useBuilderStore } from '../stores/useBuilderStore';
+import { resolveEffectivePagePrimaryColor } from '../styleSystem';
 import type { Product } from '@/types';
 import type { BlockStyles, ProductsBlockProps } from '@/types/builder';
 import { getProductFallbackImage, isComboProduct } from './commerceComboHelpers';
@@ -36,7 +37,9 @@ export function ProductsBlock({
     isEditor = false,
 }: ProductsBlockComponentProps) {
     const availableProducts = useBuilderStore((state) => state.availableProducts);
-    const pagePrimaryColor = useBuilderStore((state) => state.ast.settings?.primaryColor);
+    const pageSettings = useBuilderStore((state) => state.ast.settings);
+    const themePrimaryColor = useBuilderStore((state) => state.themePrimaryColor);
+    const funnelSettings = useBuilderStore((state) => state.funnelSettings);
 
     const source = props.source || 'all';
     const categoryIds = useMemo(
@@ -51,12 +54,21 @@ export function ProductsBlock({
     const limit = Math.max(0, Number(props.limit || 0));
     const orderBy = props.orderBy || 'name';
     const order = props.order === 'desc' ? 'desc' : 'asc';
-    const accentColor = props.accentColor || styles.buttonBgColor || pagePrimaryColor || '#f96d16';
+    const accentColor =
+        props.accentColor ||
+        styles.buttonBgColor ||
+        resolveEffectivePagePrimaryColor(pageSettings, themePrimaryColor);
     const orderButtonText = props.orderButtonText || 'অর্ডার করুন';
     const loadMoreText = props.loadMoreText || 'আরও দেখুন';
+    const variant = (props.designVariant ?? '').trim();
+    const isMinimalCard = variant === 'minimal-card';
+    const isElevatedShadow = variant === 'elevated-shadow';
+    const isDarkStudio = variant === 'dark-studio';
+    const isGlassBadge = variant === 'glass-badge';
     const showCategoryTabs = Boolean(props.showCategoryTabs);
     const allCategoryTabLabel = props.allCategoryTabLabel || 'সবগুলো';
 
+    const [addedFeedbackId, setAddedFeedbackId] = useState<number | null>(null);
     const [activeCategoryId, setActiveCategoryId] = useState<number>(0);
     const [visibleCount, setVisibleCount] = useState<number>(limit > 0 ? limit : 9999);
     const [modalProduct, setModalProduct] = useState<Product | null>(null);
@@ -178,13 +190,28 @@ export function ProductsBlock({
 
     const dispatchSelectionPayload = (payload: QuickSelectCheckoutPayload) => {
         if (isEditor) return;
+        const checkoutEl = document.getElementById('cod-checkout');
+        const isMultiMode =
+            funnelSettings?.product_selection_mode === 'multiple' ||
+            checkoutEl?.getAttribute('data-selection-mode') === 'multiple';
+        const prodMatch = availableProducts.find((p) => p.id === payload.productId);
+
         window.dispatchEvent(
             new CustomEvent('landing-selection-updated', {
-                detail: payload,
+                detail: {
+                    ...payload,
+                    append: payload.append ?? isMultiMode,
+                    isFreeShipping:
+                        payload.isFreeShipping ?? Boolean(prodMatch?.is_free_shipping),
+                },
             })
         );
-        const checkoutEl = document.getElementById('cod-checkout');
-        if (checkoutEl) {
+        if (isMultiMode) {
+            setAddedFeedbackId(payload.productId);
+            window.setTimeout(() => {
+                setAddedFeedbackId((prev) => (prev === payload.productId ? null : prev));
+            }, 1800);
+        } else if (checkoutEl) {
             checkoutEl.scrollIntoView({ behavior: 'smooth' });
         }
     };
@@ -211,7 +238,9 @@ export function ProductsBlock({
         <section
             style={inlineStyles}
             data-lc-el="section"
-            className="lc-block-root w-full py-8 px-4 @min-[640px]:px-6 @min-[1024px]:px-8"
+            data-lc-product-source="1"
+            data-design-variant={variant || undefined}
+            className={`lc-block-root w-full py-8 px-4 @min-[640px]:px-6 @min-[1024px]:px-8 ${isDarkStudio ? 'bg-slate-950 text-white' : ''}`}
         >
             <div className="max-w-7xl mx-auto">
                 {(props.title || props.subtitle) && (
@@ -219,13 +248,13 @@ export function ProductsBlock({
                         {props.title && (
                             <h2
                                 data-lc-el="title"
-                                className="text-2xl @min-[640px]:text-3xl font-extrabold text-slate-900 tracking-tight"
+                                className={`text-2xl @min-[640px]:text-3xl font-extrabold tracking-tight ${isDarkStudio ? 'text-white' : 'text-slate-900'}`}
                             >
                                 {props.title}
                             </h2>
                         )}
                         {props.subtitle && (
-                            <p className="mt-1.5 text-sm text-slate-600 max-w-2xl mx-auto">
+                            <p className={`mt-1.5 text-sm max-w-2xl mx-auto ${isDarkStudio ? 'text-slate-300' : 'text-slate-600'}`}>
                                 {props.subtitle}
                             </p>
                         )}
@@ -317,9 +346,19 @@ export function ProductsBlock({
                                     <article
                                         key={prod.id}
                                         data-lc-el="card"
-                                        className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs transition hover:shadow-md"
+                                        className={`group flex flex-col overflow-hidden transition duration-300 ${
+                                            isDarkStudio
+                                                ? 'rounded-2xl border border-slate-800 bg-slate-900 shadow-lg hover:border-primary-500'
+                                                : isElevatedShadow
+                                                  ? 'rounded-3xl border border-slate-100 bg-white shadow-lg hover:-translate-y-1 hover:shadow-2xl'
+                                                  : isMinimalCard
+                                                    ? 'rounded-2xl border border-transparent bg-slate-50/80 hover:bg-white hover:shadow-md'
+                                                    : isGlassBadge
+                                                      ? 'rounded-2xl border border-white/70 bg-white/80 backdrop-blur-md shadow-md hover:shadow-xl'
+                                                      : 'rounded-2xl border border-slate-200 bg-white shadow-2xs hover:shadow-md'
+                                        }`}
                                     >
-                                        <div className="relative aspect-square w-full overflow-hidden bg-slate-100">
+                                        <div className={`relative aspect-square w-full overflow-hidden ${isDarkStudio ? 'bg-slate-800' : 'bg-slate-100'}`}>
                                             <SafeImage
                                                 src={imgUrl}
                                                 alt={prod.title}
@@ -335,15 +374,20 @@ export function ProductsBlock({
                                                     -{discountPct}%
                                                 </span>
                                             )}
+                                            {isGlassBadge && props.showPrice !== false && (
+                                                <span className="absolute bottom-2.5 right-2.5 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-extrabold text-slate-900 shadow-sm backdrop-blur-md">
+                                                    ৳{effPrice.toLocaleString()}
+                                                </span>
+                                            )}
                                         </div>
 
                                         <div className="flex flex-1 flex-col p-3.5">
-                                            <h3 className="text-sm font-bold text-slate-900 line-clamp-2 leading-snug">
+                                            <h3 className={`text-sm font-bold line-clamp-2 leading-snug ${isDarkStudio ? 'text-white' : 'text-slate-900'}`}>
                                                 {prod.title}
                                             </h3>
 
                                             {props.showDescription && prod.description && (
-                                                <p className="mt-1 text-xs text-slate-500 line-clamp-2">
+                                                <p className={`mt-1 text-xs line-clamp-2 ${isDarkStudio ? 'text-slate-300' : 'text-slate-500'}`}>
                                                     {prod.description.replace(/<[^>]+>/g, '')}
                                                 </p>
                                             )}
@@ -374,7 +418,11 @@ export function ProductsBlock({
                                                     className="w-full py-2.5 @min-[640px]:py-3 px-4 rounded-xl text-xs @min-[640px]:text-sm font-bold text-white shadow-sm hover:shadow-md transition hover:opacity-95 active:scale-[0.99] inline-flex items-center justify-center gap-1.5 cursor-pointer"
                                                 >
                                                     <ShoppingBag className="w-4 h-4 shrink-0" />
-                                                    <span>{orderButtonText}</span>
+                                                    <span>
+                                                        {addedFeedbackId === prod.id
+                                                            ? '✓ অর্ডারে যোগ হয়েছে'
+                                                            : orderButtonText}
+                                                    </span>
                                                 </button>
                                             </div>
                                         </div>

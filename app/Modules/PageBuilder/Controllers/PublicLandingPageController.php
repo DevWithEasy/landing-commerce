@@ -104,32 +104,52 @@ class PublicLandingPageController extends Controller
             'landingPage' => $landingPage,
             'product' => $linkedProducts->first() ?? $landingPage->product,
             'products' => $linkedProducts,
+            'isPreview' => $isPreview,
         ];
 
         // A previously published revision without an explicit color used the store CTA as a
-        // fallback. Presets must not silently recolor those existing campaign revisions.
-        $astPrimary = $ast['settings']['primaryColor'] ?? null;
-        if (! is_string($astPrimary) || preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i', trim($astPrimary)) !== 1) {
-            $undoRaw = app(SettingsService::class)->get(UndoIndustryThemePresetAction::CAMPAIGN_UNDO_FALLBACK_KEY);
+        // fallback. Presets must not silently recolor existing *live* campaign revisions,
+        // while Admin Preview (?preview=1) always mirrors the live Builder Canvas tokens.
+        $settingsService = app(SettingsService::class);
+        $astPrimary = $settingsService->resolveExplicitAstPrimaryColor(
+            is_array($ast['settings'] ?? null) ? $ast['settings'] : []
+        );
+        $legacyFont = null;
+        if (! $isPreview) {
+            $undoRaw = $settingsService->get(UndoIndustryThemePresetAction::CAMPAIGN_UNDO_FALLBACK_KEY);
             $undoRanges = is_string($undoRaw) ? json_decode($undoRaw, true) : null;
             if (is_array($undoRanges) && array_is_list($undoRanges)) {
                 foreach ($undoRanges as $range) {
                     if (is_array($range) && is_int($range['from'] ?? null) && is_int($range['until'] ?? null) && $revision->id >= $range['from'] && $revision->id <= $range['until'] && is_string($range['color'] ?? null) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i', $range['color'])) {
-                        $context['themePrimaryColor'] = strtolower($range['color']);
+                        if ($astPrimary === null) {
+                            $context['themePrimaryColor'] = strtolower($range['color']);
+                        }
+                        if (is_string($range['font'] ?? null) && trim($range['font']) !== '') {
+                            $legacyFont = trim($range['font']);
+                        }
                         break;
                     }
                 }
             }
-            $raw = app(SettingsService::class)->get(ApplyIndustryThemePresetAction::LEGACY_CAMPAIGN_KEY);
+            $raw = $settingsService->get(ApplyIndustryThemePresetAction::LEGACY_CAMPAIGN_KEY);
             $history = is_string($raw) ? json_decode($raw, true) : null;
-            if (! isset($context['themePrimaryColor']) && is_array($history) && array_is_list($history)) {
+            if (is_array($history) && array_is_list($history)) {
                 foreach ($history as $entry) {
                     if (is_array($entry) && is_int($entry['until'] ?? null) && $revision->id <= $entry['until'] && is_string($entry['color'] ?? null) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i', $entry['color'])) {
-                        $context['themePrimaryColor'] = strtolower($entry['color']);
+                        if (! isset($context['themePrimaryColor']) && $astPrimary === null) {
+                            $context['themePrimaryColor'] = strtolower($entry['color']);
+                        }
+                        if ($legacyFont === null && is_string($entry['font'] ?? null) && trim($entry['font']) !== '') {
+                            $legacyFont = trim($entry['font']);
+                        }
                         break;
                     }
                 }
             }
+        }
+
+        if (! isset($context['themePrimaryColor']) && $astPrimary === null) {
+            $context['themePrimaryColor'] = $settingsService->resolveBuilderPrimaryColor();
         }
 
         $renderedBlocksHtml = $renderer->renderAst($ast, $context);
@@ -147,9 +167,12 @@ class PublicLandingPageController extends Controller
             ? $context['themePrimaryColor']
             : (is_string($astPrimary) ? $astPrimary : null);
         $resolvedTokens = app(SettingsService::class)->resolveBuilderThemeTokens($tokenPrimary);
+        $bodyFont = $legacyFont ?? $resolvedTokens['bodyFont'];
         $themeTokens = [
             'primaryColor' => $resolvedTokens['primaryColor'],
             'primarySoft' => $resolvedTokens['primarySoft'],
+            'headingFont' => $bodyFont,
+            'bodyFont' => $bodyFont,
         ];
 
         $trackingService = app(TrackingService::class);

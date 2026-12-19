@@ -8,7 +8,7 @@ const layoutCss = `
 }`;
 
 export function ProductSpecificationsBlock({ props, isEditor = false }: { props: ProductSpecificationsBlockProps; isEditor?: boolean }) {
-    const accent = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(props.accentColor || '') ? props.accentColor : '#16a34a';
+    const accent = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(props.accentColor || '') ? props.accentColor : 'var(--lc-primary, #16a34a)';
     const rows = (Array.isArray(props.specRows) ? props.specRows : []).filter((row) =>
         row && row.visible !== false && (isEditor || (typeof row.label === 'string' && row.label.trim() !== '' && typeof row.value === 'string' && row.value.trim() !== ''))
     );

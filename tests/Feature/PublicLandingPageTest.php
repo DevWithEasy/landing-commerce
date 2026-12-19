@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Models\LandingPageRevision;
+use App\Modules\Settings\Actions\ApplyIndustryThemePresetAction;
+use App\Modules\Settings\Services\SettingsService;
 use Database\Seeders\BangladeshGeographicSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -419,4 +421,140 @@ test('published landing page shell prints universal lc theme tokens and containe
 
     // The page shell provides the same container-query context as the Builder Canvas.
     $response->assertSee('container-type: inline-size', false);
+    $response->assertSee('class="lc-theme-scope', false);
+});
+
+test('published landing page inherits store theme font unless overridden by explicit page font', function () {
+    app(SettingsService::class)->set('theme.font_family', 'Tiro Bangla, serif', 'theme');
+
+    $inheritedPage = LandingPage::create([
+        'title' => 'Inherited Font Page',
+        'slug' => 'inherited-font-page',
+        'status' => 'published',
+    ]);
+    $inheritedRev = LandingPageRevision::create([
+        'landing_page_id' => $inheritedPage->id,
+        'revision_number' => 1,
+        'ast_content' => [
+            'version' => 1,
+            'settings' => ['primaryColor' => '#16a34a', 'fontFamily' => 'Inter'],
+            'blocks' => [['id' => 'b1', 'type' => 'TextBlock', 'props' => ['content' => 'Font test']]],
+        ],
+    ]);
+    $inheritedPage->update(['published_revision_id' => $inheritedRev->id]);
+
+    $this->get('/p/inherited-font-page')
+        ->assertOk()
+        ->assertSee('--lc-body-font: Tiro Bangla, serif;', false)
+        ->assertSee('font-family: Tiro Bangla, serif !important;', false);
+
+    $customPage = LandingPage::create([
+        'title' => 'Custom Font Page',
+        'slug' => 'custom-font-page',
+        'status' => 'published',
+    ]);
+    $customRev = LandingPageRevision::create([
+        'landing_page_id' => $customPage->id,
+        'revision_number' => 1,
+        'ast_content' => [
+            'version' => 1,
+            'settings' => ['primaryColor' => '#16a34a', 'fontFamily' => "'Hind Siliguri', sans-serif"],
+            'blocks' => [['id' => 'b2', 'type' => 'TextBlock', 'props' => ['content' => 'Override test']]],
+        ],
+    ]);
+    $customPage->update(['published_revision_id' => $customRev->id]);
+
+    $this->get('/p/custom-font-page')
+        ->assertOk()
+        ->assertSee('font-family: \'Hind Siliguri\', sans-serif !important;', false);
+});
+
+test('landing page preview and live routes inherit store theme primary color for legacy default and theme-sourced pages while respecting custom overrides', function () {
+    $admin = User::factory()->create(['role' => 'super_admin']);
+    $settingsService = app(SettingsService::class);
+    $settingsService->saveStorefrontColors(['cta' => '#db2777']);
+
+    // 1. Legacy page whose AST baked `#16a34a` without `primaryColorSource`
+    $legacyPage = LandingPage::create([
+        'title' => 'Legacy Theme Inherit',
+        'slug' => 'legacy-theme-inherit',
+        'product_id' => $this->product->id,
+        'status' => 'published',
+    ]);
+    $legacyRev = LandingPageRevision::create([
+        'landing_page_id' => $legacyPage->id,
+        'revision_number' => 1,
+        'ast_content' => [
+            'version' => 1,
+            'settings' => ['primaryColor' => '#16a34a', 'fontFamily' => ''],
+            'blocks' => [['id' => 'ps1', 'type' => 'ProductSelectorBlock', 'props' => []]],
+        ],
+    ]);
+    $legacyPage->update(['published_revision_id' => $legacyRev->id]);
+
+    $this->actingAs($admin)
+        ->get('/p/legacy-theme-inherit?preview=1')
+        ->assertOk()
+        ->assertSee('--primary-color: #db2777;', false)
+        ->assertSee('--lc-primary: #db2777;', false);
+
+    auth()->logout();
+
+    $this->get('/p/legacy-theme-inherit')
+        ->assertOk()
+        ->assertSee('--primary-color: #db2777;', false)
+        ->assertSee('--lc-primary: #db2777;', false);
+
+    // Even if a preset freeze entry exists for live campaigns, admin preview still mirrors live store theme
+    $settingsService->set(ApplyIndustryThemePresetAction::LEGACY_CAMPAIGN_KEY, json_encode([
+        ['until' => $legacyRev->id, 'color' => '#f96d16', 'font' => 'Hind Siliguri, Inter, sans-serif'],
+    ]), 'appearance');
+
+    $this->actingAs($admin)
+        ->get('/p/legacy-theme-inherit?preview=1')
+        ->assertOk()
+        ->assertSee('--primary-color: #db2777;', false)
+        ->assertSee('--lc-primary: #db2777;', false);
+
+    auth()->logout();
+
+    $this->get('/p/legacy-theme-inherit')
+        ->assertOk()
+        ->assertSee('--primary-color: #f96d16;', false)
+        ->assertSee('--lc-primary: #f96d16;', false);
+
+    // 2. Explicitly custom `#16a34a` with primaryColorSource=custom overrides Store Theme everywhere
+    $customPage = LandingPage::create([
+        'title' => 'Explicit Green Override',
+        'slug' => 'explicit-green-override',
+        'product_id' => $this->product->id,
+        'status' => 'published',
+    ]);
+    $customRev = LandingPageRevision::create([
+        'landing_page_id' => $customPage->id,
+        'revision_number' => 1,
+        'ast_content' => [
+            'version' => 1,
+            'settings' => [
+                'primaryColor' => '#16a34a',
+                'primaryColorSource' => 'custom',
+                'fontFamily' => '',
+            ],
+            'blocks' => [['id' => 'ps2', 'type' => 'ProductSelectorBlock', 'props' => []]],
+        ],
+    ]);
+    $customPage->update(['published_revision_id' => $customRev->id]);
+
+    $this->actingAs($admin)
+        ->get('/p/explicit-green-override?preview=1')
+        ->assertOk()
+        ->assertSee('--primary-color: #16a34a;', false)
+        ->assertSee('--lc-primary: #16a34a;', false);
+
+    auth()->logout();
+
+    $this->get('/p/explicit-green-override')
+        ->assertOk()
+        ->assertSee('--primary-color: #16a34a;', false)
+        ->assertSee('--lc-primary: #16a34a;', false);
 });

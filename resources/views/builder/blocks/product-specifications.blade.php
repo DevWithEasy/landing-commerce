@@ -7,7 +7,7 @@
     $title = is_string($props['title'] ?? null) ? $props['title'] : '';
     $description = is_string($props['description'] ?? null) ? $props['description'] : '';
     $rawAccent = $props['accentColor'] ?? null;
-    $accent = is_string($rawAccent) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $rawAccent) ? $rawAccent : '#16a34a';
+    $accent = is_string($rawAccent) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $rawAccent) ? $rawAccent : 'var(--lc-primary, #16a34a)';
 @endphp
 <section {!! $styleAttribute !!} class="lc-block-root lc-specifications-root w-full">
     <style>

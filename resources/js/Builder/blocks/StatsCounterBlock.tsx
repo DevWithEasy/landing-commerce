@@ -36,7 +36,7 @@ function renderStatIcon(icon: StatCounterIcon | undefined, accentColor: string):
 export function StatsCounterBlock({ props, styles = {} }: StatsCounterBlockComponentProps) {
     const layout = props.layout || 'cards';
     const columns = props.columns || 3;
-    const accentColor = props.accentColor || '#16a34a';
+    const accentColor = props.accentColor || 'var(--lc-primary, #16a34a)';
     const cardBgColor = props.cardBgColor || '#ffffff';
     const cardBorderColor = props.cardBorderColor || '#e2e8f0';
     const labelColor = props.labelColor || '#0f172a';

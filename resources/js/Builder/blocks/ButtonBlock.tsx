@@ -46,8 +46,8 @@ export function ButtonBlock({ props, styles = {}, isEditor = false }: ButtonBloc
 
     const widthClass = props.width === 'full' ? 'w-full' : 'inline-flex';
     const variant = props.variant || 'solid';
-    const baseBg = props.backgroundColor || styles.buttonBgColor || '#16a34a';
-    const gradientEnd = props.gradientEndColor || '#059669';
+    const baseBg = props.backgroundColor || styles.buttonBgColor || 'var(--lc-primary, #16a34a)';
+    const gradientEnd = props.gradientEndColor || `color-mix(in srgb, ${baseBg} 80%, #000000)`;
     const rawTextColor = props.textColor || styles.buttonTextColor || '#ffffff';
     const effectiveTextColor =
         variant === 'outline' && rawTextColor.toLowerCase() === '#ffffff' ? baseBg : rawTextColor;
@@ -114,7 +114,7 @@ export function ButtonBlock({ props, styles = {}, isEditor = false }: ButtonBloc
         <span className="inline-flex flex-col items-center justify-center leading-tight">
             <span className="inline-flex items-center justify-center gap-2">
                 {iconNode && iconPosition === 'left' && iconNode}
-                <span>{props.text ?? 'Order Now'}</span>
+                <span data-lc-inline="text">{props.text ?? 'Order Now'}</span>
                 {iconNode && iconPosition === 'right' && iconNode}
             </span>
             {props.subText && (

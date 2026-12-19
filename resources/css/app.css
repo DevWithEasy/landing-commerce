@@ -93,6 +93,22 @@ select:not([multiple]):not([size]) {
     padding-right: 0.75rem;
 }
 
+/* Scope dynamic Tailwind primary-* utilities inside the Builder Canvas, Template Preview, and
+   published Landing Pages to follow `--lc-primary` without altering Admin Chrome. */
+.lc-theme-scope {
+    --color-primary-50: color-mix(in srgb, var(--lc-primary, #f96d16) 7%, #ffffff);
+    --color-primary-100: color-mix(in srgb, var(--lc-primary, #f96d16) 15%, #ffffff);
+    --color-primary-200: color-mix(in srgb, var(--lc-primary, #f96d16) 28%, #ffffff);
+    --color-primary-300: color-mix(in srgb, var(--lc-primary, #f96d16) 45%, #ffffff);
+    --color-primary-400: color-mix(in srgb, var(--lc-primary, #f96d16) 70%, #ffffff);
+    --color-primary-500: var(--lc-primary, #f96d16);
+    --color-primary-600: var(--lc-primary, #f96d16);
+    --color-primary-700: color-mix(in srgb, var(--lc-primary, #f96d16) 85%, #000000);
+    --color-primary-800: color-mix(in srgb, var(--lc-primary, #f96d16) 70%, #000000);
+    --color-primary-900: color-mix(in srgb, var(--lc-primary, #f96d16) 55%, #000000);
+    --color-primary-950: color-mix(in srgb, var(--lc-primary, #f96d16) 35%, #000000);
+}
+
 @layer components {
     .btn-primary {
         @apply inline-flex items-center justify-center gap-2 h-11 px-6 rounded-lg bg-cta hover:bg-cta-hover text-cta-text text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-cta/25 disabled:opacity-50 disabled:cursor-not-allowed;

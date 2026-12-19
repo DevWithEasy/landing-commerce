@@ -549,8 +549,8 @@ final class IndustryThemePresets
                 'techpulse_gadgets' => ['bento_split', 'icon_pills', 'three_column_mini', 'accent_bar', 'tech_spec', 'left_sidebar', 'brand_banner', 'grid', 'spec_first_wide', 'tabs', 'two_column_classic'],
                 'silicon_pc' => ['bento_split', 'icon_pills', 'full_strip', 'accent_bar', 'tech_spec', 'compact_catalog', 'compact_breadcrumb', 'list', 'spec_first_wide', 'stacked_cards', 'compact_boxed'],
                 'freshmart_grocery' => ['sidebar_mega_hero', 'grid_cards', 'asymmetric_showcase', 'classic', 'grocery_quick_qty', 'left_sidebar', 'brand_banner', 'grid', 'split_gallery', 'accordion', 'two_column_classic'],
-                'bloom_cosmetics' => ['boxed_slider', 'circle_story', 'asymmetric_showcase', 'centered', 'editorial_minimal', 'top_filter_bar', 'clean_minimal_header', 'grid', 'editorial_stacked', 'stacked_cards', 'express_single_column'],
-                'bazaar_cod' => ['compact_flash_hero', 'icon_pills', 'full_strip', 'accent_bar', 'bazaar_express', 'top_filter_bar', 'compact_breadcrumb', 'grid', 'split_gallery', 'accordion', 'express_single_column'],
+                'bloom_cosmetics' => ['boxed_slider', 'circle_story', 'asymmetric_showcase', 'centered', 'editorial_minimal', 'top_filter_bar', 'clean_minimal_header', 'grid', 'editorial_stacked', 'stacked_cards', 'two_column_classic'],
+                'bazaar_cod' => ['compact_flash_hero', 'icon_pills', 'full_strip', 'accent_bar', 'bazaar_express', 'top_filter_bar', 'compact_breadcrumb', 'grid', 'split_gallery', 'accordion', 'two_column_classic'],
             ];
             [$hero, $category, $promo, $heading, $card, $shop, $shopHeader, $view, $detail, $tabs, $checkout] = $layouts[$preset['id']];
             $preset['homepage'] = ['hero_layout' => $hero, 'category_layout' => $category, 'promo_layout' => $promo, 'section_heading_style' => $heading];

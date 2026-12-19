@@ -25,7 +25,18 @@ export function ImageGalleryBlock({ props, isEditor = false }: { props: ImageGal
                     {image.caption && <figcaption data-lc-el="caption" className="break-words pt-2 text-sm text-slate-600">{image.caption}</figcaption>}
                 </figure>)}
             </div>}
-            {isEditor && images.length === 0 && <p className="mt-5 text-sm text-slate-500">Content → Images থেকে ছবি যোগ করুন।</p>}
+            {isEditor && images.length === 0 && (
+                <div className="mt-5 space-y-3">
+                    <div className="lc-gallery-grid" style={{ '--gallery-mobile': mobile, '--gallery-tablet': tablet, '--gallery-desktop': desktop, '--gallery-gap': `${gap}px` } as CSSProperties}>
+                        {[1, 2, 3].map((slot) => (
+                            <div key={slot} className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-slate-400" style={{ aspectRatio: ratio }}>
+                                <span className="text-xs font-semibold text-slate-500">ছবি {slot}</span>
+                            </div>
+                        ))}
+                    </div>
+                    <p className="text-xs text-slate-500">Content → Images থেকে ছবি যোগ করুন।</p>
+                </div>
+            )}
         </div>
     </section>;
 }

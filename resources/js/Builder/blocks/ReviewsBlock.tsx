@@ -222,7 +222,7 @@ export function ReviewsBlock({ props, styles = {} }: ReviewsBlockComponentProps)
                                     {review.verifiedPurchase === true && (
                                         <div
                                             data-lc-el="verified"
-                                            className={`inline-flex items-center space-x-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold ${
+                                            className={`inline-flex items-center space-x-1 rounded-full bg-primary-50 text-primary-700 text-[10px] font-semibold ${
                                                 isCompactStrip ? 'px-2 py-0.5 shrink-0' : 'px-2 py-0.5'
                                             }`}
                                         >

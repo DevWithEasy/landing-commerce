@@ -11,6 +11,20 @@
     $allCategoryTabLabel = (string) ($props['allCategoryTabLabel'] ?? 'সবগুলো');
     $orderButtonText = (string) ($props['orderButtonText'] ?? 'অর্ডার করুন');
     $loadMoreText = (string) ($props['loadMoreText'] ?? 'আরও দেখুন');
+    $designVariant = trim((string) ($props['designVariant'] ?? ''));
+    $isMinimalCard = $designVariant === 'minimal-card';
+    $isElevatedShadow = $designVariant === 'elevated-shadow';
+    $isDarkStudio = $designVariant === 'dark-studio';
+    $isGlassBadge = $designVariant === 'glass-badge';
+    $cardVariantClasses = $isDarkStudio
+        ? 'rounded-2xl border border-slate-800 bg-slate-900 shadow-lg hover:border-primary-500 text-white'
+        : ($isElevatedShadow
+            ? 'rounded-3xl border border-slate-100 bg-white shadow-lg hover:-translate-y-1 hover:shadow-2xl'
+            : ($isMinimalCard
+                ? 'rounded-2xl border border-transparent bg-slate-50/80 hover:bg-white hover:shadow-md'
+                : ($isGlassBadge
+                    ? 'rounded-2xl border border-white/70 bg-white/80 backdrop-blur-md shadow-md hover:shadow-xl'
+                    : 'rounded-2xl border border-slate-200 bg-white shadow-2xs hover:shadow-md')));
     $themeFallback = is_string($context['themePrimaryColor'] ?? null) ? $context['themePrimaryColor'] : '#16a34a';
     $accentColor = $cleanCss($props['accentColor'] ?? ($styles['buttonBgColor'] ?? $themeFallback), $themeFallback);
 
@@ -81,6 +95,7 @@
                 'id' => (int) $p->id,
                 'title' => (string) $p->title,
                 'image' => $imgUrl,
+                'is_free_shipping' => (bool) ($p->is_free_shipping ?? false),
                 'is_combo' => $isCombo,
                 'pack_size' => $packSize,
                 'colors' => $colors,
@@ -106,7 +121,7 @@
     }
 @endphp
 
-<section id="{{ $id }}" {!! $styleAttribute !!} data-lc-el="section" data-lc-products-block="{{ $id }}" data-lc-products-limit="{{ $limit }}" data-lc-products-accent="{{ e($accentColor) }}" data-lc-products-btn-text="{{ e($orderButtonText) }}" class="lc-block-root w-full py-8 px-4 sm:px-6 lg:px-8">
+<section id="{{ $id }}" {!! $styleAttribute !!} data-lc-el="section" data-lc-product-source="1" data-lc-products-block="{{ $id }}" data-lc-products-limit="{{ $limit }}" data-lc-products-accent="{{ e($accentColor) }}" data-lc-products-btn-text="{{ e($orderButtonText) }}" class="lc-block-root w-full py-8 px-4 sm:px-6 lg:px-8">
     <div class="max-w-7xl mx-auto">
         @if($title !== '' || $subtitle !== '')
             <div class="text-center mb-6">
@@ -172,8 +187,8 @@
                             : '';
                         $needsQuickSelect = isset($quickSelectMeta[$item->id]);
                     @endphp
-                    <article data-lc-el="card" data-lc-product-card-idx="{{ $idx }}" data-lc-product-cats="{{ e($catIdCsv) }}" class="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs transition hover:shadow-md {{ $isInitiallyHidden ? 'hidden' : '' }}">
-                        <div class="relative aspect-square w-full overflow-hidden bg-slate-100">
+                    <article data-lc-el="card" @if($designVariant !== '') data-design-variant="{{ e($designVariant) }}" @endif data-lc-product-card-idx="{{ $idx }}" data-lc-product-cats="{{ e($catIdCsv) }}" class="group flex flex-col overflow-hidden transition duration-300 {{ $cardVariantClasses }} {{ $isInitiallyHidden ? 'hidden' : '' }}">
+                        <div class="relative aspect-square w-full overflow-hidden {{ $isDarkStudio ? 'bg-slate-800' : 'bg-slate-100' }}">
                             @if($imgUrl)
                                 <img src="{{ e($imgUrl) }}" alt="{{ e($item->title) }}" loading="lazy" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
                             @else
@@ -189,15 +204,20 @@
                                     -{{ $discountPct }}%
                                 </span>
                             @endif
+                            @if($isGlassBadge && $showPrice)
+                                <span class="absolute bottom-2.5 right-2.5 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-extrabold text-slate-900 shadow-sm backdrop-blur-md">
+                                    ৳{{ number_format($effPrice, 0) }}
+                                </span>
+                            @endif
                         </div>
 
                         <div class="flex flex-1 flex-col p-3.5">
-                            <h3 class="text-sm font-bold text-slate-900 line-clamp-2 leading-snug">
+                            <h3 class="text-sm font-bold line-clamp-2 leading-snug {{ $isDarkStudio ? 'text-white' : 'text-slate-900' }}">
                                 {{ $item->title }}
                             </h3>
 
                             @if($showDescription && !empty($item->description))
-                                <p class="mt-1 text-xs text-slate-500 line-clamp-2">
+                                <p class="mt-1 text-xs line-clamp-2 {{ $isDarkStudio ? 'text-slate-300' : 'text-slate-500' }}">
                                     {{ \Illuminate\Support\Str::limit(strip_tags((string) $item->description), 90) }}
                                 </p>
                             @endif
@@ -229,6 +249,7 @@
                                     <a href="#cod-checkout"
                                        data-lc-el="button"
                                        data-lc-order-product-id="{{ $item->id }}"
+                                       data-is-free-shipping="{{ !empty($item->is_free_shipping) ? '1' : '0' }}"
                                        style="background-color: {{ e($accentColor) }};"
                                        class="flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 sm:py-3 px-4 text-xs sm:text-sm font-bold text-white shadow-sm hover:shadow-md transition hover:opacity-95 cursor-pointer">
                                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
@@ -660,6 +681,9 @@
                                     comboSummary = prodMeta.pack_size + ' Pcs Combo: ' + names + (selectedSize ? ' | Size: ' + selectedSize : '');
                                 }
 
+                                var checkoutEl = document.getElementById('cod-checkout');
+                                var isMultiMode = checkoutEl ? checkoutEl.getAttribute('data-selection-mode') === 'multiple' : false;
+
                                 window.dispatchEvent(new CustomEvent('landing-selection-updated', {
                                     detail: {
                                         productId: prodMeta.id,
@@ -668,14 +692,23 @@
                                         title: prodMeta.title + (!prodMeta.is_combo && selectedVar.name ? ' (' + selectedVar.name + ')' : ''),
                                         image: previewImg,
                                         quantity: qty,
+                                        append: isMultiMode,
+                                        isFreeShipping: Boolean(prodMeta.is_free_shipping),
                                         comboSlots: prodMeta.is_combo ? slots : undefined,
                                         comboSize: prodMeta.is_combo ? selectedSize : undefined,
                                         comboSummary: comboSummary
                                     }
                                 }));
                                 closeModal();
-                                var checkoutEl = document.getElementById('cod-checkout');
-                                if (checkoutEl) checkoutEl.scrollIntoView({ behavior: 'smooth' });
+                                var triggerBtn = root.querySelector('[data-lc-products-quick-select="' + prodMeta.id + '"] span');
+                                if (triggerBtn) {
+                                    var origTxt = triggerBtn.textContent;
+                                    triggerBtn.textContent = '✓ অর্ডারে যোগ হয়েছে';
+                                    setTimeout(function () { triggerBtn.textContent = origTxt; }, 1800);
+                                }
+                                if (checkoutEl && !isMultiMode) {
+                                    checkoutEl.scrollIntoView({ behavior: 'smooth' });
+                                }
                             });
 
                             foot.appendChild(qtyBox);
@@ -688,11 +721,26 @@
                     }
 
                     root.addEventListener('click', function (ev) {
-                        var btn = ev.target && ev.target.closest ? ev.target.closest('[data-lc-products-quick-select]') : null;
-                        if (!btn) return;
-                        var pid = btn.getAttribute('data-lc-products-quick-select');
-                        var prodMeta = metaMap[pid] || metaMap[String(pid)];
-                        if (prodMeta) openQuickModal(prodMeta);
+                        var quickBtn = ev.target && ev.target.closest ? ev.target.closest('[data-lc-products-quick-select]') : null;
+                        if (quickBtn) {
+                            var pid = quickBtn.getAttribute('data-lc-products-quick-select');
+                            var prodMeta = metaMap[pid] || metaMap[String(pid)];
+                            if (prodMeta) openQuickModal(prodMeta);
+                            return;
+                        }
+
+                        var directBtn = ev.target && ev.target.closest ? ev.target.closest('[data-lc-order-product-id]') : null;
+                        if (directBtn) {
+                            var checkoutEl = document.getElementById('cod-checkout');
+                            if (checkoutEl && checkoutEl.getAttribute('data-selection-mode') === 'multiple') {
+                                var labelSpan = directBtn.querySelector('span');
+                                if (labelSpan) {
+                                    var prevText = labelSpan.textContent;
+                                    labelSpan.textContent = '✓ অর্ডারে যোগ হয়েছে';
+                                    setTimeout(function () { labelSpan.textContent = prevText; }, 1800);
+                                }
+                            }
+                        }
                     });
                 })();
             </script>

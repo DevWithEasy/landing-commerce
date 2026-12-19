@@ -1,5 +1,6 @@
 import { Check, Layout, Palette, Sparkles, Type } from 'lucide-react';
 import { useBuilderStore } from '../stores/useBuilderStore';
+import { resolveEffectivePagePrimaryColor, resolveExplicitPagePrimaryColor } from '../styleSystem';
 import { ColorControl, ControlSection, SelectControl } from './controls';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 
@@ -11,6 +12,12 @@ export interface PageSettingsInspectorProps {
 }
 
 const FONT_OPTIONS = [
+    {
+        name: 'Theme Default',
+        label: 'Inherits Store Appearance font',
+        value: '',
+        preview: 'থিম ও কালার সেটিংস থেকে নির্বাচিত ফন্ট',
+    },
     {
         name: 'Hind Siliguri',
         label: 'Modern Bengali & English',
@@ -62,10 +69,13 @@ export function PageSettingsInspector({
     embedded = false,
 }: PageSettingsInspectorProps) {
     const bn = useAdminLanguage() === 'bn';
-    const { ast, updatePageSettings } = useBuilderStore();
+    const { ast, themeFontFamily, themePrimaryColor, updatePageSettings } = useBuilderStore();
     const settings = ast.settings || {};
 
-    const currentFont = settings.fontFamily || "'Hind Siliguri', sans-serif";
+    const explicitPrimaryColor = resolveExplicitPagePrimaryColor(settings);
+    const effectivePrimaryColor = resolveEffectivePagePrimaryColor(settings, themePrimaryColor);
+    const rawFont = (settings.fontFamily || '').trim();
+    const currentFont = rawFont === 'Inter' ? '' : rawFont;
     const currentBg = settings.backgroundColor || '#ffffff';
     const currentMaxWidth = settings.containerMaxWidth || '1200px';
 
@@ -126,10 +136,14 @@ export function PageSettingsInspector({
                                     <div className="flex items-center justify-between">
                                         <div className="min-w-0">
                                             <span className="text-xs font-bold text-gray-900">
-                                                {bn && font.name === 'System Default' ? 'সিস্টেম ডিফল্ট' : font.name}
+                                                {bn && font.name === 'Theme Default'
+                                                    ? 'থিম ডিফল্ট (স্টোর সেটিংস)'
+                                                    : bn && font.name === 'System Default'
+                                                      ? 'সিস্টেম ডিফল্ট'
+                                                      : font.name}
                                             </span>
                                             <span className="block text-[9.5px] text-gray-400">
-                                                {bn ? ({ 'Modern Bengali & English': 'আধুনিক বাংলা ও English', 'Classic Bengali serif': 'ক্লাসিক বাংলা সেরিফ', 'Clean English sans-serif': 'পরিচ্ছন্ন English স্যান্স-সেরিফ', 'Device native font stack': 'ডিভাইসের নিজস্ব ফন্ট' } as Record<string, string>)[font.label] : font.label}
+                                                {bn ? ({ 'Inherits Store Appearance font': 'অ্যাপিয়ারেন্স → থিম ও কালার ফন্ট', 'Modern Bengali & English': 'আধুনিক বাংলা ও English', 'Classic Bengali serif': 'ক্লাসিক বাংলা সেরিফ', 'Clean English sans-serif': 'পরিচ্ছন্ন English স্যান্স-সেরিফ', 'Device native font stack': 'ডিভাইসের নিজস্ব ফন্ট' } as Record<string, string>)[font.label] : font.label}
                                             </span>
                                         </div>
                                         {isSelected && (
@@ -140,7 +154,7 @@ export function PageSettingsInspector({
                                     </div>
 
                                     <div
-                                        style={{ fontFamily: font.value }}
+                                        style={{ fontFamily: font.value || themeFontFamily || undefined }}
                                         className="mt-1.5 pt-1.5 border-t border-gray-200/60 text-[11px] text-gray-600 leading-relaxed truncate"
                                     >
                                         {font.preview}
@@ -188,10 +202,41 @@ export function PageSettingsInspector({
                 <ControlSection title={bn ? 'ব্র্যান্ড অ্যাকসেন্ট' : 'Brand Accent'} icon={Sparkles} defaultOpen>
                     <ColorControl
                         label={bn ? 'ব্র্যান্ডের প্রধান রং' : 'Primary Brand Color'}
-                        value={settings.primaryColor || '#16a34a'}
-                        fallback="#16a34a"
-                        onChange={(value) => updatePageSettings({ primaryColor: value })}
+                        value={effectivePrimaryColor}
+                        fallback={themePrimaryColor || '#f96d16'}
+                        onChange={(value) => updatePageSettings({ primaryColor: value, primaryColorSource: 'custom' })}
                     />
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <span
+                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-medium ${
+                                explicitPrimaryColor
+                                    ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                    : 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                            }`}
+                        >
+                            {explicitPrimaryColor
+                                ? bn
+                                    ? 'কাস্টম পেজ রং'
+                                    : 'Custom Page Color'
+                                : bn
+                                    ? 'স্টোর থিম অনুসরণ করছে'
+                                    : 'Following Store Theme'}
+                        </span>
+                        {explicitPrimaryColor && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    updatePageSettings({
+                                        primaryColor: themePrimaryColor || '',
+                                        primaryColorSource: 'theme',
+                                    })
+                                }
+                                className="text-[10px] font-medium text-indigo-600 hover:text-indigo-700 hover:underline cursor-pointer"
+                            >
+                                {bn ? 'থিমের রং ফিরিয়ে আনুন' : 'Reset to Store Theme'}
+                            </button>
+                        )}
+                    </div>
                     <p className="text-[9px] leading-relaxed text-gray-400">
                         {bn ? 'পেজের বাটন, ব্যাজ ও হাইলাইট করা অংশে ব্যবহার হয়।' : 'Applied to buttons, badges and highlighted elements across the page.'}
                     </p>

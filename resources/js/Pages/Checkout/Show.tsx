@@ -418,6 +418,91 @@ export default function CheckoutShow({
         }
     };
 
+    const orderSubmitSection = (
+        <div className={isExpress ? 'pt-4 border-t border-stone-100 flex flex-col gap-4' : 'mt-5 pt-4 border-t border-stone-100 flex flex-col gap-3.5'}>
+            <label className="flex items-start gap-2.5 text-xs text-gray-600 cursor-pointer leading-relaxed">
+                <input
+                    type="checkbox"
+                    checked={agreedTerms}
+                    onChange={(e) => setAgreedTerms(e.target.checked)}
+                    className="mt-0.5 rounded border-stone-300 text-brand focus:ring-brand accent-brand shrink-0"
+                />
+                <span>
+                    I agree to the{' '}
+                    {policyLinks?.terms_url !== null ? (
+                        <Link href={policyLinks?.terms_url || '/pages/terms'} className="text-heading font-semibold underline">
+                            Terms &amp; Conditions
+                        </Link>
+                    ) : (
+                        <span className="text-heading font-semibold">Terms &amp; Conditions</span>
+                    )}{' '}
+                    and{' '}
+                    {policyLinks?.privacy_url !== null ? (
+                        <Link href={policyLinks?.privacy_url || '/pages/privacy-policy'} className="text-heading font-semibold underline">
+                            Privacy Policy
+                        </Link>
+                    ) : (
+                        <span className="text-heading font-semibold">Privacy Policy</span>
+                    )}
+                    .
+                </span>
+            </label>
+
+            <button
+                type="submit"
+                style={custom ? {backgroundColor:safeStorefrontColor(custom.submit_button_bg, '#f96d16'),color:safeStorefrontColor(custom.submit_button_text, '#ffffff')} : undefined}
+                disabled={isSubmitting || activePaymentMethods.length === 0 || !agreedTerms}
+                className="w-full inline-flex items-center justify-center gap-2 h-11 px-6 bg-cta hover:bg-cta-hover text-cta-text font-semibold text-sm rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+                {isSubmitting ? (
+                    <>
+                        <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                        <span>{t('Processing...', 'অর্ডার জমা হচ্ছে...')}</span>
+                    </>
+                ) : (
+                    <>
+                        <span>{custom?.submit_button_label || t('Place Order')} ({formatBdt(grandTotal)})</span>
+                        <ArrowRight className="w-4 h-4" />
+                    </>
+                )}
+            </button>
+        </div>
+    );
+
+    const trustCardSection = (custom?.show_trust_note ?? true) ? (
+        <div data-checkout-trust-card className="bg-soft border border-line rounded-2xl p-5 space-y-3.5">
+            {custom?.trust_note_text && <p className="text-xs text-gray-700">{custom.trust_note_text}</p>}
+            <div className="flex items-start gap-3">
+                <Truck className="w-5 h-5 text-heading shrink-0 mt-0.5" />
+                <div>
+                    <p className="text-xs font-bold text-gray-900">Fast Delivery</p>
+                    <p className="text-[11px] text-gray-600">
+                        Estimated: {deliveryTime}
+                    </p>
+                </div>
+            </div>
+            <div className="flex items-start gap-3">
+                <RefreshCw className="w-5 h-5 text-heading shrink-0 mt-0.5" />
+                <div>
+                    <p className="text-xs font-bold text-gray-900">Easy Return</p>
+                    <p className="text-[11px] text-gray-600">
+                        7 days hassle-free return
+                    </p>
+                </div>
+            </div>
+            <div className="flex items-start gap-3">
+                <ShieldCheck className="w-5 h-5 text-heading shrink-0 mt-0.5" />
+                <div>
+                    <p className="text-xs font-bold text-gray-900">Secure Payment</p>
+                    <p className="text-[11px] text-gray-600 flex items-center gap-1">
+                        <Lock className="w-3 h-3 text-heading" />
+                        <span>100% secure &amp; multiple payment options</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    ) : null;
+
     return (
         <StorefrontLayout theme={theme} categories={categories} hideMobileBottomBar>
             <Head>
@@ -489,10 +574,10 @@ export default function CheckoutShow({
                     </div>
                 )}
 
-                <div className={isExpress ? 'flex flex-col gap-4' : `grid grid-cols-1 lg:grid-cols-12 items-start ${isCompact ? 'gap-4' : 'gap-7'}`}>
-                    {/* Shared checkout form and submit logic for all layouts */}
-                    <div className={`${isExpress ? 'w-full order-2' : isCompact ? 'lg:col-span-7' : 'lg:col-span-8'} bg-surface rounded-xl border border-line/80 ${isCompact ? 'p-4 sm:p-5' : 'p-6 sm:p-8'}`}>
-                        <form onSubmit={handleSubmit} className={isCompact ? 'space-y-5' : 'space-y-7'}>
+                <form onSubmit={handleSubmit}>
+                    <div className={isExpress ? 'flex flex-col gap-4' : `grid grid-cols-1 lg:grid-cols-12 items-start ${isCompact ? 'gap-4' : 'gap-7'}`}>
+                        {/* Left Column: Customer Info, Delivery Method & Payment Method */}
+                        <div className={`${isExpress ? 'w-full order-2' : isCompact ? 'lg:col-span-7' : 'lg:col-span-8'} bg-surface rounded-xl border border-line/80 ${isCompact ? 'p-4 sm:p-5 space-y-5' : 'p-6 sm:p-8 space-y-7'}`}>
                             {/* Invisible Honeypot Field */}
                             <input
                                 type="text"
@@ -551,7 +636,7 @@ export default function CheckoutShow({
                                     </div>
 
                                     {hasFreeShipping ? (
-                                        <div className="p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50/60 flex items-center justify-between gap-3">
+                                        <div className="p-4 rounded-xl border border-emerald-500 bg-emerald-50/60 flex items-center justify-between gap-3">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
                                                     <Check className="w-3.5 h-3.5" />
@@ -589,7 +674,7 @@ export default function CheckoutShow({
                                                     }}
                                                     className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-3 focus:outline-none focus:ring-2 focus:ring-brand/40 ${
                                                         isSelected
-                                                            ? 'border-brand bg-soft ring-1 ring-brand'
+                                                            ? 'border-brand bg-soft'
                                                             : 'border-line hover:border-stone-300 bg-surface'
                                                     }`}
                                                 >
@@ -660,7 +745,7 @@ export default function CheckoutShow({
                                                 }}
                                                 className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-start gap-2.5 focus:outline-none focus:ring-2 focus:ring-brand/40 ${
                                                     isSelected
-                                                        ? 'border-brand bg-soft ring-1 ring-brand'
+                                                        ? 'border-brand bg-soft'
                                                         : 'border-line hover:border-stone-300 bg-surface'
                                                 }`}
                                             >
@@ -745,60 +830,11 @@ export default function CheckoutShow({
                                 )}
                             </div>
 
-                            {/* Bottom Terms & Place Order Row */}
-                            <div className={isExpress ? 'pt-4 border-t border-stone-100 flex flex-col gap-4' : 'pt-4 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4'}>
-                                <label className="flex items-center gap-2.5 text-xs text-gray-600 cursor-pointer">
-                                    <input
-                                        type="checkbox"
-                                        checked={agreedTerms}
-                                        onChange={(e) => setAgreedTerms(e.target.checked)}
-                                        className="rounded border-stone-300 text-brand focus:ring-brand accent-brand"
-                                    />
-                                    <span>
-                                        I agree to the{' '}
-                                        {policyLinks?.terms_url !== null ? (
-                                            <Link href={policyLinks?.terms_url || '/pages/terms'} className="text-heading font-semibold underline">
-                                                Terms &amp; Conditions
-                                            </Link>
-                                        ) : (
-                                            <span className="text-heading font-semibold">Terms &amp; Conditions</span>
-                                        )}{' '}
-                                        and{' '}
-                                        {policyLinks?.privacy_url !== null ? (
-                                            <Link href={policyLinks?.privacy_url || '/pages/privacy-policy'} className="text-heading font-semibold underline">
-                                                Privacy Policy
-                                            </Link>
-                                        ) : (
-                                            <span className="text-heading font-semibold">Privacy Policy</span>
-                                        )}
-                                        .
-                                    </span>
-                                </label>
+                            {isExpress && orderSubmitSection}
+                        </div>
 
-                                <button
-                                    type="submit"
-                                    style={custom ? {backgroundColor:safeStorefrontColor(custom.submit_button_bg, '#f96d16'),color:safeStorefrontColor(custom.submit_button_text, '#ffffff')} : undefined}
-                                    disabled={isSubmitting || activePaymentMethods.length === 0 || !agreedTerms}
-                                    className={`inline-flex items-center justify-center gap-2 h-11 px-7 bg-cta hover:bg-cta-hover text-cta-text font-semibold text-sm rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0 ${isExpress ? 'w-full' : ''}`}
-                                >
-                                    {isSubmitting ? (
-                                        <>
-                                            <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                                            <span>{t('Processing...', 'অর্ডার জমা হচ্ছে...')}</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <span>{custom?.submit_button_label || t('Place Order')} ({formatBdt(grandTotal)})</span>
-                                            <ArrowRight className="w-4 h-4" />
-                                        </>
-                                    )}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-
-                    {/* Right Column: Order Summary & Trust Card (4 cols) */}
-                    <div className={`${isExpress ? 'w-full order-1' : isCompact ? 'lg:col-span-5 lg:sticky lg:top-4' : 'lg:col-span-4 lg:sticky lg:top-4'} space-y-5`}>
+                        {/* Right Column: Order Summary, Place Order Button & Return Policies */}
+                        <div data-checkout-summary-column className={`${isExpress ? 'w-full order-1' : isCompact ? 'lg:col-span-5 lg:sticky lg:top-4' : 'lg:col-span-4 lg:sticky lg:top-4'} space-y-5`}>
                         {/* One summary instance shared across all layouts */}
                         <SummaryContainer open={isExpress ? true : undefined} className={`bg-surface rounded-xl border border-line/80 ${isCompact ? 'p-4' : 'p-6'}`}>
                             {isExpress ? (
@@ -975,44 +1011,19 @@ export default function CheckoutShow({
                                     </span>
                                 </div>
                             </div>
+
+                            {!isExpress && orderSubmitSection}
                         </SummaryContainer>
 
-                        {/* Theme-tinted Trust Card */}
-                        {(custom?.show_trust_note ?? true) && (
-                        <div className="bg-soft border border-line rounded-2xl p-5 space-y-3.5">
-                            {custom?.trust_note_text && <p className="text-xs text-gray-700">{custom.trust_note_text}</p>}
-                            <div className="flex items-start gap-3">
-                                <Truck className="w-5 h-5 text-heading shrink-0 mt-0.5" />
-                                <div>
-                                    <p className="text-xs font-bold text-gray-900">Fast Delivery</p>
-                                    <p className="text-[11px] text-gray-600">
-                                        Estimated: {deliveryTime}
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="flex items-start gap-3">
-                                <RefreshCw className="w-5 h-5 text-heading shrink-0 mt-0.5" />
-                                <div>
-                                    <p className="text-xs font-bold text-gray-900">Easy Return</p>
-                                    <p className="text-[11px] text-gray-600">
-                                        7 days hassle-free return
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="flex items-start gap-3">
-                                <ShieldCheck className="w-5 h-5 text-heading shrink-0 mt-0.5" />
-                                <div>
-                                    <p className="text-xs font-bold text-gray-900">Secure Payment</p>
-                                    <p className="text-[11px] text-gray-600 flex items-center gap-1">
-                                        <Lock className="w-3 h-3 text-heading" />
-                                        <span>100% secure &amp; multiple payment options</span>
-                                    </p>
-                                </div>
-                            </div>
+                        {!isExpress && trustCardSection}
                         </div>
+                        {isExpress && trustCardSection && (
+                            <div className="w-full order-3">
+                                {trustCardSection}
+                            </div>
                         )}
                     </div>
-                </div>
+                </form>
                 </div>
             </div>
         </StorefrontLayout>

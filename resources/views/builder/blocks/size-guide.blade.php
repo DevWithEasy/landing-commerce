@@ -12,7 +12,7 @@
     $imageAbove = ($props['guideImagePosition'] ?? 'below') === 'above';
     $unit = match ($props['sizeUnit'] ?? '') { 'cm' => 'cm', 'in' => 'inch', default => '' };
     $rawAccent = $props['accentColor'] ?? null;
-    $accent = is_string($rawAccent) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $rawAccent) ? $rawAccent : '#16a34a';
+    $accent = is_string($rawAccent) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $rawAccent) ? $rawAccent : 'var(--lc-primary, #16a34a)';
 @endphp
 <section {!! $styleAttribute !!} class="lc-block-root w-full">
     <div class="mx-auto max-w-7xl px-4 py-8">

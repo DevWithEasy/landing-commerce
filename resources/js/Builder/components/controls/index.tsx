@@ -27,6 +27,13 @@ import { formatSpacingValue, spacingInputValue, spacingUnit } from './spacing';
  | presentation-only and never render merchant-provided HTML or CSS.
  */
 
+export {
+    IconPickerControl,
+    resolvePickerIcon,
+    type IconPickerControlProps,
+    type IconPickerOption,
+} from './IconPickerControl';
+
 const DIMENSION_PATTERN = /^(-?(?:\d+\.?\d*|\.\d+))\s*([a-zA-Z%]*)$/;
 
 function parseDimension(
@@ -245,6 +252,8 @@ export interface ColorControlProps {
     value?: string;
     fallback?: string;
     onChange: (value: string) => void;
+    onReset?: () => void;
+    disableReset?: boolean;
     hint?: string;
     presets?: string[];
 }
@@ -254,6 +263,8 @@ export function ColorControl({
     value = '',
     fallback = '#000000',
     onChange,
+    onReset,
+    disableReset,
     hint,
     presets = [],
 }: ColorControlProps) {
@@ -285,7 +296,7 @@ export function ColorControl({
                     aria-label={bn ? `${label}-এর মান` : `${label} value`}
                     className="h-7 min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-2 font-mono text-[10.5px] text-gray-800 outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
                 />
-                <button type="button" onClick={() => onChange('')} disabled={!value}
+                <button type="button" onClick={() => (onReset ? onReset() : onChange(''))} disabled={disableReset !== undefined ? disableReset : !value}
                     aria-label={bn ? `${label} রিসেট করুন` : `Reset ${label}`} title={bn ? 'ডিফল্ট বা উত্তরাধিকারসূত্রে পাওয়া মানে ফেরান' : 'Reset to default or inherited value'}
                     className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-gray-200 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:opacity-40">
                     <RotateCcw className="h-3 w-3" />
@@ -619,7 +630,7 @@ export function SliderControl({
                         onChange(`${event.target.value}${nextUnit}`);
                     }}
                     aria-label={bn ? `${label} স্লাইডার` : `${label} slider`}
-                    className="h-1.5 flex-1 cursor-pointer appearance-none rounded-lg bg-gray-200 accent-primary-600"
+                    className="h-1.5 min-w-12 flex-1 cursor-pointer appearance-none rounded-lg bg-gray-200 accent-primary-600"
                 />
                 <NumberUnitInput
                     value={value}
@@ -631,7 +642,7 @@ export function SliderControl({
                     units={units || (unit ? [unit] : ['px'])}
                     placeholder={placeholder}
                     ariaLabel={label}
-                    className="w-24 shrink-0"
+                    className="w-28 shrink-0"
                 />
             </div>
             {hint && <ControlHint>{hint}</ControlHint>}
@@ -723,6 +734,10 @@ export function SpacingControl({
     const [activeUnit, setActiveUnit] = useState(() => spacingUnit(values, initialUnit));
     const displayedUnit = activeUnit === 'mixed' ? initialUnit : activeUnit;
     const [top, right, bottom, left] = values;
+
+    useEffect(() => {
+        setLinked(defaultLinked);
+    }, [defaultLinked]);
 
     useEffect(() => {
         setActiveUnit(spacingUnit([top, right, bottom, left], initialUnit));
@@ -843,19 +858,48 @@ export function BorderRadiusControl({
     onChange: (value: string) => void;
     hint?: string;
 }) {
+    const bn = useAdminLanguage() === 'bn';
     const parts = parseBorderRadiusParts(value);
     const allEqual = parts[0] === parts[1] && parts[1] === parts[2] && parts[2] === parts[3];
+    const presets = [
+        { label: bn ? 'নেই' : '0', val: '' },
+        { label: '8px', val: '8px' },
+        { label: '16px', val: '16px' },
+        { label: '24px', val: '24px' },
+        { label: bn ? 'পিল' : 'Pill', val: '9999px' },
+    ];
 
     return (
-        <SpacingControl
-            label={label}
-            values={parts}
-            sides={RADIUS_CORNER_LABELS}
-            units={['px', '%']}
-            defaultLinked={allEqual}
-            hint={hint}
-            onChange={(next) => onChange(serializeBorderRadiusParts(next))}
-        />
+        <div className="space-y-1.5">
+            <SpacingControl
+                label={label}
+                values={parts}
+                sides={RADIUS_CORNER_LABELS}
+                units={['px', '%']}
+                defaultLinked={allEqual}
+                hint={hint}
+                onChange={(next) => onChange(serializeBorderRadiusParts(next))}
+            />
+            <div className="grid grid-cols-5 gap-1">
+                {presets.map((preset) => {
+                    const active = (value || '') === preset.val;
+                    return (
+                        <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() => onChange(preset.val)}
+                            className={`h-6 rounded border text-[10px] font-medium transition ${
+                                active
+                                    ? 'border-primary-600 bg-primary-50 font-bold text-primary-950'
+                                    : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                            }`}
+                        >
+                            {preset.label}
+                        </button>
+                    );
+                })}
+            </div>
+        </div>
     );
 }
 

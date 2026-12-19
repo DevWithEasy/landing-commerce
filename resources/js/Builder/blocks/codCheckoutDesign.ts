@@ -40,12 +40,12 @@ export function buildCheckoutCssVariables(props: CodCheckoutBlockProps): Checkou
         }
     };
 
-    set('--cod-accent', props.accentColor || props.highlightColor || '#059669');
-    set('--cod-focus', props.inputFocusColor || props.accentColor || props.highlightColor || '#10b981');
-    set('--cod-focus-ring', props.inputFocusRingColor || 'rgba(16, 185, 129, 0.18)');
+    set('--cod-accent', props.accentColor || props.highlightColor || 'var(--lc-primary, #059669)');
+    set('--cod-focus', props.inputFocusColor || props.accentColor || props.highlightColor || 'var(--lc-primary, #10b981)');
+    set('--cod-focus-ring', props.inputFocusRingColor || 'color-mix(in srgb, var(--lc-primary, #10b981) 18%, transparent)');
     set('--cod-focus-ring-width', props.inputFocusRingWidth || '3px');
     set('--cod-placeholder', props.inputPlaceholderColor || '#94a3b8');
-    set('--cod-btn-hover', props.buttonHoverBgColor || '#047857');
+    set('--cod-btn-hover', props.buttonHoverBgColor || 'color-mix(in srgb, var(--lc-primary, #047857) 85%, #000000)');
 
     return variables as CheckoutCssVariables;
 }

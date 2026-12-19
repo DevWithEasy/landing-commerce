@@ -25,12 +25,21 @@ const localErrors: Record<string, { bn: string; en: string }> = {
     'local:network': { bn: 'ডিজাইন তৈরি করা যায়নি। ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করুন।', en: 'Could not generate the design. Check your internet connection and try again.' },
     'local:failed': { bn: 'ডিজাইন তৈরি করা যায়নি। আবার চেষ্টা করুন।', en: 'The design could not be generated. Please try again.' },
 };
-import type { Block, BuilderAiConfig } from '@/types/builder';
+import type { Block, BuilderAiConfig, HtmlBlockProps } from '@/types/builder';
+
+export interface AiEditingTarget {
+    blockId: string;
+    mode: 'html' | 'blocks';
+    blocks: Block[];
+    label: string;
+}
 
 export interface AiGenerateModalProps {
     isOpen: boolean;
     onClose: () => void;
     onInsert: (blocks: Block[]) => string | void;
+    onReplace?: (targetBlockId: string, blocks: Block[]) => string | void;
+    editingTarget?: AiEditingTarget | null;
     landingPageId: number;
     aiConfig: BuilderAiConfig;
 }
@@ -51,11 +60,17 @@ export function AiGenerateModal({
     isOpen,
     onClose,
     onInsert,
+    onReplace,
+    editingTarget = null,
     landingPageId,
     aiConfig,
 }: AiGenerateModalProps) {
     const bn = useAdminLanguage() === 'bn';
     const [prompt, setPrompt] = useState('');
+    const [refinePrompt, setRefinePrompt] = useState('');
+    const [intent, setIntent] = useState<'new' | 'refine'>('new');
+    const [hasRefined, setHasRefined] = useState(false);
+    const [refineCount, setRefineCount] = useState(0);
     const [mode, setMode] = useState<'html' | 'blocks'>('html');
     const [blocks, setBlocks] = useState<Block[]>([]);
     const [error, setError] = useState<string | null>(null);
@@ -67,6 +82,7 @@ export function AiGenerateModal({
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const abortRef = useRef<AbortController | null>(null);
     const requestIdRef = useRef(0);
+    const wasEditingRef = useRef(false);
     const dialogRef = useRef<HTMLDivElement>(null);
     const closeRef = useRef<HTMLButtonElement>(null);
     const onCloseRef = useRef(onClose);
@@ -179,10 +195,27 @@ export function AiGenerateModal({
             abortRef.current = null;
             requestIdRef.current += 1;
             setIsGenerating(false);
-        } else {
-            setError(null);
+            return;
         }
-    }, [isOpen]);
+
+        setError(null);
+        if (editingTarget) {
+            wasEditingRef.current = true;
+            setMode(editingTarget.mode);
+            setBlocks(editingTarget.blocks);
+            setIntent('refine');
+            setRefinePrompt('');
+            setHasRefined(false);
+            setRefineCount(0);
+        } else if (wasEditingRef.current) {
+            wasEditingRef.current = false;
+            setBlocks([]);
+            setIntent('new');
+            setRefinePrompt('');
+            setHasRefined(false);
+            setRefineCount(0);
+        }
+    }, [isOpen, editingTarget]);
 
     useEffect(
         () => () => {
@@ -194,8 +227,11 @@ export function AiGenerateModal({
     if (!isOpen) return null;
 
     const isReady = aiConfig.configured && aiConfig.enabled;
-    const canGenerate = isReady && prompt.trim().length >= 5 && !isGenerating;
-    const canInsert = blocks.length > 0 && !isGenerating;
+    const isRefining = intent === 'refine' && blocks.length > 0;
+    const activePrompt = isRefining ? refinePrompt : prompt;
+    const canGenerate = isReady && activePrompt.trim().length >= 5 && !isGenerating;
+    const isReplaceAction = Boolean(editingTarget && onReplace && isRefining);
+    const canInsert = blocks.length > 0 && !isGenerating && (!isReplaceAction || hasRefined);
 
     const cancelGeneration = () => {
         requestIdRef.current += 1;
@@ -209,7 +245,7 @@ export function AiGenerateModal({
         onClose();
     };
 
-    const handleGenerate = async (promptText: string = prompt) => {
+    const handleGenerate = async (promptText: string = activePrompt) => {
         const cleanPrompt = promptText.trim();
 
         if (!aiConfig.configured) {
@@ -233,9 +269,26 @@ export function AiGenerateModal({
         const requestId = requestIdRef.current + 1;
         requestIdRef.current = requestId;
 
+        const refiningThisRequest = isRefining;
+        const currentDesignPayload = refiningThisRequest
+            ? mode === 'html' && blocks[0]?.type === 'HtmlBlock'
+                ? (() => {
+                      const htmlProps = blocks[0].props as unknown as HtmlBlockProps;
+                      return {
+                          html: String(htmlProps?.html || ''),
+                          css: String(htmlProps?.css || ''),
+                      };
+                  })()
+                : { blocks }
+            : null;
+
         setIsGenerating(true);
         setError(null);
-        setBlocks([]);
+        if (!refiningThisRequest) {
+            setBlocks([]);
+            setHasRefined(false);
+            setRefineCount(0);
+        }
 
         try {
             const csrfToken =
@@ -249,6 +302,9 @@ export function AiGenerateModal({
                 formData.append('landing_page_id', String(landingPageId));
                 formData.append('mode', mode);
                 formData.append('reference_image', referenceFile);
+                if (currentDesignPayload) {
+                    formData.append('current_design', JSON.stringify(currentDesignPayload));
+                }
 
                 response = await fetch('/admin/ai/generate-design', {
                     method: 'POST',
@@ -271,6 +327,7 @@ export function AiGenerateModal({
                         prompt: cleanPrompt,
                         landing_page_id: landingPageId,
                         mode,
+                        ...(currentDesignPayload ? { current_design: currentDesignPayload } : {}),
                     }),
                     signal: controller.signal,
                 });
@@ -304,6 +361,12 @@ export function AiGenerateModal({
             }
 
             setBlocks(data.blocks);
+            setIntent('refine');
+            setHasRefined(true);
+            if (refiningThisRequest) {
+                setRefineCount((count) => count + 1);
+                setRefinePrompt('');
+            }
         } catch (caught) {
             if (caught instanceof DOMException && caught.name === 'AbortError') return;
             if (requestIdRef.current !== requestId) return;
@@ -317,7 +380,10 @@ export function AiGenerateModal({
 
     const handleInsert = () => {
         if (!canInsert) return;
-        const problem = onInsert(blocks);
+        const problem =
+            isReplaceAction && editingTarget && onReplace
+                ? onReplace(editingTarget.blockId, blocks)
+                : onInsert(blocks);
         if (problem) setError(problem);
     };
 
@@ -340,7 +406,13 @@ export function AiGenerateModal({
                         </div>
                         <div>
                             <h2 id="ai-designer-title" className="text-sm font-bold text-gray-900">
-                                {bn ? 'AI দিয়ে ডিজাইন তৈরি' : 'Create a design with AI'}
+                                {editingTarget
+                                    ? bn
+                                        ? `AI দিয়ে "${editingTarget.label}" সংশোধন`
+                                        : `Refine "${editingTarget.label}" with AI`
+                                    : bn
+                                      ? 'AI দিয়ে ডিজাইন তৈরি'
+                                      : 'Create a design with AI'}
                             </h2>
                             <p className="text-xs text-gray-500">
                                 {bn ? 'HTML/CSS বা আলাদাভাবে সম্পাদনাযোগ্য ব্লক বেছে নিন · যোগ করার আগে দেখুন' : 'Choose HTML/CSS or individually editable blocks · preview before adding'}
@@ -399,16 +471,16 @@ export function AiGenerateModal({
                             </div>
                         )}
 
-                        <fieldset disabled={isGenerating}>
+                        <fieldset disabled={isGenerating || isRefining}>
                             <legend className="mb-2 text-xs font-semibold text-gray-700">{bn ? 'ডিজাইনের ধরন' : 'Design type'}</legend>
                             <div className="grid grid-cols-2 gap-2">
                                 {([
                                     ['html', 'HTML + CSS', bn ? 'একটি কাস্টম কোড ব্লক' : 'One custom code block'],
                                     ['blocks', bn ? 'সম্পাদনাযোগ্য ব্লক' : 'Editable blocks', bn ? 'প্রতিটি অংশ আলাদাভাবে সম্পাদনা করুন' : 'Edit each section separately'],
                                 ] as const).map(([value, label, description]) => (
-                                    <label key={value} className={`cursor-pointer rounded-xl border p-3 ${mode === value ? 'border-violet-500 bg-violet-50' : 'border-gray-200 bg-white'}`}>
+                                    <label key={value} className={`rounded-xl border p-3 ${isRefining ? 'cursor-not-allowed opacity-75' : 'cursor-pointer'} ${mode === value ? 'border-violet-500 bg-violet-50' : 'border-gray-200 bg-white'}`}>
                                         <input type="radio" name="ai-design-mode" value={value} checked={mode === value}
-                                            onChange={() => { setMode(value); setBlocks([]); setError(null); }} className="mr-2 text-violet-600" />
+                                            onChange={() => { setMode(value); setBlocks([]); setError(null); setIntent('new'); setHasRefined(false); }} className="mr-2 text-violet-600" />
                                         <span className="text-xs font-bold text-gray-800">{label}</span>
                                         <span className="mt-1 block text-[11px] text-gray-500">{description}</span>
                                     </label>
@@ -416,26 +488,83 @@ export function AiGenerateModal({
                             </div>
                         </fieldset>
 
+                        {blocks.length > 0 && (
+                            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1" role="group" aria-label={bn ? 'কাজের ধরন' : 'Generation action'}>
+                                <button
+                                    type="button"
+                                    disabled={isGenerating}
+                                    aria-pressed={intent === 'refine'}
+                                    onClick={() => { setIntent('refine'); setError(null); }}
+                                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                                        intent === 'refine'
+                                            ? 'bg-white text-violet-700 shadow-xs'
+                                            : 'text-gray-600 hover:text-gray-900'
+                                    }`}
+                                >
+                                    {bn ? 'বিদ্যমান ডিজাইন সংশোধন' : 'Refine this design'}
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={isGenerating}
+                                    aria-pressed={intent === 'new'}
+                                    onClick={() => { setIntent('new'); setError(null); }}
+                                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                                        intent === 'new'
+                                            ? 'bg-white text-gray-900 shadow-xs'
+                                            : 'text-gray-600 hover:text-gray-900'
+                                    }`}
+                                >
+                                    {bn ? 'নতুন ডিজাইন তৈরি' : 'Start fresh'}
+                                </button>
+                            </div>
+                        )}
+
                         <div>
                             <label
                                 htmlFor="ai-design-prompt"
                                 className="mb-1.5 block text-xs font-semibold text-gray-700"
                             >
-                                {bn ? 'কেমন ডিজাইন চান লিখুন' : 'Describe the design you want'}
+                                {isRefining
+                                    ? bn
+                                        ? 'বর্তমান ডিজাইনে কী পরিবর্তন চান লিখুন'
+                                        : 'Describe changes to the current design'
+                                    : bn
+                                      ? 'কেমন ডিজাইন চান লিখুন'
+                                      : 'Describe the design you want'}
                             </label>
                             <textarea
                                 id="ai-design-prompt"
-                                value={prompt}
-                                onChange={(event) => setPrompt(event.target.value)}
+                                value={activePrompt}
+                                onChange={(event) =>
+                                    isRefining
+                                        ? setRefinePrompt(event.target.value)
+                                        : setPrompt(event.target.value)
+                                }
                                 onPaste={handlePaste}
                                 maxLength={2000}
                                 rows={6}
-                                placeholder={bn ? 'উদাহরণ: পণ্যের শিরোনাম, বৈশিষ্ট্য, মূল্য ও ক্যাশ অন ডেলিভারি বাটন দিয়ে নমুনা ছবির মতো একটি হিরো সেকশন তৈরি করুন। Ctrl+V দিয়ে ছবি যোগ করা যায়।' : 'Example: Create a product hero section like the attached reference image with my product title, features, price, and COD button. Press Ctrl+V to paste a reference screenshot.'}
+                                placeholder={
+                                    isRefining
+                                        ? bn
+                                            ? 'উদাহরণ: বাটনের রঙ সবুজ করো, হেডিং আরও বড় করো, অথবা ২ কলামের জায়গায় ৩ কলাম করো।'
+                                            : 'Example: Change the CTA button color to emerald, make the heading bolder, or adjust spacing while keeping the rest.'
+                                        : bn
+                                          ? 'উদাহরণ: পণ্যের শিরোনাম, বৈশিষ্ট্য, মূল্য ও ক্যাশ অন ডেলিভারি বাটন দিয়ে নমুনা ছবির মতো একটি হিরো সেকশন তৈরি করুন। Ctrl+V দিয়ে ছবি যোগ করা যায়।'
+                                          : 'Example: Create a product hero section like the attached reference image with my product title, features, price, and COD button. Press Ctrl+V to paste a reference screenshot.'
+                                }
                                 className="w-full resize-y rounded-xl border border-gray-300 px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-primary-500 focus:ring-primary-500"
                             />
                             <div className="mt-1 flex items-center justify-between text-[11px] text-gray-400">
-                                <span>{bn ? 'পণ্যের তথ্য ও ডিজাইনের নির্দেশনা লিখুন · Ctrl+V দিয়ে ছবি যোগ করা যায়' : 'Enter product information and design instructions · paste an image with Ctrl+V'}</span>
-                                <span>{prompt.length}/2000</span>
+                                <span>
+                                    {isRefining
+                                        ? bn
+                                            ? 'আগের ডিজাইন ধরে রেখে শুধু নির্দেশিত অংশ আপডেট হবে'
+                                            : 'Keeps the current design and applies only your requested changes'
+                                        : bn
+                                          ? 'পণ্যের তথ্য ও ডিজাইনের নির্দেশনা লিখুন · Ctrl+V দিয়ে ছবি যোগ করা যায়'
+                                          : 'Enter product information and design instructions · paste an image with Ctrl+V'}
+                                </span>
+                                <span>{activePrompt.length}/2000</span>
                             </div>
                         </div>
 
@@ -573,7 +702,12 @@ export function AiGenerateModal({
                                     disabled={!canGenerate}
                                     className="inline-flex items-center justify-center rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:from-violet-700 hover:to-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
-                                    {blocks.length > 0 ? (
+                                    {isRefining ? (
+                                        <>
+                                            <RefreshCw className="mr-1.5 h-4 w-4" />
+                                            {bn ? 'ডিজাইন আপডেট করুন' : 'Refine design'}
+                                        </>
+                                    ) : blocks.length > 0 ? (
                                         <>
                                             <RefreshCw className="mr-1.5 h-4 w-4" />
                                             {bn ? 'আবার তৈরি করুন' : 'Regenerate'}
@@ -591,10 +725,20 @@ export function AiGenerateModal({
                                 <button
                                     type="button"
                                     onClick={handleInsert}
+                                    disabled={!canInsert}
                                     className="inline-flex items-center justify-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
-                                    <Plus className="mr-1.5 h-4 w-4" />
-                                    {bn ? 'পেজে যোগ করুন' : 'Add to page'}
+                                    {isReplaceAction ? (
+                                        <>
+                                            <CheckCircle2 className="mr-1.5 h-4 w-4" />
+                                            {bn ? 'বিদ্যমান ডিজাইন আপডেট করুন' : 'Update on page'}
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Plus className="mr-1.5 h-4 w-4" />
+                                            {bn ? 'পেজে যোগ করুন' : 'Add to page'}
+                                        </>
+                                    )}
                                 </button>
                             )}
                         </div>
@@ -614,7 +758,14 @@ export function AiGenerateModal({
                             {blocks.length > 0 && (
                                 <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
                                     <CheckCircle2 className="mr-1 h-3 w-3" />
-                                    {bn ? 'যাচাইকৃত' : 'Validated'} · {mode === 'html' ? (bn ? '১টি কাস্টম HTML / CSS ব্লক' : '1 Custom HTML / CSS block') : (bn ? `${countBlocks(blocks)}টি সম্পাদনাযোগ্য ব্লক` : `${countBlocks(blocks)} editable blocks`)}
+                                    {refineCount > 0
+                                        ? bn
+                                            ? `আপডেট সম্পন্ন (${refineCount})`
+                                            : `Updated (${refineCount})`
+                                        : bn
+                                          ? 'যাচাইকৃত'
+                                          : 'Validated'}{' '}
+                                    · {mode === 'html' ? (bn ? '১টি কাস্টম HTML / CSS ব্লক' : '1 Custom HTML / CSS block') : (bn ? `${countBlocks(blocks)}টি সম্পাদনাযোগ্য ব্লক` : `${countBlocks(blocks)} editable blocks`)}
                                 </span>
                             )}
                         </div>

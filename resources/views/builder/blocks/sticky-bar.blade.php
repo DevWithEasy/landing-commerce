@@ -26,18 +26,18 @@
         <div class="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
             @if($priceText !== '')
                 <div data-lc-el="price" class="inline-flex items-baseline gap-1.5 shrink-0">
-                    <span class="text-base sm:text-lg font-extrabold text-emerald-400 leading-none">{{ $priceText }}</span>
+                    <span class="text-base sm:text-lg font-extrabold text-primary-400 leading-none">{{ $priceText }}</span>
                     @if($oldPriceText !== '')
                         <span class="text-xs text-slate-400 line-through">{{ $oldPriceText }}</span>
                     @endif
                     @if($discountBadge !== '')
-                        <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">{{ $discountBadge }}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-primary-500/20 text-primary-300 border border-primary-500/30 text-[10px] font-bold">{{ $discountBadge }}</span>
                     @endif
                 </div>
             @endif
 
             <div class="flex items-center space-x-2 min-w-0">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0 hidden sm:inline-block"></span>
+                <span class="w-2 h-2 rounded-full bg-primary-400 animate-ping shrink-0 hidden sm:inline-block"></span>
                 <span data-lc-el="message" class="text-xs sm:text-sm font-semibold text-slate-100 line-clamp-2 sm:truncate">
                     {{ $props['message'] ?? 'Special Offer: Free Delivery across Bangladesh today!' }}
                 </span>

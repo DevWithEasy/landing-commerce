@@ -22,7 +22,7 @@ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { Head } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AiGenerateModal } from '@/Builder/components/AiGenerateModal';
+import { AiGenerateModal, type AiEditingTarget } from '@/Builder/components/AiGenerateModal';
 import { Canvas } from '@/Builder/components/Canvas';
 import { LeftSidebar } from '@/Builder/components/LeftSidebar';
 import { RevisionsDrawer } from '@/Builder/components/RevisionsDrawer';
@@ -53,11 +53,15 @@ export default function Editor({
         ast,
         setAst,
         setPageProductIds,
+        setFunnelSettings,
+        setThemePrimaryColor,
+        setThemeFontFamily,
         setAvailableProducts,
         setAvailableCategories,
         addBlock,
         addBlocks,
         replaceBlocks,
+        replaceTargetWithBlocks,
         moveBlock,
         undo,
         redo,
@@ -90,6 +94,7 @@ export default function Editor({
     const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
     const closeTemplates = useCallback(() => setIsTemplatesOpen(false), []);
     const [isAiOpen, setIsAiOpen] = useState(false);
+    const [aiEditingTarget, setAiEditingTarget] = useState<AiEditingTarget | null>(null);
     const operationError = useBuilderStore((state) => state.operationError);
     const [targetContainerId, setTargetContainerId] = useState<string | null>(null);
     const [sectionAnchorId, setSectionAnchorId] = useState<string | null>(null);
@@ -165,6 +170,15 @@ export default function Editor({
     useEffect(() => {
         setPageProductIds(linkedProductIds);
     }, [linkedProductIds, setPageProductIds]);
+
+    useEffect(() => {
+        setFunnelSettings(landingPage.funnel_settings ?? null);
+    }, [landingPage.funnel_settings, setFunnelSettings]);
+
+    useEffect(() => {
+        setThemePrimaryColor(themeTokens?.primaryColor ?? null);
+        setThemeFontFamily(themeTokens?.bodyFont ?? null);
+    }, [themeTokens?.primaryColor, themeTokens?.bodyFont, setThemePrimaryColor, setThemeFontFamily]);
 
     useEffect(() => {
         setAvailableProducts(products as unknown as import('@/types').Product[]);
@@ -465,8 +479,16 @@ export default function Editor({
     }, [ast.blocks]);
 
     // Add a block from the palette. Clicking inserts relative to the current
-    // selection (or into the selected container) instead of always appending.
+    // selection (or into the selected container) unless explicit root (`null`) is chosen.
     const handleAddBlock = (blockType: BlockType, targetParentId?: string | null) => {
+        if (targetParentId === null) {
+            const insertIndex = selectedBlockId
+                ? sectionInsertionIndex(ast.blocks, selectedBlockId, true)
+                : undefined;
+            insertBlock(blockType, null, insertIndex);
+            return;
+        }
+
         const explicitTarget = targetParentId ?? targetContainerId;
 
         if (explicitTarget) {
@@ -504,11 +526,49 @@ export default function Editor({
         insertBlock(blockType, null, undefined);
     };
 
+    const handleOpenAiForNew = () => {
+        setAiEditingTarget(null);
+        setIsAiOpen(true);
+    };
+
+    const handleEditBlockWithAi = (blockId: string) => {
+        const block = findBlockInTree(useBuilderStore.getState().ast.blocks, blockId);
+        if (!block) return;
+
+        const blockDef = blockDefinitions[block.type];
+        const label = blockLabel(block.type, blockDef?.name || block.type, bn);
+        setAiEditingTarget({
+            blockId: block.id,
+            mode: block.type === 'HtmlBlock' ? 'html' : 'blocks',
+            blocks: [block],
+            label,
+        });
+        setIsAiOpen(true);
+    };
+
     const handleInsertAiDesign = (generatedBlocks: Block[]) => {
-        // Insert the reviewed design at the page root in either generation mode.
+        // Insert the reviewed design below the currently selected section (or at page end if none selected).
         const syncedBlocks = syncDefaultProductInBlockTree(generatedBlocks, linkedProductIds);
-        if (addBlocks(syncedBlocks, null)) { setIsAiOpen(false); return; }
+        const current = useBuilderStore.getState();
+        const targetIndex = current.selectedBlockId
+            ? sectionInsertionIndex(current.ast.blocks, current.selectedBlockId, true)
+            : undefined;
+        if (addBlocks(syncedBlocks, null, targetIndex)) {
+            setAiEditingTarget(null);
+            setIsAiOpen(false);
+            return;
+        }
         return useBuilderStore.getState().operationError || (bn ? 'ডিজাইন যোগ করা যায়নি।' : 'Could not add the design.');
+    };
+
+    const handleReplaceAiDesign = (targetBlockId: string, generatedBlocks: Block[]) => {
+        const syncedBlocks = syncDefaultProductInBlockTree(generatedBlocks, linkedProductIds);
+        if (replaceTargetWithBlocks(targetBlockId, syncedBlocks)) {
+            setAiEditingTarget(null);
+            setIsAiOpen(false);
+            return;
+        }
+        return useBuilderStore.getState().operationError || (bn ? 'ডিজাইন আপডেট করা যায়নি।' : 'Could not update the design.');
     };
 
     const handleApplyTemplate = (templateBlocks: Block[], mode: 'replace' | 'append') => {
@@ -525,7 +585,10 @@ export default function Editor({
         <>
             <Head title={`${bn ? 'বিল্ডার' : 'Builder'} - ${landingPage.title}`} />
 
-            <div className="h-screen flex flex-col bg-slate-100 overflow-hidden font-sans">
+            <div
+                className="h-screen flex flex-col bg-slate-100 overflow-hidden font-sans"
+                style={themeTokens?.bodyFont ? { fontFamily: themeTokens.bodyFont } : undefined}
+            >
                 {/* Header TopBar */}
                 <TopBar
                     landingPage={pageState}
@@ -539,7 +602,7 @@ export default function Editor({
                     onOpenPublish={() => { if (document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable) document.activeElement.blur(); setPublishError(null); setChecklistOpen(true); }}
                     onOpenRevisions={() => setIsRevisionsOpen(true)}
                     onOpenTemplates={() => setIsTemplatesOpen(true)}
-                    onOpenAi={() => setIsAiOpen(true)}
+                    onOpenAi={handleOpenAiForNew}
                 />
 
                 {/* Main 2-Column Elementor-Style Workspace (Unified Left Panel + Full-Width Canvas) */}
@@ -586,7 +649,8 @@ export default function Editor({
                             blockDefinitions={blockDefinitions}
                             themeTokens={themeTokens}
                             onOpenTemplates={() => setIsTemplatesOpen(true)}
-                            onOpenAi={() => setIsAiOpen(true)}
+                            onOpenAi={handleOpenAiForNew}
+                            onEditWithAi={handleEditBlockWithAi}
                             onAddSectionNear={(id) => { setSmallScreenPane('panel'); setSectionAnchorId(id); setTargetContainerId(null); setPaletteRequest((count) => count + 1); }}
                             onAddBlockToContainer={(containerId) => {
                                 setSmallScreenPane('panel');
@@ -640,8 +704,10 @@ export default function Editor({
 
                 <AiGenerateModal
                     isOpen={isAiOpen}
-                    onClose={() => setIsAiOpen(false)}
+                    onClose={() => { setIsAiOpen(false); setAiEditingTarget(null); }}
                     onInsert={handleInsertAiDesign}
+                    onReplace={handleReplaceAiDesign}
+                    editingTarget={aiEditingTarget}
                     landingPageId={landingPage.id}
                     aiConfig={ai}
                 />

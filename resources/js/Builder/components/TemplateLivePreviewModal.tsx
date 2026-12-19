@@ -35,12 +35,13 @@ export default function TemplateLivePreviewModal({
     subtitle,
     blocks,
     primaryColor = '#16a34a',
-    fontFamily = 'Inter',
+    fontFamily,
     products,
     actions = [],
 }: TemplateLivePreviewModalProps) {
     const bn = useAdminLanguage() === 'bn';
     const [viewport, setViewport] = useState<'desktop' | 'mobile'>('desktop');
+    const themeFontFamily = useBuilderStore((state) => state.themeFontFamily);
     const dialogRef = useAdminDialogFocus(isOpen, onClose);
 
     // Ensure commerce blocks (CodCheckoutBlock / ProductSelectorBlock) can resolve products
@@ -59,13 +60,22 @@ export default function TemplateLivePreviewModal({
         };
     }, [isOpen, products]);
 
+    const resolvedFontFamily =
+        (fontFamily && fontFamily !== 'Inter' ? fontFamily : '') ||
+        themeFontFamily ||
+        'Hind Siliguri, Inter, sans-serif';
+
     const previewStyle = useMemo(
         () =>
             ({
-                fontFamily: fontFamily || 'Inter',
+                fontFamily: resolvedFontFamily,
+                '--font-sans': resolvedFontFamily,
+                '--font-serif': resolvedFontFamily,
+                '--lc-body-font': resolvedFontFamily,
+                '--lc-heading-font': resolvedFontFamily,
                 '--lc-primary': primaryColor || '#16a34a',
             }) as CSSProperties,
-        [fontFamily, primaryColor]
+        [resolvedFontFamily, primaryColor]
     );
 
     if (!isOpen) {
@@ -193,7 +203,7 @@ export default function TemplateLivePreviewModal({
 
                         <div
                             style={previewStyle}
-                            className="@container pointer-events-none select-none bg-white"
+                            className="lc-theme-scope @container pointer-events-none select-none bg-white"
                         >
                             {blocks.length === 0 ? (
                                 <p className="p-8 text-center text-sm text-slate-500">

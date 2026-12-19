@@ -8,7 +8,7 @@
     };
     $cleanCss = static fn (?string $v, string $fallback): string => str_replace(['\"', ';', '<', '>'], '', trim((string) $v)) ?: $fallback;
 
-    $accentColor = $cleanCss($props['accentColor'] ?? null, '#16a34a');
+    $accentColor = $cleanCss($props['accentColor'] ?? null, 'var(--lc-primary, #16a34a)');
     $cardBgColor = $cleanCss($props['cardBgColor'] ?? null, '#ffffff');
     $cardBorderColor = $cleanCss($props['cardBorderColor'] ?? null, '#e2e8f0');
     $labelColor = $cleanCss($props['labelColor'] ?? null, '#0f172a');

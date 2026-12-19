@@ -10,8 +10,10 @@
     $isLeft = $imagePosition === 'left';
     $imageUrl = trim((string) ($props['imageUrl'] ?? ''));
     $hasImage = $imageUrl !== '';
-    $showSplitMedia = !$isBackground && !$isCenteredVariant && ($hasImage || !empty($props['showImagePlaceholder']));
-    $showMediaBelow = !$isBackground && $isCenteredVariant && ($hasImage || !empty($props['showImagePlaceholder']));
+    $isPreviewMode = (bool) ($isPreview ?? ($context['isPreview'] ?? false));
+    $showPlaceholder = $isPreviewMode && !empty($props['showImagePlaceholder']);
+    $showSplitMedia = !$isBackground && !$isCenteredVariant && ($hasImage || $showPlaceholder);
+    $showMediaBelow = !$isBackground && $isCenteredVariant && ($hasImage || $showPlaceholder);
     $overlayOpacity = min(95, max(20, (int) ($props['overlayOpacity'] ?? 75))) / 100;
     $forceWhiteText = $isBackground || $isSpotlight;
     $eyebrowText = trim((string) ($props['eyebrowText'] ?? ''));
@@ -76,7 +78,7 @@
     if ($buttonTextColor) $btnCustomStyle .= 'color: ' . e($buttonTextColor) . ';';
     if ($buttonBorderRadius) $btnCustomStyle .= 'border-radius: ' . e($buttonBorderRadius) . ';';
 
-    $ctaGlowClass = $isSpotlight ? 'shadow-[0_0_28px_rgba(16,185,129,0.45)] hover:shadow-[0_0_36px_rgba(249,115,22,0.5)]' : '';
+    $ctaGlowClass = $isSpotlight ? 'shadow-[0_0_28px_color-mix(in_srgb,var(--lc-primary,#16a34a)_45%,transparent)]' : '';
 
     $secondaryRadiusStyle = 'border-radius: ' . e($buttonBorderRadius ?: '12px') . ';';
     $secondaryClasses = match($secondaryCtaStyle) {
@@ -168,7 +170,7 @@
 
                 @if($trustNote !== '' && !$isImmersive)
                     <p data-lc-el="trust-note" class="mt-4 inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium {{ $isCenteredVariant ? ($forceWhiteText ? 'rounded-full border border-white/20 bg-white/10 text-slate-200 px-4 py-1.5' : 'rounded-full border border-slate-200 bg-white text-slate-600 px-4 py-1.5') : ($forceWhiteText ? 'text-slate-300' : 'text-slate-500') }}">
-                        <svg class="w-4 h-4 shrink-0 {{ $forceWhiteText ? 'text-emerald-400' : 'text-emerald-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4 shrink-0 {{ $forceWhiteText ? 'text-primary-400' : 'text-primary-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                         </svg>
                         <span>{{ $trustNote }}</span>
@@ -188,7 +190,7 @@
                                     <img src="{{ e($imageUrl) }}" alt="{{ e($props['headline'] ?? 'Product Showcase') }}" class="w-full h-full object-cover" />
                                     @if($isEditorial)
                                         <div data-lc-el="verified-badge" class="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-slate-800 shadow-lg border border-slate-200/80">
-                                            <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <svg class="w-3.5 h-3.5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                                             </svg>
                                             <span>Verified</span>
@@ -226,7 +228,7 @@
                                     <img src="{{ e($imageUrl) }}" alt="{{ e($props['headline'] ?? 'Product Showcase') }}" class="w-full h-full object-cover" />
                                     @if($isEditorial)
                                         <div data-lc-el="verified-badge" class="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-slate-800 shadow-lg border border-slate-200/80">
-                                            <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <svg class="w-3.5 h-3.5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                                             </svg>
                                             <span>Verified</span>

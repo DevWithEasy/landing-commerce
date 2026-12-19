@@ -74,6 +74,8 @@ export type ReviewsDesignVariant = 'verified-cards' | 'quote-wall' | 'compact-st
 export type ComparisonTableDesignVariant = 'elevated-columns' | 'classic-table';
 export type BenefitsGridDesignVariant = 'bento-soft' | 'accent-top' | 'glass';
 export type CountdownTimerDesignVariant = 'clean-pill' | 'flip-cards' | 'dark-urgency';
+export type ProductSelectorDesignVariant = 'split-spotlight' | 'clean-cards' | 'dark-edition';
+export type ProductsDesignVariant = 'minimal-card' | 'elevated-shadow' | 'dark-studio' | 'glass-badge';
 
 /**
  * Additive premium styling props shared by upgraded blocks. All optional with
@@ -171,11 +173,18 @@ export interface BlockStyles {
     // ---------------------------------------------------------------------
     backgroundColor?: string;
     background?: string;
+    backgroundImageUrl?: string;
+    backgroundSize?: string;
+    backgroundPosition?: string;
+    backgroundRepeat?: string;
+    backgroundOverlayColor?: string;
+    backgroundOverlayOpacity?: string;
     opacity?: string;
     boxShadow?: string;
     transform?: string;
     transformOrigin?: string;
     transition?: string;
+    transitionDuration?: string;
     filter?: string;
     backdropFilter?: string;
     cursor?: string;
@@ -183,9 +192,22 @@ export interface BlockStyles {
     objectPosition?: string;
 
     // ---------------------------------------------------------------------
+    // Interactive Hover State (validated & emitted safely as scoped :hover CSS)
+    // ---------------------------------------------------------------------
+    hoverBackgroundColor?: string;
+    hoverColor?: string;
+    hoverBorderColor?: string;
+    hoverBoxShadow?: string;
+    hoverTransform?: string;
+
+    // ---------------------------------------------------------------------
     // Borders
     // ---------------------------------------------------------------------
     borderRadius?: string;
+    borderTopLeftRadius?: string;
+    borderTopRightRadius?: string;
+    borderBottomRightRadius?: string;
+    borderBottomLeftRadius?: string;
     borderColor?: string;
     borderWidth?: string;
     borderStyle?: 'solid' | 'dashed' | 'dotted' | 'none';
@@ -205,6 +227,14 @@ export interface BlockStyles {
     buttonTextColor?: string;
     buttonBorderRadius?: string;
     buttonPulseAnimation?: boolean;
+
+    // ---------------------------------------------------------------------
+    // Entrance animation & section anchor ID
+    // ---------------------------------------------------------------------
+    anchorId?: string;
+    entranceAnimation?: 'none' | 'fade-in' | 'fade-up' | 'zoom-soft' | 'slide-left' | 'slide-right';
+    animationDuration?: string;
+    animationDelay?: string;
 
     // ---------------------------------------------------------------------
     // Responsive overrides and per-inner-element styles.
@@ -252,12 +282,16 @@ export interface HeroBlockProps extends BlockDesignProps {
     buttonPulseAnimation?: boolean;
 }
 
+export type HtmlContainerWidth = 'contained' | 'boxed' | 'full';
+
 export interface HtmlBlockProps {
     html: string;
     css?: string;
+    containerWidth?: HtmlContainerWidth;
 }
 
 export interface ProductSelectorBlockProps extends BlockDesignProps {
+    designVariant?: ProductSelectorDesignVariant;
     usePageProductFallback?: boolean;
     productId?: number;
     productIds?: number[];
@@ -274,6 +308,7 @@ export interface ProductSelectorBlockProps extends BlockDesignProps {
 }
 
 export interface ProductsBlockProps {
+    designVariant?: ProductsDesignVariant;
     title?: string;
     subtitle?: string;
     source?: 'all' | 'categories' | 'manual' | 'on_sale' | 'latest';
@@ -356,7 +391,10 @@ export interface CodCheckoutBlockProps {
     paymentTitle?: string;
     paymentDescription?: string;
     privacyNoticeText?: string;
+    emptyTitle?: string;
     emptyProductMessage?: string;
+    emptyActionText?: string;
+    productSectionTarget?: string;
 
     // ---------------------------------------------------------------------
     // Typography & layout
@@ -710,6 +748,7 @@ export interface GridBlockProps {
     columns?: number;
     tabletColumns?: number;
     mobileColumns?: number;
+    columnTemplate?: string;
     columnGap?: string;
     rowGap?: string;
     alignItems?: 'stretch' | 'start' | 'center' | 'end';
@@ -1197,6 +1236,7 @@ export interface Block<TProps = BlockProps> {
 
 export interface PageSettings {
     primaryColor?: string;
+    primaryColorSource?: 'theme' | 'custom';
     fontFamily?: string;
     containerMaxWidth?: string;
     backgroundColor?: string;
@@ -1228,6 +1268,8 @@ export interface LandingPageRevisionSummary {
 }
 
 export interface LandingPageFunnelSettings {
+    checkout_product_source?: 'block_default' | 'linked' | 'widgets';
+    product_selection_mode?: 'block_default' | 'single' | 'multiple';
     shipping_mode: 'global' | 'free' | 'custom_methods';
     free_shipping_label: string;
     shipping_method_ids: number[];

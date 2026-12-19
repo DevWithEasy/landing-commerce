@@ -2,7 +2,7 @@ import type { SizeGuideBlockProps } from '@/types/builder';
 import { safeImageTextUrl } from './ImageTextBlock';
 
 export function SizeGuideBlock({ props, isEditor = false }: { props: SizeGuideBlockProps; isEditor?: boolean }) {
-    const accent = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(props.accentColor || '') ? props.accentColor : '#16a34a';
+    const accent = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(props.accentColor || '') ? props.accentColor : 'var(--lc-primary, #16a34a)';
     const columns = Array.isArray(props.sizeChart?.columns) ? props.sizeChart.columns : [];
     const allRows = Array.isArray(props.sizeChart?.rows) ? props.sizeChart.rows : [];
     const rows = allRows.filter((row) => row && row.visible !== false && Array.isArray(row.cells) && (isEditor || (typeof row.cells[0] === 'string' && row.cells[0].trim() !== '')));

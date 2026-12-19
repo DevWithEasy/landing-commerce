@@ -85,6 +85,31 @@ test('hero editorial variant adds the verified badge chip on image frames', func
     expect($html)->toContain('data-lc-el="verified-badge"');
 });
 
+test('hero empty image placeholder only renders in preview mode, never on live published routes', function () {
+    $block = [
+        'id' => 'hero-placeholder-1',
+        'type' => 'HeroBlock',
+        'props' => [
+            'headline' => 'Clean Hero Headline',
+            'imageUrl' => '',
+            'showImagePlaceholder' => true,
+            'designVariant' => 'editorial-split',
+        ],
+    ];
+
+    $publicHtml = $this->renderer->renderBlock($block, ['isPreview' => false]);
+    $previewHtml = $this->renderer->renderBlock($block, ['isPreview' => true]);
+
+    expect($publicHtml)
+        ->toContain('Clean Hero Headline')
+        ->not->toContain('Add an image in Showcase Image settings')
+        ->not->toContain('data-lc-el="image"');
+
+    expect($previewHtml)
+        ->toContain('Add an image in Showcase Image settings')
+        ->toContain('data-lc-el="image"');
+});
+
 test('offer bundle renders all three design variants safely with hooks intact', function (string $variant, string $marker) {
     $html = $this->renderer->renderBlock([
         'id' => 'offer-variant-1',

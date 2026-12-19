@@ -31,8 +31,8 @@
     $widthClass = $width === 'full' ? 'w-full' : 'inline-flex';
 
     $cleanCssVal = static fn (string $v): string => str_replace(['"', ';', '<', '>'], '', trim($v));
-    $baseBg = $cleanCssVal((string) ($props['backgroundColor'] ?? '#16a34a')) ?: '#16a34a';
-    $gradientEnd = $cleanCssVal((string) ($props['gradientEndColor'] ?? '#059669')) ?: '#059669';
+    $baseBg = $cleanCssVal((string) ($props['backgroundColor'] ?? '')) ?: 'var(--lc-primary, #16a34a)';
+    $gradientEnd = $cleanCssVal((string) ($props['gradientEndColor'] ?? '')) ?: 'color-mix(in srgb, '.$baseBg.' 80%, #000000)';
     $rawTextColor = $cleanCssVal((string) ($props['textColor'] ?? '#ffffff')) ?: '#ffffff';
     $effectiveTextColor = ($variant === 'outline' && strtolower($rawTextColor) === '#ffffff') ? $baseBg : $rawTextColor;
     $borderRadius = $cleanCssVal((string) ($props['borderRadius'] ?? '12px')) ?: '12px';

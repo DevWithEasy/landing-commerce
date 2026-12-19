@@ -18,6 +18,8 @@ test('ready sections match Basic block cards and remain searchable and clickable
     useBuilderStore.getState().setAst({ version: 1, blocks: [] }); const added = [];
     try {
         await act(async () => root.render(h(DndContext, {}, h(LeftSidebar, { blockDefinitions: complete, products: [], onAddBlock: () => {}, onAddSection: id => added.push(id) }))));
+        assert.equal([...document.querySelectorAll('span')].find(el => el.textContent === 'Ready sections'), undefined);
+        await act(async () => root.render(h(DndContext, {}, h(LeftSidebar, { blockDefinitions: complete, products: [], sectionAnchorId: 'anchor_1', onAddBlock: () => {}, onAddSection: id => added.push(id) }))));
         const heading = [...document.querySelectorAll('span')].find(el => el.textContent === 'Ready sections');
         const group = heading.parentElement; const ready = group.querySelector('button');
         const basic = [...document.querySelectorAll('button')].find(el => el.textContent.trim() === 'ContainerBlock');

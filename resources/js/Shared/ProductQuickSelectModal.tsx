@@ -21,6 +21,8 @@ export interface QuickSelectCheckoutPayload {
     title: string;
     image: string;
     quantity: number;
+    append?: boolean;
+    isFreeShipping?: boolean;
     comboSlots?: Array<ComboColorOption | null>;
     comboSize?: string;
     comboSummary?: string;

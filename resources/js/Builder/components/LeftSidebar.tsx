@@ -44,7 +44,7 @@ import {
 import { useDraggable } from '@dnd-kit/core';
 import type { ComponentType, MouseEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { findBlockInTree, useBuilderStore } from '../stores/useBuilderStore';
+import { findBlockInTree, findParentInTree, useBuilderStore } from '../stores/useBuilderStore';
 import type { Block, BlockDefinition, BlockType } from '@/types';
 import { Inspector } from './Inspector';
 import { searchSectionPresets, type SectionPreset, type SectionPresetId } from '../presets/sectionPresets';
@@ -131,6 +131,7 @@ export function LeftSidebar({
     const bn = useAdminLanguage() === 'bn';
     const [panelMode, setPanelMode] = useState<PanelMode>('palette');
     const [widgetSearch, setWidgetSearch] = useState('');
+    const [insertAtRoot, setInsertAtRoot] = useState(false);
     const { ast, selectedBlockId, setSelectedBlockId, removeBlock, reorderBlocks } =
         useBuilderStore();
 
@@ -138,6 +139,21 @@ export function LeftSidebar({
     const totalCount = countAllBlocks(blocks);
     const selectedBlock = selectedBlockId ? findBlockInTree(blocks, selectedBlockId) : null;
     const selectedDef = selectedBlock ? blockDefinitions[selectedBlock.type] : null;
+    const selectedParentInfo = selectedBlockId ? findParentInTree(blocks, selectedBlockId) : null;
+    const selectedIsContainer = selectedBlock?.type === 'ContainerBlock' || selectedBlock?.type === 'GridBlock';
+    const nestedTargetId = targetContainerId || (selectedIsContainer ? selectedBlock?.id : selectedParentInfo?.parent?.id) || null;
+
+    useEffect(() => {
+        if (targetContainerId) {
+            setInsertAtRoot(false);
+        }
+    }, [targetContainerId]);
+
+    useEffect(() => {
+        if (!nestedTargetId && insertAtRoot) {
+            setInsertAtRoot(false);
+        }
+    }, [nestedTargetId, insertAtRoot]);
 
     // Automatically open widget controls in the left panel when a widget is selected on canvas
     const prevSelectedIdRef = useRef<string | null>(selectedBlockId);
@@ -270,23 +286,56 @@ export function LeftSidebar({
                 </div>
             </div>
 
-            {/* Target Container Banner if selected */}
-            {targetContainerId && panelMode === 'palette' && (
-                <div className="bg-primary-50 border-b border-primary-200 px-3.5 py-2 flex items-center justify-between text-xs shrink-0">
-                    <div className="flex items-center space-x-1.5 text-primary-900 font-semibold truncate">
-                        <Box className="w-3.5 h-3.5 text-primary-600 shrink-0" />
-                        <span className="truncate">{bn ? 'ভেতরে যোগ হচ্ছে' : 'Adding inside'} · #{targetContainerId.slice(-4)}</span>
+            {/* Nested Container / Insert-at-Root Placement Banner */}
+            {(targetContainerId || nestedTargetId) && panelMode === 'palette' && (
+                <div className={`border-b px-3.5 py-2 flex items-center justify-between gap-2 text-xs shrink-0 ${
+                    insertAtRoot
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                        : 'bg-primary-50 border-primary-200 text-primary-900'
+                }`}>
+                    <div className="flex items-center space-x-1.5 font-semibold truncate">
+                        <Box className={`w-3.5 h-3.5 shrink-0 ${insertAtRoot ? 'text-emerald-600' : 'text-primary-600'}`} />
+                        <span className="truncate">
+                            {insertAtRoot
+                                ? (bn ? 'পেজের মূল স্তরে যোগ হচ্ছে' : 'Adding at Page Root')
+                                : `${bn ? 'ভেতরে যোগ হচ্ছে' : 'Adding inside'} · #${(targetContainerId || nestedTargetId || '').slice(-4)}`}
+                        </span>
                     </div>
-                    {onClearTargetContainer && (
+                    <div className="flex items-center gap-1 shrink-0">
                         <button
                             type="button"
-                            onClick={onClearTargetContainer}
-                            className="text-primary-600 hover:text-primary-900 p-0.5 rounded hover:bg-primary-100"
-                            title={bn ? 'কনটেইনার থেকে বের হয়ে পেজে যোগ করুন' : 'Exit container / add to page root'} aria-label={bn ? 'কনটেইনার থেকে বের হয়ে পেজে যোগ করুন' : 'Exit container and add to page root'}
+                            onClick={() => {
+                                if (insertAtRoot) {
+                                    setInsertAtRoot(false);
+                                } else {
+                                    setInsertAtRoot(true);
+                                    onClearTargetContainer?.();
+                                }
+                            }}
+                            aria-pressed={insertAtRoot}
+                            aria-label={insertAtRoot ? (bn ? 'আবার কনটেইনারের ভেতরে যোগ করুন' : 'Insert in Container') : (bn ? 'পেজের মূল স্তরে যোগ করুন' : 'Insert at Root')}
+                            className={`rounded px-2 py-0.5 text-[10px] font-bold transition ${
+                                insertAtRoot
+                                    ? 'bg-white text-emerald-700 border border-emerald-300 hover:bg-emerald-100'
+                                    : 'bg-primary-600 text-white hover:bg-primary-700'
+                            }`}
                         >
-                            <X className="w-3.5 h-3.5" />
+                            {insertAtRoot
+                                ? (bn ? 'ভেতরে নিন' : 'Use Container')
+                                : (bn ? 'মূল স্তরে যোগ' : 'Insert at Root')}
                         </button>
-                    )}
+                        {targetContainerId && onClearTargetContainer && (
+                            <button
+                                type="button"
+                                onClick={onClearTargetContainer}
+                                className="text-primary-600 hover:text-primary-900 p-0.5 rounded hover:bg-primary-100"
+                                title={bn ? 'কনটেইনার থেকে বের হয়ে পেজে যোগ করুন' : 'Exit container / add to page root'}
+                                aria-label={bn ? 'কনটেইনার থেকে বের হয়ে পেজে যোগ করুন' : 'Exit container and add to page root'}
+                            >
+                                <X className="w-3.5 h-3.5" />
+                            </button>
+                        )}
+                    </div>
                 </div>
             )}
 
@@ -337,7 +386,7 @@ export function LeftSidebar({
                                 <li>{bn ? 'প্রকাশের চেকলিস্ট দেখুন, নিজের তথ্য যাচাই করে নিশ্চিত করে প্রকাশ করুন। শুধু সংরক্ষণ করলে পেজ প্রকাশ হয় না।' : 'Review the publishing checklist, verify your information and confirm publication. Saving alone does not publish the page.'}</li>
                             </ol>
                         </details>
-                        {matchingPresets.length > 0 && (
+                        {(sectionAnchorId || normalizedSearch !== '') && matchingPresets.length > 0 && (
                             <div className="space-y-1.5">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">{bn ? 'তৈরি সেকশন' : 'Ready sections'}</span>
                                 <p className="text-[10px] leading-relaxed text-slate-500">{bn ? 'প্রস্তুত সেকশন পেজের মূল স্তরে যোগ হয়। ক্লিক বা drag করুন; আলাদা heading ও native block সম্পাদনা করুন। Footer-এ heading-এর বদলে divider আছে।' : 'Ready sections are added at the page root. Click or drag; edit their heading and native blocks separately. The footer has a divider instead of a heading.'}</p>
@@ -364,6 +413,7 @@ export function LeftSidebar({
                                                 key={def.type}
                                                 definition={def}
                                                 targetContainerId={targetContainerId}
+                                                insertAtRoot={insertAtRoot}
                                                 onAddBlock={onAddBlock}
                                             />
                                         ))}
@@ -485,10 +535,11 @@ export function SectionPresetItem({ preset, definition, onAdd }: { preset: Secti
 interface PaletteItemProps {
     definition: BlockDefinition;
     targetContainerId?: string | null;
+    insertAtRoot?: boolean;
     onAddBlock: (blockType: BlockType, targetParentId?: string | null) => void;
 }
 
-function PaletteItem({ definition, targetContainerId, onAddBlock }: PaletteItemProps) {
+function PaletteItem({ definition, targetContainerId, insertAtRoot = false, onAddBlock }: PaletteItemProps) {
     const bn = useAdminLanguage() === 'bn';
     const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
         id: `palette_${definition.type}`,
@@ -510,7 +561,7 @@ function PaletteItem({ definition, targetContainerId, onAddBlock }: PaletteItemP
             return;
         }
 
-        onAddBlock(definition.type, targetContainerId || undefined);
+        onAddBlock(definition.type, insertAtRoot ? null : (targetContainerId || undefined));
     };
 
     return (

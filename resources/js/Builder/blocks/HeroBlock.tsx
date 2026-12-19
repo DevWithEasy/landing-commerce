@@ -25,8 +25,9 @@ export function HeroBlock({ props, styles = {}, isEditor = false }: HeroBlockCom
     const isBackground = imagePosition === 'background' || isImmersive;
     const isLeft = imagePosition === 'left';
     const hasImage = Boolean(props.imageUrl);
-    const showSplitMedia = !isBackground && !isCenteredVariant && (hasImage || Boolean(props.showImagePlaceholder));
-    const showMediaBelow = !isBackground && isCenteredVariant && (hasImage || Boolean(props.showImagePlaceholder));
+    const showPlaceholder = isEditor && Boolean(props.showImagePlaceholder);
+    const showSplitMedia = !isBackground && !isCenteredVariant && (hasImage || showPlaceholder);
+    const showMediaBelow = !isBackground && isCenteredVariant && (hasImage || showPlaceholder);
     const overlayOpacity = Math.min(95, Math.max(20, Number(props.overlayOpacity ?? 75))) / 100;
     const eyebrowText = (props.eyebrowText ?? '').trim();
 
@@ -105,7 +106,7 @@ export function HeroBlock({ props, styles = {}, isEditor = false }: HeroBlockCom
         borderRadius: props.buttonBorderRadius || styles.buttonBorderRadius || undefined,
     };
     const buttonPulseClass = props.buttonPulseAnimation || styles.buttonPulseAnimation ? 'animate-pulse' : '';
-    const ctaGlowClass = isSpotlight ? 'shadow-[0_0_28px_rgba(16,185,129,0.45)] hover:shadow-[0_0_36px_rgba(249,115,22,0.5)]' : '';
+    const ctaGlowClass = isSpotlight ? 'shadow-[0_0_28px_color-mix(in_srgb,var(--lc-primary,#16a34a)_45%,transparent)]' : '';
 
     const secondaryStyle = props.secondaryCtaStyle || 'outline';
     const secondaryClasses = (() => {
@@ -147,7 +148,7 @@ export function HeroBlock({ props, styles = {}, isEditor = false }: HeroBlockCom
                     data-lc-el="verified-badge"
                     className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-slate-800 shadow-lg border border-slate-200/80"
                 >
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-primary-600" />
                     <span>Verified</span>
                 </div>
             )}
@@ -349,7 +350,7 @@ export function HeroBlock({ props, styles = {}, isEditor = false }: HeroBlockCom
                             >
                                 <ShieldCheck
                                     className={`w-4 h-4 shrink-0 ${
-                                        isBackground || isSpotlight ? 'text-emerald-400' : 'text-emerald-600'
+                                        isBackground || isSpotlight ? 'text-primary-400' : 'text-primary-600'
                                     }`}
                                 />
                                 <span>{props.trustNote}</span>

@@ -101,6 +101,7 @@ class BlockRendererService
         }
         $hasCheckout = $this->hasCheckoutBlock($blocks);
         $funnel = LandingPageFunnelConfig::sanitize(is_array($funnelPage?->funnel_settings) ? $funnelPage->funnel_settings : []);
+        $context['funnelConfig'] = $funnel;
         if ($hasCheckout && $funnel['order_bump']['enabled'] && $funnel['order_bump']['product_id']) {
             // Batch the bump with products already loaded by the page, not a separate lookup.
             $referencedProductIds[] = $funnel['order_bump']['product_id'];
@@ -122,12 +123,10 @@ class BlockRendererService
         }
 
         if (! isset($context['themePrimaryColor'])) {
-            $astPrimary = is_string($ast['settings']['primaryColor'] ?? null)
-                ? trim((string) $ast['settings']['primaryColor'])
-                : '';
-            $context['themePrimaryColor'] = preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $astPrimary) === 1
-                ? strtolower($astPrimary)
-                : app(SettingsService::class)->resolveBuilderPrimaryColor();
+            $settingsService = app(SettingsService::class);
+            $astSettings = is_array($ast['settings'] ?? null) ? $ast['settings'] : [];
+            $context['themePrimaryColor'] = $settingsService->resolveExplicitAstPrimaryColor($astSettings)
+                ?? $settingsService->resolveBuilderPrimaryColor();
         }
 
         $html = '';
@@ -210,6 +209,19 @@ class BlockRendererService
             if (($block['type'] ?? '') === 'ProductsBlock') {
                 $matchedIds = $this->resolveProductsBlockQuery($props)->pluck('id')->map(fn ($id) => (int) $id)->all();
                 $ids = array_merge($ids, $matchedIds);
+            }
+
+            if (($block['type'] ?? '') === 'HtmlBlock' && ! empty($props['html']) && is_string($props['html'])) {
+                if (preg_match_all('/\bdata-lc-order-product-id\s*=\s*(?:"(\d+)"|\'(\d+)\'|(\d+))/i', $props['html'], $htmlMatches)) {
+                    foreach ([1, 2, 3] as $groupIdx) {
+                        foreach ($htmlMatches[$groupIdx] as $rawHtmlPid) {
+                            $pid = (int) $rawHtmlPid;
+                            if ($pid > 0) {
+                                $ids[] = $pid;
+                            }
+                        }
+                    }
+                }
             }
 
             if (! empty($block['children']) && is_array($block['children'])) {
@@ -359,6 +371,25 @@ class BlockRendererService
         }
 
         $props = array_merge($defaultProps, $blockProps);
+
+        $funnelConfig = is_array($context['funnelConfig'] ?? null) ? $context['funnelConfig'] : null;
+        if ($funnelConfig !== null) {
+            $funnelSource = $funnelConfig['checkout_product_source'] ?? 'block_default';
+            $funnelSelection = $funnelConfig['product_selection_mode'] ?? 'block_default';
+            if ($type === 'CodCheckoutBlock') {
+                if ($funnelSource === 'linked') {
+                    $props['usePredefinedProducts'] = true;
+                } elseif ($funnelSource === 'widgets') {
+                    $props['usePredefinedProducts'] = false;
+                }
+                if (in_array($funnelSelection, ['single', 'multiple'], true)) {
+                    $props['selectionMode'] = $funnelSelection;
+                }
+            } elseif ($type === 'ProductSelectorBlock' && in_array($funnelSelection, ['single', 'multiple'], true)) {
+                $props['selectionMode'] = $funnelSelection;
+            }
+        }
+
         $styles = $block['styles'] ?? [];
 
         // For ContainerBlock, merge safe flex layout props into styles
@@ -513,14 +544,28 @@ class BlockRendererService
             'funnelOrderBump' => $funnelOrderBump,
             'checkoutFields' => $checkoutFields,
             'checkoutToken' => $checkoutToken,
+            'isPreview' => (bool) ($context['isPreview'] ?? false),
             'context' => $context,
             'renderer' => $this,
         ])->render();
 
+        $rawAnchor = $styles['anchorId'] ?? $styles['anchorid'] ?? null;
+        $anchorId = is_string($rawAnchor)
+            ? trim($rawAnchor)
+            : '';
+        if (
+            $anchorId === ''
+            || preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,63}$/', $anchorId) !== 1
+            || in_array(strtolower($anchorId), ['cod-checkout', 'landing-cod-form'], true)
+        ) {
+            $anchorId = '';
+        }
+
         $styleTag = $scopedCss !== '' ? '<style>'.$scopedCss.'</style>' : '';
 
         return $styleTag
-            .'<div class="lc-block-scope '.e($scopeClass).'"'
+            .'<div'.($anchorId !== '' ? ' id="'.e($anchorId).'"' : '')
+            .' class="lc-block-scope '.e($scopeClass).'"'
             .' data-lc-block-scope="'.e($scopeClass).'"'
             .' data-lc-block-id="'.e($blockId).'"'
             .($wrapperStyleAttribute !== '' ? ' '.$wrapperStyleAttribute : '')
@@ -540,7 +585,33 @@ class BlockRendererService
             $styles['responsive'],
             $styles['elements'],
             $styles['selfAlign'],
-            $styles['selfalign']
+            $styles['selfalign'],
+            $styles['anchorId'],
+            $styles['anchorid'],
+            $styles['backgroundImageUrl'],
+            $styles['backgroundimageurl'],
+            $styles['backgroundOverlayColor'],
+            $styles['backgroundoverlaycolor'],
+            $styles['backgroundOverlayOpacity'],
+            $styles['backgroundoverlayopacity'],
+            $styles['hoverBackgroundColor'],
+            $styles['hoverbackgroundcolor'],
+            $styles['hoverColor'],
+            $styles['hovercolor'],
+            $styles['hoverBorderColor'],
+            $styles['hoverbordercolor'],
+            $styles['hoverBoxShadow'],
+            $styles['hoverboxshadow'],
+            $styles['hoverTransform'],
+            $styles['hovertransform'],
+            $styles['transitionDuration'],
+            $styles['transitionduration'],
+            $styles['entranceAnimation'],
+            $styles['entranceanimation'],
+            $styles['animationDuration'],
+            $styles['animationduration'],
+            $styles['animationDelay'],
+            $styles['animationdelay']
         );
 
         return $styles;
@@ -629,6 +700,182 @@ class BlockRendererService
      *
      * @param  array<string, mixed>  $styles
      */
+    /**
+     * Sanitize a relative (/storage/...) or HTTP(S) image URL for scoped CSS background-image emission.
+     */
+    private function sanitizeSafeMediaUrl(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $trimmed = trim($value);
+        if ($trimmed === '' || ! preg_match('/^(?:\/(?!\/)|https?:\/\/)[^\s"\'()<>{};\\\\]+$/i', $trimmed)) {
+            return null;
+        }
+
+        if (preg_match('/^(?:javascript|data|vbscript|file|about)\s*:/i', $trimmed)) {
+            return null;
+        }
+
+        return $trimmed;
+    }
+
+    private function overlayColorWithOpacity(mixed $color, mixed $opacityValue): ?string
+    {
+        $safeColor = $this->sanitizeCssValue($color);
+        if ($safeColor === null) {
+            return null;
+        }
+
+        $rawOpacity = ($opacityValue === null || $opacityValue === '') ? 0.45 : (float) $opacityValue;
+        if ($rawOpacity <= 0) {
+            return null;
+        }
+
+        $alpha = round(min(1.0, max(0.0, $rawOpacity)), 2);
+
+        if (preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/i', $safeColor, $hexMatch)) {
+            $hex = strlen($hexMatch[1]) === 3
+                ? implode('', array_map(static fn (string $c): string => $c.$c, str_split($hexMatch[1])))
+                : $hexMatch[1];
+
+            $r = hexdec(substr($hex, 0, 2));
+            $g = hexdec(substr($hex, 2, 2));
+            $b = hexdec(substr($hex, 4, 2));
+
+            return "rgba({$r}, {$g}, {$b}, {$alpha})";
+        }
+
+        if (preg_match('/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*[\d.]+)?\s*\)$/i', $safeColor, $rgbMatch)) {
+            return "rgba({$rgbMatch[1]}, {$rgbMatch[2]}, {$rgbMatch[3]}, {$alpha})";
+        }
+
+        return $safeColor;
+    }
+
+    /**
+     * @param  array<string, mixed>  $styles
+     * @return list<string>
+     */
+    private function buildBackgroundImageDeclarations(array $styles): array
+    {
+        $imageUrl = $this->sanitizeSafeMediaUrl($styles['backgroundImageUrl'] ?? $styles['backgroundimageurl'] ?? null);
+        if ($imageUrl === null) {
+            return [];
+        }
+
+        $overlay = $this->overlayColorWithOpacity(
+            $styles['backgroundOverlayColor'] ?? $styles['backgroundoverlaycolor'] ?? null,
+            $styles['backgroundOverlayOpacity'] ?? $styles['backgroundoverlayopacity'] ?? null
+        );
+        $backgroundImage = $overlay !== null
+            ? "linear-gradient({$overlay}, {$overlay}), url(\"{$imageUrl}\")"
+            : "url(\"{$imageUrl}\")";
+
+        $size = $this->sanitizeCssValue($styles['backgroundSize'] ?? $styles['backgroundsize'] ?? null) ?? 'cover';
+        $position = $this->sanitizeCssValue($styles['backgroundPosition'] ?? $styles['backgroundposition'] ?? null) ?? 'center center';
+        $repeat = $this->sanitizeCssValue($styles['backgroundRepeat'] ?? $styles['backgroundrepeat'] ?? null) ?? 'no-repeat';
+
+        return [
+            "background-image: {$backgroundImage}",
+            "background-size: {$size}",
+            "background-position: {$position}",
+            "background-repeat: {$repeat}",
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $styles
+     * @return list<string>
+     */
+    private function buildHoverDeclarations(array $styles): array
+    {
+        $declarations = [];
+        $bg = $this->sanitizeCssValue($styles['hoverBackgroundColor'] ?? $styles['hoverbackgroundcolor'] ?? null);
+        $color = $this->sanitizeCssValue($styles['hoverColor'] ?? $styles['hovercolor'] ?? null);
+        $border = $this->sanitizeCssValue($styles['hoverBorderColor'] ?? $styles['hoverbordercolor'] ?? null);
+        $shadow = $this->sanitizeCssValue($styles['hoverBoxShadow'] ?? $styles['hoverboxshadow'] ?? null);
+        $transform = $this->sanitizeCssValue($styles['hoverTransform'] ?? $styles['hovertransform'] ?? null);
+
+        if ($bg !== null) {
+            $declarations[] = "background-color: {$bg}";
+            if ($this->sanitizeSafeMediaUrl($styles['backgroundImageUrl'] ?? $styles['backgroundimageurl'] ?? null) === null) {
+                $declarations[] = 'background-image: none';
+            }
+        }
+        if ($color !== null) {
+            $declarations[] = "color: {$color}";
+        }
+        if ($border !== null) {
+            $declarations[] = "border-color: {$border}";
+        }
+        if ($shadow !== null) {
+            $declarations[] = "box-shadow: {$shadow}";
+        }
+        if ($transform !== null) {
+            $declarations[] = "transform: {$transform}";
+        }
+
+        return $declarations;
+    }
+
+    /**
+     * @param  array<string, mixed>  $styles
+     * @return list<string>
+     */
+    private function buildTransitionDeclarations(array $styles, bool $hasHover): array
+    {
+        if ($this->sanitizeCssValue($styles['transition'] ?? null) !== null) {
+            return [];
+        }
+
+        $rawDuration = $this->sanitizeCssValue($styles['transitionDuration'] ?? $styles['transitionduration'] ?? null);
+        if (! $hasHover && $rawDuration === null) {
+            return [];
+        }
+
+        $duration = ($rawDuration !== null && preg_match('/^(?:\d+(?:\.\d+)?)(?:ms|s)$/i', $rawDuration))
+            ? $rawDuration
+            : '200ms';
+
+        return [
+            "transition: background-color {$duration} ease, color {$duration} ease, border-color {$duration} ease, box-shadow {$duration} ease, transform {$duration} ease",
+        ];
+    }
+
+    /**
+     * Emit allowlisted CSS keyframes and animation rule for block entrance presets.
+     *
+     * @param  array<string, mixed>  $styles
+     * @return list<string>
+     */
+    private function buildEntranceAnimationCss(string $selector, array $styles): array
+    {
+        $preset = $styles['entranceAnimation'] ?? $styles['entranceanimation'] ?? null;
+        if (! is_string($preset) || ! in_array($preset, ['fade-in', 'fade-up', 'zoom-soft', 'slide-left', 'slide-right'], true)) {
+            return [];
+        }
+
+        $rawDuration = $this->sanitizeCssValue($styles['animationDuration'] ?? $styles['animationduration'] ?? null);
+        $rawDelay = $this->sanitizeCssValue($styles['animationDelay'] ?? $styles['animationdelay'] ?? null);
+        $duration = ($rawDuration !== null && preg_match('/^(?:\d+(?:\.\d+)?)(?:ms|s)$/i', $rawDuration)) ? $rawDuration : '550ms';
+        $delay = ($rawDelay !== null && preg_match('/^(?:\d+(?:\.\d+)?)(?:ms|s)$/i', $rawDelay)) ? $rawDelay : '0ms';
+
+        $keyframes = match ($preset) {
+            'fade-in' => '@keyframes lc-anim-fade-in { from { opacity: 0; } to { opacity: 1; } }',
+            'fade-up' => '@keyframes lc-anim-fade-up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }',
+            'zoom-soft' => '@keyframes lc-anim-zoom-soft { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }',
+            'slide-left' => '@keyframes lc-anim-slide-left { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }',
+            'slide-right' => '@keyframes lc-anim-slide-right { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }',
+        };
+
+        return [
+            $keyframes,
+            $selector.' { animation: lc-anim-'.$preset.' '.$duration.' cubic-bezier(0.16, 1, 0.3, 1) '.$delay.' both !important; }',
+        ];
+    }
+
     private function buildScopedCss(string $scopeClass, array $styles, string $type = ''): string
     {
         $scopeSelector = '[data-lc-block-scope="'.e($scopeClass).'"]';
@@ -636,7 +883,25 @@ class BlockRendererService
         $rootSelector = in_array($type, ['HeadingBlock', 'TextBlock'], true)
             ? $scopeSelector.' > div > .lc-block-root'
             : $scopeSelector.' > .lc-block-root';
-        $rules = [];
+        $rules = $this->buildEntranceAnimationCss($rootSelector, $styles);
+
+        $baseRootHover = $this->buildHoverDeclarations($styles);
+        $baseRootExtras = array_merge(
+            $this->buildBackgroundImageDeclarations($styles),
+            $this->buildTransitionDeclarations($styles, $baseRootHover !== [])
+        );
+
+        if ($baseRootExtras !== []) {
+            $rules[] = $rootSelector.' { '
+                .implode(' ', $this->importantDeclarations($baseRootExtras))
+                .' }';
+        }
+
+        if ($baseRootHover !== []) {
+            $rules[] = $rootSelector.':hover { '
+                .implode(' ', $this->importantDeclarations($baseRootHover))
+                .' }';
+        }
 
         $elements = $styles['elements'] ?? [];
 
@@ -651,13 +916,22 @@ class BlockRendererService
                 }
 
                 $elementSelector = $scopeSelector.' [data-lc-el="'.$elementKey.'"]';
-                $baseDeclarations = $this->convertStylesToCssDeclarations(
-                    $this->withoutStructuralStyles($elementStyles)
+                $elementHover = $this->buildHoverDeclarations($elementStyles);
+                $baseDeclarations = array_merge(
+                    $this->convertStylesToCssDeclarations($this->withoutStructuralStyles($elementStyles)),
+                    $this->buildBackgroundImageDeclarations($elementStyles),
+                    $this->buildTransitionDeclarations($elementStyles, $elementHover !== [])
                 );
 
                 if ($baseDeclarations !== []) {
                     $rules[] = $elementSelector.' { '
                         .implode(' ', $this->importantDeclarations($baseDeclarations))
+                        .' }';
+                }
+
+                if ($elementHover !== []) {
+                    $rules[] = $elementSelector.':hover { '
+                        .implode(' ', $this->importantDeclarations($elementHover))
                         .' }';
                 }
 
@@ -671,18 +945,26 @@ class BlockRendererService
                             continue;
                         }
 
-                        $declarations = $this->convertStylesToCssDeclarations(
-                            $this->withoutStructuralStyles($deviceStyles)
+                        $deviceHover = $this->buildHoverDeclarations($deviceStyles);
+                        $declarations = array_merge(
+                            $this->convertStylesToCssDeclarations($this->withoutStructuralStyles($deviceStyles)),
+                            $this->buildBackgroundImageDeclarations($deviceStyles),
+                            $this->buildTransitionDeclarations($deviceStyles, $deviceHover !== [])
                         );
 
-                        if ($declarations === []) {
-                            continue;
+                        if ($declarations !== []) {
+                            $rules[] = '@media (max-width: '.$maxWidth.'px) { '
+                                .$elementSelector.' { '
+                                .implode(' ', $this->importantDeclarations($declarations))
+                                .' } }';
                         }
 
-                        $rules[] = '@media (max-width: '.$maxWidth.'px) { '
-                            .$elementSelector.' { '
-                            .implode(' ', $this->importantDeclarations($declarations))
-                            .' } }';
+                        if ($deviceHover !== []) {
+                            $rules[] = '@media (max-width: '.$maxWidth.'px) { '
+                                .$elementSelector.':hover { '
+                                .implode(' ', $this->importantDeclarations($deviceHover))
+                                .' } }';
+                        }
                     }
                 }
             }
@@ -698,8 +980,11 @@ class BlockRendererService
                     continue;
                 }
 
-                $rootDeclarations = $this->convertStylesToCssDeclarations(
-                    $this->withoutRootOnlyStyles($deviceStyles, $type)
+                $deviceHover = $this->buildHoverDeclarations($deviceStyles);
+                $rootDeclarations = array_merge(
+                    $this->convertStylesToCssDeclarations($this->withoutRootOnlyStyles($deviceStyles, $type)),
+                    $this->buildBackgroundImageDeclarations($deviceStyles),
+                    $this->buildTransitionDeclarations($deviceStyles, $deviceHover !== [])
                 );
                 $wrapperDeclarations = $this->convertStylesToCssDeclarations(
                     $this->buildWrapperStyles($deviceStyles)
@@ -709,6 +994,13 @@ class BlockRendererService
                     $rules[] = '@media (max-width: '.$maxWidth.'px) { '
                         .$rootSelector.' { '
                         .implode(' ', $this->importantDeclarations($rootDeclarations))
+                        .' } }';
+                }
+
+                if ($deviceHover !== []) {
+                    $rules[] = '@media (max-width: '.$maxWidth.'px) { '
+                        .$rootSelector.':hover { '
+                        .implode(' ', $this->importantDeclarations($deviceHover))
                         .' } }';
                 }
 

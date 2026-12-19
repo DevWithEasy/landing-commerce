@@ -191,10 +191,10 @@ export function TestimonialBlock({
     isEditor = false,
 }: TestimonialBlockComponentProps) {
     const items = useMemo(() => resolveTestimonialItems(props), [props]);
-    const accentColor = safeCheckoutCss(props.accentColor) || '#059669';
+    const accentColor = safeCheckoutCss(props.accentColor) || 'var(--lc-primary, #059669)';
     const accentSoft = /^#[0-9a-f]{6}$/i.test(accentColor)
         ? `${accentColor}14`
-        : 'rgba(5, 150, 105, 0.08)';
+        : `color-mix(in srgb, ${accentColor} 10%, transparent)`;
     const isMinimal = props.layout === 'minimal';
     const avatarSize = safeCheckoutCss(props.avatarSize) || '52px';
     const starColor = safeCheckoutCss(props.starColor) || accentColor;

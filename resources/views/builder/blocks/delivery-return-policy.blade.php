@@ -3,7 +3,7 @@
     $string = static fn ($key) => is_string($props[$key] ?? null) ? $props[$key] : '';
     $title = $string('title'); $full = ($props['policyLayout'] ?? 'full') !== 'compact';
     $rawAccent = $props['accentColor'] ?? null;
-    $accent = is_string($rawAccent) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $rawAccent) ? $rawAccent : '#16a34a';
+    $accent = is_string($rawAccent) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $rawAccent) ? $rawAccent : 'var(--lc-primary, #16a34a)';
     $items = [];
     foreach (['delivery' => 'showDelivery', 'return' => 'showReturn'] as $prefix => $visibleKey) {
         $text = $string($prefix.'Text'); $url = BusinessContactLinks::navigation($props[$prefix.'Link'] ?? null);

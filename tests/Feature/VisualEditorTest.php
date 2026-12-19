@@ -244,3 +244,50 @@ test('checkout color defaults derive tints and focus ring from the storefront pr
     $short = BlockRegistry::getDefaultProps('CodCheckoutBlock', '#f00');
     expect($short['inputFocusRingColor'])->toBe('rgba(255, 0, 0, 0.18)');
 });
+
+test('all themed widgets derive tints, borders, and badge colors from active storefront cta color', function () {
+    $themeColor = '#2563eb';
+
+    $hero = BlockRegistry::getDefaultProps('HeroBlock', $themeColor);
+    $countdown = BlockRegistry::getDefaultProps('CountdownTimerBlock', $themeColor);
+    $guarantee = BlockRegistry::getDefaultProps('GuaranteeBannerBlock', $themeColor);
+    $featureList = BlockRegistry::getDefaultProps('FeatureBadgeListBlock', $themeColor);
+    $whatsApp = BlockRegistry::getDefaultProps('WhatsAppCallCtaBlock', $themeColor);
+    $html = BlockRegistry::getDefaultProps('HtmlBlock', $themeColor);
+
+    expect($hero['badgeTextColor'])->toBe($themeColor)
+        ->and($hero['badgeBgColor'])->not->toBe('#dbeafe')
+        ->and($countdown['accentColor'])->toBe($themeColor)
+        ->and($countdown['sectionBgColor'])->not->toBe('#fff1f2')
+        ->and($countdown['borderColor'])->not->toBe('#fecdd3')
+        ->and($countdown['labelColor'])->not->toBe('#9f1239')
+        ->and($guarantee['accentColor'])->toBe($themeColor)
+        ->and($guarantee['bgColor'])->not->toBe('#ecfdf5')
+        ->and($guarantee['borderColor'])->not->toBe('#a7f3d0')
+        ->and($guarantee['titleColor'])->not->toBe('#064e3b')
+        ->and($featureList['pillBgColor'])->not->toBe('#f0fdf4')
+        ->and($whatsApp['bgColor'])->not->toBe('#f0fdf4')
+        ->and($whatsApp['borderColor'])->not->toBe('#bbf7d0')
+        ->and($html['html'])->toContain('custom-promo-btn')->not->toContain('bg-emerald-600')
+        ->and($html['css'])->toContain('var(--lc-primary');
+});
+
+test('builder editor receives global theme font while leaving new page font free to inherit', function () {
+    $settings = app(SettingsService::class);
+    $settings->set('theme.font_family', 'Tiro Bangla, serif', 'theme');
+
+    $freshPage = LandingPage::create([
+        'title' => 'Font Check Page',
+        'slug' => 'font-check-page',
+        'status' => 'draft',
+    ]);
+
+    $this->actingAs($this->superAdmin)
+        ->get("/admin/landing-pages/{$freshPage->id}/builder")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/Builder/Editor')
+            ->where('themeTokens.bodyFont', 'Tiro Bangla, serif')
+            ->where('initialAst.settings.fontFamily', '')
+        );
+});

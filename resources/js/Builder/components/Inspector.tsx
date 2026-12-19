@@ -3,7 +3,11 @@ import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { blockLabel, categoryLabel } from '../blockLabels';
 import {
     AlignLeft,
+    Check,
+    ClipboardCopy,
+    ClipboardPaste,
     Palette,
+    RotateCcw,
     SlidersHorizontal,
     X,
 } from 'lucide-react';
@@ -176,9 +180,14 @@ export function Inspector({
         setSelectedBlockId,
         updateBlockProps,
         setBlockStyles,
+        copiedStyles,
+        copyBlockStyles,
+        pasteBlockStyles,
+        resetBlockStyles,
     } = useBuilderStore();
 
     const [activeTab, setActiveTab] = useState<'content' | 'style' | 'advanced'>('content');
+    const [copiedStyleFeedback, setCopiedStyleFeedback] = useState(false);
     const tabId = useId();
     const tabs = ['content', 'style', 'advanced'] as const;
     const navigateTabs = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -258,10 +267,35 @@ export function Inspector({
             return;
         }
 
-        if (viewport === 'desktop') {
+        if (viewport === 'desktop' || 'anchorId' in updates) {
             const nextStyles: BlockStyles = { ...rawStyles };
-            applyStylePatch(nextStyles, updates);
-            setBlockStyles(selectedBlock.id, nextStyles);
+            if (viewport === 'desktop') {
+                applyStylePatch(nextStyles, updates);
+                setBlockStyles(selectedBlock.id, nextStyles);
+                return;
+            }
+
+            const { anchorId: nextAnchor, ...deviceUpdates } = updates;
+            applyStylePatch(nextStyles, { anchorId: nextAnchor });
+            const remainingKeys = Object.keys(deviceUpdates) as Array<keyof BlockStyles>;
+            if (remainingKeys.length === 0) {
+                setBlockStyles(selectedBlock.id, nextStyles);
+                return;
+            }
+
+            const currentOverride = nextStyles.responsive?.[viewport] ?? {};
+            const nextOverride: Partial<BlockStyles> = { ...currentOverride };
+            applyStylePatch(nextOverride, deviceUpdates);
+            const nextResponsive = { ...(nextStyles.responsive || {}) };
+            if (Object.keys(nextOverride).length > 0) {
+                nextResponsive[viewport] = nextOverride;
+            } else {
+                delete nextResponsive[viewport];
+            }
+            setBlockStyles(selectedBlock.id, {
+                ...nextStyles,
+                responsive: nextResponsive,
+            });
             return;
         }
 
@@ -376,6 +410,46 @@ export function Inspector({
             </div>}
         </div>
     </details>;
+
+    const hasRawStyles = Object.keys(rawStyles).length > 0;
+    const styleClipboardBar = (
+        <div className="grid grid-cols-3 gap-1.5">
+            <button
+                type="button"
+                onClick={() => {
+                    if (copyBlockStyles(selectedBlock.id)) {
+                        setCopiedStyleFeedback(true);
+                        setTimeout(() => setCopiedStyleFeedback(false), 1200);
+                    }
+                }}
+                aria-label={bn ? 'স্টাইল কপি করুন' : 'Copy Style'}
+                className="inline-flex items-center justify-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-[10px] font-semibold text-slate-700 transition hover:bg-slate-100"
+            >
+                {copiedStyleFeedback ? <Check className="h-3 w-3 text-emerald-600" /> : <ClipboardCopy className="h-3 w-3" />}
+                <span>{copiedStyleFeedback ? (bn ? 'কপি হয়েছে' : 'Copied') : (bn ? 'কপি স্টাইল' : 'Copy Style')}</span>
+            </button>
+            <button
+                type="button"
+                disabled={!copiedStyles}
+                onClick={() => pasteBlockStyles(selectedBlock.id)}
+                aria-label={bn ? 'কপি করা স্টাইল পেস্ট করুন' : 'Paste Style'}
+                className="inline-flex items-center justify-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-[10px] font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+                <ClipboardPaste className="h-3 w-3" />
+                <span>{bn ? 'পেস্ট স্টাইল' : 'Paste Style'}</span>
+            </button>
+            <button
+                type="button"
+                disabled={!hasRawStyles}
+                onClick={() => resetBlockStyles(selectedBlock.id)}
+                aria-label={bn ? 'সব স্টাইল রিসেট করুন' : 'Reset Styles'}
+                className="inline-flex items-center justify-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-[10px] font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+                <RotateCcw className="h-3 w-3" />
+                <span>{bn ? 'রিসেট' : 'Reset'}</span>
+            </button>
+        </div>
+    );
 
     const Wrapper = embedded ? 'div' : 'aside';
 
@@ -518,6 +592,7 @@ export function Inspector({
                             onChange={setViewport}
                             label={bn ? 'যার স্টাইল' : 'Style for'}
                         />
+                        {styleClipboardBar}
                         {deviceTools}
                         <ControlAccordion key={`${selectedBlock.id}-style`}>
                             {selectedBlock.type === 'CodCheckoutBlock' && (
@@ -552,6 +627,7 @@ export function Inspector({
                             onChange={setViewport}
                             label={bn ? 'যার লেআউট' : 'Layout for'}
                         />
+                        {styleClipboardBar}
                         {deviceTools}
                         <ControlAccordion key={`${selectedBlock.id}-advanced`}>
                             <BlockAdvancedForm
@@ -695,6 +771,7 @@ function BlockPropsForm({ block, products, viewport, onChange }: BlockPropsFormP
                     block={block}
                     props={props as unknown as HtmlBlockProps}
                     viewport={viewport}
+                    products={products}
                     onChange={onChange}
                 />
             );

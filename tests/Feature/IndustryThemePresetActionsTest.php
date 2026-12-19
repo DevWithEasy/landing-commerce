@@ -152,8 +152,8 @@ test('all preset layout identities preserve merchant text and undo restores the 
         'techpulse_gadgets' => ['bento_split', 'icon_pills', 'three_column_mini', 'tech_spec', 'left_sidebar', 'spec_first_wide', 'two_column_classic'],
         'silicon_pc' => ['bento_split', 'icon_pills', 'full_strip', 'tech_spec', 'compact_catalog', 'spec_first_wide', 'compact_boxed'],
         'freshmart_grocery' => ['sidebar_mega_hero', 'grid_cards', 'asymmetric_showcase', 'grocery_quick_qty', 'left_sidebar', 'split_gallery', 'two_column_classic'],
-        'bloom_cosmetics' => ['boxed_slider', 'circle_story', 'asymmetric_showcase', 'editorial_minimal', 'top_filter_bar', 'editorial_stacked', 'express_single_column'],
-        'bazaar_cod' => ['compact_flash_hero', 'icon_pills', 'full_strip', 'bazaar_express', 'top_filter_bar', 'split_gallery', 'express_single_column'],
+        'bloom_cosmetics' => ['boxed_slider', 'circle_story', 'asymmetric_showcase', 'editorial_minimal', 'top_filter_bar', 'editorial_stacked', 'two_column_classic'],
+        'bazaar_cod' => ['compact_flash_hero', 'icon_pills', 'full_strip', 'bazaar_express', 'top_filter_bar', 'split_gallery', 'two_column_classic'],
     ];
     $settings = app(SettingsService::class);
     $home = $settings->getHomepageConfig();

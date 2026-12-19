@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { placementError } from '../treeRules';
 import type { Product } from '@/types';
-import type { Block, BlockProps, BlockStyles, BuilderCategorySummary, PageAst } from '@/types/builder';
+import type { Block, BlockProps, BlockStyles, BuilderCategorySummary, LandingPageFunnelSettings, PageAst } from '@/types/builder';
 
 export type ViewportMode = 'desktop' | 'tablet' | 'mobile';
 
@@ -148,17 +148,54 @@ export function addBlockToTree(
     });
 }
 
+export function replaceTargetInTree(
+    blocks: Block[],
+    targetId: string,
+    replacements: Block[]
+): { blocks: Block[]; replaced: boolean } {
+    let replaced = false;
+    const next: Block[] = [];
+
+    for (const block of blocks) {
+        if (block.id === targetId) {
+            next.push(...replacements);
+            replaced = true;
+            continue;
+        }
+
+        if (block.children && block.children.length > 0 && !replaced) {
+            const childResult = replaceTargetInTree(block.children, targetId, replacements);
+            if (childResult.replaced) {
+                next.push({ ...block, children: childResult.blocks });
+                replaced = true;
+                continue;
+            }
+        }
+
+        next.push(block);
+    }
+
+    return { blocks: next, replaced };
+}
+
 export function addBlocksToTree(
     blocks: Block[],
     newBlocks: Block[],
-    parentId: string
+    parentId: string,
+    index?: number
 ): Block[] {
     return blocks.map((b) => {
         if (b.id === parentId) {
-            return { ...b, children: [...(b.children || []), ...newBlocks] };
+            const children = [...(b.children || [])];
+            if (typeof index === 'number' && index >= 0 && index <= children.length) {
+                children.splice(index, 0, ...newBlocks);
+            } else {
+                children.push(...newBlocks);
+            }
+            return { ...b, children };
         }
         if (b.children && b.children.length > 0) {
-            return { ...b, children: addBlocksToTree(b.children, newBlocks, parentId) };
+            return { ...b, children: addBlocksToTree(b.children, newBlocks, parentId, index) };
         }
         return b;
     });
@@ -244,29 +281,41 @@ export interface BuilderState {
     viewport: ViewportMode;
     pageProductId: number | null;
     pageProductIds: number[];
+    funnelSettings: LandingPageFunnelSettings | null;
+    themePrimaryColor: string | null;
+    themeFontFamily: string | null;
     availableProducts: Product[];
     history: PageAst[];
     historyIndex: number;
     operationError: string | null;
     lastDeleted: { after: PageAst; id: string; selectedId: string | null } | null;
+    copiedStyles: BlockStyles | null;
     clearOperationError: () => void;
+    clearLastDeleted: () => void;
 
     setAst: (ast: PageAst) => void;
     setSelectedBlockId: (id: string | null) => void;
     setViewport: (viewport: ViewportMode) => void;
     setPageProductId: (id: number | null) => void;
     setPageProductIds: (ids: number[]) => void;
+    setFunnelSettings: (settings: LandingPageFunnelSettings | null) => void;
+    setThemePrimaryColor: (color: string | null) => void;
+    setThemeFontFamily: (font: string | null) => void;
     setAvailableProducts: (products: Product[]) => void;
     availableCategories: BuilderCategorySummary[];
     setAvailableCategories: (categories: BuilderCategorySummary[]) => void;
 
     // Block manipulations
     addBlock: (block: Block, parentId?: string | null, index?: number) => boolean;
-    addBlocks: (blocks: Block[], parentId?: string | null) => boolean;
+    addBlocks: (blocks: Block[], parentId?: string | null, index?: number) => boolean;
     replaceBlocks: (blocks: Block[]) => boolean;
+    replaceTargetWithBlocks: (targetBlockId: string, blocks: Block[]) => boolean;
     updateBlockProps: (id: string, props: Partial<BlockProps>) => void;
     updateBlockStyles: (id: string, styles: Partial<BlockStyles>) => void;
     setBlockStyles: (id: string, styles: BlockStyles) => void;
+    copyBlockStyles: (id: string) => boolean;
+    pasteBlockStyles: (id: string) => boolean;
+    resetBlockStyles: (id: string) => void;
     removeBlock: (id: string) => void;
     duplicateBlock: (id: string) => void;
     reorderBlocks: (startIndex: number, endIndex: number, parentId?: string | null) => void;
@@ -290,7 +339,8 @@ const DEFAULT_AST: PageAst = {
     version: 1,
     settings: {
         primaryColor: '#16a34a',
-        fontFamily: 'Inter',
+        primaryColorSource: 'theme',
+        fontFamily: '',
         containerMaxWidth: '1200px',
     },
     blocks: [],
@@ -302,13 +352,22 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
     viewport: 'desktop',
     pageProductId: null,
     pageProductIds: [],
+    funnelSettings: null,
+    themePrimaryColor: null,
+    themeFontFamily: null,
     availableProducts: [],
     availableCategories: [],
     history: [DEFAULT_AST],
     historyIndex: 0,
     operationError: null,
     lastDeleted: null,
+    copiedStyles: null,
     clearOperationError: () => set({ operationError: null }),
+    clearLastDeleted: () => set({ lastDeleted: null }),
+
+    setFunnelSettings: (funnelSettings: LandingPageFunnelSettings | null) => set({ funnelSettings }),
+    setThemePrimaryColor: (themePrimaryColor: string | null) => set({ themePrimaryColor }),
+    setThemeFontFamily: (themeFontFamily: string | null) => set({ themeFontFamily }),
 
     setPageProductId: (productId: number | null) =>
         set({ pageProductId: productId, pageProductIds: productId ? [productId] : [] }),
@@ -352,6 +411,45 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
         return true;
     },
 
+    replaceTargetWithBlocks: (targetBlockId: string, blocks: Block[]) => {
+        if (blocks.length === 0) return false;
+
+        const { ast, history, historyIndex } = get();
+        const parentInfo = findParentInTree(ast.blocks, targetBlockId);
+        if (!parentInfo) {
+            set({ operationError: 'Target block could not be found on the canvas.' });
+            return false;
+        }
+
+        const parentId = parentInfo.parent ? parentInfo.parent.id : null;
+        const error = blocks.map((block) => placementError(ast.blocks, block, parentId)).find(Boolean);
+        if (error) {
+            set({ operationError: error });
+            return false;
+        }
+
+        const usedIds = collectBlockIds(ast.blocks);
+        const normalizedBlocks = blocks.map((block) => cloneBlockWithUniqueId(block, usedIds));
+        const result = replaceTargetInTree(ast.blocks, targetBlockId, normalizedBlocks);
+        if (!result.replaced) {
+            set({ operationError: 'Target block could not be found on the canvas.' });
+            return false;
+        }
+
+        const newAst: PageAst = { ...ast, blocks: result.blocks };
+        const newHistory = history.slice(0, historyIndex + 1);
+        newHistory.push(newAst);
+
+        set({
+            ast: newAst,
+            selectedBlockId: normalizedBlocks[0]?.id ?? null,
+            history: newHistory,
+            historyIndex: newHistory.length - 1,
+            operationError: null,
+        });
+        return true;
+    },
+
     addBlock: (block: Block, parentId?: string | null, index?: number) => {
         const { ast, history, historyIndex } = get();
         const error = placementError(ast.blocks, block, parentId ?? null);
@@ -373,7 +471,7 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
         return true;
     },
 
-    addBlocks: (blocks: Block[], parentId?: string | null) => {
+    addBlocks: (blocks: Block[], parentId?: string | null, index?: number) => {
         if (blocks.length === 0) return true;
 
         const { ast, history, historyIndex } = get();
@@ -385,9 +483,17 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
         const targetParent = parentId ? findBlockInTree(ast.blocks, parentId) : null;
         const isNestedLayout =
             targetParent?.type === 'ContainerBlock' || targetParent?.type === 'GridBlock';
-        const newBlocks = isNestedLayout
-            ? addBlocksToTree(ast.blocks, normalizedBlocks, targetParent.id)
-            : [...ast.blocks, ...normalizedBlocks];
+        let newBlocks: Block[];
+        if (isNestedLayout) {
+            newBlocks = addBlocksToTree(ast.blocks, normalizedBlocks, targetParent.id, index);
+        } else {
+            newBlocks = [...ast.blocks];
+            const insertAt =
+                typeof index === 'number' && index >= 0 && index <= newBlocks.length
+                    ? index
+                    : newBlocks.length;
+            newBlocks.splice(insertAt, 0, ...normalizedBlocks);
+        }
 
         const newAst: PageAst = { ...ast, blocks: newBlocks };
         const newHistory = history.slice(0, historyIndex + 1);
@@ -437,6 +543,56 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
         const { ast, history, historyIndex } = get();
         const newBlocks = setBlockStylesInTree(ast.blocks, id, styles);
 
+        const newAst: PageAst = { ...ast, blocks: newBlocks };
+        const newHistory = history.slice(0, historyIndex + 1);
+        newHistory.push(newAst);
+
+        set({
+            ast: newAst,
+            history: newHistory,
+            historyIndex: newHistory.length - 1,
+        });
+    },
+
+    copyBlockStyles: (id: string) => {
+        const block = findBlockInTree(get().ast.blocks, id);
+        if (!block) return false;
+        const cloned = JSON.parse(JSON.stringify(block.styles || {})) as BlockStyles;
+        delete cloned.anchorId;
+        set({ copiedStyles: cloned });
+        return true;
+    },
+
+    pasteBlockStyles: (id: string) => {
+        const { ast, copiedStyles, history, historyIndex } = get();
+        if (!copiedStyles) return false;
+        const target = findBlockInTree(ast.blocks, id);
+        if (!target) return false;
+
+        const cloned = JSON.parse(JSON.stringify(copiedStyles)) as BlockStyles;
+        delete cloned.anchorId;
+        if (target.styles?.anchorId) {
+            cloned.anchorId = target.styles.anchorId;
+        }
+        const newBlocks = setBlockStylesInTree(ast.blocks, id, cloned);
+        const newAst: PageAst = { ...ast, blocks: newBlocks };
+        const newHistory = history.slice(0, historyIndex + 1);
+        newHistory.push(newAst);
+
+        set({
+            ast: newAst,
+            history: newHistory,
+            historyIndex: newHistory.length - 1,
+        });
+        return true;
+    },
+
+    resetBlockStyles: (id: string) => {
+        const { ast, history, historyIndex } = get();
+        const target = findBlockInTree(ast.blocks, id);
+        if (!target) return;
+
+        const newBlocks = setBlockStylesInTree(ast.blocks, id, {});
         const newAst: PageAst = { ...ast, blocks: newBlocks };
         const newHistory = history.slice(0, historyIndex + 1);
         newHistory.push(newAst);

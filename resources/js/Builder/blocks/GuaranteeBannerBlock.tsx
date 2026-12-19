@@ -25,11 +25,11 @@ function renderSealIcon(icon: GuaranteeBannerBlockProps['icon'], className: stri
 
 export function GuaranteeBannerBlock({ props, styles = {} }: GuaranteeBannerBlockComponentProps) {
     const layout = props.layout || 'card';
-    const accentColor = props.accentColor || '#059669';
-    const bgColor = props.bgColor || '#ecfdf5';
-    const borderColor = props.borderColor || '#a7f3d0';
-    const titleColor = props.titleColor || '#064e3b';
-    const textColor = props.textColor || '#065f46';
+    const accentColor = props.accentColor || 'var(--lc-primary, #059669)';
+    const bgColor = props.bgColor || 'var(--lc-primary-soft, #ecfdf5)';
+    const borderColor = props.borderColor || `color-mix(in srgb, ${accentColor} 26%, #ffffff)`;
+    const titleColor = props.titleColor || `color-mix(in srgb, ${accentColor} 35%, #0f172a)`;
+    const textColor = props.textColor || `color-mix(in srgb, ${accentColor} 65%, #0f172a)`;
     const highlights = Array.isArray(props.highlights) ? props.highlights : [];
 
     const inlineStyles: CSSProperties = {

@@ -26,12 +26,12 @@
     $minutesLabel = trim((string) ($props['minutesLabel'] ?? 'Minutes')) ?: 'Minutes';
     $secondsLabel = trim((string) ($props['secondsLabel'] ?? 'Seconds')) ?: 'Seconds';
 
-    $accentColor = trim((string) ($props['accentColor'] ?? '#e11d48')) ?: '#e11d48';
-    $sectionBgColor = trim((string) ($props['sectionBgColor'] ?? '#fff1f2')) ?: '#fff1f2';
+    $accentColor = trim((string) ($props['accentColor'] ?? '')) ?: 'var(--lc-primary, #e11d48)';
+    $sectionBgColor = trim((string) ($props['sectionBgColor'] ?? '')) ?: 'var(--lc-primary-soft, #fff1f2)';
     $boxBgColor = trim((string) ($props['boxBgColor'] ?? '#ffffff')) ?: '#ffffff';
     $boxTextColor = trim((string) ($props['boxTextColor'] ?? '')) ?: $accentColor;
-    $labelColor = trim((string) ($props['labelColor'] ?? '#9f1239')) ?: '#9f1239';
-    $borderColor = trim((string) ($props['borderColor'] ?? '#fecdd3')) ?: '#fecdd3';
+    $labelColor = trim((string) ($props['labelColor'] ?? '')) ?: 'color-mix(in srgb, '.$accentColor.' 35%, #0f172a)';
+    $borderColor = trim((string) ($props['borderColor'] ?? '')) ?: 'color-mix(in srgb, '.$accentColor.' 26%, #ffffff)';
 
     $expiryAction = ($props['expiryAction'] ?? 'show_message') === 'hide' ? 'hide' : 'show_message';
     $expiryMessage = (string) ($props['expiryMessage'] ?? 'This limited time promotion has concluded.');

@@ -18,7 +18,7 @@
     $saleColor = $safeColor($props['salePriceColor'] ?? null, '#dc2626');
     $saleSize = $safeSize($props['salePriceFontSize'] ?? null, '36px');
     $regColor = $safeColor($props['regularPriceColor'] ?? null, '#64748b');
-    $badgeBg = $safeColor($props['badgeBgColor'] ?? null, '#16a34a');
+    $badgeBg = $safeColor($props['badgeBgColor'] ?? null, 'var(--lc-primary, #16a34a)');
     $badgeText = $safeColor($props['badgeTextColor'] ?? null, '#ffffff');
     $cardBg = $safeColor($props['cardBgColor'] ?? null, '#f8fafc');
     $cardBorder = $safeColor($props['cardBorderColor'] ?? null, '#e2e8f0');

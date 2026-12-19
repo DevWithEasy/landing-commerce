@@ -17,7 +17,7 @@ export function BeforeAfterBlock({ props, styles = {} }: BeforeAfterBlockCompone
         setPosition(initialPosition);
     }, [initialPosition]);
 
-    const accentColor = props.accentColor || '#16a34a';
+    const accentColor = props.accentColor || 'var(--lc-primary, #16a34a)';
     const beforeLabel = props.beforeLabel || 'আগে';
     const afterLabel = props.afterLabel || 'পরে';
     const aspectClass =
@@ -82,8 +82,8 @@ export function BeforeAfterBlock({ props, styles = {} }: BeforeAfterBlockCompone
                             className="absolute inset-0 w-full h-full object-cover"
                         />
                     ) : (
-                        <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-emerald-50 to-teal-100 text-emerald-900 font-bold text-lg">
-                            <span>{afterLabel} — After Image</span>
+                        <div className="absolute inset-0 flex items-center justify-end pr-6 @min-[640px]:pr-14 bg-gradient-to-br from-primary-50 to-primary-100 text-primary-900 font-bold text-sm @min-[640px]:text-base">
+                            <span className="rounded-lg bg-white/80 px-3 py-1.5 shadow-xs">{afterLabel} (After)</span>
                         </div>
                     )}
 
@@ -100,8 +100,8 @@ export function BeforeAfterBlock({ props, styles = {} }: BeforeAfterBlockCompone
                                 className="w-full h-full object-cover"
                             />
                         ) : (
-                            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-200 to-slate-300 text-slate-700 font-bold text-lg">
-                                <span>{beforeLabel} — Before Image</span>
+                            <div className="w-full h-full flex items-center justify-start pl-6 @min-[640px]:pl-14 bg-gradient-to-br from-slate-200 to-slate-300 text-slate-700 font-bold text-sm @min-[640px]:text-base">
+                                <span className="rounded-lg bg-white/80 px-3 py-1.5 shadow-xs">{beforeLabel} (Before)</span>
                             </div>
                         )}
                     </div>

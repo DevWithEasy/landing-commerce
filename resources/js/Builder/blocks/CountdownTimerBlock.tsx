@@ -100,12 +100,12 @@ export function CountdownTimerBlock({
         return () => clearInterval(timer);
     }, [calculateTimeRemaining, resolveEvergreenEnd, timerMode]);
 
-    const accentColor = props.accentColor || '#e11d48';
-    const sectionBgColor = props.sectionBgColor || '#fff1f2';
+    const accentColor = props.accentColor || 'var(--lc-primary, #e11d48)';
+    const sectionBgColor = props.sectionBgColor || 'var(--lc-primary-soft, #fff1f2)';
     const boxBgColor = props.boxBgColor || '#ffffff';
     const boxTextColor = props.boxTextColor || accentColor;
-    const labelColor = props.labelColor || '#9f1239';
-    const borderColor = props.borderColor || '#fecdd3';
+    const labelColor = props.labelColor || `color-mix(in srgb, ${accentColor} 35%, #0f172a)`;
+    const borderColor = props.borderColor || `color-mix(in srgb, ${accentColor} 26%, #ffffff)`;
 
     const inlineStyles: CSSProperties = {
         backgroundColor:

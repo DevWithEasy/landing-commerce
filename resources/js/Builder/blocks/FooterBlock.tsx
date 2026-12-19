@@ -34,7 +34,25 @@ export function FooterBlock({ props, isEditor = false }: { props: FooterBlockPro
                 </nav>)}
             </div>
             {props.copyright && <p data-lc-el="copyright" className="mt-8 border-t border-white/10 pt-5 text-xs text-white/70 whitespace-pre-line break-words">{props.copyright}</p>}
-            {isEditor && !props.brandName && !props.brandDescription && !props.address && !props.phone && !props.email && !props.copyright && groups.length === 0 && <p className="text-sm">Content থেকে আপনার footer তথ্য এবং লিংক যোগ করুন।</p>}
+            {isEditor && !props.brandName && !props.brandDescription && !props.address && !props.phone && !props.email && !props.copyright && groups.length === 0 && (
+                <div className="space-y-6 rounded-2xl border border-dashed border-white/20 bg-white/5 p-6">
+                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-3 text-sm">
+                        <div>
+                            <div className="font-bold text-base">ব্র্যান্ড ও পরিচিতি</div>
+                            <p className="mt-2 text-xs text-white/70">Content → Brand থেকে দোকানের নাম ও সংক্ষিপ্ত বিবরণ যোগ করুন।</p>
+                        </div>
+                        <div>
+                            <div className="font-semibold">যোগাযোগ</div>
+                            <p className="mt-2 text-xs text-white/70">ঠিকানা, ফোন নম্বর ও ইমেইল যোগ করুন।</p>
+                        </div>
+                        <div>
+                            <div className="font-semibold">প্রয়োজনীয় লিংক</div>
+                            <p className="mt-2 text-xs text-white/70">প্রাইভেসি পলিসি, শর্তাবলি বা অন্যান্য লিংক যোগ করুন।</p>
+                        </div>
+                    </div>
+                    <p className="border-t border-white/10 pt-4 text-xs text-white/60">Content থেকে আপনার footer তথ্য এবং লিংক যোগ করুন।</p>
+                </div>
+            )}
         </div>
     </footer>;
 }

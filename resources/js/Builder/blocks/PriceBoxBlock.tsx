@@ -55,7 +55,7 @@ export function PriceBoxBlock({ props, styles = {} }: PriceBoxBlockComponentProp
         : undefined;
 
     if (isBanner && cardStyle) {
-        cardStyle.background = `linear-gradient(135deg, ${props.cardBgColor || '#f8fafc'} 0%, color-mix(in srgb, ${props.badgeBgColor || '#16a34a'} 7%, ${props.cardBgColor || '#f8fafc'}) 100%)`;
+        cardStyle.background = `linear-gradient(135deg, ${props.cardBgColor || '#f8fafc'} 0%, color-mix(in srgb, ${props.badgeBgColor || 'var(--lc-primary, #16a34a)'} 7%, ${props.cardBgColor || '#f8fafc'}) 100%)`;
     }
 
     const ticketMask: CSSProperties | undefined = isTicket

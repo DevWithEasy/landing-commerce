@@ -3,7 +3,7 @@
     $title = is_string($props['title'] ?? null) ? $props['title'] : '';
     $cards = ($props['displayLayout'] ?? 'cards') !== 'list';
     $rawAccent = $props['accentColor'] ?? null;
-    $accent = is_string($rawAccent) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $rawAccent) ? $rawAccent : '#16a34a';
+    $accent = is_string($rawAccent) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $rawAccent) ? $rawAccent : 'var(--lc-primary, #16a34a)';
     $phone = BusinessContactLinks::phone($props['phone'] ?? null);
     $email = BusinessContactLinks::email($props['email'] ?? null);
     $website = BusinessContactLinks::web($props['websiteUrl'] ?? null);

@@ -26,6 +26,8 @@ export default function FunnelSettingsModal({ page, defaults, products, shipping
         return page.product_id ? [page.product_id] : [];
     });
     const [form, setForm] = useState<LandingPageFunnelSettings>(() => ({ ...structuredClone(defaults), ...page.funnel_settings,
+        checkout_product_source: page.funnel_settings?.checkout_product_source ?? defaults.checkout_product_source ?? 'block_default',
+        product_selection_mode: page.funnel_settings?.product_selection_mode ?? defaults.product_selection_mode ?? 'block_default',
         order_bump: { ...defaults.order_bump, ...page.funnel_settings?.order_bump },
         thank_you: { ...defaults.thank_you, ...page.funnel_settings?.thank_you },
     }));
@@ -57,6 +59,35 @@ export default function FunnelSettingsModal({ page, defaults, products, shipping
                     accent="indigo"
                     hint={t('Select one or more products. Syncs automatically with checkout and product widgets on this landing page.', 'এক বা একাধিক পণ্য নির্বাচন করুন। এই ল্যান্ডিং পেজের চেকআউট ও প্রোডাক্ট উইজেটের সাথে স্বয়ংক্রিয়ভাবে সিঙ্ক হবে।')}
                 />
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-700">{t('Product Selection & Checkout Flow', 'পণ্য নির্বাচন ও চেকআউট আচরণ')}</p>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <label>
+                            <span className={label}>{t('Customer selection mode', 'ক্রেতার পণ্য নির্বাচনের ধরন')}</span>
+                            <select
+                                className={control}
+                                value={form.product_selection_mode ?? 'block_default'}
+                                onChange={e => setForm(old => ({ ...old, product_selection_mode: e.target.value as LandingPageFunnelSettings['product_selection_mode'] }))}
+                            >
+                                <option value="block_default">{t('Use builder block setting', 'বিল্ডার ব্লকের সেটিংস অনুযায়ী')}</option>
+                                <option value="multiple">{t('Multiple products (Checkbox / Cart)', 'একাধিক পণ্য (একসাথে বা কার্ট মোড)')}</option>
+                                <option value="single">{t('Single product (Pick 1 only)', 'একটি মাত্র পণ্য (নির্বাচিত তালিকা থেকে ১টি)')}</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span className={label}>{t('Checkout product source', 'চেকআউটে পণ্য লোডের ধরন')}</span>
+                            <select
+                                className={control}
+                                value={form.checkout_product_source ?? 'block_default'}
+                                onChange={e => setForm(old => ({ ...old, checkout_product_source: e.target.value as LandingPageFunnelSettings['checkout_product_source'] }))}
+                            >
+                                <option value="block_default">{t('Use builder block setting', 'বিল্ডার ব্লকের সেটিংস অনুযায়ী')}</option>
+                                <option value="linked">{t('Pre-load linked products in checkout', 'সংযুক্ত পণ্য চেকআউটে সরাসরি দেখাবে')}</option>
+                                <option value="widgets">{t('Start empty (add from Products / Showcase buttons)', 'অফ রাখুন — Products / Showcase উইজেট থেকে অর্ডারে যোগ হবে')}</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
                 <details open className="rounded-xl border border-slate-200"><summary className="cursor-pointer px-4 py-3 text-sm font-bold text-slate-900">1. {t('Shipping', 'ডেলিভারি / শিপিং')}</summary><div className="space-y-3 border-t border-slate-100 p-4">
                     <label><span className={label}>{t('Shipping mode', 'ডেলিভারি পদ্ধতি')}</span><select className={control} value={form.shipping_mode} onChange={e => setForm(old => ({ ...old, shipping_mode: e.target.value as LandingPageFunnelSettings['shipping_mode'] }))}><option value="global">{t('Global methods', 'স্টোরের পদ্ধতি')}</option><option value="free">{t('Free delivery', 'ফ্রি ডেলিভারি')}</option><option value="custom_methods">{t('Specific methods', 'নির্দিষ্ট পদ্ধতি')}</option></select></label>
                     {form.shipping_mode === 'free' && <label><span className={label}>{t('Free delivery label', 'ফ্রি ডেলিভারির নাম')}</span><input className={control} maxLength={120} value={form.free_shipping_label} onChange={e => setForm(old => ({ ...old, free_shipping_label: e.target.value }))} /></label>}

@@ -48,7 +48,13 @@
     $privacyNoticeText = array_key_exists('privacyNoticeText', $props)
         ? (string) $props['privacyNoticeText']
         : 'Your personal data will be used to process your order, support your experience throughout this website, and for other purposes described in our privacy policy.';
-    $emptyProductMessage = $props['emptyProductMessage'] ?? 'অর্ডার করতে উপরে থেকে একটি প্রোডাক্ট সিলেক্ট করুন অথবা অর্ডার বাটনে ক্লিক করুন।';
+    $emptyTitle = trim((string) ($props['emptyTitle'] ?? '')) ?: 'অর্ডার করতে আগে প্রোডাক্ট সিলেক্ট করুন';
+    $emptyProductMessage = trim((string) ($props['emptyProductMessage'] ?? '')) ?: 'উপরের প্রোডাক্ট তালিকা অথবা অর্ডার বাটনে ক্লিক করে পছন্দের পণ্যটি বেছে নিন — সাথে সাথেই অর্ডার ফর্ম চালু হবে।';
+    $emptyActionText = trim((string) ($props['emptyActionText'] ?? '')) ?: 'পছন্দের প্রোডাক্ট দেখুন ↑';
+    $rawEmptyActionTarget = trim((string) ($props['productSectionTarget'] ?? ''));
+    $emptyActionTarget = $rawEmptyActionTarget !== ''
+        ? \App\Modules\PageBuilder\Services\CtaLinks::target($rawEmptyActionTarget)
+        : '';
 
     /**
      * Only design tokens are accepted here. Semicolons, braces and remote
@@ -87,7 +93,7 @@
         return $parts === [] ? '' : 'style="'.e(implode('; ', $parts)).'"';
     };
 
-    $accentColor = $safeCss($props['accentColor'] ?? ($props['highlightColor'] ?? '#059669')) ?: '#059669';
+    $accentColor = $safeCss($props['accentColor'] ?? ($props['highlightColor'] ?? 'var(--lc-primary, #059669)')) ?: 'var(--lc-primary, #059669)';
     $requiredMarkColor = $safeCss($props['requiredMarkColor'] ?? '#f43f5e') ?: '#f43f5e';
     $inputHorizontalPadding = $safeCss($props['inputPaddingX'] ?? '12px') ?: '12px';
     $productPanelTitleColor = $safeCss($props['productPanelTitleColor'] ?? '#334155') ?: '#334155';
@@ -136,11 +142,11 @@
         'font-family' => $props['fontFamily'] ?? null,
         '--cod-accent' => $accentColor,
         '--cod-focus' => $props['inputFocusColor'] ?? $accentColor,
-        '--cod-focus-ring' => $props['inputFocusRingColor'] ?? 'rgba(16, 185, 129, 0.18)',
+        '--cod-focus-ring' => $props['inputFocusRingColor'] ?? 'color-mix(in srgb, var(--lc-primary, #10b981) 18%, transparent)',
         '--cod-focus-ring-width' => $props['inputFocusRingWidth'] ?? '3px',
         '--cod-placeholder' => $props['inputPlaceholderColor'] ?? '#94a3b8',
-        '--cod-btn-hover' => $props['buttonHoverBgColor'] ?? '#047857',
-        '--cod-card-selected-bg' => $props['productCardSelectedBgColor'] ?? '#ecfdf5',
+        '--cod-btn-hover' => $props['buttonHoverBgColor'] ?? 'color-mix(in srgb, var(--lc-primary, #047857) 85%, #000000)',
+        '--cod-card-selected-bg' => $props['productCardSelectedBgColor'] ?? 'var(--lc-primary-soft, #ecfdf5)',
         '--cod-card-selected-border' => $props['productCardSelectedBorderColor'] ?? $accentColor,
         '--cod-card-selected-width' => $props['productCardSelectedBorderWidth'] ?? '2px',
         '--cod-variant-active-bg' => $props['variantSelectedBgColor'] ?? $accentColor,
@@ -150,7 +156,7 @@
         'border-color' => $pickCardToken(
             $props['cardBorderColor'] ?? null,
             '#10b981',
-            $styles['borderColor'] ?? ($styles['border-color'] ?? null)
+            $styles['borderColor'] ?? ($styles['border-color'] ?? 'var(--lc-primary, #10b981)')
         ),
         'border-width' => $isCardBorderless ? '0px' : $resolvedCardBorderWidth,
         'border-style' => $isCardBorderless ? 'none' : $resolvedCardBorderStyle,
@@ -193,8 +199,8 @@
         'gap' => '6px',
         'padding' => ($safeCss($props['badgePaddingY'] ?? '4px') ?: '4px').' '.($safeCss($props['badgePaddingX'] ?? '12px') ?: '12px'),
         'border-radius' => $props['badgeBorderRadius'] ?? '9999px',
-        'background-color' => $props['badgeBgColor'] ?? '#d1fae5',
-        'color' => $props['badgeTextColor'] ?? '#065f46',
+        'background-color' => $props['badgeBgColor'] ?? 'var(--lc-primary-soft, #d1fae5)',
+        'color' => $props['badgeTextColor'] ?? 'var(--lc-primary, #065f46)',
         'font-size' => $props['badgeFontSize'] ?? '11px',
         'font-weight' => $props['badgeFontWeight'] ?? '700',
         'letter-spacing' => '0.05em',
@@ -299,9 +305,9 @@
 
     $shippingStyle = $inlineStyle([
         'width' => '100%',
-        'background-color' => $props['shippingBgColor'] ?? '#ecfdf5',
+        'background-color' => $props['shippingBgColor'] ?? 'var(--lc-primary-soft, #ecfdf5)',
         'color' => $props['shippingTextColor'] ?? '#0f172a',
-        'border-color' => $props['shippingBorderColor'] ?? '#10b981',
+        'border-color' => $props['shippingBorderColor'] ?? 'var(--lc-primary, #10b981)',
         'border-width' => $props['shippingBorderWidth'] ?? '2px',
         'border-style' => 'solid',
         'border-radius' => $props['shippingBorderRadius'] ?? '12px',
@@ -334,7 +340,7 @@
         'font-size' => $props['summaryTotalFontSize'] ?? '18px',
     ]);
 
-    $buttonBg = $props['buttonBgColor'] ?? ($styles['buttonBgColor'] ?? '#059669');
+    $buttonBg = $props['buttonBgColor'] ?? ($styles['buttonBgColor'] ?? $accentColor);
     $buttonTextColor = $props['buttonTextColor'] ?? ($styles['buttonTextColor'] ?? '#ffffff');
     $buttonPulse = ! empty($styles['buttonPulseAnimation']);
 
@@ -353,7 +359,7 @@
         'padding-right' => $props['buttonPaddingX'] ?? '24px',
         'font-size' => $props['buttonFontSize'] ?? '16px',
         'font-weight' => $props['buttonFontWeight'] ?? '800',
-        'box-shadow' => $props['buttonShadow'] ?? '0 20px 25px -5px rgb(5 150 105 / 0.3)',
+        'box-shadow' => $props['buttonShadow'] ?? '0 20px 25px -5px color-mix(in srgb, var(--lc-primary, #059669) 30%, transparent)',
         'text-transform' => $props['buttonTextTransform'] ?? 'none',
         'letter-spacing' => $props['buttonLetterSpacing'] ?? '0px',
         'transition' => 'background-color 0.15s ease, transform 0.15s ease',
@@ -378,6 +384,31 @@
     $funnelOrderBump = $funnelOrderBump ?? null;
     $firstMethod = $activeMethods->first();
     $defaultShippingFee = (float) ($firstMethod?->rate ?? 0);
+    $usePredefined = ($props['usePredefinedProducts'] ?? true) !== false;
+    $hasInitialCartItems = false;
+    if ($usePredefined) {
+        if ($hasMultiple && $products->isNotEmpty()) {
+            foreach ($products as $pIdx => $pCand) {
+                if ($defaultSelection === 'all') {
+                    $hasInitialCartItems = true;
+                    break;
+                }
+                if ($defaultSelection === 'specific' && $defaultSelectedId > 0) {
+                    if ($pCand->id === $defaultSelectedId) {
+                        $hasInitialCartItems = true;
+                        break;
+                    }
+                    continue;
+                }
+                if ($defaultSelection !== 'none' && $pIdx === 0) {
+                    $hasInitialCartItems = true;
+                    break;
+                }
+            }
+        } elseif ($firstVariantId && $defaultSelection !== 'none') {
+            $hasInitialCartItems = true;
+        }
+    }
     $hasInitialFreeProduct = false;
     if (! $shippingFree) {
         if ($hasMultiple && $products->isNotEmpty()) {
@@ -525,7 +556,7 @@
     }
 </style>
 
-<section id="cod-checkout" {!! $styleAttribute !!} data-lc-el="section" class="lc-block-root w-full">
+<section id="cod-checkout" {!! $styleAttribute !!} data-lc-el="section" data-selection-mode="{{ e($mode) }}" data-use-predefined="{{ ($props['usePredefinedProducts'] ?? true) !== false ? '1' : '0' }}" class="lc-block-root w-full">
     <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0" data-lc-el="container" {!! $containerStyle !!}>
         <div {!! $cardStyle !!} data-lc-el="card">
             @if ($showHeader)
@@ -575,6 +606,78 @@
                     {!! json_encode($pageCatalogByPid, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
                 </script>
 
+                {{-- Empty Checkout Prompt Card (shown when no product is selected yet) --}}
+                <div id="cod-checkout-empty-state"
+                    data-lc-el="empty-checkout"
+                    class="{{ $hasInitialCartItems ? 'hidden ' : '' }}rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/80 px-6 py-10 text-center space-y-4">
+                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full"
+                        style="background-color: color-mix(in srgb, {{ e($accentColor) }} 14%, transparent); color: {{ e($accentColor) }};">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                    </div>
+                    <div class="mx-auto max-w-md space-y-1.5">
+                        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">{{ $emptyTitle }}</h3>
+                        <p class="text-xs sm:text-sm leading-relaxed text-slate-600">{{ $emptyProductMessage }}</p>
+                    </div>
+                    <div class="flex justify-center">
+                        <button type="button" id="cod-empty-jump-btn"
+                            data-lc-el="empty-jump-button"
+                            data-scroll-target="{{ e($emptyActionTarget) }}"
+                            style="width: auto; background-color: {{ e($buttonBg) }}; color: {{ e($buttonTextColor) }}; border-radius: {{ e($safeCss($props['buttonBorderRadius'] ?? '12px') ?: '12px') }}; padding: 12px 24px; font-weight: 800; box-shadow: 0 12px 24px -6px color-mix(in srgb, {{ e($accentColor) }} 35%, transparent);"
+                            class="inline-flex items-center justify-center gap-2 cursor-pointer transition hover:opacity-95">
+                            <span>{{ $emptyActionText }}</span>
+                        </button>
+                    </div>
+                </div>
+
+                {{-- Hidden container for dynamic items inputs --}}
+                <div id="cod-items-container">
+                    @if ($usePredefined && $hasMultiple)
+                        @foreach ($products as $idx => $item)
+                            @php
+                                $firstVar = $item->variants->first();
+                                $varId = $firstVar?->id ?? 0;
+                                $effectivePrice =
+                                    (float) ($firstVar?->sale_price ??
+                                        ($firstVar?->regular_price ??
+                                            ($item->sale_price ?? $item->regular_price)));
+                                $itemImgUrl = $resolveProductImgUrl($item, $firstVar) ?? '';
+                                if ($defaultSelection === 'none') {
+                                    $isChecked = false;
+                                } elseif ($defaultSelection === 'all') {
+                                    $isChecked = true;
+                                } elseif ($defaultSelection === 'specific' && $defaultSelectedId > 0) {
+                                    $isChecked = $item->id === $defaultSelectedId;
+                                } else {
+                                    $isChecked = $idx === 0;
+                                }
+                            @endphp
+                            @if ($isChecked)
+                                <input type="hidden" class="cod-item-input"
+                                    name="items[{{ $idx }}][variant_id]" value="{{ $varId }}"
+                                    data-product-id="{{ $item->id }}" data-price="{{ $effectivePrice }}"
+                                    data-title="{{ e($item->title) }}" data-image="{{ e($itemImgUrl) }}" />
+                                <input type="hidden" class="cod-item-qty" name="items[{{ $idx }}][quantity]"
+                                    value="1" />
+                            @endif
+                        @endforeach
+                    @elseif($usePredefined && $firstVariantId && $defaultSelection !== 'none')
+                        @php
+                            $firstProductImgUrl = $resolveProductImgUrl($firstProduct, $firstVariant) ?? '';
+                        @endphp
+                        <input type="hidden" class="cod-item-input" name="items[0][variant_id]"
+                            value="{{ $firstVariantId }}"
+                            data-product-id="{{ $firstProduct?->id ?? '' }}"
+                            data-price="{{ (float) ($firstVariant?->sale_price ?? ($firstVariant?->regular_price ?? ($firstProduct?->sale_price ?? ($firstProduct?->regular_price ?? 0)))) }}"
+                            data-title="{{ e($firstProduct?->title ?? '') }}"
+                            data-image="{{ e($firstProductImgUrl) }}" />
+                        <input type="hidden" class="cod-item-qty" name="items[0][quantity]" value="1" />
+                    @endif
+                </div>
+
+                <div id="cod-checkout-form-body" class="{{ $hasInitialCartItems ? '' : 'hidden ' }}space-y-6">
                 {{-- Product selection cards in Checkout form --}}
                 @if ($hasMultiple && $showProductSelector)
                     <div {!! $productPanelStyle !!}>
@@ -816,7 +919,6 @@
                 @else
                     {{-- Standalone Combo Configurator when Top Product Selector is hidden OR single combo product --}}
                     @php
-                        $usePredefined = ($props['usePredefinedProducts'] ?? true) !== false;
                         $standaloneComboProd = ($usePredefined && $defaultSelection !== 'none' && $firstProduct && (($comboMetaByPid[$firstProduct->id]['is_combo'] ?? false))) ? $firstProduct : null;
                         $standaloneComboMeta = $standaloneComboProd ? ($comboMetaByPid[$standaloneComboProd->id] ?? null) : null;
                     @endphp
@@ -873,51 +975,6 @@
                         </div>
                     @endif
                 @endif
-
-                {{-- Hidden container for dynamic items inputs --}}
-                <div id="cod-items-container">
-                    @if ($hasMultiple)
-                        @foreach ($products as $idx => $item)
-                            @php
-                                $firstVar = $item->variants->first();
-                                $varId = $firstVar?->id ?? 0;
-                                $effectivePrice =
-                                    (float) ($firstVar?->sale_price ??
-                                        ($firstVar?->regular_price ??
-                                            ($item->sale_price ?? $item->regular_price)));
-                                $itemImgUrl = $resolveProductImgUrl($item, $firstVar) ?? '';
-                                if ($defaultSelection === 'none') {
-                                    $isChecked = false;
-                                } elseif ($defaultSelection === 'all') {
-                                    $isChecked = true;
-                                } elseif ($defaultSelection === 'specific' && $defaultSelectedId > 0) {
-                                    $isChecked = $item->id === $defaultSelectedId;
-                                } else {
-                                    $isChecked = $idx === 0;
-                                }
-                            @endphp
-                            @if ($isChecked)
-                                <input type="hidden" class="cod-item-input"
-                                    name="items[{{ $idx }}][variant_id]" value="{{ $varId }}"
-                                    data-product-id="{{ $item->id }}" data-price="{{ $effectivePrice }}"
-                                    data-title="{{ e($item->title) }}" data-image="{{ e($itemImgUrl) }}" />
-                                <input type="hidden" class="cod-item-qty" name="items[{{ $idx }}][quantity]"
-                                    value="1" />
-                            @endif
-                        @endforeach
-                    @elseif($firstVariantId && $defaultSelection !== 'none')
-                        @php
-                            $firstProductImgUrl = $resolveProductImgUrl($firstProduct, $firstVariant) ?? '';
-                        @endphp
-                        <input type="hidden" class="cod-item-input" name="items[0][variant_id]"
-                            value="{{ $firstVariantId }}"
-                            data-product-id="{{ $firstProduct?->id ?? '' }}"
-                            data-price="{{ (float) ($firstVariant?->sale_price ?? ($firstVariant?->regular_price ?? ($firstProduct?->sale_price ?? ($firstProduct?->regular_price ?? 0)))) }}"
-                            data-title="{{ e($firstProduct?->title ?? '') }}"
-                            data-image="{{ e($firstProductImgUrl) }}" />
-                        <input type="hidden" class="cod-item-qty" name="items[0][quantity]" value="1" />
-                    @endif
-                </div>
 
                 {{-- Alert Box for Errors --}}
                 <div id="cod-error-box"
@@ -1133,6 +1190,7 @@
                         @endif
                     </div>
                 </div>
+                </div>
             </form>
         </div>
     </div>
@@ -1194,6 +1252,31 @@
             var defaultButtonText = submitBtn ? (submitBtn.getAttribute('data-default-text') || 'Confirm Order - Cash on Delivery') : 'Confirm Order - Cash on Delivery';
             var submitWrap = document.getElementById('cod-submit-btn-wrap');
             var comboIncompleteNotice = document.getElementById('cod-combo-incomplete-notice');
+            var emptyStateEl = document.getElementById('cod-checkout-empty-state');
+            var formBodyEl = document.getElementById('cod-checkout-form-body');
+            var emptyJumpBtn = document.getElementById('cod-empty-jump-btn');
+
+            if (emptyJumpBtn) {
+                emptyJumpBtn.addEventListener('click', function() {
+                    var target = (emptyJumpBtn.getAttribute('data-scroll-target') || '').trim();
+                    if (target.charAt(0) === '#') {
+                        var customEl = document.getElementById(target.slice(1));
+                        if (customEl) {
+                            customEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            return;
+                        }
+                    } else if (target !== '') {
+                        window.location.assign(target);
+                        return;
+                    }
+                    var productSection = document.querySelector('[data-lc-product-source], #product-selection-section, [data-lc-products-block]');
+                    if (productSection) {
+                        productSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        return;
+                    }
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            }
 
             // Combo modal elements & state
             var comboModal = document.getElementById('cod-combo-modal');
@@ -1647,6 +1730,7 @@
 
             function hasFreeShippingProductSelected() {
                 for (var i = 0; i < currentCartItems.length; i++) {
+                    if (currentCartItems[i].isFreeShipping) return true;
                     var pid = parseInt(currentCartItems[i].productId || '0', 10);
                     var cat = pid ? (pageCatalog[pid] || pageCatalog[String(pid)]) : null;
                     if (cat && cat.is_free_shipping) return true;
@@ -1801,6 +1885,9 @@
             function rebuildFromItems(items) {
                 if (!itemsContainer) return;
                 currentCartItems = Array.isArray(items) ? items.map(function(it) { return Object.assign({}, it); }) : [];
+                var hasItems = currentCartItems.length > 0;
+                if (emptyStateEl) emptyStateEl.classList.toggle('hidden', hasItems);
+                if (formBodyEl) formBodyEl.classList.toggle('hidden', !hasItems);
                 syncFreeShippingUi();
                 itemsContainer.innerHTML = '';
                 if (orderItemsList) orderItemsList.innerHTML = '';
@@ -2102,16 +2189,24 @@
                 var linkedPid = parseInt(btn.getAttribute('data-lc-order-product-id') || '0', 10);
                 if (!linkedPid) return;
 
+                var isMultiFromProductsGrid = checkoutSelectionMode === 'multiple' && Boolean(btn.closest('[data-lc-products-block]'));
+
                 window.dispatchEvent(new CustomEvent('landing-selection-updated', {
-                    detail: { productId: linkedPid }
+                    detail: {
+                        productId: linkedPid,
+                        append: checkoutSelectionMode === 'multiple',
+                        isFreeShipping: btn.getAttribute('data-is-free-shipping') === '1'
+                    }
                 }));
 
                 var href = btn.getAttribute('href') || '#cod-checkout';
                 if (href.charAt(0) === '#') {
-                    var targetEl = document.getElementById(href.slice(1));
-                    if (targetEl) {
-                        ev.preventDefault();
-                        targetEl.scrollIntoView({ behavior: 'smooth' });
+                    ev.preventDefault();
+                    if (!isMultiFromProductsGrid) {
+                        var targetEl = document.getElementById(href.slice(1));
+                        if (targetEl) {
+                            targetEl.scrollIntoView({ behavior: 'smooth' });
+                        }
                     }
                 }
             });
@@ -2139,6 +2234,7 @@
                             title: resolvedTitle,
                             image: resolvedImage,
                             quantity: parseInt(e.detail.quantity || '1', 10) || 1,
+                            isFreeShipping: Boolean(e.detail.isFreeShipping || (catProd && catProd.is_free_shipping)),
                             comboSlots: e.detail.comboSlots,
                             comboSize: e.detail.comboSize,
                             comboSummary: e.detail.comboSummary || ''
@@ -2166,6 +2262,7 @@
                         title: item.title || (cat ? cat.title : ''),
                         image: item.image || imageByPid[pid] || (cat ? (cat.image || '') : ''),
                         quantity: parseInt(item.quantity || '1', 10) || 1,
+                        isFreeShipping: Boolean(item.isFreeShipping || (cat && cat.is_free_shipping)),
                         comboSummary: item.comboSummary || (pid ? buildComboSummary(pid) : '')
                     });
                 });
@@ -2212,8 +2309,9 @@
 
                 rebuildFromItems(finalItems);
 
-                if (firstIncompleteComboPid !== null) {
-                    openComboModal(firstIncompleteComboPid);
+                var comboCheckAfterEvent = checkComboIncompleteness();
+                if (comboCheckAfterEvent && comboCheckAfterEvent.isIncomplete && comboCheckAfterEvent.pid) {
+                    openComboModal(comboCheckAfterEvent.pid);
                 }
             });
 
