@@ -9,6 +9,7 @@ use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Orders\Exceptions\InvalidOrderStateTransitionException;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderStatus;
+use App\Modules\Promotions\Services\CouponService;
 use Illuminate\Support\Facades\DB;
 
 class OrderStateMachine
@@ -135,6 +136,11 @@ class OrderStateMachine
             // do not duplicate status change or history log, just return the order
             if ($fromStatus === $toStatus) {
                 return $lockedOrder->fresh(['items', 'histories']);
+            }
+
+            // The order is leaving an active status, so its coupon use is given back exactly once
+            if ($lockedOrder->coupon_id !== null && $this->isRestockStatus($toStatus) && ! $this->isRestockStatus($fromStatus)) {
+                app(CouponService::class)->release((int) $lockedOrder->coupon_id);
             }
 
             // Update order status

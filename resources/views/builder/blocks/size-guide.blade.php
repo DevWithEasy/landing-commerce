@@ -20,7 +20,7 @@
         @if($title !== '')<h2 data-lc-el="title" class="text-2xl font-bold text-slate-900">{{ $title }}</h2>@endif
         @if($instructions !== '')<p data-lc-el="instructions" class="mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-slate-600">{{ $instructions }}</p>@endif
         @if($unit !== '')<p data-lc-el="unit" class="mt-3 text-xs font-semibold text-slate-600">মাপের একক: {{ $unit }}</p>@endif
-        @if($imageAbove && $image !== '')<img data-lc-el="image" src="{{ $image }}" alt="{{ $altText }}" class="my-5 h-auto max-w-full rounded-xl object-contain" loading="lazy" />@endif
+        @if($imageAbove && $image !== '')<img data-lc-el="image" src="{{ $image }}"{!! \App\Modules\PageBuilder\Support\ResponsiveImage::attributes($image, 'auto, 100vw') !!} alt="{{ $altText }}" class="my-5 h-auto max-w-full rounded-xl object-contain" loading="lazy" />@endif
         @if(count($columns) > 0 && count($rows) > 0)
             <div class="mt-5 max-w-full overflow-x-auto" tabindex="0" role="region" aria-label="{{ ($title !== '' ? $title : 'Size guide').' — scrollable size chart' }}">
                 <table data-lc-el="table" aria-label="{{ $title !== '' ? $title : 'Size guide' }}" class="w-full border-collapse overflow-hidden rounded-2xl border border-slate-200 text-left text-sm shadow-xs" style="min-width: {{ max(320, count($columns) * 120) }}px">
@@ -47,6 +47,6 @@
                 </table>
             </div>
         @endif
-        @if(!$imageAbove && $image !== '')<img data-lc-el="image" src="{{ $image }}" alt="{{ $altText }}" class="my-5 h-auto max-w-full rounded-xl object-contain" loading="lazy" />@endif
+        @if(!$imageAbove && $image !== '')<img data-lc-el="image" src="{{ $image }}"{!! \App\Modules\PageBuilder\Support\ResponsiveImage::attributes($image, 'auto, 100vw') !!} alt="{{ $altText }}" class="my-5 h-auto max-w-full rounded-xl object-contain" loading="lazy" />@endif
     </div>
 </section>

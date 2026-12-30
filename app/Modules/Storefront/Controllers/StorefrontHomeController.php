@@ -41,15 +41,15 @@ class StorefrontHomeController extends Controller
 
                 if ($homeLandingPageId) {
                     $landingPage = LandingPage::where('id', $homeLandingPageId)
-                        ->where('status', 'published')
+                        ->live()
                         ->first();
                 }
 
                 if (! $landingPage) {
                     $landingPage = LandingPage::where('is_default', true)
-                        ->where('status', 'published')
+                        ->live()
                         ->first()
-                        ?? LandingPage::where('status', 'published')->first();
+                        ?? LandingPage::query()->live()->first();
                 }
 
                 if ($landingPage) {

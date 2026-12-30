@@ -16,6 +16,7 @@ use App\Modules\Orders\Models\OrderStatus;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Support\LandingPageFunnelConfig;
 use App\Modules\Payments\Models\PaymentMethod;
+use App\Modules\Promotions\Services\CouponService;
 use App\Modules\Shipping\Models\ShippingMethod;
 use App\Modules\Shipping\Services\ShippingCalculatorService;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -48,6 +49,9 @@ class ProcessCodOrderAction
      *     customer_id?: int|null,
      *     notes?: string|null,
      *     accept_order_bump?: bool,
+     *     attribution?: array<string, string|int>|null,
+     *     landing_variant?: string|null,
+     *     coupon_code?: string|null,
      *     items: array<int, array{
      *         variant_id: int,
      *         quantity: int
@@ -295,8 +299,13 @@ class ProcessCodOrderAction
                     $shippingMethodName = $shippingResult->shippingMethodName;
                 }
 
-                // No client-supplied discount is authoritative; no coupon engine is configured here.
-                $totalCents = $subtotalCents + $shippingCents;
+                // The browser only sends a code; the discount is always worked out here.
+                $couponCode = trim((string) ($data['coupon_code'] ?? ''));
+                $redeemed = $couponCode !== ''
+                    ? app(CouponService::class)->redeem($couponCode, $page?->id, $normalizedPhone, $subtotalCents)
+                    : null;
+                $discountCents = $redeemed['discount_cents'] ?? 0;
+                $totalCents = $subtotalCents - $discountCents + $shippingCents;
                 if ($totalCents > 999999999999) {
                     throw new InvalidArgumentException('Order amount exceeds the supported limit.');
                 }
@@ -319,7 +328,9 @@ class ProcessCodOrderAction
                     'shipping_fee' => self::centsToMoney($shippingCents),
                     'shipping_method_id' => $shippingMethodId,
                     'shipping_method_name' => $shippingMethodName,
-                    'discount' => '0.00',
+                    'discount' => self::centsToMoney($discountCents),
+                    'coupon_id' => $redeemed['coupon']->id ?? null,
+                    'coupon_code' => $redeemed['coupon']->code ?? null,
                     'total' => self::centsToMoney($totalCents),
                     'payment_method' => $paymentMethod->code,
                     'payment_status' => $paymentStatus,
@@ -329,6 +340,9 @@ class ProcessCodOrderAction
                     'notes' => $data['notes'] ?? null,
                     'checkout_field_snapshot' => $data['checkout_field_snapshot'] ?? null,
                     'ip_address' => $ipAddress,
+                    'traffic_source' => $data['attribution']['source'] ?? null,
+                    'attribution' => $data['attribution'] ?? null,
+                    'landing_variant' => $data['landing_variant'] ?? null,
                 ]);
 
                 $order->setAttribute('tracking_token', $rawTrackingToken);

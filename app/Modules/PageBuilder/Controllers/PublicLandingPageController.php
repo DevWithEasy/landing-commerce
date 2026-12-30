@@ -6,8 +6,10 @@ namespace App\Modules\PageBuilder\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Catalog\Models\Product;
+use App\Modules\PageBuilder\Actions\RecordLandingPageVisitAction;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Services\BlockRendererService;
+use App\Modules\PageBuilder\Services\LandingPageExperiment;
 use App\Modules\PageBuilder\Services\PrimaryProductFromAst;
 use App\Modules\Settings\Actions\ApplyIndustryThemePresetAction;
 use App\Modules\Settings\Actions\UndoIndustryThemePresetAction;
@@ -67,13 +69,18 @@ class PublicLandingPageController extends Controller
             ->with(['product.variants.images', 'product.images', 'product.primaryImage', 'publishedRevision']);
 
         if (! $isPreview) {
-            $query->where('status', 'published');
+            $query->live();
         }
 
         $landingPage = $query->first();
 
         if (! $landingPage) {
             abort(404, 'Landing page not found or unpublished.');
+        }
+
+        $variant = '';
+        if (! $isPreview) {
+            [$landingPage, $variant] = app(LandingPageExperiment::class)->choose($landingPage, $request);
         }
 
         // 3. Resolve revision AST (prefer latest revision in preview mode)
@@ -196,6 +203,10 @@ class PublicLandingPageController extends Controller
         ]);
 
         $trackingBody = $isPreview ? '' : $trackingService->renderBodyScripts($resolvedTracking);
+
+        if (! $isPreview) {
+            app(RecordLandingPageVisitAction::class)->execute($landingPage, $request, $variant);
+        }
 
         return view('landing-page.show', [
             'landingPage' => $landingPage,

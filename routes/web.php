@@ -4,6 +4,7 @@ use App\Modules\Cart\Controllers\CartController;
 use App\Modules\Checkout\Controllers\CheckoutPageController;
 use App\Modules\Checkout\Controllers\CodCheckoutController;
 use App\Modules\Checkout\Controllers\IncompleteOrderCaptureController;
+use App\Modules\Checkout\Controllers\UpsellController;
 use App\Modules\Customer\Controllers\CustomerAuthController;
 use App\Modules\Customer\Controllers\CustomerDashboardController;
 use App\Modules\Customer\Controllers\CustomerOrderController;
@@ -14,6 +15,7 @@ use App\Modules\Installer\Middleware\EnsureNotInstalledMiddleware;
 use App\Modules\PageBuilder\Controllers\PublicLandingPageController;
 use App\Modules\PageBuilder\Controllers\PublicPolicyPageController;
 use App\Modules\PageBuilder\Models\LandingPage;
+use App\Modules\Promotions\Controllers\CouponPreviewController;
 use App\Modules\Storefront\Controllers\SitemapController;
 use App\Modules\Storefront\Controllers\StorefrontHomeController;
 use App\Modules\Storefront\Controllers\StorefrontProductController;
@@ -95,6 +97,8 @@ Route::post('/checkout/cod', [CodCheckoutController::class, 'store'])->name('che
 Route::post('/checkout/incomplete', [IncompleteOrderCaptureController::class, 'store'])
     ->middleware('throttle:30,1')
     ->name('checkout.incomplete.capture');
+Route::post('/checkout/coupon', CouponPreviewController::class)->middleware('throttle:20,1')->name('checkout.coupon');
+Route::post('/checkout/upsell', [UpsellController::class, 'store'])->middleware('throttle:10,1')->name('checkout.upsell');
 Route::get('/checkout/thank-you/{order:order_number}', [CheckoutPageController::class, 'thankYou'])->name('checkout.thank-you');
 
 require __DIR__.'/admin.php';
@@ -110,7 +114,7 @@ Route::get('/p/{slug}', [PublicLandingPageController::class, 'show'])
 // Legacy & direct landing page route (/{slug})
 Route::get('/{slug}', function (string $slug) {
     $landingPage = LandingPage::where('slug', $slug)
-        ->where('status', 'published')
+        ->live()
         ->first();
 
     if ($landingPage) {

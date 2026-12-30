@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     CheckCircle2,
     Clock,
@@ -11,7 +11,7 @@ import {
     ShieldCheck,
     User,
 } from 'lucide-react';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StorefrontLayout } from '@/Layouts/StorefrontLayout';
 import { trackContact, trackPurchase } from '@/Shared/Tracking';
 import type { ThankYouProps } from '@/types';
@@ -24,7 +24,12 @@ function formatBdt(amount: number | string): string {
     })}`;
 }
 
-export default function ThankYou({ order, merchantWhatsapp, thankYouOverride }: ThankYouProps) {
+export default function ThankYou({ order, merchantWhatsapp, thankYouOverride, upsell, errors }: ThankYouProps & { errors?: Record<string, string> }) {
+    const [isAddingUpsell, setIsAddingUpsell] = useState(false);
+    const acceptUpsell = () => {
+        setIsAddingUpsell(true);
+        router.post('/checkout/upsell', {}, { preserveScroll: true, onFinish: () => setIsAddingUpsell(false) });
+    };
     const statusLabelMap: Record<string, string> = {
         pending: 'পেন্ডিং (Pending)',
         confirmed: 'কনফার্মড (Confirmed)',
@@ -128,6 +133,26 @@ export default function ThankYou({ order, merchantWhatsapp, thankYouOverride }: 
                         </div>
                     )}
                 </div>
+
+                {errors?.upsell && <p role="alert" className="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{errors.upsell}</p>}
+                {upsell && (
+                    <section aria-labelledby="upsell-title" className="mb-6 rounded-xl border-2 border-highlight bg-surface p-5 sm:p-6">
+                        <h2 id="upsell-title" className="text-lg font-bold text-ink">{upsell.headline || 'এই অর্ডারের সাথে আরও একটি পণ্য নিন'}</h2>
+                        {upsell.description && <p className="mt-1 whitespace-pre-line text-sm text-body">{upsell.description}</p>}
+                        <div className="mt-4 flex items-center gap-4">
+                            {upsell.image_url && <img src={upsell.image_url} alt="" className="h-20 w-20 shrink-0 rounded-lg border border-line object-cover" />}
+                            <div className="min-w-0">
+                                <p className="font-semibold text-ink">{upsell.product_title}</p>
+                                <p className="mt-1 flex flex-wrap items-baseline gap-2">
+                                    <span className="text-xl font-bold text-price">{formatBdt(upsell.offer_price)}</span>
+                                    {parseFloat(upsell.regular_price) > parseFloat(upsell.offer_price) && <s className="text-sm text-muted">{formatBdt(upsell.regular_price)}</s>}
+                                </p>
+                            </div>
+                        </div>
+                        <button type="button" disabled={isAddingUpsell} onClick={acceptUpsell} className="mt-4 h-12 w-full rounded-lg bg-brand px-6 text-sm font-semibold text-brand-text hover:bg-brand-hover disabled:opacity-60">{isAddingUpsell ? 'যোগ হচ্ছে…' : 'আমার অর্ডারে যোগ করুন'}</button>
+                        <p className="mt-2 text-center text-xs text-muted">একই সাথে ডেলিভারি হবে, বাড়তি ডেলিভারি চার্জ নেই।</p>
+                    </section>
+                )}
 
                 {/* Order Details & Summary Card */}
                 <div className="bg-surface rounded-xl border border-line/80 p-6 sm:p-8 space-y-6">

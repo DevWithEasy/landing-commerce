@@ -20,10 +20,10 @@
     @if(!empty($imageUrl))
         @if(!empty($linkUrl))
             <a href="{{ $linkUrl }}" class="inline-block transition-opacity hover:opacity-95" target="{{ str_starts_with($linkUrl, 'http') ? '_blank' : '_self' }}" rel="noopener noreferrer">
-                <img src="{{ $imageUrl }}" alt="{{ $altText }}" loading="lazy" data-lc-el="image" class="max-w-full h-auto rounded-lg object-contain shadow-xs" />
+                <img src="{{ $imageUrl }}"{!! \App\Modules\PageBuilder\Support\ResponsiveImage::attributes($imageUrl, 'auto, (min-width: 1200px) 1200px, 100vw') !!} alt="{{ $altText }}" loading="lazy" data-lc-el="image" class="max-w-full h-auto rounded-lg object-contain shadow-xs" />
             </a>
         @else
-            <img src="{{ $imageUrl }}" alt="{{ $altText }}" loading="lazy" data-lc-el="image" class="max-w-full h-auto rounded-lg object-contain shadow-xs" />
+            <img src="{{ $imageUrl }}"{!! \App\Modules\PageBuilder\Support\ResponsiveImage::attributes($imageUrl, 'auto, (min-width: 1200px) 1200px, 100vw') !!} alt="{{ $altText }}" loading="lazy" data-lc-el="image" class="max-w-full h-auto rounded-lg object-contain shadow-xs" />
         @endif
         @if(!empty($caption))
             <figcaption data-lc-el="caption" class="mt-2 text-xs text-gray-500 text-center">{{ $caption }}</figcaption>

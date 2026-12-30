@@ -55,7 +55,7 @@ export function ImageTextBlock({ props, isEditor = false }: { props: ImageTextBl
                     </div>
                     <div className="lc-image-text-content space-y-4">
                         {props.title && <h2 data-lc-el="title" className="text-3xl font-bold leading-tight text-slate-900">{props.title}</h2>}
-                        {props.description && <p data-lc-el="description" className="whitespace-pre-line text-base leading-relaxed text-slate-600">{props.description}</p>}
+                        {props.description && <p data-lc-inline="description" data-lc-el="description" className="whitespace-pre-line text-base leading-relaxed text-slate-600">{props.description}</p>}
                         {Array.isArray(props.metrics) && props.metrics.some(m => m && (m.value || m.label)) && (
                             <div data-lc-el="metrics" className="flex flex-wrap items-stretch gap-2.5">
                                 {props.metrics.filter(m => m && (m.value || m.label)).map((metric, idx) => (

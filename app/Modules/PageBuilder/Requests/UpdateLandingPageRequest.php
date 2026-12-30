@@ -7,6 +7,7 @@ namespace App\Modules\PageBuilder\Requests;
 use App\Modules\PageBuilder\Controllers\PublicLandingPageController;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Support\AdminValidationLanguage;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,7 +23,7 @@ class UpdateLandingPageRequest extends FormRequest
     /** @return array<string, string|array<string, string>> */
     public function messages(): array
     {
-        return $this->adminValidationMessages();
+        return array_merge($this->adminValidationMessages(), ['unpublish_at.after' => $this->usesBengaliAdminLanguage() ? 'বন্ধের সময় চালুর সময়ের পরে হতে হবে।' : 'The end time must be after the start time.']);
     }
 
     /** @return array<string, string> */
@@ -75,6 +76,25 @@ class UpdateLandingPageRequest extends FormRequest
             'meta_seo.title' => ['nullable', 'string', 'max:255'],
             'meta_seo.description' => ['nullable', 'string', 'max:500'],
             'meta_seo.keywords' => ['nullable', 'string', 'max:255'],
+            'publish_at' => ['nullable', 'date'],
+            'unpublish_at' => ['nullable', 'date', ...($this->filled('publish_at') ? ['after:publish_at'] : [])],
         ];
+    }
+
+    /**
+     * Start and end times as UTC, only for the ones that were sent.
+     *
+     * @return array<string, CarbonImmutable|null>
+     */
+    public function schedule(): array
+    {
+        $times = [];
+        foreach (['publish_at', 'unpublish_at'] as $field) {
+            if ($this->has($field)) {
+                $times[$field] = $this->filled($field) ? CarbonImmutable::parse((string) $this->validated($field))->utc() : null;
+            }
+        }
+
+        return $times;
     }
 }

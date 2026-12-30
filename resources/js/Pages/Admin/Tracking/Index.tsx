@@ -329,7 +329,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                                                     Conversions API (CAPI) Access Token
                                                 </label>
-                                                <span className="text-[11px] text-amber-700 font-medium">{t("Not active yet")}</span>
+                                                <span className={`text-[11px] font-medium ${data.meta_pixel.access_token ? 'text-emerald-700' : 'text-slate-500'}`}>{data.meta_pixel.access_token ? t("Server-side Purchase is on") : t("Off: no token")}</span>
                                             </div>
                                             <div className="relative">
                                                 <input
@@ -349,8 +349,8 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             </div>
                                             <p className="text-[11px] text-slate-500 mt-1">
                                                 {t("Generated in Meta Events Manager > Settings > Generate Access Token. Stored securely with AES-256 encryption.")}</p>
-                                            <p className="mt-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900">
-                                                {t("Server-side events are not sent yet: only the browser Pixel is active. A token saved here is stored encrypted but is not used.")}</p>
+                                            <p className="mt-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-700">
+                                                {t("With a token, each order is also sent from your server as a Purchase, so sales blocked in the browser are still counted. Name, phone and email are sent hashed; Meta counts each order once. The token must also have access to any page-specific Pixel.")}</p>
                                         </div>
 
                                         {/* 3. Test Event Code */}

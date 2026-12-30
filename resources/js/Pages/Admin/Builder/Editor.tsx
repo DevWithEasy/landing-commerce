@@ -27,12 +27,15 @@ import { Canvas } from '@/Builder/components/Canvas';
 import { LeftSidebar } from '@/Builder/components/LeftSidebar';
 import { RevisionsDrawer } from '@/Builder/components/RevisionsDrawer';
 import { TemplatesModal } from '@/Builder/components/TemplatesModal';
+import { SaveSectionModal } from '@/Builder/components/SavedSections';
 import { TopBar } from '@/Builder/components/TopBar';
+import { copyBlock, pasteBlock } from '@/Builder/blockClipboard';
 import { PublishChecklist } from '@/Builder/components/PublishChecklist';
 import { buildPublishChecklist } from '@/Builder/publishChecklist';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { blockLabel } from '@/Builder/blockLabels';
 import {
+    cloneBlockWithFreshIds,
     findBlockInTree,
     findParentInTree,
     useBuilderStore,
@@ -106,6 +109,10 @@ export default function Editor({
     const [isAiOpen, setIsAiOpen] = useState(false);
     const [aiEditingTarget, setAiEditingTarget] = useState<AiEditingTarget | null>(null);
     const operationError = useBuilderStore((state) => state.operationError);
+    const sectionToSaveId = useBuilderStore((state) => state.sectionToSave);
+    const setSectionToSave = useBuilderStore((state) => state.setSectionToSave);
+    const sectionToSave = sectionToSaveId ? findBlockInTree(ast.blocks, sectionToSaveId) : null;
+    const [savedSectionsVersion, setSavedSectionsVersion] = useState(0);
     const [targetContainerId, setTargetContainerId] = useState<string | null>(null);
     const [sectionAnchorId, setSectionAnchorId] = useState<string | null>(null);
     const [paletteRequest, setPaletteRequest] = useState(0);
@@ -313,6 +320,42 @@ export default function Editor({
         return () => window.clearTimeout(timer);
     }, [ast, dirty, loadedAst, initialAst, autosaveBlocked, autosaveRetry, isSaving, publishing, saveDraft, savedRevision?.id]);
 
+    // Shortcuts for the selected block; they stay out of text fields, menus and dialogs.
+    const handleBlockShortcut = useCallback((e: KeyboardEvent) => {
+        const target = e.target instanceof Element ? e.target : null;
+        if (e.defaultPrevented || e.repeat || target?.closest('input, textarea, select, [contenteditable]') || document.querySelector('[role="dialog"], [role="menu"]')) return;
+        const store = useBuilderStore.getState();
+        const id = store.selectedBlockId;
+        const key = e.key.toLowerCase();
+        const modifier = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+
+        if (modifier && key === 'v') {
+            if (pasteBlock(Object.keys(blockDefinitions))) e.preventDefault();
+            return;
+        }
+        if (!id) return;
+        if (modifier && (key === 'c' || key === 'x')) {
+            // Leave the browser's own copy alone when some text is selected.
+            if (window.getSelection()?.toString() || !copyBlock(id)) return;
+            e.preventDefault();
+            if (key === 'x') store.removeBlock(id);
+            setSaveSuccess({ en: 'Block copied. Press Ctrl+V to paste it on this or another page.', bn: 'ব্লক কপি হয়েছে। এই বা অন্য পেজে বসাতে Ctrl+V চাপুন।' });
+            setTimeout(() => setSaveSuccess(null), 3500);
+        } else if (modifier && key === 'd') {
+            e.preventDefault();
+            store.duplicateBlock(id);
+        } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (key === 'delete' || key === 'backspace')) {
+            e.preventDefault();
+            store.removeBlock(id);
+        } else if (e.altKey && !e.ctrlKey && !e.metaKey && (key === 'arrowup' || key === 'arrowdown')) {
+            e.preventDefault();
+            const location = store.findParent(id);
+            if (location) store.reorderBlocks(location.index, location.index + (key === 'arrowup' ? -1 : 1), location.parent?.id ?? null);
+        } else if (key === 'escape') {
+            store.setSelectedBlockId(null);
+        }
+    }, [blockDefinitions]);
+
     const handlePublish = async () => {
         if (publishing || saveGuard.current || !savedRevision || JSON.stringify(useBuilderStore.getState().ast) !== savedSignature) return;
         setPublishing(true);
@@ -331,7 +374,7 @@ export default function Editor({
         finally { setPublishing(false); }
     };
 
-    // Global keyboard shortcuts (Save, Undo, Redo)
+    // Global keyboard shortcuts
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             const isModifier = e.ctrlKey || e.metaKey;
@@ -352,12 +395,14 @@ export default function Editor({
             } else if (isModifier && e.key.toLowerCase() === 'y') {
                 e.preventDefault();
                 if (canRedo()) redo();
+            } else {
+                handleBlockShortcut(e);
             }
         };
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [handleSave, undo, redo, canUndo, canRedo]);
+    }, [handleSave, handleBlockShortcut, undo, redo, canUndo, canRedo]);
 
     // Warn about unsaved changes on browser close or navigation away
     useEffect(() => {
@@ -478,6 +523,11 @@ export default function Editor({
             setSelectedBlockId(block.children?.[block.children.length - 1]?.id ?? block.id);
             setSectionAnchorId(null);
         }
+    };
+    const handleAddSavedSection = (block: Block) => {
+        const [copy] = syncDefaultProductInBlockTree([cloneBlockWithFreshIds(block)], linkedProductIds);
+        const current = useBuilderStore.getState();
+        if (addBlock(copy, null, sectionInsertionIndex(current.ast.blocks, sectionAnchorId || current.selectedBlockId, true))) setSectionAnchorId(null);
     };
     const handleAddSection = (id: SectionPresetId) => {
         const current = useBuilderStore.getState();
@@ -696,6 +746,8 @@ export default function Editor({
                             paletteRequest={paletteRequest}
                             sectionAnchorId={sectionAnchorId}
                             onClearSectionAnchor={() => setSectionAnchorId(null)}
+                            savedSectionsVersion={savedSectionsVersion}
+                            onAddSavedSection={handleAddSavedSection}
                         />
 
                         </div>
@@ -741,6 +793,20 @@ export default function Editor({
                         ) : null}
                     </DragOverlay>
                 </DndContext>
+
+                {sectionToSave && (
+                    <SaveSectionModal
+                        block={sectionToSave}
+                        defaultName={blockLabel(sectionToSave.type, blockDefinitions[sectionToSave.type]?.name || sectionToSave.type, bn)}
+                        onClose={() => setSectionToSave(null)}
+                        onSaved={() => {
+                            setSectionToSave(null);
+                            setSavedSectionsVersion((count) => count + 1);
+                            setSaveSuccess({ en: 'Section saved in “My sections”.', bn: 'সেকশন “আমার সেকশন”-এ সেভ হয়েছে।' });
+                            setTimeout(() => setSaveSuccess(null), 3500);
+                        }}
+                    />
+                )}
 
                 {/* Slide-over Revisions & Restore Drawer */}
                 <RevisionsDrawer

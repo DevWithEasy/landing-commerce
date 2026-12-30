@@ -7,6 +7,7 @@ namespace App\Modules\PageBuilder\Models;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Orders\Models\IncompleteOrder;
 use App\Modules\Orders\Models\Order;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -45,6 +46,12 @@ class LandingPage extends Model
         'checkout_fields_mode',
         'checkout_fields',
         'funnel_settings',
+        'publish_at',
+        'unpublish_at',
+        'ab_page_id',
+        'ab_split',
+        'ab_started_at',
+        'ab_ended_at',
     ];
 
     /**
@@ -59,7 +66,25 @@ class LandingPage extends Model
             'tracking_settings' => 'array',
             'checkout_fields' => 'array',
             'funnel_settings' => 'array',
+            'publish_at' => 'datetime',
+            'unpublish_at' => 'datetime',
+            'ab_page_id' => 'integer',
+            'ab_split' => 'integer',
+            'ab_started_at' => 'datetime',
+            'ab_ended_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Published pages inside their schedule: the only ones a customer can open.
+     *
+     * @param  Builder<LandingPage>  $query
+     */
+    public function scopeLive(Builder $query): void
+    {
+        $query->where('status', 'published')
+            ->where(fn (Builder $q) => $q->whereNull('publish_at')->orWhere('publish_at', '<=', now()))
+            ->where(fn (Builder $q) => $q->whereNull('unpublish_at')->orWhere('unpublish_at', '>', now()));
     }
 
     /**
@@ -122,6 +147,12 @@ class LandingPage extends Model
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class, 'landing_page_id');
+    }
+
+    /** @return HasMany<LandingPageVisit, $this> */
+    public function visits(): HasMany
+    {
+        return $this->hasMany(LandingPageVisit::class);
     }
 
     /** @return HasMany<IncompleteOrder, $this> */

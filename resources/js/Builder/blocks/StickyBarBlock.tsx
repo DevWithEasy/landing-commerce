@@ -142,7 +142,7 @@ export function StickyBarBlock({
                             className={`inline-flex items-center justify-center px-4 @min-[640px]:px-5 py-2.5 rounded-xl font-bold text-xs @min-[640px]:text-sm text-white bg-primary-600 hover:bg-primary-700 shadow-md cursor-pointer ${buttonPulseClass}`}
                         >
                             <ShoppingCart className="w-4 h-4 mr-1.5 shrink-0" />
-                            <span>{props.buttonText || 'Order Now'}</span>
+                            <span data-lc-inline="buttonText">{props.buttonText || 'Order Now'}</span>
                         </button>
                     ) : (
                         <a
@@ -153,7 +153,7 @@ export function StickyBarBlock({
                             className={`inline-flex items-center justify-center px-4 @min-[640px]:px-5 py-2.5 rounded-xl font-bold text-xs @min-[640px]:text-sm text-white bg-primary-600 hover:bg-primary-700 shadow-md transform hover:-translate-y-0.5 transition-transform ${buttonPulseClass}`}
                         >
                             <ShoppingCart className="w-4 h-4 mr-1.5 shrink-0" />
-                            <span>{props.buttonText || 'Order Now'}</span>
+                            <span data-lc-inline="buttonText">{props.buttonText || 'Order Now'}</span>
                             <ArrowRight className="w-3.5 h-3.5 ml-1 shrink-0" />
                         </a>
                     )}

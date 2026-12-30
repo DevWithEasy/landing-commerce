@@ -1,13 +1,16 @@
 import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { formatAdminDate } from '@/Shared/i18n/adminDate';
+import { fromLocalInput, toLocalInput } from '@/Shared/localDateTime';
 import type { FormDataConvertible } from '@inertiajs/core';
 import { Head, router } from '@inertiajs/react';
 import {
+    BarChart3,
     CheckCircle2,
     Copy,
     ExternalLink,
     Eye,
     FileText,
+    Files,
     Layers,
     Palette,
     Pencil,
@@ -108,6 +111,8 @@ export default function LandingPagesIndex({
     const [editProductId, setEditProductId] = useState<string>('');
     const [editStatus, setEditStatus] = useState<'draft' | 'published'>('draft');
     const [editIsDefault, setEditIsDefault] = useState(false);
+    const [editPublishAt, setEditPublishAt] = useState('');
+    const [editUnpublishAt, setEditUnpublishAt] = useState('');
     const [editSeoTitle, setEditSeoTitle] = useState('');
     const [editSeoDesc, setEditSeoDesc] = useState('');
 
@@ -166,6 +171,20 @@ export default function LandingPagesIndex({
         setTimeout(() => setCopiedSlug(null), 2000);
     };
 
+    const [duplicatingId, setDuplicatingId] = useState<number | null>(null);
+    const duplicatePage = (page: LandingPageData) => {
+        setDuplicatingId(page.id);
+        router.post(`/admin/landing-pages/${page.id}/duplicate`, {}, { preserveScroll: true, onFinish: () => setDuplicatingId(null) });
+    };
+
+    const scheduleNote = (page: LandingPageData): string | null => {
+        if (page.status !== 'published') return null;
+        const time = (value: string) => formatAdminDate(value, bn ? 'bn-BD' : 'en-US', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+        if (page.unpublish_at && new Date(page.unpublish_at) <= new Date()) return bn ? 'সময় শেষ' : 'Ended';
+        if (page.publish_at && new Date(page.publish_at) > new Date()) return `${bn ? 'চালু হবে' : 'Goes live'} ${time(page.publish_at)}`;
+        return page.unpublish_at ? `${bn ? 'বন্ধ হবে' : 'Ends'} ${time(page.unpublish_at)}` : null;
+    };
+
     const openCreate = () => {
         setCreateTitle('');
         setCreateSlug('');
@@ -191,6 +210,8 @@ export default function LandingPagesIndex({
         setEditProductId(page.product_id ? String(page.product_id) : '');
         setEditStatus(page.status === 'published' ? 'published' : 'draft');
         setEditIsDefault(page.is_default);
+        setEditPublishAt(toLocalInput(page.publish_at));
+        setEditUnpublishAt(toLocalInput(page.unpublish_at));
         const meta = (page.meta_seo as Record<string, string>) || {};
         setEditSeoTitle(meta.title || '');
         setEditSeoDesc(meta.description || '');
@@ -283,6 +304,8 @@ export default function LandingPagesIndex({
                 product_id: editProductId ? parseInt(editProductId, 10) : null,
                 status: editStatus,
                 is_default: editIsDefault,
+                publish_at: fromLocalInput(editPublishAt),
+                unpublish_at: fromLocalInput(editUnpublishAt),
                 meta_seo: {
                     title: editSeoTitle,
                     description: editSeoDesc,
@@ -402,7 +425,7 @@ export default function LandingPagesIndex({
             {/* Landing Pages Responsive List / Table */}
             <div className="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
                 {/* Desktop Column Headers (pixel-locked tracks: only col 1 is 1fr so headers align 100% with rows) */}
-                <div className="hidden xl:grid xl:grid-cols-[minmax(0,1fr)_120px_155px_245px] xl:items-center xl:gap-4 px-5 py-3 bg-gray-50 border-b border-gray-200 text-[11px] uppercase tracking-wider font-semibold text-gray-500">
+                <div className="hidden xl:grid xl:grid-cols-[minmax(0,1fr)_105px_125px_325px] xl:items-center xl:gap-4 px-5 py-3 bg-gray-50 border-b border-gray-200 text-[11px] uppercase tracking-wider font-semibold text-gray-500">
                     <div>{bn ? 'ল্যান্ডিং পেজ' : 'Landing Page'}</div>
                     <div>{bn ? 'অবস্থা' : 'Status'}</div>
                     <div>{bn ? 'আপডেট ও সংস্করণ' : 'Updated'}</div>
@@ -444,7 +467,7 @@ export default function LandingPagesIndex({
                             return (
                                 <div
                                     key={page.id}
-                                    className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_120px_155px_245px] gap-3.5 xl:gap-4 xl:items-center px-4 py-4 sm:px-5 hover:bg-gray-50/70 transition"
+                                    className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_105px_125px_325px] gap-3.5 xl:gap-4 xl:items-center px-4 py-4 sm:px-5 hover:bg-gray-50/70 transition"
                                 >
                                     {/* Column 1: Landing Page Title, Slug & Metrics */}
                                     <div className="flex items-start gap-3 min-w-0">
@@ -536,6 +559,7 @@ export default function LandingPagesIndex({
                                                     </>
                                                 )}
                                             </button>
+                                            {scheduleNote(page) && <span className="mt-1 text-[11px] font-medium text-gray-600">{scheduleNote(page)}</span>}
                                         </div>
 
                                         {/* Column 3: Updated & Revisions */}
@@ -596,6 +620,15 @@ export default function LandingPagesIndex({
                                                 <ExternalLink className="w-4 h-4" />
                                             </a>
 
+                                            <a
+                                                href={`/admin/landing-pages/${page.id}/report`}
+                                                className="p-1.5 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-100 transition"
+                                                title={bn ? 'রিপোর্ট দেখুন' : 'View report'}
+                                                aria-label={`${bn ? 'রিপোর্ট দেখুন' : 'View report'}: ${page.title}`}
+                                            >
+                                                <BarChart3 className="w-4 h-4" />
+                                            </a>
+
                                             {/* Funnel / Checkout Settings (Gear Icon) */}
                                             <button
                                                 type="button"
@@ -621,6 +654,18 @@ export default function LandingPagesIndex({
                                                 aria-label={`${bn ? 'পেজ সেটিংস সম্পাদনা' : 'Edit page settings'}: ${page.title}`}
                                             >
                                                 <Pencil className="w-4 h-4" />
+                                            </button>
+
+                                            {/* Duplicate as a new draft */}
+                                            <button
+                                                type="button"
+                                                disabled={duplicatingId !== null}
+                                                onClick={() => duplicatePage(page)}
+                                                className="p-1.5 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-100 transition disabled:opacity-50"
+                                                title={bn ? 'পেজের কপি তৈরি করুন' : 'Duplicate page'}
+                                                aria-label={`${bn ? 'পেজের কপি তৈরি করুন' : 'Duplicate page'}: ${page.title}`}
+                                            >
+                                                <Files className="w-4 h-4" />
                                             </button>
 
                                             {/* Delete */}
@@ -1066,6 +1111,24 @@ export default function LandingPagesIndex({
                                 />
                                 <span className="font-medium">{bn ? "স্টোরের ডিফল্ট হোমপেজ হিসেবে সেট করুন" : "Set as store default homepage"}</span>
                             </label>
+
+                            <fieldset className="space-y-2 pt-2 border-t border-gray-100">
+                                <legend className="text-xs font-bold text-gray-700">{bn ? 'সময়সূচি (ঐচ্ছিক)' : 'Schedule (optional)'}</legend>
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    <div>
+                                        <label htmlFor="landing-edit-publish-at" className="block text-[11px] font-bold text-gray-600 mb-1">{bn ? 'কখন চালু হবে' : 'Goes live at'}</label>
+                                        <input id="landing-edit-publish-at" type="datetime-local" value={editPublishAt} onChange={(e) => setEditPublishAt(e.target.value)} className="w-full px-3 py-1.5 text-xs rounded border border-gray-300" />
+                                    </div>
+                                    <div>
+                                        <label htmlFor="landing-edit-unpublish-at" className="block text-[11px] font-bold text-gray-600 mb-1">{bn ? 'কখন বন্ধ হবে' : 'Ends at'}</label>
+                                        <input id="landing-edit-unpublish-at" type="datetime-local" value={editUnpublishAt} onChange={(e) => setEditUnpublishAt(e.target.value)} className="w-full px-3 py-1.5 text-xs rounded border border-gray-300" />
+                                    </div>
+                                </div>
+                                {(formErrors.publish_at || formErrors.unpublish_at) && <p role="alert" className="text-xs text-rose-600">{formErrors.publish_at || formErrors.unpublish_at}</p>}
+                                <p className="text-[11px] text-gray-500">{editStatus === 'published'
+                                    ? (bn ? 'এই সময়ের বাইরে ক্রেতারা পেজটি দেখতে পাবেন না।' : 'Outside these times customers cannot open the page.')
+                                    : (bn ? 'সময়সূচি কাজ করতে অবস্থা “প্রকাশিত” রাখুন।' : 'Set the status to “Published” for the schedule to work.')}</p>
+                            </fieldset>
 
                             <div className="space-y-3 pt-2 border-t border-gray-100">
                                 <span className="text-xs font-bold text-gray-700 block">{bn ? "SEO মেটাডেটা" : "SEO Metadata"}</span>

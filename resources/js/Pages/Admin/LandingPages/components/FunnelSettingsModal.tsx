@@ -14,6 +14,7 @@ export interface FunnelShipping { id: number; name: string; rate: string | numbe
 export interface FunnelPayment { id: number; name: string; code: string }
 interface Props { page: LandingPageData; defaults: LandingPageFunnelSettings; products: FunnelProduct[]; shippingMethods: FunnelShipping[]; paymentMethods: FunnelPayment[]; onClose: () => void }
 const control = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
+const EMPTY_UPSELL: LandingPageFunnelSettings['upsell'] = { enabled: false, product_id: null, variant_id: null, headline: '', description: '', offer_price: null };
 const label = 'mb-1 block text-xs font-semibold text-slate-700';
 
 export default function FunnelSettingsModal({ page, defaults, products, shippingMethods, paymentMethods, onClose }: Props) {
@@ -29,6 +30,7 @@ export default function FunnelSettingsModal({ page, defaults, products, shipping
         checkout_product_source: page.funnel_settings?.checkout_product_source ?? defaults.checkout_product_source ?? 'block_default',
         product_selection_mode: page.funnel_settings?.product_selection_mode ?? defaults.product_selection_mode ?? 'block_default',
         order_bump: { ...defaults.order_bump, ...page.funnel_settings?.order_bump },
+        upsell: { ...EMPTY_UPSELL, ...defaults.upsell, ...page.funnel_settings?.upsell },
         thank_you: { ...defaults.thank_you, ...page.funnel_settings?.thank_you },
     }));
     const [busy, setBusy] = useState(false);
@@ -36,6 +38,9 @@ export default function FunnelSettingsModal({ page, defaults, products, shipping
     const dialog = useAdminDialogFocus(true, () => { if (!busy) onClose(); });
     const bump = form.order_bump;
     const updateBump = (patch: Partial<LandingPageFunnelSettings['order_bump']>) => setForm(old => ({ ...old, order_bump: { ...old.order_bump, ...patch } }));
+    const upsell = form.upsell;
+    const updateUpsell = (patch: Partial<LandingPageFunnelSettings['upsell']>) => setForm(old => ({ ...old, upsell: { ...old.upsell, ...patch } }));
+    const upsellVariants = products.find(product => product.id === upsell.product_id)?.variants ?? [];
     const updateThanks = (patch: Partial<LandingPageFunnelSettings['thank_you']>) => setForm(old => ({ ...old, thank_you: { ...old.thank_you, ...patch } }));
     const selectedProduct = products.find(product => product.id === bump.product_id);
     const selectedVariant = selectedProduct?.variants?.find(variant => variant.id === bump.variant_id);
@@ -43,7 +48,7 @@ export default function FunnelSettingsModal({ page, defaults, products, shipping
     const missingPayment = form.payment_method_codes.filter(code => !paymentMethods.some(method => method.code === code));
     const save = () => {
         setBusy(true); setErrors({});
-        const payload = JSON.parse(JSON.stringify({ ...form, product_id: linkedProductIds[0] ?? null, product_ids: linkedProductIds, order_bump: { ...bump, offer_price: bump.offer_price === '' ? null : bump.offer_price } })) as Record<string, FormDataConvertible>;
+        const payload = JSON.parse(JSON.stringify({ ...form, product_id: linkedProductIds[0] ?? null, product_ids: linkedProductIds, order_bump: { ...bump, offer_price: bump.offer_price === '' ? null : bump.offer_price }, upsell: { ...upsell, offer_price: upsell.offer_price === '' ? null : upsell.offer_price } })) as Record<string, FormDataConvertible>;
         router.patch(`/admin/landing-pages/${page.id}/funnel`, payload, { preserveScroll: true, onSuccess: onClose, onError: setErrors, onFinish: () => setBusy(false) });
     };
     return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"><div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="funnel-modal-title" tabIndex={-1} className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
@@ -107,7 +112,18 @@ export default function FunnelSettingsModal({ page, defaults, products, shipping
                     <div className="grid gap-3 sm:grid-cols-2"><label><span className={label}>{t('Badge text', 'ব্যাজের লেখা')}</span><input className={control} maxLength={80} value={bump.badge_text} onChange={e => updateBump({ badge_text: e.target.value })} /></label><label><span className={label}>{t('Highlight Color', 'হাইলাইট রঙ')}</span><input className={control} type="color" value={bump.highlight_color} onChange={e => updateBump({ highlight_color: e.target.value })} /></label></div>
                     <label><span className={label}>{t('Headline', 'শিরোনাম')}</span><input className={control} maxLength={160} value={bump.headline} onChange={e => updateBump({ headline: e.target.value })} /></label><label><span className={label}>{t('Description', 'বিবরণ')}</span><textarea className={control} rows={2} maxLength={500} value={bump.description} onChange={e => updateBump({ description: e.target.value })} /></label></>}
                 </div></details>
-                <details open={Object.keys(errors).some(k => k.startsWith('thank_you')) || undefined} className="rounded-xl border border-slate-200"><summary className="cursor-pointer px-4 py-3 text-sm font-bold text-slate-900">4. {t('Optional Thank You Note', 'ঐচ্ছিক ধন্যবাদ বার্তা')}</summary><div className="space-y-3 border-t border-slate-100 p-4">
+                <details open={upsell.enabled || Object.keys(errors).some(k => k.startsWith('upsell')) || undefined} className="rounded-xl border border-slate-200"><summary className="cursor-pointer px-4 py-3 text-sm font-bold text-slate-900">4. {t('Offer after the order (upsell)', 'অর্ডারের পরের অফার (upsell)')}</summary><div className="space-y-3 border-t border-slate-100 p-4">
+                    <p className="text-xs text-slate-500">{t('After a cash on delivery order, the thank-you page offers one more product. One tap adds it to the same order with no extra delivery charge.', 'ক্যাশ অন ডেলিভারি অর্ডারের পরে ধন্যবাদ পেজে আরেকটি পণ্যের অফার দেখাবে। এক চাপে একই অর্ডারে যোগ হয়, বাড়তি ডেলিভারি চার্জ লাগে না।')}</p>
+                    <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={upsell.enabled} onChange={e => updateUpsell({ enabled: e.target.checked })} />{t('Show this offer', 'এই অফার দেখান')}</label>
+                    {upsell.enabled && <><div className="grid gap-3 sm:grid-cols-2">
+                        <label><span className={label}>{t('Product', 'পণ্য')}</span><select className={control} value={upsell.product_id ?? ''} onChange={e => updateUpsell({ product_id: e.target.value ? Number(e.target.value) : null, variant_id: null })}><option value="">{t('Select product', 'পণ্য নির্বাচন')}</option>{products.map(product => <option key={product.id} value={product.id}>{product.title}</option>)}</select></label>
+                        <label><span className={label}>{t('Variant', 'ভ্যারিয়েন্ট')}</span><select className={control} value={upsell.variant_id ?? ''} onChange={e => updateUpsell({ variant_id: e.target.value ? Number(e.target.value) : null })}><option value="">{t('Select variant', 'ভ্যারিয়েন্ট নির্বাচন')}</option>{upsellVariants.map(variant => <option key={variant.id} value={variant.id}>{variant.name} · ৳{variant.sale_price ?? variant.regular_price}</option>)}</select></label>
+                    </div>
+                    <label><span className={label}>{t('Offer Price (optional)', 'অফার মূল্য (ঐচ্ছিক)')}</span><input className={control} inputMode="decimal" placeholder="0.00" value={upsell.offer_price ?? ''} onChange={e => updateUpsell({ offer_price: e.target.value })} /></label>
+                    <label><span className={label}>{t('Headline', 'শিরোনাম')}</span><input className={control} maxLength={160} value={upsell.headline} onChange={e => updateUpsell({ headline: e.target.value })} /></label>
+                    <label><span className={label}>{t('Description', 'বিবরণ')}</span><textarea className={control} rows={2} maxLength={500} value={upsell.description} onChange={e => updateUpsell({ description: e.target.value })} /></label></>}
+                </div></details>
+                <details open={Object.keys(errors).some(k => k.startsWith('thank_you')) || undefined} className="rounded-xl border border-slate-200"><summary className="cursor-pointer px-4 py-3 text-sm font-bold text-slate-900">5. {t('Optional Thank You Note', 'ঐচ্ছিক ধন্যবাদ বার্তা')}</summary><div className="space-y-3 border-t border-slate-100 p-4">
                     <label><span className={label}>{t('Custom title', 'শিরোনাম')}</span><input className={control} maxLength={160} value={form.thank_you.custom_title} onChange={e => updateThanks({ custom_title: e.target.value })} /></label>
                     <label><span className={label}>{t('Custom message', 'বার্তা')}</span><textarea className={control} rows={3} maxLength={2000} value={form.thank_you.custom_message} onChange={e => updateThanks({ custom_message: e.target.value })} /></label>
                     <label><span className={label}>{t('WhatsApp button text', 'হোয়াটসঅ্যাপ বাটনের লেখা')}</span><input className={control} maxLength={120} value={form.thank_you.whatsapp_button_text} onChange={e => updateThanks({ whatsapp_button_text: e.target.value })} /></label>

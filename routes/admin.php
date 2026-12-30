@@ -15,9 +15,13 @@ use App\Modules\Orders\Controllers\OrderCourierController;
 use App\Modules\Orders\Controllers\OrderFraudController;
 use App\Modules\PageBuilder\Controllers\LandingPageBuilderController;
 use App\Modules\PageBuilder\Controllers\LandingPageController;
+use App\Modules\PageBuilder\Controllers\LandingPageExperimentController;
+use App\Modules\PageBuilder\Controllers\LandingPageReportController;
 use App\Modules\PageBuilder\Controllers\LandingPageRevisionController;
 use App\Modules\PageBuilder\Controllers\PolicyPageController;
+use App\Modules\PageBuilder\Controllers\SavedSectionController;
 use App\Modules\Payments\Controllers\PaymentMethodController;
+use App\Modules\Promotions\Controllers\CouponController;
 use App\Modules\Settings\Controllers\AppearanceController;
 use App\Modules\Settings\Controllers\HeaderFooterController;
 use App\Modules\Settings\Controllers\SettingController;
@@ -91,6 +95,15 @@ Route::middleware(['web', 'auth:web'])->prefix('admin')->name('admin.')->group(f
     Route::delete('incomplete-orders/{incompleteOrder}', [IncompleteOrderController::class, 'destroy'])->name('incomplete-orders.destroy');
 
     // Page Builder & Landing Pages Management
+    Route::post('landing-pages/{landing_page}/duplicate', [LandingPageController::class, 'duplicate'])
+        ->name('landing-pages.duplicate');
+    Route::get('saved-sections', [SavedSectionController::class, 'index'])->name('saved-sections.index');
+    Route::post('saved-sections', [SavedSectionController::class, 'store'])->middleware('throttle:30,1')->name('saved-sections.store');
+    Route::delete('saved-sections/{saved_section}', [SavedSectionController::class, 'destroy'])->name('saved-sections.destroy');
+    Route::get('landing-pages/{landing_page}/report', [LandingPageReportController::class, 'show'])
+        ->name('landing-pages.report');
+    Route::post('landing-pages/{landing_page}/ab-test', [LandingPageExperimentController::class, 'store'])->name('landing-pages.ab-test.start');
+    Route::delete('landing-pages/{landing_page}/ab-test', [LandingPageExperimentController::class, 'destroy'])->name('landing-pages.ab-test.stop');
     Route::post('landing-pages/{landing_page}/publish', [LandingPageController::class, 'publish'])
         ->name('landing-pages.publish');
     Route::post('landing-pages/{landing_page}/unpublish', [LandingPageController::class, 'unpublish'])
@@ -162,6 +175,7 @@ Route::middleware(['web', 'auth:web'])->prefix('admin')->name('admin.')->group(f
     Route::resource('shipping-methods', ShippingMethodController::class)->except(['create', 'show', 'edit']);
 
     // Payment Methods Management
+    Route::resource('coupons', CouponController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::post('payment-methods/{payment_method}/toggle', [PaymentMethodController::class, 'toggle'])
         ->name('payment-methods.toggle');
     Route::resource('payment-methods', PaymentMethodController::class)->except(['create', 'show', 'edit']);

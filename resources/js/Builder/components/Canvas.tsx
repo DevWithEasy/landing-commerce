@@ -21,6 +21,7 @@ import {
     Layers,
     Plus,
     RotateCcw,
+    Save,
     Sparkles,
     Trash2,
     X,
@@ -39,6 +40,8 @@ import { findBlockInTree, findParentInTree, useBuilderStore } from '../stores/us
 import { dragPlacementFromEvent, type DragPlacement } from '../dragPlacement';
 import { CYCLE_ERROR, INVALID_PARENT_ERROR, MAX_BLOCK_DEPTH, NESTING_ERROR } from '../treeRules';
 import { blockLabel } from '../blockLabels';
+import { copiedBlock, copyBlock, pasteBlock } from '../blockClipboard';
+import { hasInlineText, inlineTargetAt, inlineTargetsIn, inlineValuePatch, readInlineValue, type InlineTarget } from '../inlineTargets';
 import { inspectMobilePreview, type MobileWarning } from '../mobileDiagnostics';
 import { resizedWidthPercent, setDeviceBlockWidth } from '../resizeBlockWidth';
 import { clampPreviewWidth, DEVICE_DESIGN_WIDTHS, PREVIEW_WIDTH_LIMITS, previewScale } from '../previewSizing';
@@ -473,6 +476,8 @@ interface SortableBlockWrapperProps {
     onEditWithAi?: (blockId: string) => void;
 }
 
+const menuItemClass = 'flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40';
+
 function SortableBlockWrapper({
     block,
     parentId,
@@ -505,13 +510,7 @@ function SortableBlockWrapper({
     const wrapperRef = useRef<HTMLDivElement | null>(null);
     const resizeRef = useRef<{ pointerId: number; startX: number; startPercent: number; parentWidth: number; scale: number; latest: number; viewport: typeof viewport; alignment?: string } | null>(null);
     const [liveWidth, setLiveWidth] = useState<number | null>(null);
-    const [inlineEditTarget, setInlineEditTarget] = useState<{
-        propKey: string;
-        selector: string;
-        multiline: boolean;
-        labelEn: string;
-        labelBn: string;
-    } | null>(null);
+    const [inlineEditTarget, setInlineEditTarget] = useState<InlineTarget | null>(null);
     const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
     const contextMenuRef = useRef<HTMLDivElement | null>(null);
     const [imagePickerOpen, setImagePickerOpen] = useState(false);
@@ -522,26 +521,7 @@ function SortableBlockWrapper({
     const pasteBlockStyles = useBuilderStore((state) => state.pasteBlockStyles);
     const resetBlockStyles = useBuilderStore((state) => state.resetBlockStyles);
 
-    const resolveDefaultInlineTarget = (
-        type: BlockType
-    ): { propKey: string; selector: string; multiline: boolean; labelEn: string; labelBn: string } | null => {
-        if (type === 'HeadingBlock') {
-            return { propKey: 'text', selector: '[data-lc-el="title"]', multiline: false, labelEn: 'Edit heading', labelBn: 'শিরোনাম সম্পাদনা করুন' };
-        }
-        if (type === 'TextBlock') {
-            return { propKey: 'content', selector: '[data-lc-el="text"]', multiline: true, labelEn: 'Edit text', labelBn: 'লেখা সম্পাদনা করুন' };
-        }
-        if (type === 'HeroBlock') {
-            return { propKey: 'headline', selector: '[data-lc-el="title"]', multiline: false, labelEn: 'Edit hero headline', labelBn: 'হিরো শিরোনাম সম্পাদনা করুন' };
-        }
-        if (type === 'ButtonBlock') {
-            return { propKey: 'text', selector: '[data-lc-inline="text"]', multiline: false, labelEn: 'Edit button label', labelBn: 'বাটনের লেখা সম্পাদনা করুন' };
-        }
-        if (type === 'GuaranteeBannerBlock') {
-            return { propKey: 'headline', selector: '[data-lc-el="title"]', multiline: false, labelEn: 'Edit guarantee headline', labelBn: 'গ্যারান্টি শিরোনাম সম্পাদনা করুন' };
-        }
-        return null;
-    };
+    const editMainText = () => setInlineEditTarget(inlineTargetsIn(block, wrapperRef.current)[0] ?? null);
 
     useEffect(() => {
         if (!contextMenu) return;
@@ -563,10 +543,13 @@ function SortableBlockWrapper({
 
     useEffect(() => {
         if (!inlineEditTarget || !isSelected || cleanView) return;
-        const key = inlineEditTarget.propKey;
-        const element = wrapperRef.current?.querySelector<HTMLElement>(inlineEditTarget.selector);
+        const { path } = inlineEditTarget;
+        const element = inlineTargetsIn(block, wrapperRef.current).find((target) => target.path === path)?.element;
         if (!element) return;
-        const original = String((block.props as unknown as Record<string, unknown>)[key] ?? '');
+        // An empty field can show a built-in fallback; start from what the page shows.
+        const displayed = element.textContent ?? '';
+        const original = readInlineValue(block.props, path) || displayed;
+        const button = element.closest('button');
         let cancelled = false;
         let finished = false;
         element.textContent = original;
@@ -587,10 +570,11 @@ function SortableBlockWrapper({
             if (finished) return;
             finished = true;
             const value = element.innerText.replace(/\r\n?/g, '\n');
-            if (cancelled) element.textContent = original;
+            if (cancelled || value === original) element.textContent = displayed;
             const store = useBuilderStore.getState();
             const current = findBlockInTree(store.ast.blocks, block.id);
-            if (!cancelled && current && value !== original) store.updateBlockProps(block.id, { [key]: value });
+            const patch = !cancelled && current && value !== original ? inlineValuePatch(current.props, path, value) : null;
+            if (patch) store.updateBlockProps(block.id, patch);
             setInlineEditTarget(null);
         };
         const keydown = (event: KeyboardEvent) => {
@@ -602,8 +586,13 @@ function SortableBlockWrapper({
             } else if (event.key === 'Enter' && !inlineEditTarget.multiline) {
                 event.preventDefault();
                 element.blur();
+            } else if (event.key === ' ' && button) {
+                // Inside a <button>, the browser would press it instead of typing a space.
+                event.preventDefault();
+                document.execCommand('insertText', false, ' ');
             }
         };
+        const keepButtonClosed = (event: Event) => event.preventDefault();
         const paste = (event: ClipboardEvent) => {
             event.preventDefault();
             const text = event.clipboardData?.getData('text/plain') ?? '';
@@ -612,11 +601,13 @@ function SortableBlockWrapper({
         element.addEventListener('blur', finish);
         element.addEventListener('keydown', keydown);
         element.addEventListener('paste', paste);
+        button?.addEventListener('keyup', keepButtonClosed);
         return () => {
             finish();
             element.removeEventListener('blur', finish);
             element.removeEventListener('keydown', keydown);
             element.removeEventListener('paste', paste);
+            button?.removeEventListener('keyup', keepButtonClosed);
             element.removeAttribute('contenteditable');
             element.removeAttribute('role');
             element.removeAttribute('aria-label');
@@ -750,21 +741,8 @@ function SortableBlockWrapper({
             data-lc-block-scope={scopeClass}
             data-lc-block-id={block.id}
             onDoubleClick={(e) => {
-                if (cleanView) return;
-                if (block.type === 'HeroBlock') {
-                    const subtitleEl = wrapperRef.current?.querySelector<HTMLElement>('[data-lc-el="subtitle"]');
-                    const rect = subtitleEl?.getBoundingClientRect();
-                    const hitSubtitle = rect && rect.width > 0 && e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
-                    e.stopPropagation();
-                    onSelect(block.id);
-                    setInlineEditTarget(
-                        hitSubtitle
-                            ? { propKey: 'subheadline', selector: '[data-lc-el="subtitle"]', multiline: true, labelEn: 'Edit hero subheadline', labelBn: 'হিরো উপশিরোনাম সম্পাদনা করুন' }
-                            : resolveDefaultInlineTarget('HeroBlock')
-                    );
-                    return;
-                }
-                const target = resolveDefaultInlineTarget(block.type);
+                if (cleanView || (e.target as HTMLElement).closest('[contenteditable]')) return;
+                const target = inlineTargetAt(block, wrapperRef.current, e.clientX, e.clientY);
                 if (target) {
                     e.stopPropagation();
                     onSelect(block.id);
@@ -865,7 +843,7 @@ function SortableBlockWrapper({
                     {isContainer && children.length > 0 && <button type="button" onClick={() => onSelect(children[0].id)} className="rounded px-1.5 py-1 hover:bg-slate-700" title={bn ? 'প্রথম Child নির্বাচন করুন' : 'Select first child'}>{bn ? 'ভেতরে যান' : 'Enter'}</button>}
                     {isContainer && depth + 1 >= MAX_BLOCK_DEPTH && <span className="px-1 text-[10px] text-amber-300" title={bn ? 'সর্বোচ্চ nesting সীমায় পৌঁছেছে' : 'Maximum nesting depth reached'}>{bn ? 'সর্বোচ্চ গভীরতা' : 'Max depth'}</span>}
                     {(block.type === 'HeadingBlock' || block.type === 'TextBlock') && (
-                        <button type="button" onClick={() => setInlineEditTarget(resolveDefaultInlineTarget(block.type))} className="rounded px-1.5 py-1 hover:bg-slate-700" title={bn ? 'Canvas-এ সরাসরি সম্পাদনা করুন' : 'Edit directly on canvas'}>{bn ? 'লেখা সম্পাদনা' : 'Edit text'}</button>
+                        <button type="button" onClick={editMainText} className="rounded px-1.5 py-1 hover:bg-slate-700" title={bn ? 'Canvas-এ সরাসরি সম্পাদনা করুন' : 'Edit directly on canvas'}>{bn ? 'লেখা সম্পাদনা' : 'Edit text'}</button>
                     )}
                     {block.type === 'ImageBlock' && (
                         <button type="button" onClick={() => setImagePickerOpen(true)} className="rounded px-1.5 py-1 hover:bg-slate-700">{bn ? 'ছবি বদলান' : 'Replace image'}</button>
@@ -991,7 +969,7 @@ function SortableBlockWrapper({
                     aria-label={bn ? 'ব্লক কনটেক্সট মেনু' : 'Block context menu'}
                     style={{
                         left: typeof window !== 'undefined' ? Math.min(contextMenu.x, Math.max(12, window.innerWidth - 210)) : contextMenu.x,
-                        top: typeof window !== 'undefined' ? Math.min(contextMenu.y, Math.max(12, window.innerHeight - 310)) : contextMenu.y,
+                        top: typeof window !== 'undefined' ? Math.min(contextMenu.y, Math.max(12, window.innerHeight - 440)) : contextMenu.y,
                     }}
                     className="fixed z-50 w-48 rounded-lg border border-slate-200 bg-white py-1.5 text-xs text-slate-700 shadow-2xl"
                     onClick={(e) => e.stopPropagation()}
@@ -999,12 +977,12 @@ function SortableBlockWrapper({
                     <div className="border-b border-slate-100 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                         {blockLabel(block.type, blockDefinition?.name || block.type, bn)}
                     </div>
-                    {resolveDefaultInlineTarget(block.type) && (
+                    {hasInlineText(block.type) && (
                         <button
                             type="button"
                             role="menuitem"
                             onClick={() => {
-                                setInlineEditTarget(resolveDefaultInlineTarget(block.type));
+                                editMainText();
                                 setContextMenu(null);
                             }}
                             className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-slate-100"
@@ -1012,6 +990,18 @@ function SortableBlockWrapper({
                             <span>{bn ? 'সরাসরি লেখা সম্পাদনা' : 'Edit inline text'}</span>
                         </button>
                     )}
+                    <button type="button" role="menuitem" onClick={() => { copyBlock(block.id); setContextMenu(null); }} className={menuItemClass}>
+                        <Copy className="h-3.5 w-3.5 text-slate-500" />
+                        <span className="flex-1">{bn ? 'ব্লক কপি করুন' : 'Copy block'}</span><kbd className="text-[10px] text-slate-400">Ctrl+C</kbd>
+                    </button>
+                    <button type="button" role="menuitem" disabled={!copiedBlock(Object.keys(blockDefinitions))} onClick={() => { pasteBlock(Object.keys(blockDefinitions), block.id); setContextMenu(null); }} className={menuItemClass}>
+                        <ClipboardPaste className="h-3.5 w-3.5 text-slate-500" />
+                        <span className="flex-1">{bn ? 'এর পরে পেস্ট করুন' : 'Paste after this'}</span><kbd className="text-[10px] text-slate-400">Ctrl+V</kbd>
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => { useBuilderStore.getState().setSectionToSave(block.id); setContextMenu(null); }} className={`${menuItemClass} border-b border-slate-100`}>
+                        <Save className="h-3.5 w-3.5 text-slate-500" />
+                        <span>{bn ? 'সেকশন হিসেবে সেভ' : 'Save as section'}</span>
+                    </button>
                     <button
                         type="button"
                         role="menuitem"

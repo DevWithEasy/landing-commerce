@@ -290,6 +290,9 @@ export interface BuilderState {
     operationError: string | null;
     lastDeleted: { after: PageAst; id: string; selectedId: string | null } | null;
     copiedStyles: BlockStyles | null;
+    /** Block chosen for "Save as section"; the editor asks for its name. */
+    sectionToSave: string | null;
+    setSectionToSave: (id: string | null) => void;
     clearOperationError: () => void;
     clearLastDeleted: () => void;
 
@@ -397,6 +400,8 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
     operationError: null,
     lastDeleted: null,
     copiedStyles: null,
+    sectionToSave: null,
+    setSectionToSave: (sectionToSave: string | null) => set({ sectionToSave }),
     clearOperationError: () => set({ operationError: null }),
     clearLastDeleted: () => set({ lastDeleted: null }),
 

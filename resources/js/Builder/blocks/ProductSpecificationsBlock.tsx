@@ -21,7 +21,7 @@ export function ProductSpecificationsBlock({ props, isEditor = false }: { props:
             <div className="mx-auto max-w-7xl px-4 py-8">
                 <span data-lc-el="marker" aria-hidden="true" style={{ backgroundColor: accent }} className="mb-3 block h-1 w-12 rounded-full" />
                 {props.title && <h2 data-lc-el="title" className="text-2xl font-bold text-slate-900">{props.title}</h2>}
-                {props.description && <p data-lc-el="description" className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600">{props.description}</p>}
+                {props.description && <p data-lc-inline="description" data-lc-el="description" className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600">{props.description}</p>}
                 {rows.length > 0 && (cards ? (
                     <dl className="lc-specifications-cards mt-6">
                         {rows.map((row) => <div key={row.id} data-lc-el="row" className="min-w-0 rounded-xl border border-slate-200 bg-white p-4">

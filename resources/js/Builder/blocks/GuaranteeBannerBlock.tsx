@@ -69,7 +69,7 @@ export function GuaranteeBannerBlock({ props, styles = {} }: GuaranteeBannerBloc
                                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold shadow-xs"
                             >
                                 {renderSealIcon(props.icon, 'w-4 h-4 shrink-0')}
-                                <span>{props.sealText}</span>
+                                <span data-lc-inline="sealText">{props.sealText}</span>
                             </div>
                         )}
                         {highlights.map((item, idx) => (
@@ -83,7 +83,7 @@ export function GuaranteeBannerBlock({ props, styles = {} }: GuaranteeBannerBloc
                                     className="w-4 h-4 shrink-0"
                                     style={{ color: accentColor }}
                                 />
-                                <span>{item.text}</span>
+                                <span data-lc-inline={`highlights:${item.id}:text`}>{item.text}</span>
                             </div>
                         ))}
                     </div>
@@ -124,7 +124,7 @@ export function GuaranteeBannerBlock({ props, styles = {} }: GuaranteeBannerBloc
                                 {renderSealIcon(props.icon, 'w-9 h-9 @min-[640px]:w-10 @min-[640px]:h-10')}
                             </div>
                             {props.sealText && (
-                                <span
+                                <span data-lc-inline="sealText"
                                     style={{
                                         color: accentColor,
                                         backgroundColor: '#ffffff',
@@ -148,7 +148,7 @@ export function GuaranteeBannerBlock({ props, styles = {} }: GuaranteeBannerBloc
                             </h3>
 
                             {props.description && (
-                                <p
+                                <p data-lc-inline="description"
                                     data-lc-el="description"
                                     style={{ color: textColor }}
                                     className="mt-2 text-sm @min-[640px]:text-base leading-relaxed"
@@ -177,7 +177,7 @@ export function GuaranteeBannerBlock({ props, styles = {} }: GuaranteeBannerBloc
                                                 className="w-3.5 h-3.5 shrink-0"
                                                 style={{ color: accentColor }}
                                             />
-                                            <span>{item.text}</span>
+                                            <span data-lc-inline={`highlights:${item.id}:text`}>{item.text}</span>
                                         </span>
                                     ))}
                                 </div>

@@ -1111,6 +1111,12 @@
                                     <span id="cod-summary-shipping" class="font-bold"
                                         style="color: {{ e($accentColor) }};">{{ ($shippingFree || $hasInitialFreeProduct) ? '৳0' : ($firstMethod ? '৳'.number_format($defaultShippingFee, 2) : 'সেট করা হয়নি') }}</span>
                                 </div>
+                                @if ($hasCoupons)
+                                <div id="cod-summary-discount-row" class="hidden justify-between text-emerald-700">
+                                    <span>কুপন <span id="cod-summary-coupon-code"></span></span>
+                                    <span id="cod-summary-discount" class="font-bold">-৳0</span>
+                                </div>
+                                @endif
                                 <div class="flex justify-between border-t pt-2 font-extrabold"
                                     style="border-color: {{ e($summaryBorderColor) }};">
                                     <span>{{ $summaryTotalLabel }}</span>
@@ -1143,6 +1149,18 @@
                                 @if ($funnelOrderBump['image_url'])<img src="{{ $funnelOrderBump['image_url'] }}" alt="" class="h-16 w-16 shrink-0 rounded-lg border border-amber-200 bg-white object-cover" />@endif
                                 <span class="min-w-0"><span class="block text-xs font-bold text-amber-900">{{ $funnelOrderBump['badge_text'] ?: 'বিশেষ অফার' }}</span><strong class="mt-1 block text-sm text-slate-900">{{ $funnelOrderBump['headline'] ?: $funnelOrderBump['product_title'] }}</strong>@if ($funnelOrderBump['description'])<span class="mt-1 block text-xs text-slate-700">{{ $funnelOrderBump['description'] }}</span>@endif<span class="mt-2 block text-sm font-bold text-slate-900">৳{{ $funnelOrderBump['offer_price'] }} @if ($funnelOrderBump['regular_price'] !== $funnelOrderBump['offer_price'])<span class="ml-1 text-xs font-normal text-slate-500 line-through">৳{{ $funnelOrderBump['regular_price'] }}</span>@endif</span></span>
                             </label>
+                        @endif
+
+                        @if ($hasCoupons)
+                            <div data-funnel-coupon data-url="{{ route('checkout.coupon') }}">
+                                <label for="cod-coupon-input" class="mb-1 block text-sm font-medium text-slate-700">কুপন কোড থাকলে লিখুন</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="cod-coupon-input" maxlength="40" autocomplete="off" aria-describedby="cod-coupon-message" class="h-11 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm uppercase text-slate-900" />
+                                    <button type="button" id="cod-coupon-apply" class="h-11 shrink-0 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-60">ব্যবহার করুন</button>
+                                </div>
+                                <input type="hidden" name="coupon_code" id="cod-coupon-code" value="" disabled />
+                                <p id="cod-coupon-message" role="status" class="mt-1 text-xs"></p>
+                            </div>
                         @endif
 
                         @if ($privacyNoticeText !== '')
@@ -1247,6 +1265,11 @@
             var transactionInput = document.getElementById('cod-payment-transaction');
             var orderBump = document.getElementById('cod-order-bump');
             var bumpSummary = document.getElementById('cod-bump-summary');
+            var couponInput = document.getElementById('cod-coupon-input');
+            var couponApply = document.getElementById('cod-coupon-apply');
+            var couponCode = document.getElementById('cod-coupon-code');
+            var couponMessage = document.getElementById('cod-coupon-message');
+            var activeCoupon = null;
             var districtInput = document.getElementById('cod_district');
             var variantBtns = form.querySelectorAll('.cod-variant-btn');
             var defaultButtonText = submitBtn ? (submitBtn.getAttribute('data-default-text') || 'Confirm Order - Cash on Delivery') : 'Confirm Order - Cash on Delivery';
@@ -1769,6 +1792,53 @@
                 return orderBump && orderBump.checked ? (parseFloat(orderBump.getAttribute('data-price') || '0') || 0) : 0;
             }
 
+            // The server works out the real discount; this only shows the same amount before ordering.
+            function getDiscount() {
+                if (!activeCoupon) return 0;
+                var total = Math.round((currentSubtotal + getBumpPrice()) * 100);
+                if (activeCoupon.min_subtotal !== null && total < Math.round(activeCoupon.min_subtotal * 100)) return 0;
+                var value = Math.round(activeCoupon.value * 100);
+                var discount = activeCoupon.type === 'percent' ? Math.floor(total * value / 10000) : value;
+                if (activeCoupon.max_discount !== null) discount = Math.min(discount, Math.round(activeCoupon.max_discount * 100));
+                return Math.min(discount, total) / 100;
+            }
+
+            function showCoupon(message, isError) {
+                couponMessage.textContent = message;
+                couponMessage.style.color = isError ? '#be123c' : '#047857';
+                couponCode.value = activeCoupon ? activeCoupon.code : '';
+                couponCode.disabled = !activeCoupon;
+                couponInput.readOnly = !!activeCoupon;
+                couponApply.textContent = activeCoupon ? 'সরান' : 'ব্যবহার করুন';
+                updateTotals();
+            }
+
+            function applyCoupon() {
+                if (activeCoupon) {
+                    activeCoupon = null;
+                    couponInput.value = '';
+                    showCoupon('', false);
+                    return;
+                }
+                if (couponInput.value.trim() === '' || couponApply.disabled) return;
+                couponApply.disabled = true;
+                var data = new FormData();
+                data.append('coupon_code', couponInput.value.trim());
+                data.append('checkout_form', form.querySelector('[name="checkout_form"]').value);
+                data.append('_token', form.querySelector('[name="_token"]').value);
+                fetch(form.querySelector('[data-funnel-coupon]').getAttribute('data-url'), { method: 'POST', headers: { 'Accept': 'application/json' }, body: data })
+                    .then(function(res) { return res.json().then(function(body) { return { ok: res.ok, status: res.status, body: body }; }); })
+                    .then(function(res) {
+                        couponApply.disabled = false;
+                        activeCoupon = res.ok ? res.body.coupon : null;
+                        showCoupon(res.ok ? 'কুপন যোগ হয়েছে।' : (res.status === 429 ? 'অনেকবার চেষ্টা হয়েছে। এক মিনিট পরে আবার দেখুন।' : res.body.message), !res.ok);
+                    })
+                    .catch(function() {
+                        couponApply.disabled = false;
+                        showCoupon('কুপন যাচাই করা যায়নি। আবার চেষ্টা করুন।', true);
+                    });
+            }
+
             function formatAmount(value) {
                 return (Math.round(value * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 });
             }
@@ -1832,7 +1902,7 @@
                 }
                 var check = checkComboIncompleteness();
                 var shipFee = getShippingRate();
-                var grandTotal = currentSubtotal + getBumpPrice() + shipFee;
+                var grandTotal = currentSubtotal + getBumpPrice() - getDiscount() + shipFee;
 
                 if (check.isIncomplete) {
                     submitBtn.disabled = true;
@@ -1865,10 +1935,24 @@
 
             function updateTotals() {
                 var shipFee = getShippingRate();
-                var grandTotal = currentSubtotal + getBumpPrice() + shipFee;
+                var grandTotal = currentSubtotal + getBumpPrice() - getDiscount() + shipFee;
                 if (shippingEl) shippingEl.innerText = '৳' + formatAmount(shipFee);
                 if (subtotalEl) subtotalEl.innerText = '৳' + formatAmount(currentSubtotal + getBumpPrice());
                 if (totalEl) totalEl.innerText = '৳' + formatAmount(grandTotal);
+                var discountRow = document.getElementById('cod-summary-discount-row');
+                if (discountRow) {
+                    var discount = getDiscount();
+                    discountRow.classList.toggle('hidden', !activeCoupon);
+                    discountRow.classList.toggle('flex', !!activeCoupon);
+                    if (activeCoupon) {
+                        document.getElementById('cod-summary-coupon-code').textContent = activeCoupon.code;
+                        document.getElementById('cod-summary-discount').textContent = '-৳' + formatAmount(discount);
+                        if (discount === 0 && activeCoupon.min_subtotal !== null) {
+                            couponMessage.textContent = 'কমপক্ষে ৳' + formatAmount(Number(activeCoupon.min_subtotal)) + ' টাকার পণ্য নিলে এই ছাড় পাবেন।';
+                            couponMessage.style.color = '#b45309';
+                        }
+                    }
+                }
                 if (bumpSummary) {
                     bumpSummary.classList.toggle('hidden', !orderBump || !orderBump.checked);
                     bumpSummary.classList.toggle('flex', !!orderBump && orderBump.checked);
@@ -2141,6 +2225,15 @@
                 radio.addEventListener('change', updateTotals);
             });
             if (orderBump) orderBump.addEventListener('change', updateTotals);
+            if (couponApply) {
+                couponApply.addEventListener('click', applyCoupon);
+                couponInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        applyCoupon();
+                    }
+                });
+            }
             paymentRadios.forEach(function(radio) { radio.addEventListener('change', updatePaymentFields); });
             updatePaymentFields();
 
@@ -2461,7 +2554,7 @@
                     ids.push(String(input.value || input.getAttribute('data-product-id') || ''));
                     count += Math.max(1, parseInt(qty ? qty.value : '1', 10) || 1);
                 });
-                var value = currentSubtotal + getBumpPrice() + getShippingRate();
+                var value = currentSubtotal + getBumpPrice() - getDiscount() + getShippingRate();
                 if (typeof window.fbq === 'function') {
                     window.fbq('track', 'InitiateCheckout', { content_type: 'product', content_ids: ids, num_items: count, value: value, currency: 'BDT' }, window._lcMetaTestEventCode ? { test_event_code: window._lcMetaTestEventCode } : {});
                 }

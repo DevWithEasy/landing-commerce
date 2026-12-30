@@ -188,7 +188,7 @@
                     <article data-lc-el="card" @if($designVariant !== '') data-design-variant="{{ e($designVariant) }}" @endif data-lc-product-card-idx="{{ $idx }}" data-lc-product-cats="{{ e($catIdCsv) }}" class="group flex flex-col overflow-hidden transition duration-300 {{ $cardVariantClasses }} {{ $isInitiallyHidden ? 'hidden' : '' }}">
                         <div class="relative aspect-square w-full overflow-hidden {{ $isDarkStudio ? 'bg-slate-800' : 'bg-slate-100' }}">
                             @if($imgUrl)
-                                <img src="{{ e($imgUrl) }}" alt="{{ e($item->title) }}" loading="lazy" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+                                <img src="{{ e($imgUrl) }}"{!! \App\Modules\PageBuilder\Support\ResponsiveImage::attributes($imgUrl, 'auto, (min-width: 768px) 25vw, 50vw') !!} alt="{{ e($item->title) }}" loading="lazy" class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
                             @else
                                 <div class="flex h-full w-full items-center justify-center text-slate-300">
                                     <svg class="h-10 w-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

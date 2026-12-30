@@ -103,14 +103,14 @@ export function StatsCounterBlock({ props, styles = {} }: StatsCounterBlockCompo
                                             {iconNode}
                                         </span>
                                     )}
-                                    <span
+                                    <span data-lc-inline={`stats:${stat.id}:value`}
                                         data-lc-el="value"
                                         style={{ color: accentColor }}
                                         className="text-4xl @min-[640px]:text-5xl font-black tracking-tight leading-none tabular-nums"
                                     >
                                         {stat.value}
                                     </span>
-                                    <span
+                                    <span data-lc-inline={`stats:${stat.id}:label`}
                                         data-lc-el="label"
                                         style={{ color: labelColor }}
                                         className="mt-2 text-sm @min-[640px]:text-base font-bold"
@@ -118,7 +118,7 @@ export function StatsCounterBlock({ props, styles = {} }: StatsCounterBlockCompo
                                         {stat.label}
                                     </span>
                                     {stat.sublabel && (
-                                        <span
+                                        <span data-lc-inline={`stats:${stat.id}:sublabel`}
                                             style={{ color: sublabelColor }}
                                             className="mt-0.5 text-xs"
                                         >
@@ -159,14 +159,14 @@ export function StatsCounterBlock({ props, styles = {} }: StatsCounterBlockCompo
                                             {iconNode}
                                         </span>
                                     )}
-                                    <span
+                                    <span data-lc-inline={`stats:${stat.id}:value`}
                                         data-lc-el="value"
                                         style={{ color: accentColor }}
                                         className="text-4xl @min-[640px]:text-5xl font-black tracking-tight leading-none tabular-nums"
                                     >
                                         {stat.value}
                                     </span>
-                                    <span
+                                    <span data-lc-inline={`stats:${stat.id}:label`}
                                         data-lc-el="label"
                                         style={{ color: labelColor }}
                                         className="mt-2 text-sm @min-[640px]:text-base font-bold"
@@ -174,7 +174,7 @@ export function StatsCounterBlock({ props, styles = {} }: StatsCounterBlockCompo
                                         {stat.label}
                                     </span>
                                     {stat.sublabel && (
-                                        <span
+                                        <span data-lc-inline={`stats:${stat.id}:sublabel`}
                                             style={{ color: sublabelColor }}
                                             className="mt-1 text-xs leading-relaxed"
                                         >

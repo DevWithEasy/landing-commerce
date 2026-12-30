@@ -101,8 +101,8 @@ test('landing order form reports InitiateCheckout once, only for real shopper in
     const dom = new JSDOM('<form><div id="cod-items-container"><input name="items[0][variant_id]" value="7"><input name="items[0][quantity]" value="2"></div></form>');
     const handlers = {}; const form = dom.window.document.querySelector('form'); form.addEventListener = (name, fn) => { handlers[name] = fn; };
     const calls = []; const fake = { fbq: (...args) => calls.push(args), gtag: (...args) => calls.push(args), ttq: { track: (...args) => calls.push(args) } };
-    new Function('form', 'window', 'currentSubtotal', 'getBumpPrice', 'getShippingRate', blade.slice(start, end))(form, fake, 200, () => 10, () => 60);
+    new Function('form', 'window', 'currentSubtotal', 'getBumpPrice', 'getDiscount', 'getShippingRate', blade.slice(start, end))(form, fake, 200, () => 10, () => 20, () => 60);
     handlers.change({ isTrusted: false }); assert.equal(calls.length, 0);
     handlers.focusin({ isTrusted: true }); handlers.change({ isTrusted: true }); assert.equal(calls.length, 3);
-    assert.deepEqual(calls[0].slice(0, 3), ['track', 'InitiateCheckout', { content_type: 'product', content_ids: ['7'], num_items: 2, value: 270, currency: 'BDT' }]);
+    assert.deepEqual(calls[0].slice(0, 3), ['track', 'InitiateCheckout', { content_type: 'product', content_ids: ['7'], num_items: 2, value: 250, currency: 'BDT' }]);
 });

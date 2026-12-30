@@ -216,7 +216,7 @@
                             {{-- Product Image Thumbnail with Hover Blur & Quick View Eye Icon --}}
                             <div data-lc-el="image" class="relative aspect-square rounded-xl overflow-hidden bg-gray-50 border border-gray-100 mb-3 flex items-center justify-center group/img">
                                 @if($imgUrl)
-                                    <img src="{{ e($imgUrl) }}" alt="{{ e($item->title) }}" class="selector-card-img w-full h-full object-cover transition duration-500 group-hover/img:scale-105" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
+                                    <img src="{{ e($imgUrl) }}"{!! \App\Modules\PageBuilder\Support\ResponsiveImage::attributes($imgUrl, 'auto, (min-width: 768px) 33vw, 100vw') !!} alt="{{ e($item->title) }}" loading="lazy" class="selector-card-img w-full h-full object-cover transition duration-500 group-hover/img:scale-105" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
                                     <div class="text-gray-400 text-xs flex flex-col items-center justify-center p-2 hidden">
                                         <svg class="w-10 h-10 mb-1 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
                                         <span>No Image</span>
@@ -414,7 +414,7 @@
                     <div>
                         <div data-lc-el="image" class="aspect-square rounded-xl overflow-hidden bg-gray-100 border border-gray-100 flex items-center justify-center relative group/single">
                             @if($singleImg)
-                                <img src="{{ e($singleImg) }}" alt="{{ e($product->title) }}" id="single-product-main-img" class="w-full h-full object-cover" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
+                                <img src="{{ e($singleImg) }}"{!! \App\Modules\PageBuilder\Support\ResponsiveImage::attributes($singleImg, '(min-width: 1024px) 50vw, 100vw') !!} alt="{{ e($product->title) }}" id="single-product-main-img" class="w-full h-full object-cover" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
                                 <div class="text-gray-400 text-xs flex flex-col items-center justify-center p-4 hidden">
                                     <svg class="w-14 h-14 mb-1 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
                                     <span>No Image Available</span>
@@ -1881,6 +1881,7 @@
                     var imgEl = document.getElementById('single-product-main-img');
                     if (imgEl) {
                         if (vImg && vImg.trim() !== '') {
+                            imgEl.removeAttribute('srcset');
                             imgEl.src = vImg;
                             imgEl.classList.remove('hidden');
                             if (imgEl.nextElementSibling) imgEl.nextElementSibling.classList.add('hidden');

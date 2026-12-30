@@ -77,7 +77,7 @@ export function IconListBlock({ props, styles = {}, isEditor = false }: IconList
                                             {listType === 'ol' ? `${index + 1}.` : '•'}
                                         </span>
                                     )}
-                                    <strong
+                                    <strong data-lc-inline={`items:${item.id}:text`}
                                         data-lc-el="text"
                                         className="flex-1 text-sm font-bold leading-relaxed text-slate-800 @min-[640px]:text-base"
                                     >

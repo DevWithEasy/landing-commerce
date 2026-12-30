@@ -32,7 +32,7 @@
         <div class="lc-image-text-layout lc-image-text-desktop-{{ $desktopPosition }} {{ $mobileLast ? 'lc-image-text-mobile-last' : '' }}">
             <div class="lc-image-text-media relative">
                 @if($imageUrl !== '')
-                    <img src="{{ $imageUrl }}" alt="{{ $props['altText'] ?? '' }}" data-lc-el="image" loading="lazy" class="w-full h-auto rounded-2xl object-cover" />
+                    <img src="{{ $imageUrl }}"{!! \App\Modules\PageBuilder\Support\ResponsiveImage::attributes($imageUrl, 'auto, (min-width: 768px) 50vw, 100vw') !!} alt="{{ $props['altText'] ?? '' }}" data-lc-el="image" loading="lazy" class="w-full h-auto rounded-2xl object-cover" />
                 @else
                     <div data-lc-el="image" class="flex min-h-64 items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-gradient-to-br from-slate-50 to-slate-100 text-slate-500">
                         <span class="flex flex-col items-center gap-2 text-sm">

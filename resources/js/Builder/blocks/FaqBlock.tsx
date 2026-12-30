@@ -65,7 +65,7 @@ export function FaqBlock({ props, styles = {} }: FaqBlockComponentProps) {
                             data-lc-el="question"
                             className="w-full px-5 py-4 text-left font-bold text-sm @min-[640px]:text-base text-slate-900 flex items-center justify-between hover:bg-slate-50 transition-colors"
                         >
-                            <span>{item.question}</span>
+                            <span data-lc-inline={`items:${item.id}:question`}>{item.question}</span>
                             {isCentered ? (
                                 <span
                                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${
@@ -88,7 +88,7 @@ export function FaqBlock({ props, styles = {} }: FaqBlockComponentProps) {
                         </button>
 
                         {isOpen && (
-                            <div
+                            <div data-lc-inline={`items:${item.id}:answer`}
                                 data-lc-el="answer"
                                 className="px-5 pb-5 pt-1 text-sm text-slate-600 leading-relaxed border-t border-slate-100"
                             >

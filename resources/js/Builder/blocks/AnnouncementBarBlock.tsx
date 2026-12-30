@@ -89,7 +89,7 @@ export function AnnouncementBarBlock({
                 style={{ fontSize: props.fontSize || '13px' }}
             >
                 {props.badgeText && (
-                    <span
+                    <span data-lc-inline="badgeText"
                         data-lc-el="badge"
                         style={{ backgroundColor: badgeBg, color: badgeText }}
                         className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider shrink-0"
@@ -103,7 +103,7 @@ export function AnnouncementBarBlock({
                     className="inline-flex items-center gap-2 font-semibold leading-snug"
                 >
                     {iconNode}
-                    <span>
+                    <span data-lc-inline="message">
                         {props.message ||
                             'সারাদেশে ফ্রি ডেলিভারি • হাতে পেয়ে চেক করে মূল্য পরিশোধ করুন!'}
                     </span>
@@ -115,7 +115,7 @@ export function AnnouncementBarBlock({
                             data-lc-el="link"
                             className="inline-flex items-center gap-1 font-bold underline decoration-2 underline-offset-4 opacity-95 cursor-pointer shrink-0"
                         >
-                            <span>{props.linkText}</span>
+                            <span data-lc-inline="linkText">{props.linkText}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
                         </span>
                     ) : (
@@ -124,7 +124,7 @@ export function AnnouncementBarBlock({
                             data-lc-el="link"
                             className="inline-flex items-center gap-1 font-bold underline decoration-2 underline-offset-4 opacity-95 hover:opacity-100 shrink-0"
                         >
-                            <span>{props.linkText}</span>
+                            <span data-lc-inline="linkText">{props.linkText}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
                         </a>
                     ))}

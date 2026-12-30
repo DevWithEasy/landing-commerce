@@ -2,14 +2,17 @@
 
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Promotions\Models\Coupon;
 use Illuminate\Support\Facades\DB;
 
-test('prevents overselling under high concurrency on MySQL with pessimistic row locking', function () {
+beforeEach(function () {
     $currentDb = (string) config('database.connections.mysql.database');
     if ($currentDb === ':memory:' || empty($currentDb) || str_contains($currentDb, 'sqlite')) {
         config(['database.connections.mysql.database' => 'laravel']);
     }
+});
 
+test('prevents overselling under high concurrency on MySQL with pessimistic row locking', function () {
     // Check if MySQL connection is available
     try {
         DB::connection('mysql')->getPdo();
@@ -105,4 +108,42 @@ test('prevents overselling under high concurrency on MySQL with pessimistic row 
     // Verify in MySQL that stock is exactly 0 and never went negative
     $variant->refresh();
     expect($variant->stock_quantity)->toBe(0);
+})->group('concurrency', 'mysql');
+
+test('the last use of a coupon goes to one order only under concurrency on MySQL', function () {
+    try {
+        DB::connection('mysql')->getPdo();
+    } catch (Throwable $e) {
+        $this->markTestSkipped('MySQL connection not available: '.$e->getMessage());
+    }
+
+    $product = Product::on('mysql')->firstOrCreate(
+        ['slug' => 'coupon-lock-concurrency-test'],
+        ['title' => 'Coupon Concurrency Test Item', 'regular_price' => 100, 'has_variants' => false, 'status' => 'active']
+    );
+    $variant = ProductVariant::on('mysql')->updateOrCreate(
+        ['sku' => 'COUPON-LOCK-TEST-1'],
+        ['product_id' => $product->id, 'name' => 'Default', 'regular_price' => 100, 'stock_quantity' => 50, 'manage_stock' => true]
+    );
+    $coupon = Coupon::on('mysql')->updateOrCreate(
+        ['code' => 'LOCKTEST'],
+        ['type' => 'fixed', 'value' => '10', 'usage_limit' => 1, 'used_count' => 0, 'is_active' => true]
+    );
+
+    $workers = [];
+    foreach (range(1, 5) as $i) {
+        $process = proc_open([PHP_BINARY, base_path('tests/Fixtures/concurrency_worker.php'), (string) $variant->id, "Coupon_{$i}", 'LOCKTEST'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        $workers[] = [$process, $pipes];
+    }
+    $results = [];
+    foreach ($workers as [$process, $pipes]) {
+        $results[] = strtok(trim((string) stream_get_contents($pipes[1])), ':');
+        array_map(fclose(...), $pipes);
+        proc_close($process);
+    }
+
+    sort($results);
+    expect($results)->toBe(['COUPON', 'COUPON', 'COUPON', 'COUPON', 'SUCCESS'])
+        ->and($coupon->fresh()->used_count)->toBe(1)
+        ->and($variant->fresh()->stock_quantity)->toBe(49);
 })->group('concurrency', 'mysql');

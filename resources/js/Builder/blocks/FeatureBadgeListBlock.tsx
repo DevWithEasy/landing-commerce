@@ -83,7 +83,7 @@ export function FeatureBadgeListBlock({
                         }}
                     >
                         {renderIcon()}
-                        <span className="font-medium leading-snug">{item.text}</span>
+                        <span data-lc-inline={`items:${item.id}:text`} className="font-medium leading-snug">{item.text}</span>
                     </li>
                 ))}
             </ul>

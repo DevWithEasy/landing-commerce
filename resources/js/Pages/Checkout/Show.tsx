@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StorefrontLayout } from '@/Layouts/StorefrontLayout';
+import { couponDiscount, type CouponTerms } from '@/Shared/coupon';
 import { useStorefrontLanguage } from '@/Shared/i18n/storefrontLanguage';
 import { SafeImage } from '@/Shared/SafeImage';
 import { trackAddPaymentInfo, trackInitiateCheckout } from '@/Shared/Tracking';
@@ -61,6 +62,7 @@ export default function CheckoutShow({
     policyLinks,
     checkoutFields = [],
     checkoutFormToken,
+    hasCoupons = false,
     storefrontProductCheckoutConfigured, storefrontProductCheckout,
 }: CheckoutShowProps) {
     const { t } = useStorefrontLanguage();
@@ -192,9 +194,39 @@ export default function CheckoutShow({
         return unitPrice * quantity;
     }, [isCartMode, cart, unitPrice, quantity]);
 
+    const [couponInput, setCouponInput] = useState('');
+    const [coupon, setCoupon] = useState<CouponTerms | null>(null);
+    const [couponError, setCouponError] = useState('');
+    const [isCheckingCoupon, setIsCheckingCoupon] = useState(false);
+    const discount = couponDiscount(coupon, subtotal);
+
     const grandTotal = useMemo(() => {
-        return subtotal + shippingFee;
-    }, [subtotal, shippingFee]);
+        return subtotal - discount + shippingFee;
+    }, [subtotal, discount, shippingFee]);
+
+    const applyCoupon = async () => {
+        if (couponInput.trim() === '' || isCheckingCoupon) return;
+        setIsCheckingCoupon(true);
+        setCouponError('');
+        try {
+            const response = await fetch('/checkout/coupon', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '',
+                },
+                body: JSON.stringify({ coupon_code: couponInput, checkout_form: checkoutFormToken }),
+            });
+            const data = (await response.json()) as { coupon?: CouponTerms; message?: string };
+            setCoupon(response.ok && data.coupon ? data.coupon : null);
+            if (!response.ok) setCouponError(response.status === 429 ? t('Too many tries. Please wait a minute.', 'অনেকবার চেষ্টা হয়েছে। এক মিনিট পরে আবার দেখুন।') : data.message ?? '');
+        } catch {
+            setCouponError(t('Could not check the coupon. Please try again.', 'কুপন যাচাই করা যায়নি। আবার চেষ্টা করুন।'));
+        } finally {
+            setIsCheckingCoupon(false);
+        }
+    };
 
     // Track InitiateCheckout on page view
     useEffect(() => {
@@ -327,6 +359,7 @@ export default function CheckoutShow({
             payment_method: selectedPaymentMethod,
             payment_transaction_id: transactionId || undefined,
             idempotency_key: idempotencyKey,
+            coupon_code: coupon?.code,
             draft_token: draftToken,
             items: isCartMode && cart
                 ? cart.items.map((i) => ({
@@ -1002,6 +1035,25 @@ export default function CheckoutShow({
                                         {shippingFee === 0 ? 'Free' : formatBdt(shippingFee)}
                                     </span>
                                 </div>
+                                {hasCoupons && (coupon ? (
+                                    <div className="flex items-start justify-between gap-3 text-emerald-700">
+                                        <span>
+                                            {t('Coupon', 'কুপন')} {coupon.code}{' '}
+                                            <button type="button" onClick={() => { setCoupon(null); setCouponInput(''); }} className="ml-1 text-xs font-medium text-gray-600 underline">{t('Remove', 'সরান')}</button>
+                                            {discount === 0 && <span className="block text-xs text-amber-700">{t('Order at least', 'কমপক্ষে')} {formatBdt(Number(coupon.min_subtotal))} {t('to use it', 'টাকার পণ্য নিলে ছাড় পাবেন')}</span>}
+                                        </span>
+                                        <span className="shrink-0 font-semibold">-{formatBdt(discount)}</span>
+                                    </div>
+                                ) : (
+                                    <div>
+                                        <label htmlFor="checkout-coupon" className="mb-1 block text-xs font-semibold text-gray-700">{t('Coupon code', 'কুপন কোড')}</label>
+                                        <div className="flex gap-2">
+                                            <input id="checkout-coupon" value={couponInput} maxLength={40} autoComplete="off" onChange={(e) => setCouponInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void applyCoupon(); } }} aria-describedby={couponError ? 'checkout-coupon-error' : undefined} className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-sm uppercase" />
+                                            <button type="button" disabled={isCheckingCoupon} onClick={() => void applyCoupon()} className="h-10 shrink-0 rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:bg-page disabled:opacity-60">{t('Apply', 'ব্যবহার করুন')}</button>
+                                        </div>
+                                        {couponError && <p id="checkout-coupon-error" role="alert" className="mt-1 text-xs text-rose-700">{couponError}</p>}
+                                    </div>
+                                ))}
                                 <div className="pt-3 border-t border-stone-100 flex justify-between items-baseline">
                                     <span className="text-sm sm:text-base font-bold text-gray-900">
                                         Total Payable

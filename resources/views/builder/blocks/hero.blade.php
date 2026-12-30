@@ -114,7 +114,7 @@
     @if($isBackground)
         <div @if($isImmersive) data-lc-el="image" @endif class="absolute inset-0 z-0 pointer-events-none">
             @if($hasImage)
-                <img src="{{ e($imageUrl) }}" alt="" class="w-full h-full object-cover object-center" />
+                <img src="{{ e($imageUrl) }}"{!! \App\Modules\PageBuilder\Support\ResponsiveImage::attributes($imageUrl, '100vw') !!} alt="" fetchpriority="high" class="w-full h-full object-cover object-center" />
             @endif
             @if($isImmersive)
                 <div class="absolute inset-0" style="background: linear-gradient(180deg, rgba(2,6,23,0.86) 0%, rgba(2,6,23,0.55) 45%, rgba(2,6,23,0.9) 100%);"></div>
@@ -187,7 +187,7 @@
                         <div class="relative mx-auto max-w-md lg:max-w-none">
                             @if($hasImage)
                                 <div class="relative rounded-2xl overflow-hidden shadow-2xl border border-slate-200/80 bg-white aspect-4/3 {{ $isEditorial ? 'ring-1 ring-slate-200/80' : '' }}">
-                                    <img src="{{ e($imageUrl) }}" alt="{{ e($props['headline'] ?? 'Product Showcase') }}" class="w-full h-full object-cover" />
+                                    <img src="{{ e($imageUrl) }}"{!! \App\Modules\PageBuilder\Support\ResponsiveImage::attributes($imageUrl, '(min-width: 1024px) 50vw, 100vw') !!} alt="{{ e($props['headline'] ?? 'Product Showcase') }}" fetchpriority="high" class="w-full h-full object-cover" />
                                     @if($isEditorial)
                                         <div data-lc-el="verified-badge" class="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-slate-800 shadow-lg border border-slate-200/80">
                                             <svg class="w-3.5 h-3.5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -225,7 +225,7 @@
                         <div class="relative">
                             @if($hasImage)
                                 <div class="relative rounded-2xl overflow-hidden shadow-2xl border border-slate-200/80 bg-white aspect-4/3 {{ $isEditorial ? 'ring-1 ring-slate-200/80' : '' }}">
-                                    <img src="{{ e($imageUrl) }}" alt="{{ e($props['headline'] ?? 'Product Showcase') }}" class="w-full h-full object-cover" />
+                                    <img src="{{ e($imageUrl) }}"{!! \App\Modules\PageBuilder\Support\ResponsiveImage::attributes($imageUrl, '(min-width: 1024px) 50vw, 100vw') !!} alt="{{ e($props['headline'] ?? 'Product Showcase') }}" fetchpriority="high" class="w-full h-full object-cover" />
                                     @if($isEditorial)
                                         <div data-lc-el="verified-badge" class="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-slate-800 shadow-lg border border-slate-200/80">
                                             <svg class="w-3.5 h-3.5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -13,8 +13,10 @@ use App\Modules\Checkout\Support\CheckoutFieldDefinitions;
 use App\Modules\Checkout\Support\CheckoutFormToken;
 use App\Modules\Orders\Models\Order;
 use App\Modules\PageBuilder\Models\LandingPage;
+use App\Modules\PageBuilder\Services\LandingPageExperiment;
 use App\Modules\Payments\Models\PaymentMethod;
 use App\Modules\Shipping\Models\ShippingMethod;
+use App\Modules\Tracking\Support\CampaignAttribution;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\ValidationException;
@@ -109,6 +111,7 @@ class StoreCodOrderRequest extends FormRequest
             'checkout_form' => ['nullable', 'string', 'max:65536'],
             'custom_fields' => ['nullable', 'array', 'max:20'],
             'accept_order_bump' => ['sometimes', 'boolean'],
+            'coupon_code' => ['nullable', 'string', 'max:40'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.variant_id' => ['required', 'integer', 'exists:product_variants,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
@@ -259,6 +262,9 @@ class StoreCodOrderRequest extends FormRequest
             'customer_id' => auth('customer')->id() ?? null,
             'landing_page_id' => $this->checkoutLandingPageId,
             'checkout_field_snapshot' => $this->checkoutFieldSnapshot,
+            'attribution' => CampaignAttribution::current($this),
+            'landing_variant' => app(LandingPageExperiment::class)->variantOf($this->checkoutLandingPageId, $this),
+            'coupon_code' => isset($validated['coupon_code']) ? (string) $validated['coupon_code'] : null,
             'customer_name' => (string) ($validated['customer_name'] ?? $validated['name'] ?? ''),
             'customer_phone' => (string) ($validated['customer_phone'] ?? $validated['phone'] ?? ''),
             'customer_email' => $this->resolveCandidateEmail(),

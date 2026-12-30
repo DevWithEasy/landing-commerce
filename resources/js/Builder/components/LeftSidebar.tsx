@@ -49,6 +49,7 @@ import type { Block, BlockDefinition, BlockType } from '@/types';
 import { Inspector } from './Inspector';
 import { searchSectionPresets, type SectionPreset, type SectionPresetId } from '../presets/sectionPresets';
 import { PageSettingsInspector } from './PageSettingsInspector';
+import { SavedSections } from './SavedSections';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { blockLabel, categoryLabel } from '../blockLabels';
 
@@ -111,6 +112,8 @@ export interface LeftSidebarProps {
     paletteRequest?: number;
     sectionAnchorId?: string | null;
     onClearSectionAnchor?: () => void;
+    savedSectionsVersion?: number;
+    onAddSavedSection?: (block: Block) => void;
 }
 
 type PanelMode = 'palette' | 'layers' | 'inspector' | 'page_settings';
@@ -127,6 +130,8 @@ export function LeftSidebar({
     paletteRequest = 0,
     sectionAnchorId,
     onClearSectionAnchor,
+    savedSectionsVersion = 0,
+    onAddSavedSection,
 }: LeftSidebarProps) {
     const bn = useAdminLanguage() === 'bn';
     const [panelMode, setPanelMode] = useState<PanelMode>('palette');
@@ -384,8 +389,10 @@ export function LeftSidebar({
                                 <li>{bn ? 'পেজে ব্লক নির্বাচন করে বাম পাশ থেকে লেখা, ছবি, রং ও লিংক বদলান। ছোট পর্দায় উপরের “ব্লক ও সেটিংস” ও “ক্যানভাস” দিয়ে পাল্টান।' : 'Select a block on the page to edit its text, images, colors and links on the left. On small screens, switch between Blocks & Settings and Canvas above.'}</li>
                                 <li>{bn ? 'খসড়া সংরক্ষণ করুন। উপরের ডেস্কটপ, ট্যাবলেট ও মোবাইল দিয়ে ডিজাইন দেখুন; আলাদা প্রিভিউতে সর্বশেষ সংরক্ষিত খসড়া দেখায়।' : 'Save the draft. Review the design using Desktop, Tablet and Mobile above; the separate preview shows the last saved draft.'}</li>
                                 <li>{bn ? 'প্রকাশের চেকলিস্ট দেখুন, নিজের তথ্য যাচাই করে নিশ্চিত করে প্রকাশ করুন। শুধু সংরক্ষণ করলে পেজ প্রকাশ হয় না।' : 'Review the publishing checklist, verify your information and confirm publication. Saving alone does not publish the page.'}</li>
+                                <li>{bn ? 'লেখায় ডাবল-ক্লিক করলে পেজেই বদলানো যায়। শর্টকাট: Ctrl+C কপি, Ctrl+X কাট, Ctrl+V পেস্ট (অন্য পেজেও), Ctrl+D ডুপ্লিকেট, Delete মুছুন, Alt+↑/↓ সরান, Ctrl+Z ফেরান, Esc নির্বাচন বাতিল।' : 'Double-click text to edit it on the page. Shortcuts: Ctrl+C copy, Ctrl+X cut, Ctrl+V paste (on other pages too), Ctrl+D duplicate, Delete remove, Alt+↑/↓ move, Ctrl+Z undo, Esc deselect.'}</li>
                             </ol>
                         </details>
+                        {onAddSavedSection && normalizedSearch === '' && <SavedSections blockDefinitions={blockDefinitions} version={savedSectionsVersion} onInsert={onAddSavedSection} />}
                         {(sectionAnchorId || normalizedSearch !== '') && matchingPresets.length > 0 && (
                             <div className="space-y-1.5">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">{bn ? 'তৈরি সেকশন' : 'Ready sections'}</span>

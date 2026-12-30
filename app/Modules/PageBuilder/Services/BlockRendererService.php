@@ -10,6 +10,7 @@ use App\Modules\Checkout\Support\CheckoutFormToken;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Support\LandingPageFunnelConfig;
 use App\Modules\Payments\Models\PaymentMethod;
+use App\Modules\Promotions\Models\Coupon;
 use App\Modules\Settings\Services\SettingsService;
 use App\Modules\Shipping\Models\ShippingMethod;
 use Illuminate\Support\Collection;
@@ -544,6 +545,7 @@ class BlockRendererService
             'funnelOrderBump' => $funnelOrderBump,
             'checkoutFields' => $checkoutFields,
             'checkoutToken' => $checkoutToken,
+            'hasCoupons' => $type === 'CodCheckoutBlock' && $landingPage instanceof LandingPage && Coupon::query()->usable((int) $landingPage->id)->exists(),
             'isPreview' => (bool) ($context['isPreview'] ?? false),
             'context' => $context,
             'renderer' => $this,

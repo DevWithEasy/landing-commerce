@@ -21,6 +21,7 @@ import {
     ShoppingCart,
     SlidersHorizontal,
     Store,
+    TicketPercent,
     Truck,
     X,
 } from 'lucide-react';
@@ -136,6 +137,12 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                       href: '/admin/payment-methods',
                       icon: CreditCard,
                       current: window.location.pathname.startsWith('/admin/payment-methods'),
+                  },
+                  {
+                      name: bn ? 'কুপন' : 'Coupons',
+                      href: '/admin/coupons',
+                      icon: TicketPercent,
+                      current: pathname.startsWith('/admin/coupons'),
                   },
                   ...(['super_admin', 'store_manager'].includes(user?.role ?? '') ? [{
                       name: bn ? 'স্টোর ডিজাইন' : 'Storefront Design',

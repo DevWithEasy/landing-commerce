@@ -256,7 +256,7 @@ export function HeroBlock({ props, styles = {}, isEditor = false }: HeroBlockCom
                                 } ${isSpotlight ? 'backdrop-blur' : ''}`}
                             >
                                 <Sparkles className="w-3.5 h-3.5 opacity-80" />
-                                <span>{props.badgeText}</span>
+                                <span data-lc-inline="badgeText">{props.badgeText}</span>
                             </div>
                         )}
 
@@ -294,7 +294,7 @@ export function HeroBlock({ props, styles = {}, isEditor = false }: HeroBlockCom
                                     data-lc-el="cta"
                                     className={`inline-flex items-center justify-center rounded-xl text-white bg-primary-600 hover:bg-primary-700 shadow-lg shadow-primary-600/25 transition-all transform hover:-translate-y-0.5 cursor-pointer ${buttonSizeClasses} ${buttonWidthClass} ${buttonPulseClass} ${ctaGlowClass}`}
                                 >
-                                    <span>{props.ctaText || 'Order Now'}</span>
+                                    <span data-lc-inline="ctaText">{props.ctaText || 'Order Now'}</span>
                                     <ArrowRight className="w-4 h-4 ml-2" />
                                 </button>
                             ) : (
@@ -305,7 +305,7 @@ export function HeroBlock({ props, styles = {}, isEditor = false }: HeroBlockCom
                                     data-lc-el="cta"
                                     className={`inline-flex items-center justify-center rounded-xl text-white bg-primary-600 hover:bg-primary-700 shadow-lg shadow-primary-600/25 transition-all transform hover:-translate-y-0.5 ${buttonSizeClasses} ${buttonWidthClass} ${buttonPulseClass} ${ctaGlowClass}`}
                                 >
-                                    <span>{props.ctaText || 'Order Now'}</span>
+                                    <span data-lc-inline="ctaText">{props.ctaText || 'Order Now'}</span>
                                     <ArrowRight className="w-4 h-4 ml-2" />
                                 </a>
                             )}
@@ -320,7 +320,7 @@ export function HeroBlock({ props, styles = {}, isEditor = false }: HeroBlockCom
                                         data-lc-el="secondary-cta"
                                         className={`inline-flex items-center justify-center font-semibold transition-all cursor-pointer ${buttonSizeClasses} ${buttonWidthClass} ${secondaryClasses}`}
                                     >
-                                        <span>{props.secondaryCtaText}</span>
+                                        <span data-lc-inline="secondaryCtaText">{props.secondaryCtaText}</span>
                                     </button>
                                 ) : (
                                     <a
@@ -332,7 +332,7 @@ export function HeroBlock({ props, styles = {}, isEditor = false }: HeroBlockCom
                                         data-lc-el="secondary-cta"
                                         className={`inline-flex items-center justify-center font-semibold transition-all ${buttonSizeClasses} ${buttonWidthClass} ${secondaryClasses}`}
                                     >
-                                        <span>{props.secondaryCtaText}</span>
+                                        <span data-lc-inline="secondaryCtaText">{props.secondaryCtaText}</span>
                                     </a>
                                 ))}
                         </div>

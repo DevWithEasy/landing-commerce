@@ -8,12 +8,14 @@ use App\Http\Controllers\Controller;
 use App\Modules\Cart\Services\CartManagerService;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Checkout\Actions\AcceptUpsellAction;
 use App\Modules\Checkout\Services\CheckoutFields;
 use App\Modules\Checkout\Support\CheckoutFormToken;
 use App\Modules\Orders\Models\Order;
 use App\Modules\PageBuilder\Models\PolicyPage;
 use App\Modules\PageBuilder\Support\LandingPageFunnelConfig;
 use App\Modules\Payments\Models\PaymentMethod;
+use App\Modules\Promotions\Models\Coupon;
 use App\Modules\Settings\Services\SettingsService;
 use App\Modules\Shipping\Models\ShippingMethod;
 use App\Modules\Shipping\Services\ShippingCalculatorService;
@@ -114,6 +116,7 @@ class CheckoutPageController extends Controller
         return Inertia::render('Checkout/Show', [
             'checkoutFields' => $checkoutFields = app(CheckoutFields::class)->global(),
             'checkoutFormToken' => CheckoutFormToken::issue($checkoutFields, null, null),
+            'hasCoupons' => Coupon::query()->usable(null)->exists(),
             'mode' => $mode,
             'cart' => $cartSummary,
             'product' => $product,
@@ -178,6 +181,9 @@ class CheckoutPageController extends Controller
         if ($order->landingPage) {
             request()->attributes->set('tracking_landing_page', $order->landingPage);
         }
+        $upsell = $order->landingPage && request()->session()->get(UpsellController::SESSION_KEY) === $order->order_number && AcceptUpsellAction::available($order)
+            ? LandingPageFunnelConfig::resolveUpsell($order->landingPage)
+            : null;
         // Send only the sanitized thank-you copy, not the page's private funnel configuration.
         $order->unsetRelation('landingPage');
 
@@ -187,6 +193,7 @@ class CheckoutPageController extends Controller
             'order' => $order,
             'merchantWhatsapp' => $merchantWhatsapp !== '' ? $merchantWhatsapp : null,
             'thankYouOverride' => $thankYouOverride,
+            'upsell' => $upsell,
         ]);
     }
 }

@@ -120,10 +120,10 @@ export function PriceBoxBlock({ props, styles = {} }: PriceBoxBlockComponentProp
                 }}
             >
                 <Truck className="w-3.5 h-3.5 shrink-0" style={{ color: props.badgeBgColor || '#16a34a' }} />
-                <span>{props.offerNote}</span>
+                <span data-lc-inline="offerNote">{props.offerNote}</span>
             </p>
         ) : props.offerNote ? (
-            <p data-lc-el="note" className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
+            <p data-lc-inline="offerNote" data-lc-el="note" className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
                 {props.offerNote}
             </p>
         ) : null;

@@ -1277,6 +1277,7 @@ export interface LandingPageFunnelSettings {
     payment_mode: 'global' | 'cod_only' | 'custom_methods';
     payment_method_codes: string[];
     order_bump: { enabled: boolean; product_id: number | null; variant_id: number | null; badge_text: string; headline: string; description: string; offer_price: string | number | null; highlight_color: string };
+    upsell: { enabled: boolean; product_id: number | null; variant_id: number | null; headline: string; description: string; offer_price: string | number | null };
     thank_you: { custom_title: string; custom_message: string; whatsapp_button_text: string; whatsapp_message_prefix: string };
 }
 
@@ -1290,6 +1291,8 @@ export interface LandingPageData {
     status: 'draft' | 'published' | 'archived';
     meta_seo?: Record<string, unknown> | null;
     published_revision_id?: number | null;
+    publish_at?: string | null;
+    unpublish_at?: string | null;
     created_at: string;
     updated_at: string;
     product?: {

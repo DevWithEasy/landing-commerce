@@ -13,6 +13,7 @@ use App\Modules\Checkout\Requests\StoreCodOrderRequest;
 use App\Modules\Checkout\Services\FraudShieldService;
 use App\Modules\Checkout\Services\OrderRateLimiter;
 use App\Modules\Orders\Models\Order;
+use App\Modules\Tracking\Actions\SendMetaPurchaseAction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 
@@ -26,13 +27,16 @@ class CodCheckoutController extends Controller
         ProcessCodOrderAction $action,
         OrderRateLimiter $rateLimiter,
         CartManagerService $cartManager,
-        FraudShieldService $fraudShield
+        FraudShieldService $fraudShield,
+        SendMetaPurchaseAction $metaPurchase
     ): JsonResponse {
         $idempotencyKey = (string) $request->input('idempotency_key');
 
         // Check for existing order by idempotency key (returns 200 without duplicate deduction or throttling)
         $existing = Order::with('items')->where('idempotency_key', $idempotencyKey)->first();
         if ($existing) {
+            $request->session()->put(UpsellController::SESSION_KEY, $existing->order_number);
+
             return response()->json([
                 'message' => 'Order already processed for this idempotency key.',
                 'order' => $existing,
@@ -77,6 +81,11 @@ class CodCheckoutController extends Controller
             $draftToken = is_string($request->input('draft_token')) ? $request->input('draft_token') : null;
             app(MarkIncompleteOrderConvertedAction::class)->execute($order, $draftToken);
 
+            $request->session()->put(UpsellController::SESSION_KEY, $order->order_number);
+            if ($order->wasRecentlyCreated) {
+                $metaPurchase->afterResponse($order, $request);
+            }
+
             // Safely clear the purchased cart only when checking out from cart source
             if ($request->input('checkout_source') === 'cart') {
                 $cart = $cartManager->getCart($request);
@@ -87,7 +96,7 @@ class CodCheckoutController extends Controller
 
             return response()->json([
                 'message' => 'Order placed successfully.',
-                'order' => $order,
+                'order' => $order->withoutRelations()->setRelation('items', $order->items),
                 'tracking_token' => $order->tracking_token ?? null,
             ], 201);
         } catch (InsufficientStockException $e) {

@@ -1693,6 +1693,21 @@ export default function Index({
                                     </div>
                                 )}
 
+                                {detailOrder.traffic_source && (
+                                    <div className="rounded-xl border border-slate-200 bg-white p-3.5 text-xs">
+                                        <h3 className="mb-2 font-semibold uppercase tracking-wider text-slate-500">{bn ? 'কোথা থেকে এসেছে' : 'Traffic source'}</h3>
+                                        <dl className="space-y-2">{[
+                                            [bn ? 'উৎস' : 'Source', detailOrder.traffic_source === 'direct' ? (bn ? 'সরাসরি / অজানা' : 'Direct / unknown') : detailOrder.traffic_source],
+                                            [bn ? 'মাধ্যম' : 'Medium', detailOrder.attribution?.utm_medium],
+                                            ['Campaign', detailOrder.attribution?.utm_campaign],
+                                            [bn ? 'বিজ্ঞাপন' : 'Ad content', detailOrder.attribution?.utm_content],
+                                            [bn ? 'Keyword' : 'Keyword', detailOrder.attribution?.utm_term],
+                                        ].filter(([, value]) => value).map(([label, value]) => (
+                                            <div key={label} className="flex flex-wrap justify-between gap-2"><dt className="text-slate-500">{label}</dt><dd className="break-words font-medium text-slate-900">{value}</dd></div>
+                                        ))}</dl>
+                                    </div>
+                                )}
+
                                 {/* Customer Notes if present */}
                                 {detailOrder.notes && (
                                     <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900">
@@ -1778,6 +1793,7 @@ export default function Index({
                                                             className="px-3 py-1.5 text-right text-emerald-600 font-medium"
                                                         >
                                                             {bn ? "ছাড়:" : "Discount:"}
+                                                            {detailOrder.coupon_code && ` ${detailOrder.coupon_code}`}
                                                         </td>
                                                         <td className="px-3 py-1.5 text-right text-emerald-600 font-medium">
                                                             -{formatMoney(detailOrder.discount)}

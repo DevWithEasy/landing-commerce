@@ -132,7 +132,7 @@ class OrderController extends Controller
         }
 
         $order->load(['items', 'histories.user']);
-        $order->makeVisible('checkout_field_snapshot');
+        $order->makeVisible(['checkout_field_snapshot', 'traffic_source', 'attribution']);
 
         return response()->json([
             'order' => $this->withBlockFlags($order),

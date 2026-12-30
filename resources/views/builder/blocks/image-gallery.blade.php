@@ -24,7 +24,7 @@
         @if($description !== '')<p data-lc-el="description" class="mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-slate-600">{{ $description }}</p>@endif
         @if(count($images) > 0)<div class="lc-gallery-grid mt-5" style="--gallery-mobile: {{ $mobile }}; --gallery-tablet: {{ $tablet }}; --gallery-desktop: {{ $desktop }}; --gallery-gap: {{ $gap }}px">
             @foreach($images as $image)<figure data-lc-el="item" class="min-w-0 overflow-hidden rounded-xl">
-                <img data-lc-el="image" src="{{ $image['url'] }}" alt="{{ $image['alt'] }}" loading="lazy" decoding="async" class="block w-full bg-slate-100" style="aspect-ratio: {{ $ratio }}; object-fit: {{ $fit }}" />
+                <img data-lc-el="image" src="{{ $image['url'] }}"{!! \App\Modules\PageBuilder\Support\ResponsiveImage::attributes($image['url'], 'auto, (min-width: 768px) 33vw, 100vw') !!} alt="{{ $image['alt'] }}" loading="lazy" decoding="async" class="block w-full bg-slate-100" style="aspect-ratio: {{ $ratio }}; object-fit: {{ $fit }}" />
                 @if($image['caption'] !== '')<figcaption data-lc-el="caption" class="break-words pt-2 text-sm text-slate-600">{{ $image['caption'] }}</figcaption>@endif
             </figure>@endforeach
         </div>@endif

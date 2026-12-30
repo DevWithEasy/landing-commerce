@@ -48,7 +48,7 @@ export function DeliveryPaymentBlock({ props, isEditor = false }: { props: Deliv
                             <div className="flex items-start gap-3">
                                 <span data-lc-el="marker" aria-hidden="true" style={{ backgroundColor: accent, color: '#ffffff' }} className={item.icon && item.icon !== 'none' ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl shadow-xs' : 'mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full'}>{item.icon && item.icon !== 'none' ? renderDeliveryIcon(item.icon) : null}</span>
                                 <div className="min-w-0">
-                                    {item.title && <h3 data-lc-el="item-title" className="font-semibold text-slate-900">{item.title}</h3>}
+                                    {item.title && <h3 data-lc-inline={`items:${item.id}:title`} data-lc-el="item-title" className="font-semibold text-slate-900">{item.title}</h3>}
                                     <p data-lc-el="description" className="mt-1 whitespace-pre-line break-words text-sm leading-relaxed text-slate-600">{item.description || (isEditor ? <span className="inline-flex items-center rounded-full border border-dashed border-slate-300 bg-slate-50 px-2.5 py-1 text-xs text-slate-500">তথ্য লিখুন — খালি থাকলে প্রকাশিত পেজে দেখাবে না।</span> : '')}</p>
                                 </div>
                             </div>

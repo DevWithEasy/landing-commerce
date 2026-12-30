@@ -156,14 +156,14 @@ export function BenefitsGridBlock({ props, styles = {} }: BenefitsGridBlockCompo
                                     <IconComp className={isIconLeft ? 'w-6 h-6' : 'w-8 h-8'} />
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                    <h3
+                                    <h3 data-lc-inline={`items:${item.id}:title`}
                                         data-lc-el="card-title"
                                         style={titleStyle}
                                         className="text-lg font-bold text-gray-900 mb-1.5"
                                     >
                                         {item.title}
                                     </h3>
-                                    <p
+                                    <p data-lc-inline={`items:${item.id}:description`}
                                         data-lc-el="card-text"
                                         style={textStyle}
                                         className="text-sm text-gray-600 leading-relaxed"
