@@ -543,26 +543,26 @@ export function CodCheckoutBlock({
     ];
     const shippingLabel = props.shippingLabel || 'শিপিং মেথড (Shipping Method)';
     const buttonText = props.buttonText || 'অর্ডার কনফার্ম করুন — ক্যাশ অন ডেলিভারি';
-    const headerBadgeText = props.headerBadgeText || 'Fast & Secure Checkout';
-    const headerTitle = props.headerTitle || 'Cash On Delivery Available Nationwide';
+    const headerBadgeText = props.headerBadgeText || 'দ্রুত ও নিরাপদ অর্ডার';
+    const headerTitle = props.headerTitle || 'সারাদেশে ক্যাশ অন ডেলিভারি';
     const headerSubtitle =
-        props.headerSubtitle || 'Pay in cash only after receiving and inspecting your parcel.';
+        props.headerSubtitle || 'পণ্য হাতে পেয়ে দেখে তারপর মূল্য পরিশোধ করুন।';
     const trustText1 = props.trustText1 || '১০০% ক্যাশ অন ডেলিভারি';
     const trustText2 = props.trustText2 || 'প্রোডাক্ট দেখে মূল্য পরিশোধ';
-    const productsSectionTitle = props.productsSectionTitle || 'Your Products';
-    const productsSectionHintSingle = props.productsSectionHintSingle || 'Select Product';
-    const productsSectionHintMultiple = props.productsSectionHintMultiple || 'Multiple Selection';
-    const billingTitle = props.billingTitle || 'Billing details';
-    const orderSummaryTitle = props.orderSummaryTitle || 'Your order';
-    const summaryProductLabel = props.summaryProductLabel || 'Product';
-    const summarySubtotalLabel = props.summarySubtotalLabel || 'Subtotal';
-    const summaryShipmentLabel = props.summaryShipmentLabel || 'Shipment';
-    const summaryTotalLabel = props.summaryTotalLabel || 'Total';
-    const paymentTitle = props.paymentTitle || 'Cash on delivery';
-    const paymentDescription = props.paymentDescription || 'Pay with cash upon delivery.';
+    const productsSectionTitle = props.productsSectionTitle || 'আপনার পণ্য';
+    const productsSectionHintSingle = props.productsSectionHintSingle || 'পণ্য বাছুন';
+    const productsSectionHintMultiple = props.productsSectionHintMultiple || 'একাধিক পণ্য বাছা যাবে';
+    const billingTitle = props.billingTitle || 'ডেলিভারির তথ্য';
+    const orderSummaryTitle = props.orderSummaryTitle || 'আপনার অর্ডার';
+    const summaryProductLabel = props.summaryProductLabel || 'পণ্য';
+    const summarySubtotalLabel = props.summarySubtotalLabel || 'পণ্যের মূল্য';
+    const summaryShipmentLabel = props.summaryShipmentLabel || 'ডেলিভারি চার্জ';
+    const summaryTotalLabel = props.summaryTotalLabel || 'সর্বমোট';
+    const paymentTitle = props.paymentTitle || 'ক্যাশ অন ডেলিভারি';
+    const paymentDescription = props.paymentDescription || 'পণ্য হাতে পেয়ে নগদ টাকা দিন।';
     const privacyNoticeText =
         props.privacyNoticeText ??
-        'Your personal data will be used to process your order, support your experience throughout this website, and for other purposes described in our privacy policy.';
+        'অর্ডার প্রসেস ও ডেলিভারির কাজে আপনার তথ্য ব্যবহার করা হবে।';
     const emptyTitle =
         props.emptyTitle || 'অর্ডার করতে আগে প্রোডাক্ট সিলেক্ট করুন';
     const emptyProductMessage =

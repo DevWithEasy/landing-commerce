@@ -167,7 +167,7 @@
                 </script>
             @endif
 
-            <div data-lc-el="grid" class="grid {{ $mobileColClass }} {{ $tabletColClass }} {{ $desktopColClass }} gap-3.5 sm:gap-5">
+            <div data-lc-el="grid" class="grid {{ $mobileColClass }} {{ $tabletColClass }} {{ count($items) === 3 ? 'lg:grid-cols-3' : $desktopColClass }} gap-3.5 sm:gap-5">
                 @foreach($items as $idx => $item)
                     @php
                         $firstVar = $item->variants?->first();

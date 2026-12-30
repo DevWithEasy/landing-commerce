@@ -36,7 +36,7 @@ export function ImageTextBlock({ props, isEditor = false }: { props: ImageTextBl
     return (
         <section className="lc-block-root lc-image-text-root w-full">
             <style>{layoutCss}</style>
-            <div className="lc-image-text-container mx-auto max-w-7xl px-4 py-8">
+            <div className="lc-image-text-container mx-auto max-w-7xl px-4 py-8 @min-[640px]:px-6 @min-[1024px]:px-8 [.lc-container_&]:px-4 [.lc-grid_&]:px-4">
                 <div className={layout}>
                     <div className="lc-image-text-media relative">
                         {imageUrl ? <img src={imageUrl} alt={props.altText || ''} data-lc-el="image" className="w-full h-auto rounded-2xl object-cover" /> :

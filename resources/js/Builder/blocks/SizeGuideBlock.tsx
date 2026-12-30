@@ -11,7 +11,7 @@ export function SizeGuideBlock({ props, isEditor = false }: { props: SizeGuideBl
     const unit = props.sizeUnit === 'cm' ? 'cm' : props.sizeUnit === 'in' ? 'inch' : '';
     return (
         <section className="lc-block-root w-full">
-            <div className="mx-auto max-w-7xl px-4 py-8">
+            <div className="mx-auto max-w-7xl px-4 py-8 @min-[640px]:px-6 @min-[1024px]:px-8 [.lc-container_&]:px-4 [.lc-grid_&]:px-4">
                 <span data-lc-el="marker" aria-hidden="true" style={{ backgroundColor: accent }} className="mb-3 block h-1 w-12 rounded-full" />
                 {props.title && <h2 data-lc-el="title" className="text-2xl font-bold text-slate-900">{props.title}</h2>}
                 {props.instructions && <p data-lc-el="instructions" className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-slate-600">{props.instructions}</p>}

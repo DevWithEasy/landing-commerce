@@ -134,17 +134,17 @@ export function CountdownTimerBlock({
         return null;
     }
 
-    const daysLabel = props.daysLabel || 'Days';
-    const hoursLabel = props.hoursLabel || 'Hours';
-    const minutesLabel = props.minutesLabel || 'Minutes';
-    const secondsLabel = props.secondsLabel || 'Seconds';
+    const daysLabel = props.daysLabel || 'দিন';
+    const hoursLabel = props.hoursLabel || 'ঘণ্টা';
+    const minutesLabel = props.minutesLabel || 'মিনিট';
+    const secondsLabel = props.secondsLabel || 'সেকেন্ড';
     const designVariant = (props.designVariant ?? '').trim();
     const isVariantSpacing = designVariant === 'clean-pill' || designVariant === 'flip-cards' || designVariant === 'dark-urgency';
 
     return (
         <section
             style={inlineStyles}
-            className="lc-block-root w-full py-8 border-y transition-colors"
+            className="lc-block-root w-full py-8 transition-colors"
         >
             <div className="max-w-4xl mx-auto px-4 @min-[640px]:px-6 text-center">
                 {timeLeft.isExpired && !isEditor ? (

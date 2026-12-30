@@ -3,13 +3,13 @@ import type { TestimonialBlockProps, TestimonialItem } from '@/types/builder';
 export function createTestimonialItem(overrides: Partial<TestimonialItem> = {}): TestimonialItem {
     return {
         id: `testimonial_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
-        quote: 'The quality is outstanding and the delivery was faster than expected!',
-        authorName: 'Customer Name',
-        authorRole: 'Verified Customer',
-        location: 'Dhaka',
+        quote: 'ক্রেতার আসল মতামত এখানে লিখুন।',
+        authorName: 'ক্রেতার নাম',
+        authorRole: 'ক্রেতা',
+        location: '',
         rating: 5,
         avatarUrl: '',
-        verifiedPurchase: true,
+        verifiedPurchase: false,
         ...overrides,
     };
 }

@@ -21,7 +21,7 @@
 @endphp
 <section {!! $styleAttribute !!} class="lc-block-root lc-policy-root w-full">
     <style>.lc-policy-root{container-type:inline-size}.lc-policy-items{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}@@container (min-width:640px){.lc-policy-items.lc-policy-full{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
-    <div class="mx-auto max-w-7xl px-4 py-8">
+    <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 [.lc-container_&]:px-4 [.lc-grid_&]:px-4">
         @if($title !== '')<h2 data-lc-el="title" class="mb-6 text-2xl font-bold text-slate-900">{{ $title }}</h2>@endif
         @if(count($items) > 0)<div class="lc-policy-items {{ $full ? 'lc-policy-full' : 'lc-policy-compact' }}">
             @foreach($items as $index => $item)<article data-lc-el="item" class="{{ $full ? 'min-w-0 rounded-2xl border border-slate-200 bg-white p-5' : 'min-w-0 border-b border-slate-200 py-3' }}">

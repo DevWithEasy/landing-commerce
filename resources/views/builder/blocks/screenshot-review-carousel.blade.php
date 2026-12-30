@@ -10,6 +10,9 @@
         return is_string($path) && preg_match('/\.(png|jpe?g|webp)$/i', $path) ? $url : '';
     };
     $items = array_slice(is_array($props['items'] ?? null) ? array_values(array_filter($props['items'], 'is_array')) : [], 0, 20);
+    if (! ($context['isPreview'] ?? true)) {
+        $items = array_values(array_filter($items, static fn ($item) => $image($item['imageUrl'] ?? '') !== ''));
+    }
     $count = count($items);
     $palette = '--sr-card:'.$hex($props['cardColor'] ?? null, '#ffffff').';--sr-text:'.$hex($props['textColor'] ?? null, '#302019').';--sr-accent:'.$hex($props['accentColor'] ?? null, '#b94026').';--sr-label:'.$hex($props['labelColor'] ?? null, '#f4e8a8').';--sr-radius:'.$px($props['cardRadius'] ?? null, '14px', 60);
 @endphp

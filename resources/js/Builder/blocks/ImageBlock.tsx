@@ -9,7 +9,8 @@ export interface ImageBlockComponentProps {
 }
 
 export function ImageBlock({ props, styles = {} }: ImageBlockComponentProps) {
-    const inlineStyles: CSSProperties = {
+    const figureStyle: CSSProperties = {
+        backgroundColor: props.imageUrl ? styles.backgroundColor : undefined,
         marginTop: styles.marginTop,
         marginBottom: styles.marginBottom || '8px',
         minHeight: styles.minHeight,
@@ -17,31 +18,36 @@ export function ImageBlock({ props, styles = {} }: ImageBlockComponentProps) {
         paddingBottom: styles.paddingBottom,
         paddingLeft: styles.paddingLeft,
         paddingRight: styles.paddingRight,
-        maxWidth: styles.maxWidth || '100%',
+    };
+    const ratio = ['1/1', '4/3', '16/9'].includes(props.aspectRatio || '') ? props.aspectRatio : undefined;
+    // The saved width and corners belong to the picture, so alignment has room to work.
+    const frameStyle: CSSProperties = { maxWidth: styles.maxWidth || '100%', width: ratio ? '100%' : undefined };
+    const imageStyle: CSSProperties = {
         borderRadius: styles.borderRadius || '8px',
+        ...(ratio ? { width: '100%', aspectRatio: ratio, objectFit: 'cover' } : {}),
     };
 
     const alignClass = {
-        left: 'justify-start text-left',
-        center: 'justify-center text-center',
-        right: 'justify-end text-right',
-    }[props.align || 'center'] || 'justify-center text-center';
+        left: 'items-start',
+        center: 'items-center',
+        right: 'items-end',
+    }[props.align || 'center'] || 'items-center';
 
     return (
-        <figure className={`lc-block-root lc-image flex flex-col ${alignClass} my-2 w-full max-w-7xl mx-auto px-4 @min-[640px]:px-6 @min-[1024px]:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0`}>
+        <figure style={figureStyle} className={`lc-block-root lc-image flex flex-col ${alignClass} my-2 w-full max-w-7xl mx-auto px-4 @min-[640px]:px-6 @min-[1024px]:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0`}>
             {props.imageUrl ? (
-                <div className="inline-block max-w-full">
+                <div className="lc-image-frame" style={frameStyle}>
                     <img
                         src={props.imageUrl}
-                        alt={props.altText || 'Showcase image'}
+                        alt={props.altText || ''}
                         data-lc-el="image"
-                        style={inlineStyles}
-                        className="max-w-full h-auto object-contain rounded-lg shadow-xs"
+                        style={imageStyle}
+                        className="max-w-full h-auto object-contain shadow-xs"
                     />
                     {props.caption && (
                         <figcaption
                             data-lc-el="caption"
-                            className="mt-1.5 text-xs text-gray-500"
+                            className="mt-2 text-center text-xs text-gray-500"
                         >
                             {props.caption}
                         </figcaption>
@@ -58,10 +64,10 @@ export function ImageBlock({ props, styles = {} }: ImageBlockComponentProps) {
                 >
                     <ImageIcon className="w-10 h-10 mb-2 opacity-60" />
                     <span className="text-xs font-semibold text-slate-600">
-                        {props.altText || 'Product Image Placeholder'}
+                        {props.altText || 'এখানে ছবি যোগ করুন'}
                     </span>
                     <span className="text-[11px] text-slate-500 mt-1">
-                        Click this block to upload or replace the image
+                        ডান পাশের প্যানেল থেকে ছবি দিন। ছবি না দিলে ক্রেতা এই অংশ দেখবেন না।
                     </span>
                 </div>
             )}

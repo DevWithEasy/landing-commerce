@@ -184,9 +184,6 @@ export function StepsTimelineBlock({ props, styles = {} }: StepsTimelineBlockCom
                                 data-lc-el="card"
                                 className="relative flex flex-col items-center text-center px-2"
                             >
-                                <span aria-hidden="true" className="pointer-events-none absolute top-2 right-3 text-5xl font-black leading-none select-none" style={{ color: accentColor, opacity: 0.07 }}>
-                                    {String(index + 1).padStart(2, '0')}
-                                </span>
                                 {index < steps.length - 1 && (
                                     <div
                                         aria-hidden="true"

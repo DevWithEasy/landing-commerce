@@ -24,7 +24,7 @@
             .lc-delivery-payment-items.lc-delivery-payment-cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
         }
     </style>
-    <div class="mx-auto max-w-7xl px-4 py-8">
+    <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 [.lc-container_&]:px-4 [.lc-grid_&]:px-4">
         @if($sectionTitle !== '')<h2 data-lc-el="title" class="mb-6 text-2xl font-bold text-slate-900">{{ $sectionTitle }}</h2>@endif
         <div class="lc-delivery-payment-items {{ $cards ? 'lc-delivery-payment-cards' : 'lc-delivery-payment-list' }}">
             @foreach($items as $item)

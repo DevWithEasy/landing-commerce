@@ -187,6 +187,15 @@ select:not([multiple]):not([size]) {
     display: none;
 }
 
+/* A sticky order bar must not hide the end of the page or sit under the chat button. */
+body:has(.lc-sticky-bottom) {
+    padding-bottom: 5rem;
+}
+
+body:has(.lc-sticky-bottom) [data-lc-chaty] {
+    bottom: 6rem;
+}
+
 /* Page builder image carousel (public Blade renderer) */
 .lc-carousel-track {
     display: flex;

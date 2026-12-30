@@ -10,6 +10,7 @@
     $color = static fn (mixed $value, string $fallback): string => is_string($value) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $value) ? $value : $fallback;
     $imageUrl = $safeUrl($props['imageUrl'] ?? '', true);
     $target = \App\Modules\PageBuilder\Services\CtaLinks::target($props['buttonTarget'] ?? '');
+    $showMedia = $imageUrl !== '' || ($context['isPreview'] ?? true);
     $desktopPosition = ($props['imagePosition'] ?? 'left') === 'right' ? 'right' : 'left';
     $mobileLast = ($props['mobileImagePosition'] ?? 'first') === 'last';
     $buttonBg = $color($props['buttonBgColor'] ?? null, 'var(--lc-primary, #16a34a)');
@@ -28,8 +29,9 @@
             .lc-image-text-layout.lc-image-text-desktop-right .lc-image-text-media { order: 2; }
         }
     </style>
-    <div class="lc-image-text-container mx-auto max-w-7xl px-4 py-8">
-        <div class="lc-image-text-layout lc-image-text-desktop-{{ $desktopPosition }} {{ $mobileLast ? 'lc-image-text-mobile-last' : '' }}">
+    <div class="lc-image-text-container mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 [.lc-container_&]:px-4 [.lc-grid_&]:px-4">
+        <div class="{{ $showMedia ? 'lc-image-text-layout' : '' }} lc-image-text-desktop-{{ $desktopPosition }} {{ $mobileLast ? 'lc-image-text-mobile-last' : '' }}">
+            @if($showMedia)
             <div class="lc-image-text-media relative">
                 @if($imageUrl !== '')
                     <img src="{{ $imageUrl }}"{!! \App\Modules\PageBuilder\Support\ResponsiveImage::attributes($imageUrl, 'auto, (min-width: 768px) 50vw, 100vw') !!} alt="{{ $props['altText'] ?? '' }}" data-lc-el="image" loading="lazy" class="w-full h-auto rounded-2xl object-cover" />
@@ -48,6 +50,7 @@
                         </span>
                     @endif
             </div>
+            @endif
             <div class="lc-image-text-content space-y-4">
                 @if(!empty($props['title']))<h2 data-lc-el="title" class="text-3xl font-bold leading-tight text-slate-900">{{ $props['title'] }}</h2>@endif
                 @if(!empty($props['description']))<p data-lc-el="description" class="whitespace-pre-line text-base leading-relaxed text-slate-600">{{ $props['description'] }}</p>@endif

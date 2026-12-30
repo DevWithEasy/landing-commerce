@@ -163,7 +163,7 @@
                 style="--lc-desktop: 1; --lc-mobile: 1; --lc-gap: 16px;"
             @endif
         >
-            <div @if ($isCarousel) data-lc-carousel-track @endif class="{{ $isCarousel ? 'lc-carousel-track py-2' : '' }}">
+            <div @if ($isCarousel) data-lc-carousel-track @endif class="{{ $isCarousel ? 'lc-carousel-track pt-2 pb-8' : '' }}">
                 @foreach ($items as $item)
                     @php
                         $itemRating = max(1, min(5, (int) ($item['rating'] ?? 5)));

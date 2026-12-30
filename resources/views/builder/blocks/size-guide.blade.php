@@ -15,7 +15,7 @@
     $accent = is_string($rawAccent) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $rawAccent) ? $rawAccent : 'var(--lc-primary, #16a34a)';
 @endphp
 <section {!! $styleAttribute !!} class="lc-block-root w-full">
-    <div class="mx-auto max-w-7xl px-4 py-8">
+    <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 [.lc-container_&]:px-4 [.lc-grid_&]:px-4">
         <span data-lc-el="marker" aria-hidden="true" style="background-color: {{ $accent }}" class="mb-3 block h-1 w-12 rounded-full"></span>
         @if($title !== '')<h2 data-lc-el="title" class="text-2xl font-bold text-slate-900">{{ $title }}</h2>@endif
         @if($instructions !== '')<p data-lc-el="instructions" class="mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-slate-600">{{ $instructions }}</p>@endif

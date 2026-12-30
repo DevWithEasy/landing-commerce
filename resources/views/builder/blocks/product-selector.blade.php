@@ -2,7 +2,7 @@
     $showDescription = $props['showDescription'] ?? true;
     $showPrice = $props['showPrice'] ?? true;
     $showDiscountBadge = $props['showDiscountBadge'] ?? true;
-    $badgeText = $props['badgeText'] ?? 'Most Popular';
+    $badgeText = $props['badgeText'] ?? 'সবচেয়ে জনপ্রিয়';
     $productBadges = $props['productBadges'] ?? [];
     $orderButtonText = $props['orderButtonText'] ?? 'অর্ডার করুন';
     $designVariant = trim((string) ($props['designVariant'] ?? ''));

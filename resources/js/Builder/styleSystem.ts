@@ -506,6 +506,8 @@ export function buildRootStyleCss(block: Block): string {
     const styles = { ...(block.styles || {}) };
     // Width/alignment belong to the canvas wrapper, as on the published page.
     delete styles.width;
+    // ImageBlock puts the width on the picture, so alignment has room to work.
+    if (block.type === 'ImageBlock') delete styles.maxWidth;
     if (block.type === 'CodCheckoutBlock') {
         for (const key of ['padding', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderColor', 'borderWidth', 'borderStyle', 'borderRadius', 'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius', 'boxShadow'] as const) {
             delete styles[key];

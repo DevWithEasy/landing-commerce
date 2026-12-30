@@ -119,11 +119,13 @@ export function HeroBlockInspector({ props: p, onChange }: BlockInspectorProps<H
                     onChange={(value) => onChange('headlineFontWeight', value)}
                 />
 
-                <AlignmentControl
-                    label={t("Headline Alignment")}
-                    value={p.headlineAlign || 'left'}
-                    onChange={(value) => onChange('headlineAlign', value)}
-                />
+                {p.imagePosition !== 'background' && !['centered-minimal', 'immersive-banner'].includes(p.designVariant || '') && (
+                    <AlignmentControl
+                        label={t("Headline Alignment")}
+                        value={p.headlineAlign || 'left'}
+                        onChange={(value) => onChange('headlineAlign', value)}
+                    />
+                )}
             </ControlSection>
 
             <ControlSection title={t("Subheadline")} icon={AlignLeft}>

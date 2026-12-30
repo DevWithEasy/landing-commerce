@@ -333,6 +333,8 @@ export function TestimonialBlock({
                             scrollBehavior: isEditor ? 'auto' : 'smooth',
                             scrollSnapType: canScroll ? 'x mandatory' : undefined,
                             scrollbarWidth: 'none',
+                            // Room for the card shadow, which the scroll area would cut off.
+                            padding: canScroll ? '8px 0 32px' : undefined,
                         }}
                     >
                         {items.map((item) => (

@@ -91,7 +91,6 @@
             <div class="grid grid-cols-1 {{ $gridColsClass }} gap-6">
                 @foreach($steps as $index => $step)
                     <div data-lc-el="card" class="relative flex flex-col items-center text-center px-2">
-                                <span aria-hidden="true" class="pointer-events-none absolute top-2 right-3 text-5xl font-black leading-none select-none" style="color: {{ e($accentColor) }}; opacity: 0.07;">{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}</span>
                         @if($index < $count - 1)
                             <div aria-hidden="true" style="background-image: linear-gradient(90deg, {{ e($accentColor) }}44, {{ e($cardBorderColor) }}, {{ e($accentColor) }}44);" class="hidden lg:block absolute top-6 left-[calc(50%+28px)] w-[calc(100%-32px)] h-0.5 rounded-full"></div>
                         @endif

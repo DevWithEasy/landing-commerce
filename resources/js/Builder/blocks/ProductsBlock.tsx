@@ -157,7 +157,7 @@ export function ProductsBlock({
     const desktopCols =
         props.columns === 2
             ? '@min-[1024px]:grid-cols-2'
-            : props.columns === 3
+            : props.columns === 3 || visibleProducts.length === 3
               ? '@min-[1024px]:grid-cols-3'
               : '@min-[1024px]:grid-cols-4';
     const tabletCols =

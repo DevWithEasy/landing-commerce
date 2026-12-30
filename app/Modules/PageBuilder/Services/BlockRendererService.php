@@ -8,6 +8,7 @@ use App\Modules\Catalog\Models\Product;
 use App\Modules\Checkout\Services\CheckoutFields;
 use App\Modules\Checkout\Support\CheckoutFormToken;
 use App\Modules\PageBuilder\Models\LandingPage;
+use App\Modules\PageBuilder\Support\EmptyBlock;
 use App\Modules\PageBuilder\Support\LandingPageFunnelConfig;
 use App\Modules\Payments\Models\PaymentMethod;
 use App\Modules\Promotions\Models\Coupon;
@@ -373,6 +374,11 @@ class BlockRendererService
 
         $props = array_merge($defaultProps, $blockProps);
 
+        // Customers never see an unfinished block; the preview still shows it.
+        if (($context['isPreview'] ?? true) === false && EmptyBlock::check($type, $props)) {
+            return '';
+        }
+
         $funnelConfig = is_array($context['funnelConfig'] ?? null) ? $context['funnelConfig'] : null;
         if ($funnelConfig !== null) {
             $funnelSource = $funnelConfig['checkout_product_source'] ?? 'block_default';
@@ -631,6 +637,11 @@ class BlockRendererService
     {
         $styles = $this->withoutStructuralStyles($styles);
         unset($styles['width']);
+
+        // The image template puts the width on the picture, so alignment has room to work.
+        if ($type === 'ImageBlock') {
+            unset($styles['maxWidth'], $styles['max-width'], $styles['maxwidth']);
+        }
 
         if ($type === 'CodCheckoutBlock') {
             unset(
@@ -991,6 +1002,14 @@ class BlockRendererService
                 $wrapperDeclarations = $this->convertStylesToCssDeclarations(
                     $this->buildWrapperStyles($deviceStyles)
                 );
+
+                if ($type === 'ImageBlock') {
+                    $frameDeclarations = $this->convertStylesToCssDeclarations(array_intersect_key($deviceStyles, ['maxWidth' => true]));
+                    if ($frameDeclarations !== []) {
+                        $rules[] = '@media (max-width: '.$maxWidth.'px) { '.$scopeSelector.' .lc-image-frame { '
+                            .implode(' ', $this->importantDeclarations($frameDeclarations)).' } }';
+                    }
+                }
 
                 if ($rootDeclarations !== []) {
                     $rules[] = '@media (max-width: '.$maxWidth.'px) { '

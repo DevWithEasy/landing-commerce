@@ -24,10 +24,20 @@ export function buildPublishChecklist(ast: PageAst, products: Product[], mobileR
         };
         if (block.type === 'HeroBlock' && props.showImagePlaceholder === true && !str('imageUrl')) add(block, 'image', (language === 'bn' ? 'Hero-তে আপনার পণ্যের ছবি যোগ করুন বা placeholder বন্ধ করুন।' : 'Add a product image to the hero or disable its placeholder.'));
         if (block.type === 'ImageTextBlock' && !str('imageUrl')) add(block, 'image', (language === 'bn' ? 'Image + Text block-এ ছবি যোগ করুন।' : 'Add an image to the Image + Text block.'));
+        const rows = (value: unknown, filled: (row: Record<string, unknown>) => boolean) => Array.isArray(value) && value.some(row => row && typeof row === 'object' && (row as Record<string, unknown>).visible !== false && filled(row as Record<string, unknown>));
+        const text = (value: unknown) => typeof value === 'string' && value.trim() !== '';
+        const unfinished = (block.type === 'ImageBlock' && !str('imageUrl'))
+            || (block.type === 'VideoBlock' && !str('videoUrl'))
+            || (block.type === 'BeforeAfterBlock' && (!str('beforeImageUrl') || !str('afterImageUrl')))
+            || (block.type === 'ImageCarouselBlock' && !rows(props.images, row => text(row.imageUrl)))
+            || (block.type === 'ScreenshotReviewCarouselBlock' && !rows(props.items, row => text(row.imageUrl)))
+            || (block.type === 'ProductSpecificationsBlock' && !rows(props.specRows, row => text(row.label) && text(row.value)))
+            || (block.type === 'SizeGuideBlock' && !str('imageUrl') && !rows((props.sizeChart as { rows?: unknown } | undefined)?.rows, row => Array.isArray(row.cells) && text(row.cells[0])));
+        if (unfinished) add(block, 'unfinished', (language === 'bn' ? 'এই block-এ ছবি বা তথ্য দেওয়া হয়নি, তাই ক্রেতা এটি দেখবেন না। তথ্য দিন অথবা block সরান।' : 'This block has no image or information yet, so customers will not see it. Fill it in or remove it.'));
         if (block.type === 'ImageGalleryBlock' && (!Array.isArray(props.galleryImages) || !props.galleryImages.some(image => image && typeof image === 'object' && (image as Record<string, unknown>).visible !== false && safeGalleryImageUrl(typeof (image as Record<string, unknown>).imageUrl === 'string' ? (image as Record<string, string>).imageUrl : '')))) add(block, 'image', (language === 'bn' ? 'Gallery-তে প্রয়োজনীয় ছবি বা লোগো যোগ করুন, নাহলে block সরান।' : 'Add the necessary images or logos to the gallery, or remove the block.'));
         if (block.type === 'IconListBlock' && (!Array.isArray(props.items) || !props.items.some(item => item && typeof item === 'object' && typeof (item as Record<string, unknown>).text === 'string' && String((item as Record<string, unknown>).text).trim()))) add(block, 'items', (language === 'bn' ? 'তালিকায় তথ্য যোগ করুন অথবা প্রয়োজন না হলে block সরান।' : 'Add information to the list or remove the block if it is not needed.'));
         if (block.type === 'HeroBlock' && ['আপনার পণ্যের নাম এখানে লিখুন', 'পোশাকের নাম ও কালেকশন লিখুন', 'কসমেটিক পণ্যের নাম লিখুন', 'ইলেকট্রনিক পণ্যের নাম লিখুন', 'খাদ্যপণ্যের নাম লিখুন', 'আসবাব বা ঘরের পণ্যের নাম লিখুন'].includes(str('headline'))) add(block, 'placeholder', (language === 'bn' ? 'Hero-এর placeholder বদলে পণ্যের নাম লিখুন।' : 'Replace the hero placeholder with the product name.'));
-        if (['FaqBlock', 'StepsTimelineBlock'].includes(block.type) && /ক্রেতারা যা জানতে চান তা লিখুন|ধাপের নাম লিখুন/.test(JSON.stringify(props))) add(block, 'placeholder', (language === 'bn' ? 'নমুনা লেখা বদলে নিজের তথ্য লিখুন।' : 'Replace the sample text with your own information.'));
+        if (['FaqBlock', 'StepsTimelineBlock', 'TestimonialBlock'].includes(block.type) && /ক্রেতারা যা জানতে চান তা লিখুন|ধাপের নাম লিখুন|মতামত এখানে লিখুন|মতামত লিখুন।|আসল মতামত যোগ করুন/.test(JSON.stringify(props))) add(block, 'placeholder', (language === 'bn' ? 'নমুনা লেখা বদলে নিজের তথ্য লিখুন।' : 'Replace the sample text with your own information.'));
         if (block.type === 'HeroBlock') checkTarget(str('ctaTarget') || '#cod-checkout', 'cta');
         if (block.type === 'HeroBlock' && str('secondaryCtaText')) checkTarget(str('secondaryCtaTarget') || '#', 'secondary');
         if (block.type === 'ButtonBlock') checkTarget(str('target') || '#cod-checkout', 'cta');

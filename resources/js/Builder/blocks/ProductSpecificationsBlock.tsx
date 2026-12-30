@@ -18,7 +18,7 @@ export function ProductSpecificationsBlock({ props, isEditor = false }: { props:
     return (
         <section className="lc-block-root lc-specifications-root w-full">
             <style>{layoutCss}</style>
-            <div className="mx-auto max-w-7xl px-4 py-8">
+            <div className="mx-auto max-w-7xl px-4 py-8 @min-[640px]:px-6 @min-[1024px]:px-8 [.lc-container_&]:px-4 [.lc-grid_&]:px-4">
                 <span data-lc-el="marker" aria-hidden="true" style={{ backgroundColor: accent }} className="mb-3 block h-1 w-12 rounded-full" />
                 {props.title && <h2 data-lc-el="title" className="text-2xl font-bold text-slate-900">{props.title}</h2>}
                 {props.description && <p data-lc-inline="description" data-lc-el="description" className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600">{props.description}</p>}

@@ -16,7 +16,7 @@ export function ImageGalleryBlock({ props, isEditor = false }: { props: ImageGal
     const fit = props.imageFit === 'contain' ? 'contain' : 'cover';
     return <section className="lc-block-root lc-gallery-root w-full">
         <style>{css}</style>
-        <div className="mx-auto max-w-7xl px-4 py-8">
+        <div className="mx-auto max-w-7xl px-4 py-8 @min-[640px]:px-6 @min-[1024px]:px-8 [.lc-container_&]:px-4 [.lc-grid_&]:px-4">
             {props.title && <h2 data-lc-el="title" className="text-2xl font-bold text-slate-900">{props.title}</h2>}
             {props.description && <p data-lc-el="description" className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-slate-600">{props.description}</p>}
             {images.length > 0 && <div className="lc-gallery-grid mt-5" style={{ '--gallery-mobile': mobile, '--gallery-tablet': tablet, '--gallery-desktop': desktop, '--gallery-gap': `${gap}px` } as CSSProperties}>

@@ -21,10 +21,10 @@
     $minutes = (int) floor(($remAfterDays % 3600) / 60);
     $seconds = (int) ($remAfterDays % 60);
 
-    $daysLabel = trim((string) ($props['daysLabel'] ?? 'Days')) ?: 'Days';
-    $hoursLabel = trim((string) ($props['hoursLabel'] ?? 'Hours')) ?: 'Hours';
-    $minutesLabel = trim((string) ($props['minutesLabel'] ?? 'Minutes')) ?: 'Minutes';
-    $secondsLabel = trim((string) ($props['secondsLabel'] ?? 'Seconds')) ?: 'Seconds';
+    $daysLabel = trim((string) ($props['daysLabel'] ?? 'দিন')) ?: 'দিন';
+    $hoursLabel = trim((string) ($props['hoursLabel'] ?? 'ঘণ্টা')) ?: 'ঘণ্টা';
+    $minutesLabel = trim((string) ($props['minutesLabel'] ?? 'মিনিট')) ?: 'মিনিট';
+    $secondsLabel = trim((string) ($props['secondsLabel'] ?? 'সেকেন্ড')) ?: 'সেকেন্ড';
 
     $accentColor = trim((string) ($props['accentColor'] ?? '')) ?: 'var(--lc-primary, #e11d48)';
     $sectionBgColor = trim((string) ($props['sectionBgColor'] ?? '')) ?: 'var(--lc-primary-soft, #fff1f2)';
@@ -60,7 +60,7 @@
 <section
     id="{{ e($timerId) }}"
     {!! $styleAttribute !!}
-    class="lc-block-root w-full py-8 border-y"
+    class="lc-block-root w-full py-8"
     style="background-color: {{ e($sectionBgColor) }}; color: {{ e($labelColor) }}; border-color: {{ e($borderColor) }};"
     data-lc-countdown="1"
     data-timer-mode="{{ e($timerMode) }}"

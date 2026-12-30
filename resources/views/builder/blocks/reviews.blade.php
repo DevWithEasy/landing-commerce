@@ -68,7 +68,9 @@
         ? 'columns-1 @min-[768px]:columns-2 @min-[800px]:columns-3 gap-6'
         : ($isCompactStrip
             ? 'grid grid-cols-1 @min-[640px]:grid-cols-2 @min-[1024px]:grid-cols-4 gap-3'
-            : 'grid grid-cols-1 @min-[768px]:grid-cols-2 @min-[800px]:grid-cols-3 gap-6');
+            : (count($items) === 2
+                ? 'grid grid-cols-1 @min-[768px]:grid-cols-2 gap-6 max-w-4xl mx-auto'
+                : 'grid grid-cols-1 @min-[768px]:grid-cols-2 @min-[800px]:grid-cols-3 gap-6'));
 @endphp
 
 <section {!! $styleAttribute !!} class="lc-block-root w-full py-12">

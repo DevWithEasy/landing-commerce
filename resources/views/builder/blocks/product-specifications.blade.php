@@ -17,7 +17,7 @@
             .lc-specifications-cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
         }
     </style>
-    <div class="mx-auto max-w-7xl px-4 py-8">
+    <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 [.lc-container_&]:px-4 [.lc-grid_&]:px-4">
         <span data-lc-el="marker" aria-hidden="true" style="background-color: {{ $accent }}" class="mb-3 block h-1 w-12 rounded-full"></span>
         @if($title !== '')<h2 data-lc-el="title" class="text-2xl font-bold text-slate-900">{{ $title }}</h2>@endif
         @if($description !== '')<p data-lc-el="description" class="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600">{{ $description }}</p>@endif

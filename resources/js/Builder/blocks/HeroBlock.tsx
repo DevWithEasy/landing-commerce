@@ -75,7 +75,8 @@ export function HeroBlock({ props, styles = {}, isEditor = false }: HeroBlockCom
         fontSize: props.headlineFontSize || undefined,
         fontWeight: props.headlineFontWeight || undefined,
         lineHeight: props.headlineLineHeight || undefined,
-        textAlign: props.headlineAlign || undefined,
+        // Centered designs keep everything on one axis; alignment belongs to the split layout.
+        textAlign: (showSplitMedia && props.headlineAlign) || undefined,
     };
 
     const subheadlineStyle: CSSProperties = {

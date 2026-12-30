@@ -14,16 +14,8 @@
         $fontFamily = 'Hind Siliguri, Inter, sans-serif';
     }
 
-    $astHasFooter = function (array $blocks) use (&$astHasFooter): bool {
-        foreach ($blocks as $block) {
-            if (($block['type'] ?? '') === 'FooterBlock' || $astHasFooter($block['children'] ?? [])) {
-                return true;
-            }
-        }
-
-        return false;
-    };
-    $hasFooterBlock = $astHasFooter($revision->ast_content['blocks'] ?? []);
+    // Ask the rendered page, not the AST: an unfinished footer block is not rendered.
+    $hasFooterBlock = str_contains($renderedBlocksHtml, 'lc-footer-root');
 
     // Universal `--lc-*` theme tokens (printed on both the Builder Canvas and this
     // shell). Safe fallbacks keep older render callers working when the controller

@@ -40,7 +40,7 @@ export function DeliveryPaymentBlock({ props, isEditor = false }: { props: Deliv
     return (
         <section className="lc-block-root lc-delivery-payment-root w-full">
             <style>{layoutCss}</style>
-            <div className="mx-auto max-w-7xl px-4 py-8">
+            <div className="mx-auto max-w-7xl px-4 py-8 @min-[640px]:px-6 @min-[1024px]:px-8 [.lc-container_&]:px-4 [.lc-grid_&]:px-4">
                 {props.title && <h2 data-lc-el="title" className="mb-6 text-2xl font-bold text-slate-900">{props.title}</h2>}
                 <div className={`lc-delivery-payment-items ${cards ? 'lc-delivery-payment-cards' : 'lc-delivery-payment-list'}`}>
                     {items.map((item) => (

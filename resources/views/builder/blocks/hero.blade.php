@@ -37,7 +37,8 @@
     if (!empty($props['headlineFontSize'])) $headlineStyle .= 'font-size: ' . e($props['headlineFontSize']) . ';';
     if (!empty($props['headlineFontWeight'])) $headlineStyle .= 'font-weight: ' . e($props['headlineFontWeight']) . ';';
     if (!empty($props['headlineLineHeight'])) $headlineStyle .= 'line-height: ' . e($props['headlineLineHeight']) . ';';
-    if (!empty($props['headlineAlign'])) $headlineStyle .= 'text-align: ' . e($props['headlineAlign']) . ';';
+    // Centered designs keep everything on one axis; alignment belongs to the split layout.
+    if ($showSplitMedia && !empty($props['headlineAlign'])) $headlineStyle .= 'text-align: ' . e($props['headlineAlign']) . ';';
 
     // Subheadline styling
     $rawSubheadlineColor = $props['subheadlineColor'] ?? '';
