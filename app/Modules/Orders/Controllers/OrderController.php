@@ -71,23 +71,18 @@ class OrderController extends Controller
         ])
             ->latest('id')
             ->paginate(15)
-            ->withQueryString();
+            ->appends($request->except(['page', 'open']));
 
-        $orders->getCollection()->transform(function (Order $order): Order {
-            $order->setAttribute(
-                'is_phone_blocked',
-                $this->blacklistService->isBlacklisted((string) $order->customer_phone)
-            );
-            $order->setAttribute(
-                'is_ip_blocked',
-                $this->fraudShield->isIpBlocked($order->ip_address)
-            );
+        $orders->getCollection()->transform(fn (Order $order): Order => $this->withBlockFlags($order));
 
-            return $order;
-        });
+        // Set by show(): the order whose details should open, which may not be on this page of the list.
+        $openOrder = $request->integer('open') > 0
+            ? Order::with(['items', 'latestHistory'])->find($request->integer('open'))
+            : null;
 
         return Inertia::render('Admin/Orders/Index', [
             'orders' => $orders,
+            'openOrder' => $openOrder ? $this->withBlockFlags($openOrder) : null,
             'filters' => [
                 'search' => $request->input('search'),
                 'status' => $request->input('status'),
@@ -125,14 +120,28 @@ class OrderController extends Controller
     }
 
     /**
-     * Display detailed order view including timeline. Returns JSON for drawers/modals when requested.
+     * Return an order with its timeline for the detail drawer. A direct link opens the list with that drawer.
      */
-    public function show(Order $order, Request $request): JsonResponse|Response
+    public function show(Order $order, Request $request): JsonResponse|RedirectResponse
     {
         Gate::authorize('view', $order);
 
+        // Inertia visits (such as the redirect after login) are also AJAX, but need a page rather than JSON.
+        if ($request->header('X-Inertia') || ! ($request->wantsJson() || $request->ajax())) {
+            return redirect()->route('admin.orders.index', ['open' => $order->id]);
+        }
+
         $order->load(['items', 'histories.user']);
         $order->makeVisible('checkout_field_snapshot');
+
+        return response()->json([
+            'order' => $this->withBlockFlags($order),
+            'timeline' => $order->getTimeline(),
+        ]);
+    }
+
+    private function withBlockFlags(Order $order): Order
+    {
         $order->setAttribute(
             'is_phone_blocked',
             $this->blacklistService->isBlacklisted((string) $order->customer_phone)
@@ -141,21 +150,8 @@ class OrderController extends Controller
             'is_ip_blocked',
             $this->fraudShield->isIpBlocked($order->ip_address)
         );
-        $timeline = $order->getTimeline();
 
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
-                'order' => $order,
-                'timeline' => $timeline,
-            ]);
-        }
-
-        // Return Inertia page if direct browser request
-        return Inertia::render('Admin/Orders/Show', [
-            'order' => $order,
-            'timeline' => $timeline,
-            'allowedTransitions' => $this->stateMachine->getAllowedTransitions($order->status),
-        ]);
+        return $order;
     }
 
     /**

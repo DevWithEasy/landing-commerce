@@ -5,10 +5,13 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Modules\Installer\Services\InstallationService;
 use App\Modules\Installer\Services\SqlImportValidator;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\NullOutput;
 
 uses(RefreshDatabase::class);
 
@@ -512,6 +515,10 @@ test('pre-install runtime bootstrap initializes ephemeral app key and file sessi
             ->and(is_file($tempKeyFile))->toBeTrue();
 
         $this->get('/install')->assertStatus(200);
+
+        // key:generate must not mistake the temporary key for one already saved in .env.
+        event(new CommandStarting('key:generate', new ArrayInput([]), new NullOutput));
+        expect(config('app.key'))->toBe('');
     } finally {
         if (is_file($tempKeyFile)) {
             @unlink($tempKeyFile);

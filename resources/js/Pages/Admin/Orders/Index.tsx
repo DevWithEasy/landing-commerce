@@ -33,7 +33,7 @@ import {
     X,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AdminLayout } from '@/Layouts/AdminLayout';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { Badge } from '@/Shared/Badge';
@@ -81,6 +81,7 @@ const ALL_STATUS_KEYS = [
 
 export default function Index({
     orders,
+    openOrder,
     filters,
     statusCounts,
     allowedTransitions,
@@ -268,6 +269,12 @@ export default function Index({
                 if (requestId === detailRequestId.current) setLoadingTimeline(false);
             });
     };
+
+    useEffect(() => {
+        if (openOrder) openOrderDetail(openOrder);
+        // Only when the page loads: later prop updates must not reopen a closed drawer.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     // Close detail drawer
     const closeOrderDetail = () => {

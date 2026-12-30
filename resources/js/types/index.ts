@@ -398,6 +398,8 @@ export interface SmsConfig {
 
 export interface OrderIndexProps extends SharedProps {
     orders: PaginatedData<Order>;
+    /** Order from a direct link, whose details open with the page. */
+    openOrder?: Order | null;
     filters: {
         search: string | null;
         status: string | null;

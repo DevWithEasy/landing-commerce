@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
@@ -222,6 +223,29 @@ test('order show endpoint returns order details and audit timeline via json', fu
         ->and($timeline[0]['to_status'])->toBe(OrderStatus::CONFIRMED)
         ->and($timeline[0]['user_name'])->toBe('Store Manager User')
         ->and($timeline[0]['comment'])->toBe('Verification call answered');
+});
+
+test('direct order link opens the order list with that order', function () {
+    $order = createSampleOrder(OrderStatus::PENDING);
+    $target = route('admin.orders.index', ['open' => $order->id]);
+
+    $this->get("/admin/orders/{$order->id}")->assertRedirect('/login');
+    $this->actingAs($this->customer)->get("/admin/orders/{$order->id}")->assertForbidden();
+
+    $this->actingAs($this->fulfillmentAgent)->get("/admin/orders/{$order->id}")->assertRedirect($target);
+    $this->get("/admin/orders/{$order->id}", [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()),
+        'X-Requested-With' => 'XMLHttpRequest',
+    ])->assertRedirect($target);
+
+    // The list is filtered so the order is not in it, and paging must not carry the order along.
+    $props = $this->get($target.'&search=no-such-order')->assertOk()->viewData('page')['props'];
+    expect($props['openOrder']['id'])->toBe($order->id)
+        ->and($props['orders']['data'])->toBeEmpty()
+        ->and($props['orders']['first_page_url'])->toContain('search=no-such-order')->not->toContain('open=');
+
+    $this->get('/admin/orders?open=999999')->assertOk();
 });
 
 test('single order status transition succeeds with admin attribution and logs audit trail', function () {

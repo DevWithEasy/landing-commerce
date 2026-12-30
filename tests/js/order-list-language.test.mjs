@@ -19,6 +19,20 @@ const props = { orders: { data: [order], total: 1, per_page: 15, from: 1, to: 1,
 const language = () => document.getElementById('admin-language');
 async function switchTo(value) { await act(async () => { language().value = value; language().dispatchEvent(new dom.window.Event('change', { bubbles: true })); }); }
 
+test('a direct order link opens that order even when it is not on the current page', async () => {
+    const root = createRoot(document.getElementById('root'));
+    const linked = { ...order, id: 99, order_number: 'ORD-099' };
+    const urls = []; globalThis.fetch = async (url) => { urls.push(url); return { json: async () => ({ order: linked, timeline: [] }) }; };
+    const drawer = () => document.querySelector('[aria-labelledby="order-detail-title"]');
+    try {
+        await act(async () => root.render(React.createElement(OrderIndex, { ...props, openOrder: linked })));
+        assert.match(drawer().textContent, /ORD-099/); assert.deepEqual(urls, ['/admin/orders/99']);
+        await act(async () => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+        await act(async () => root.render(React.createElement(OrderIndex, { ...props, openOrder: { ...linked } })));
+        assert.equal(drawer(), null);
+    } finally { await act(async () => root.unmount()); }
+});
+
 test('order list language keeps filters, selection, bulk transitions and delete payloads intact', async () => {
     globalThis.requests = []; const root = createRoot(document.getElementById('root'));
     try {

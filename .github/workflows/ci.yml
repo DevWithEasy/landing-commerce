@@ -84,9 +84,7 @@ jobs:
             - name: Prepare environment
               run: |
                   cp .env.example .env
-                  # Before installation the app boots with a temporary key, so a plain key:generate cannot fill in .env.
-                  APP_KEY="$(php artisan key:generate --show --no-ansi)"
-                  sed -i "s|^APP_KEY=.*|APP_KEY=$APP_KEY|" .env
+                  php artisan key:generate
                   grep -q '^APP_KEY=base64:' .env
             - run: ./vendor/bin/pint --test
             - name: Tests (SQLite)
