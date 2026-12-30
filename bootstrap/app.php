@@ -3,6 +3,7 @@
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeadersMiddleware;
 use App\Modules\Installer\Middleware\EnsureInstalledMiddleware;
+use App\Modules\Settings\Middleware\PreviewThemePresetMiddleware;
 use App\Modules\SystemUpdate\Middleware\EnsureDatabaseUpToDateMiddleware;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -31,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureInstalledMiddleware::class,
             EnsureDatabaseUpToDateMiddleware::class,
             SecurityHeadersMiddleware::class,
+            PreviewThemePresetMiddleware::class,
             HandleInertiaRequests::class,
         ]);
 

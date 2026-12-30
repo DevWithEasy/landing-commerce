@@ -63,20 +63,21 @@ function HeroProducts({ picks }: { picks: HeroPick[] }) {
 }
 
 export function HeroSlider({ layout = 'boxed_slider', categories = [], promoBanners, ...props }: HeroSliderProps) {
-    if (layout === 'boxed_slider' || !['bento_split', 'sidebar_mega_hero', 'compact_flash_hero'].includes(layout)) return <HeroSliderCore {...props} />;
+    if (layout === 'boxed_slider' || !['bento_split', 'sidebar_mega_hero', 'compact_flash_hero', 'full_cover'].includes(layout)) return <HeroSliderCore {...props} />;
+    if (layout === 'full_cover') return <div data-hero-layout={layout}><HeroSliderCore {...props} embedded cover /></div>;
     const safeLink = (url: string | undefined) => safeStorefrontUrl(url) || '/shop';
     const offers = promoBanners?.enabled ? promoBanners : undefined;
     return <div data-hero-layout={layout} className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
         <div className={layout === 'compact_flash_hero' ? '' : 'grid gap-4 lg:grid-cols-12'}>
             {layout === 'sidebar_mega_hero' && categories.length > 0 && <nav aria-label="Shop categories" className="hidden rounded-xl border border-line bg-surface p-4 lg:col-span-3 lg:flex lg:flex-col lg:justify-between"><div><h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Shop categories</h2><div className="space-y-0.5">{categories.slice(0, 8).map(category => <Link key={category.id} href={`/category/${encodeURIComponent(category.slug)}`} className="flex items-center justify-between rounded-lg px-2.5 py-2 text-sm font-medium text-ink hover:bg-soft transition-colors"><span>{category.name}</span>{Boolean(category.children?.length) && <span aria-hidden="true" className="text-muted">›</span>}</Link>)}</div></div>{categories.length < 5 && <div className="mt-4 pt-3 border-t border-line space-y-0.5"><p className="px-2.5 pb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Quick Links</p><Link href="/shop" className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium text-body hover:bg-soft hover:text-ink transition-colors"><span>All Products</span><ArrowRight className="w-3.5 h-3.5 opacity-60" /></Link><Link href="/shop?sort=latest" className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium text-body hover:bg-soft hover:text-ink transition-colors"><span>New Arrivals</span><ArrowRight className="w-3.5 h-3.5 opacity-60" /></Link><Link href="/track-order" className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium text-body hover:bg-soft hover:text-ink transition-colors"><span>Track Order</span><ArrowRight className="w-3.5 h-3.5 opacity-60" /></Link></div>}</nav>}
             <div className={layout === 'bento_split' ? 'lg:col-span-8' : layout === 'sidebar_mega_hero' && categories.length > 0 ? 'lg:col-span-9' : 'lg:col-span-12'}><HeroSliderCore {...props} embedded compact={layout === 'compact_flash_hero'} /></div>
-            {layout === 'bento_split' && <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:col-span-4 lg:grid-cols-1">{([offers?.seasonal, offers?.combo] as const).map((offer, i) => <Link key={i} href={safeLink(offer?.button_url)} className="relative flex min-h-28 overflow-hidden rounded-xl border border-line bg-surface p-4 text-ink"><div className="relative z-10 min-w-0 flex-1"><p className="text-xs font-semibold text-muted">{offer?.subtitle || (i ? 'Explore more' : 'Discover offers')}</p><p className="mt-1 font-bold">{offer?.title || (i ? 'Combo Deals' : 'Featured collection')}</p><span className="mt-2 inline-block text-xs font-semibold text-price">{offer?.button_text || 'Shop now'} →</span></div>{safeStorefrontImage(offer?.image_url) && <img src={safeStorefrontImage(offer?.image_url)} alt="" className="ml-3 h-20 w-20 shrink-0 rounded-lg object-cover" />}</Link>)}</div>}
+            {layout === 'bento_split' && <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:col-span-4 lg:grid-cols-1">{([offers?.seasonal, offers?.combo] as const).map((offer, i) => <Link key={i} href={safeLink(offer?.button_url)} className={`group relative flex min-h-36 items-end gap-3 overflow-hidden rounded-2xl p-5 sm:p-6 ${i ? 'border border-line bg-surface text-ink' : 'bg-cta text-cta-text'}`}><div className="relative z-10 min-w-0 flex-1"><p className="text-xs font-semibold opacity-75">{offer?.subtitle || (i ? 'Explore more' : 'Discover offers')}</p><p className="mt-1 font-serif text-xl font-bold leading-tight sm:text-2xl">{offer?.title || (i ? 'Combo Deals' : 'Featured collection')}</p><span className={`mt-3 inline-flex min-h-8 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold ${i ? 'bg-soft text-ink' : 'bg-surface text-heading'}`}>{offer?.button_text || 'Shop now'}<ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" /></span></div>{safeStorefrontImage(offer?.image_url) && <img src={safeStorefrontImage(offer?.image_url)} alt="" className="h-24 w-24 shrink-0 self-center rounded-xl object-cover" />}</Link>)}</div>}
         </div>
         {layout === 'compact_flash_hero' && <div className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-brand px-4 py-2.5 text-sm text-brand-text"><span className="font-medium">{offers?.seasonal?.title || 'Explore our latest offers'}</span><Link className="shrink-0 inline-flex items-center gap-1 rounded-md bg-surface px-3 py-1 text-xs font-bold text-heading shadow-2xs hover:bg-soft transition" href={safeLink(offers?.seasonal?.button_url)}>{offers?.seasonal?.button_text || 'Shop now'} →</Link></div>}
     </div>;
 }
 
-function HeroSliderCore({ sliders, theme, defaultHero, products = [], embedded = false, compact = false }: HeroSliderProps & { embedded?: boolean; compact?: boolean }) {
+function HeroSliderCore({ sliders, theme, defaultHero, products = [], embedded = false, compact = false, cover = false }: HeroSliderProps & { embedded?: boolean; compact?: boolean; cover?: boolean }) {
     const [currentIndex, setCurrentIndex] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
 
@@ -138,9 +139,9 @@ function HeroSliderCore({ sliders, theme, defaultHero, products = [], embedded =
 
         return (
             <div className={embedded ? '' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6'}>
-                <div className="sf-brand-panel bg-brand relative overflow-hidden rounded-2xl text-brand-text">
-                    <div className={`grid grid-cols-1 md:grid-cols-12 items-center ${compact ? 'min-h-[220px] sm:min-h-[260px]' : 'min-h-[340px] sm:min-h-[430px]'}`}>
-                        <div className={`md:col-span-7 relative z-10 ${compact ? 'p-6 sm:p-8' : 'p-6 sm:p-12 lg:p-14'}`}>
+                <div className={`sf-brand-panel bg-brand relative overflow-hidden text-brand-text ${cover ? '' : 'rounded-2xl'}`}>
+                    <div className={`grid grid-cols-1 md:grid-cols-12 items-center ${compact ? 'min-h-[220px] sm:min-h-[260px]' : cover ? 'mx-auto max-w-7xl min-h-[380px] sm:min-h-[540px]' : 'min-h-[340px] sm:min-h-[430px]'}`}>
+                        <div className={`md:col-span-7 relative z-10 ${compact ? 'p-6 sm:p-8' : cover ? 'px-4 py-10 sm:px-6 sm:py-14 lg:px-8' : 'p-6 sm:p-12 lg:p-14'}`}>
                             {badgeText && (
                                 <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.18em] opacity-85 mb-3">
                                     {badgeText}
@@ -159,7 +160,7 @@ function HeroSliderCore({ sliders, theme, defaultHero, products = [], embedded =
                                     {primaryBtnText && (
                                         <Link
                                             href={primaryBtnUrl}
-                                            className="sf-cta inline-flex items-center gap-2 h-12 px-5 sm:px-7 bg-surface text-heading font-semibold rounded-full shadow-lg text-sm"
+                                            className={`sf-cta inline-flex items-center gap-2 h-12 px-5 sm:px-7 font-semibold rounded-full shadow-lg text-sm ${cover ? 'bg-cta text-cta-text' : 'bg-surface text-heading'}`}
                                         >
                                             <span>{primaryBtnText}</span>
                                             <ArrowRight className="w-4 h-4" />
@@ -177,7 +178,7 @@ function HeroSliderCore({ sliders, theme, defaultHero, products = [], embedded =
                             )}
                         </div>
 
-                        <div className={`${compact ? 'hidden' : !heroImageUrl && picks.length ? 'flex items-center px-6 pb-6 md:py-8 md:pl-0 md:pr-10' : 'hidden md:flex items-end pr-6 pt-6'} md:col-span-5 h-full justify-center relative`}>
+                        <div className={`${compact ? 'hidden' : !heroImageUrl && picks.length ? `flex items-center pb-6 md:py-8 md:pl-0 ${cover ? 'px-4 md:pr-6 lg:pr-8' : 'px-6 md:pr-10'}` : 'hidden md:flex items-end pr-6 pt-6'} md:col-span-5 h-full justify-center relative`}>
                             {!heroImageUrl && picks.length ? <HeroProducts picks={picks} /> : heroImageUrl ? (
                                 <div className="w-full max-w-[360px] h-[320px] rounded-t-full bg-soft border border-white/20 overflow-hidden">
                                     <img
@@ -211,7 +212,7 @@ function HeroSliderCore({ sliders, theme, defaultHero, products = [], embedded =
     return (
         <div className={embedded ? '' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6'}>
             <div
-                className="relative w-full overflow-hidden rounded-2xl bg-brand group"
+                className={`relative w-full overflow-hidden bg-brand group ${cover ? '' : 'rounded-2xl'}`}
                 onMouseEnter={() => setIsPaused(true)}
                 onMouseLeave={() => setIsPaused(false)}
                 onFocus={() => setIsPaused(true)}
@@ -220,7 +221,7 @@ function HeroSliderCore({ sliders, theme, defaultHero, products = [], embedded =
                 aria-label="Homepage Banners"
             >
                 {/* Slide Track */}
-                <div className={`relative w-full ${compact ? 'aspect-[16/7] min-h-[235px] sm:min-h-[260px] max-h-[300px]' : 'aspect-[16/8] sm:aspect-[21/8] md:aspect-[24/8.5] max-h-[430px] min-h-[280px]'}`}>
+                <div className={`relative w-full ${compact ? 'aspect-[16/7] min-h-[235px] sm:min-h-[260px] max-h-[300px]' : cover ? 'h-[420px] sm:h-[480px] lg:h-[580px]' : 'aspect-[16/8] sm:aspect-[21/8] md:aspect-[24/8.5] max-h-[430px] min-h-[280px]'}`}>
                     {activeSlides.map((slide, index) => {
                         const isActive = index === currentIndex % activeSlides.length;
 
@@ -246,7 +247,7 @@ function HeroSliderCore({ sliders, theme, defaultHero, products = [], embedded =
                                 {/* Deep Forest Green Overlay & Text Content */}
                                 {(slide.title || slide.subtitle) && (
                                     <div className="absolute inset-0 bg-gradient-to-r from-brand/95 via-brand/75 to-transparent flex items-center">
-                                        <div className="px-7 sm:px-12 lg:px-14 w-full">
+                                        <div className={`w-full ${cover ? 'mx-auto max-w-7xl px-4 sm:px-6 lg:px-8' : 'px-7 sm:px-12 lg:px-14'}`}>
                                             <div className="max-w-lg text-brand-text space-y-3">
                                                 {slide.subtitle && (
                                                     <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] opacity-90">
@@ -259,7 +260,7 @@ function HeroSliderCore({ sliders, theme, defaultHero, products = [], embedded =
                                                 <div className="pt-2 flex flex-wrap items-center gap-3">
                                                     <Link
                                                         href={(embedded ? safeStorefrontUrl(slide.link_url) : slide.link_url) || '/shop'}
-                                                        className="sf-cta inline-flex items-center gap-2 h-11 sm:h-12 px-6 sm:px-7 bg-surface text-heading font-semibold text-xs sm:text-sm rounded-full shadow-lg"
+                                                        className={`sf-cta inline-flex items-center gap-2 h-11 sm:h-12 px-6 sm:px-7 font-semibold text-xs sm:text-sm rounded-full shadow-lg ${cover ? 'bg-cta text-cta-text' : 'bg-surface text-heading'}`}
                                                     >
                                                         <span>{slide.button_text || 'Shop Now'}</span>
                                                         <ArrowRight className="w-4 h-4" />

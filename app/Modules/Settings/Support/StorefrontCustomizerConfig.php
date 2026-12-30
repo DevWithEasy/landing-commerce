@@ -11,8 +11,8 @@ final class StorefrontCustomizerConfig
 {
     /** Shared allowlists for both request validation and defensive sanitization. */
     public const LAYOUT_CHOICES = [
-        'hero_layout' => ['boxed_slider', 'bento_split', 'sidebar_mega_hero', 'compact_flash_hero'],
-        'category_layout' => ['grid_cards', 'circle_story', 'icon_pills', 'tall_lookbook'],
+        'hero_layout' => ['boxed_slider', 'bento_split', 'sidebar_mega_hero', 'compact_flash_hero', 'full_cover'],
+        'category_layout' => ['grid_cards', 'circle_story', 'icon_pills', 'tall_lookbook', 'mosaic_tiles'],
         'promo_layout' => ['dual_split', 'full_strip', 'three_column_mini', 'asymmetric_showcase'],
         'section_heading_style' => ['classic', 'centered', 'accent_bar'],
         'card_variant' => ['classic', 'editorial_minimal', 'tech_spec', 'grocery_quick_qty', 'bazaar_express'],

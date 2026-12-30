@@ -115,8 +115,8 @@ export interface StorefrontFooterConfig {
     colors: { bg_color: string; heading_color: string; text_color: string; link_hover_color: string; border_color: string };
 }
 
-export type HeroLayoutVariant = 'boxed_slider' | 'bento_split' | 'sidebar_mega_hero' | 'compact_flash_hero';
-export type CategoryStripVariant = 'grid_cards' | 'circle_story' | 'icon_pills' | 'tall_lookbook';
+export type HeroLayoutVariant = 'boxed_slider' | 'bento_split' | 'sidebar_mega_hero' | 'compact_flash_hero' | 'full_cover';
+export type CategoryStripVariant = 'grid_cards' | 'circle_story' | 'icon_pills' | 'tall_lookbook' | 'mosaic_tiles';
 export type PromoBannerLayoutVariant = 'dual_split' | 'full_strip' | 'three_column_mini' | 'asymmetric_showcase';
 export type SectionHeadingStyle = 'classic' | 'centered' | 'accent_bar';
 export type ProductCardVariant = 'classic' | 'editorial_minimal' | 'tech_spec' | 'grocery_quick_qty' | 'bazaar_express';

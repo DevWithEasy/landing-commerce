@@ -9,6 +9,7 @@ use App\Modules\Settings\Actions\ApplyIndustryThemePresetAction;
 use App\Modules\Settings\Actions\UndoIndustryThemePresetAction;
 use App\Modules\Settings\Services\SettingsService;
 use App\Modules\Settings\Support\IndustryThemePresets;
+use App\Modules\Settings\Support\ThemePresetSamples;
 use App\Support\AdminValidationLanguage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,6 +34,8 @@ final class ThemePresetController extends Controller
             'activePreset' => is_string($active) && in_array($active, IndustryThemePresets::ids(), true) ? $active : null,
             'canUndo' => $this->settings->has(ApplyIndustryThemePresetAction::SNAPSHOT_KEY),
             'currentStoreName' => (string) $this->settings->get('store.name', config('app.name', 'Landing Commerce')),
+            'currentColors' => $this->settings->getStorefrontColors(),
+            'samples' => ThemePresetSamples::get(),
             'currentLogoUrl' => (string) $this->settings->get('store.logo_url', ''),
         ]);
     }

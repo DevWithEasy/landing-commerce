@@ -18,6 +18,9 @@ class SettingsService
     /** @var array<string, ?string>|null */
     private ?array $memoryCache = null;
 
+    /** @var array<string, string> Request-only values that win over stored settings and are never saved. */
+    private array $previewValues = [];
+
     /**
      * Customer-facing storefront color tokens and their Velure defaults.
      * Keys must stay in sync with the `--color-*` tokens in resources/css/app.css.
@@ -175,6 +178,12 @@ class SettingsService
         return in_array($key, static::$secretKeys, true);
     }
 
+    /** @param array<string, string> $values */
+    public function usePreviewValues(array $values): void
+    {
+        $this->previewValues = $values;
+    }
+
     public function flushMemoryCache(): void
     {
         $this->memoryCache = null;
@@ -208,6 +217,10 @@ class SettingsService
      */
     public function get(string $key, mixed $default = null): mixed
     {
+        if (isset($this->previewValues[$key])) {
+            return $this->previewValues[$key];
+        }
+
         $map = $this->loadSettingsMap();
         if ($map !== null && array_key_exists($key, $map)) {
             $val = $map[$key];

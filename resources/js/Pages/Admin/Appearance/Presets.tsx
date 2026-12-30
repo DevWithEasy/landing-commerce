@@ -1,34 +1,27 @@
-import { Head, router } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
-import { Check, Eye, LayoutGrid, RotateCcw, X } from 'lucide-react';
+import { Head, Link, router } from '@inertiajs/react';
+import { useEffect, useMemo, useState } from 'react';
+import { Check, ExternalLink, Eye, LayoutGrid, MonitorSmartphone, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { AdminLayout } from '@/Layouts/AdminLayout';
 import { Button } from '@/Shared/Button';
-import { SafeImage } from '@/Shared/SafeImage';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { AppearanceNav } from './components/AppearanceNav';
+import { PresetLivePreview } from './components/PresetLivePreview';
+import { PresetPreview } from './components/PresetPreview';
+import type { Preset, PresetGroup, PresetSamples, Translate } from './components/presetTypes';
 
-import type { CheckoutLayoutVariant, HeroLayoutVariant, ProductCardVariant, ProductDetailLayoutVariant, ShopLayoutVariant } from '@/types/storefront';
-
-interface Localized<T> { en: T; bn: T }
-interface Preset {
-    id: string;
-    name: Localized<string>;
-    tagline: Localized<string>;
-    best_for: Localized<string[]>;
-    swatch_colors: string[];
-    theme: { font_family: string };
-    storefront_colors: Record<string, string>;
-    header: { layout_preset: string; sticky_enabled: boolean; announcement: { bg_color: string; text_color: string }; colors: { bg_color: string; text_color: string; nav_bg_color: string; nav_text_color: string; border_color: string } };
-    footer: { columns_count: number; colors: { bg_color: string; heading_color: string; text_color: string } };
-    product_card: { card_variant: ProductCardVariant; card_style: string; image_aspect: string; desktop_columns: number; mobile_columns: number; button_mode: string; button_style: string; desktop_button_layout?: string; mobile_button_layout?: string; border_radius: string; text_align: string; colors: Record<string, string> };
-    homepage: { hero_layout: HeroLayoutVariant; category_layout: string; promo_layout: string; section_heading_style: string };
-    product_checkout: { shop: { shop_layout: ShopLayoutVariant }; product_detail: { detail_layout: ProductDetailLayoutVariant }; checkout: { checkout_layout: CheckoutLayoutVariant } };
-    homepage_order: string[];
-}
-interface Props { presets: Preset[]; activePreset: string | null; canUndo: boolean; currentStoreName: string; currentLogoUrl: string }
+interface Props { presets: Preset[]; activePreset: string | null; canUndo: boolean; currentStoreName: string; currentLogoUrl: string; currentColors: Record<string, string>; samples: PresetSamples }
 type Pending = { kind: 'apply' | 'details'; preset: Preset } | { kind: 'undo' } | null;
-type Translate = (en: string, bn: string) => string;
+
+const GROUPS: Array<{ key: PresetGroup | 'all'; en: string; bn: string }> = [
+    { key: 'all', en: 'All', bn: 'সব' },
+    { key: 'fashion', en: 'Fashion & Sports', bn: 'ফ্যাশন ও স্পোর্টস' },
+    { key: 'beauty', en: 'Beauty & Jewelry', bn: 'বিউটি ও গয়না' },
+    { key: 'electronics', en: 'Electronics', bn: 'ইলেকট্রনিকস' },
+    { key: 'grocery', en: 'Grocery & Health', bn: 'গ্রোসারি ও স্বাস্থ্য' },
+    { key: 'home', en: 'Home', bn: 'হোম' },
+    { key: 'general', en: 'General & Kids', bn: 'সাধারণ ও কিডস' },
+];
 
 function headerLabel(preset: Preset, t: Translate) {
     if (preset.header.layout_preset === 'centered_logo') return t('Centered Header', 'মাঝখানে লোগো');
@@ -36,6 +29,7 @@ function headerLabel(preset: Preset, t: Translate) {
     return t('Two-row Header', '২ সারির হেডার');
 }
 function aspectLabel(preset: Preset, t: Translate) {
+    if (preset.product_card.image_aspect === '4/3') return t('4:3 Landscape', '৪:৩ চওড়া ছবি');
     return preset.product_card.image_aspect === '4/5' ? t('4:5 Portrait', '৪:৫ লম্বা ছবি') : t('1:1 Square', '১:১ বর্গাকার ছবি');
 }
 function styleLabel(style: string, t: Translate) {
@@ -43,7 +37,8 @@ function styleLabel(style: string, t: Translate) {
         minimal: ['Minimal', 'সাধারণ'], bordered: ['Bordered', 'বর্ডারসহ'], shadow: ['Shadow', 'ছায়াসহ'],
         solid: ['Solid', 'সলিড'], outline: ['Outline', 'আউটলাইন'], icon_cart: ['Cart icon', 'কার্ট আইকন'],
         add_to_cart: ['Add to cart', 'কার্টে যোগ'], order_now: ['Order now', 'অর্ডার করুন'], both: ['Both buttons', 'দুটি বাটন'], none: ['No button', 'বাটন নেই'],
-        boxed_slider: ['Boxed slider', 'বক্সড স্লাইডার'], bento_split: ['Bento split', 'বেন্টো স্প্লিট'], sidebar_mega_hero: ['Category sidebar', 'ক্যাটাগরি সাইডবার'], compact_flash_hero: ['Compact flash', 'কম্প্যাক্ট ফ্ল্যাশ'],
+        boxed_slider: ['Boxed slider', 'বক্সড স্লাইডার'], bento_split: ['Bento split', 'বেন্টো স্প্লিট'], sidebar_mega_hero: ['Category sidebar', 'ক্যাটাগরি সাইডবার'], compact_flash_hero: ['Compact flash', 'কম্প্যাক্ট ফ্ল্যাশ'], full_cover: ['Full-width cover', 'পুরো চওড়া কভার'],
+        grid_cards: ['Grid cards', 'গ্রিড কার্ড'], circle_story: ['Circle stories', 'বৃত্তাকার স্টোরি'], icon_pills: ['Icon pills', 'আইকন পিল'], tall_lookbook: ['Tall lookbook', 'লম্বা লুকবুক'], mosaic_tiles: ['Photo mosaic', 'ছবির মোজাইক'],
         classic: ['Classic', 'ক্লাসিক'], editorial_minimal: ['Editorial minimal', 'এডিটোরিয়াল মিনিমাল'], tech_spec: ['Tech & spec', 'টেক ও স্পেক'], grocery_quick_qty: ['Grocery quick-add', 'গ্রোসারি কুইক-অ্যাড'], bazaar_express: ['Express COD', 'এক্সপ্রেস সিওডি'],
         left_sidebar: ['Left sidebar', 'বাম সাইডবার'], top_filter_bar: ['Top filter bar', 'উপরের ফিল্টার বার'], compact_catalog: ['Compact catalog', 'কম্প্যাক্ট ক্যাটালগ'],
         split_gallery: ['Split gallery', 'স্প্লিট গ্যালারি'], editorial_stacked: ['Editorial stacked', 'এডিটোরিয়াল লুকবুক'], spec_first_wide: ['Spec first wide', 'স্পেক ও হাইলাইটস'],
@@ -53,50 +48,28 @@ function styleLabel(style: string, t: Translate) {
     return label ? t(...label) : style.replaceAll('_', ' ');
 }
 
-/** Static illustration only: merchant content and section visibility are intentionally not simulated. */
-function StorefrontPreview({ preset, storeName, logoUrl, t }: { preset: Preset; storeName: string; logoUrl: string; t: Translate }) {
-    const { header, footer, product_card: card, storefront_colors: c } = preset;
-    const heroLayout = preset.homepage.hero_layout;
-    const centered = header.layout_preset === 'centered_logo';
-    const singleRow = header.layout_preset === 'clean_single_row';
-    const radiusMap: Record<string, number> = { none: 0, sm: 3, md: 5, xl: 8, '2xl': 12 };
-    const cardRadius = radiusMap[card.border_radius] ?? 6;
-    const storeTitleFallback = <span className="max-w-24 truncate text-[9px] font-extrabold tracking-tight">{storeName || t('Your store', 'আপনার স্টোর')}</span>;
-    const logo = logoUrl ? <SafeImage src={logoUrl} alt="" className="max-h-4 max-w-16 object-contain" fallbackText="" fallbackIcon={storeTitleFallback} /> : storeTitleFallback;
-    return <div data-testid={`preview-${preset.id}`} aria-label={t('Illustrative storefront preview', 'স্টোরের নমুনা প্রিভিউ')} className="overflow-hidden rounded-xl border border-slate-200 shadow-sm" style={{ backgroundColor: c.page, fontFamily: preset.theme.font_family }}>
-        <div className="py-1 text-center text-[7px] font-semibold" style={{ backgroundColor: header.announcement.bg_color, color: header.announcement.text_color }}>{t('A little something for everyone', 'সবার জন্য পছন্দের সংগ্রহ')}</div>
-        <div className={`flex h-9 items-center gap-2 px-3 ${centered ? 'justify-between' : ''}`} style={{ backgroundColor: header.colors.bg_color, color: header.colors.text_color, borderBottom: `1px solid ${header.colors.border_color}` }}>
-            {centered && <span className="text-[9px]">☰</span>}{logo}
-            {singleRow && <div className="mx-auto flex gap-2 opacity-60"><span className="h-1 w-6 rounded-full bg-current" /><span className="h-1 w-7 rounded-full bg-current" /><span className="h-1 w-5 rounded-full bg-current" /></div>}
-            <span className={`h-3 rounded-full opacity-15 ${centered || singleRow ? 'hidden' : 'ml-auto w-16'}`} style={{ backgroundColor: header.colors.text_color }} /><span className={centered || singleRow ? '' : 'ml-1'} aria-hidden="true">⌕</span><span aria-hidden="true">♡</span>
-        </div>
-        {!singleRow && <div className="flex h-4 items-center justify-center gap-3" style={{ backgroundColor: header.colors.nav_bg_color, color: header.colors.nav_text_color }}><span className="h-1 w-7 rounded-full bg-current opacity-50" /><span className="h-1 w-9 rounded-full bg-current opacity-35" /><span className="h-1 w-6 rounded-full bg-current opacity-35" /></div>}
-        <div className="p-2.5">
-            <div data-preview-hero={heroLayout} className={`flex gap-1 ${heroLayout === 'compact_flash_hero' ? 'h-10' : 'h-14'}`}>
-                {heroLayout === 'sidebar_mega_hero' && <div data-preview-rail className="flex w-1/4 flex-col justify-center gap-1 rounded bg-white p-1">{[0,1,2,3].map(i => <span key={i} className="h-1 rounded bg-slate-300" />)}</div>}
-                <div className="flex min-w-0 flex-1 items-center justify-between overflow-hidden rounded-md px-3" style={{ backgroundColor: c.soft, color: c.heading }}><div className="space-y-1"><div className="text-[7px] font-semibold uppercase tracking-widest opacity-60">{t('Discover', 'দেখুন')}</div><div className="text-[10px] font-bold">{t('Made for your everyday', 'প্রতিদিনের পছন্দ')}</div><div className="h-1 w-10 rounded-full" style={{ backgroundColor: c.cta }} /></div><div className="h-10 w-12 rounded-full opacity-20" style={{ backgroundColor: c.brand }} /></div>
-                {heroLayout === 'bento_split' && <div data-preview-bento className="grid w-1/4 grid-rows-2 gap-1"><span className="rounded opacity-50" style={{backgroundColor:c.brand}} /><span className="rounded opacity-50" style={{backgroundColor:c.cta}} /></div>}
-            </div>
-            {heroLayout === 'compact_flash_hero' && <div className="mt-1 h-2 rounded opacity-85" style={{ backgroundColor: c.brand }} />}
-            <div className="mb-1.5 mt-2 flex items-center justify-between text-[8px] font-bold" style={{ color: c.heading }}><span>{t('Featured products', 'পছন্দের পণ্য')}</span><span className="text-[7px] font-normal">{t('View all', 'সব দেখুন')} →</span></div>
-            <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${card.desktop_columns}, minmax(0, 1fr))` }}>
-                {Array.from({ length: card.desktop_columns }, (_, i) => <div key={i} data-testid="mini-product" data-card-variant={card.card_variant} className={`min-w-0 overflow-hidden ${card.card_variant !== 'editorial_minimal' && card.card_style === 'shadow' ? 'shadow-md' : ''}`} style={{ backgroundColor: card.colors.card_bg, border: card.card_variant !== 'editorial_minimal' && card.card_style === 'bordered' ? `1px solid ${card.colors.card_border}` : '1px solid transparent', borderRadius: cardRadius, textAlign: card.text_align as 'left' | 'center' | 'right' }}>
-                    <div className="relative w-full" style={{ aspectRatio: card.image_aspect.replace('/', ' / '), backgroundColor: c.soft }}><div className="absolute inset-[24%] rounded-full opacity-20" style={{ backgroundColor: c.brand }} /></div>
-                    <div className="space-y-1 p-1"><div className="h-1 w-4/5 rounded-full" style={{ backgroundColor: card.colors.title_color, opacity: .5 }} /><div className="h-1 w-1/2 rounded-full" style={{ backgroundColor: card.colors.sale_price_color }} />{card.card_variant === 'tech_spec' && <div className="h-1 w-3/4 rounded bg-slate-300" />}{card.card_variant === 'grocery_quick_qty' && <div className="text-[6px] text-slate-500">− 1 +</div>}{card.card_variant === 'bazaar_express' && <div className="text-[6px] font-bold" style={{color:c.cta}}>ORDER</div>}{card.button_mode !== 'none' && <div className={card.desktop_button_layout === 'two_rows' ? 'space-y-0.5' : 'flex gap-0.5'}><div className="h-1.5 flex-1 rounded-sm" style={{ backgroundColor: card.button_style === 'outline' ? 'transparent' : card.colors.button_bg, border: `1px solid ${card.colors.button_bg}` }} />{card.button_mode === 'both' && <div className="h-1.5 flex-1 rounded-sm" style={{ backgroundColor: card.colors.secondary_button_bg }} />}</div>}</div>
-                </div>)}
-            </div>
-        </div>
-        <div className="flex gap-3 px-3 py-2" style={{ backgroundColor: footer.colors.bg_color, color: footer.colors.text_color }}>{Array.from({ length: footer.columns_count }, (_, i) => <div key={i} className="flex-1 space-y-1"><div className="h-1 w-3/4 rounded-full" style={{ backgroundColor: footer.colors.heading_color }} /><div className="h-1 w-1/2 rounded-full bg-current opacity-40" /></div>)}</div>
-    </div>;
-}
-
-export default function Presets({ presets, activePreset, canUndo, currentStoreName, currentLogoUrl }: Props) {
+export default function Presets({ presets, activePreset, canUndo, currentStoreName, currentLogoUrl, currentColors, samples }: Props) {
     const language = useAdminLanguage();
     const bn = language === 'bn';
     const t: Translate = (en, bangla) => bn ? bangla : en;
     const [pending, setPending] = useState<Pending>(null);
     const [busy, setBusy] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const [group, setGroup] = useState<PresetGroup | 'all'>('all');
+    const [query, setQuery] = useState('');
+    const [liveId, setLiveId] = useState<string | null>(null);
+    const active = presets.find(preset => preset.id === activePreset);
+    const visible = useMemo(() => {
+        const needle = query.trim().toLowerCase();
+        return presets.filter(preset => (group === 'all' || preset.group === group)
+            && (!needle || [preset.name.en, preset.name.bn, preset.tagline.en, preset.tagline.bn, ...preset.best_for.en, ...preset.best_for.bn].some(text => text.toLowerCase().includes(needle))));
+    }, [presets, group, query]);
+    const livePreset = presets.find(preset => preset.id === liveId);
+    const stepLive = (direction: -1 | 1) => {
+        const list = visible.some(preset => preset.id === liveId) ? visible : presets;
+        const index = list.findIndex(preset => preset.id === liveId);
+        setLiveId(list[(index + direction + list.length) % list.length].id);
+    };
     const dialog = useAdminDialogFocus(pending !== null, () => { if (!busy) setPending(null); });
     const pendingKind = pending?.kind ?? null;
     const pendingPresetId = pending && 'preset' in pending ? pending.preset.id : null;
@@ -120,21 +93,37 @@ export default function Presets({ presets, activePreset, canUndo, currentStoreNa
         <Head title={t('Theme Presets', 'থিম প্রিসেট')} />
         <div className="mx-auto max-w-7xl space-y-4 pb-10">
             <AppearanceNav active="presets" />
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                    <h2 className="text-base font-semibold text-slate-900">{t('Explore the collection', 'থিমগুলো দেখুন')}</h2>
-                    <span className="text-xs text-slate-500">{t('Colors, layouts & cards update safely — your products and content stay intact.', 'রঙ, লেআউট ও কার্ড বদলাবে — আপনার পণ্য ও কন্টেন্ট অক্ষত থাকবে।')}</span>
+            <section aria-label={t('Current design', 'এখনকার ডিজাইন')} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="flex h-2">{['brand', 'cta', 'highlight', 'soft', 'footer'].map(key => <span key={key} className="flex-1" style={{ backgroundColor: currentColors[key] }} />)}</div>
+                <div className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
+                    <div className="min-w-0"><p className="text-xs font-semibold text-slate-500">{t('Your store now', 'আপনার দোকানে এখন')}</p><h2 className="mt-0.5 text-lg font-bold text-slate-900">{active ? active.name[language] : t('Your own custom design', 'আপনার নিজের সাজানো ডিজাইন')}</h2><p className="mt-0.5 text-sm text-slate-500">{t('Changing the theme keeps your products, text and menus.', 'থিম বদলালেও পণ্য, লেখা ও মেনু অক্ষত থাকে।')}</p></div>
+                    <div className="flex flex-wrap gap-2">
+                        {canUndo && <Button variant="outline" size="sm" disabled={busy} onClick={() => setPending({ kind: 'undo' })}><RotateCcw size={14} className="mr-1.5" />{t('Undo Last Preset', 'আগের থিমে ফিরে যান')}</Button>}
+                        <Link href="/admin/appearance/storefront" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"><SlidersHorizontal size={14} />{t('Fine-tune', 'নিজের মতো সাজান')}</Link>
+                        <a href="/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"><ExternalLink size={14} />{t('Open store', 'দোকান দেখুন')}</a>
+                    </div>
                 </div>
-                {canUndo && <Button variant="outline" size="sm" disabled={busy} onClick={() => setPending({ kind: 'undo' })}><RotateCcw size={14} className="mr-1.5" />{t('Undo Last Preset', 'আগের থিমে ফিরে যান')}</Button>}
+            </section>
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('Filter by shop type', 'ব্যবসার ধরন দিয়ে বাছুন')}>
+                    {GROUPS.map(item => {
+                        const count = item.key === 'all' ? presets.length : presets.filter(preset => preset.group === item.key).length;
+                        return count > 0 && <button key={item.key} type="button" aria-pressed={group === item.key} onClick={() => setGroup(item.key)} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${group === item.key ? 'border-[#0B3B2E] bg-[#0B3B2E] text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'}`}>{t(item.en, item.bn)} <span className="opacity-70">{count}</span></button>;
+                    })}
+                </div>
+                <label className="relative block w-full lg:w-72"><span className="sr-only">{t('Search themes', 'থিম খুঁজুন')}</span><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('Search by product, e.g. watch', 'পণ্য লিখে খুঁজুন, যেমন ঘড়ি')} className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-[#0B3B2E] focus:outline-none focus:ring-2 focus:ring-[#0B3B2E]/20" /></label>
             </div>
             {!pending && Object.keys(errors).length > 0 && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{Object.entries(errors).map(([key, message]) => <p key={key}>{message}</p>)}</div>}
             <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
-                {presets.map(preset => <article key={preset.id} className={`flex flex-col rounded-2xl border bg-white p-4 shadow-sm transition-shadow hover:shadow-md ${activePreset === preset.id ? 'border-emerald-400 ring-1 ring-emerald-200' : 'border-slate-200'}`}>
-                    <StorefrontPreview preset={preset} storeName={currentStoreName} logoUrl={currentLogoUrl} t={t} />
+                {visible.map(preset => <article key={preset.id} className={`flex flex-col rounded-2xl border bg-white p-4 shadow-sm transition-shadow hover:shadow-md ${activePreset === preset.id ? 'border-emerald-400 ring-1 ring-emerald-200' : 'border-slate-200'}`}>
+                    <button type="button" onClick={() => setLiveId(preset.id)} aria-label={t(`Live preview: ${preset.name.en}`, `লাইভ প্রিভিউ: ${preset.name.bn}`)} className="group relative block w-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B3B2E]">
+                        <PresetPreview preset={preset} storeName={currentStoreName} logoUrl={currentLogoUrl} samples={samples.products} t={t} />
+                        <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 shadow-lg ring-1 ring-slate-900/10 transition-transform group-hover:scale-105"><MonitorSmartphone size={14} />{t('See on my store', 'আমার দোকানে দেখুন')}</span>
+                    </button>
                     <div className="mt-4 flex items-start justify-between gap-2"><h3 className="font-bold text-slate-900">{preset.name[language]}</h3>{activePreset === preset.id && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-800"><Check size={12} />{t('Active', 'সক্রিয়')}</span>}</div>
                     <p className="mt-1 min-h-10 text-sm text-slate-500">{preset.tagline[language]}</p>
                     <div className="mt-3 flex items-center gap-1.5" aria-label={t('Theme colors', 'থিমের Color')}>{preset.swatch_colors.map((color, i) => <span key={`${color}-${i}`} title={color} className="h-5 w-5 rounded-full border border-black/10" style={{ backgroundColor: color }} />)}</div>
-                    <div className="mt-3 flex flex-wrap gap-1.5">{[aspectLabel(preset, t), `${preset.product_card.desktop_columns} ${t('Cols', 'কলাম')}`, headerLabel(preset, t)].map(label => <span key={label} className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600">{label}</span>)}</div>
+                    <div className="mt-3 flex flex-wrap gap-1.5">{[aspectLabel(preset, t), `${preset.product_card.desktop_columns} ${t('Cols', 'কলাম')}`, styleLabel(preset.homepage.hero_layout, t), styleLabel(preset.homepage.category_layout, t)].map(label => <span key={label} className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600">{label}</span>)}</div>
                     <div className="mt-4"><p className="mb-1.5 text-xs font-semibold text-slate-500">{t('Best for', 'উপযোগী')}</p><div className="flex flex-wrap gap-1.5">{preset.best_for[language].map(item => <span key={item} className="rounded-full border border-slate-200 px-2 py-0.5 text-xs text-slate-600">{item}</span>)}</div></div>
                     <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
                         <Button variant="outline" size="sm" disabled={busy} onClick={() => setPending({ kind: 'details', preset })} className="w-full"><Eye size={14} className="mr-1.5 shrink-0" />{t('Preview Details', 'Preview বিস্তারিত')}</Button>
@@ -142,15 +131,17 @@ export default function Presets({ presets, activePreset, canUndo, currentStoreNa
                     </div>
                 </article>)}
             </div>
+            {visible.length === 0 && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center"><p className="text-sm text-slate-600">{t('No theme matches this search.', 'এই খোঁজে কোনো থিম পাওয়া যায়নি।')}</p><Button variant="outline" size="sm" className="mt-3" onClick={() => { setQuery(''); setGroup('all'); }}>{t('Show all themes', 'সব থিম দেখান')}</Button></div>}
         </div>
+        {livePreset && !pending && <PresetLivePreview preset={livePreset} pages={samples.pages} active={activePreset === livePreset.id} language={language} t={t} onStep={stepLive} onClose={() => setLiveId(null)} onApply={() => { setLiveId(null); setPending({ kind: 'apply', preset: livePreset }); }} />}
         {pending && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="preset-dialog-title" tabIndex={-1} className={`max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-white p-5 shadow-xl sm:p-6 ${pending.kind === 'details' ? 'max-w-2xl' : 'max-w-md'}`}>
             {pending.kind === 'details' ? <>
                 <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-wider text-indigo-700">{t('Theme preview', 'থিম preview')}</p><h2 id="preset-dialog-title" className="mt-1 text-xl font-bold text-slate-900">{pending.preset.name[language]}</h2><p className="mt-1 text-sm text-slate-500">{pending.preset.tagline[language]}</p></div><button type="button" onClick={() => setPending(null)} aria-label={t('Close', 'বন্ধ করুন')} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"><X size={18} /></button></div>
-                <div className="mt-4 grid gap-5 sm:grid-cols-2"><StorefrontPreview preset={pending.preset} storeName={currentStoreName} logoUrl={currentLogoUrl} t={t} /><div><h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900"><LayoutGrid size={16} />{t('Layout details', 'বিন্যাসের বিস্তারিত')}</h3><dl className="mt-2 space-y-2 text-xs text-slate-600">{[[t('Hero Layout', 'হিরো লেআউট'), styleLabel(pending.preset.homepage.hero_layout, t)], [t('Card Variant', 'কার্ডের ধরন'), styleLabel(pending.preset.product_card.card_variant, t)], [t('Shop Layout', 'শপ লেআউট'), styleLabel(pending.preset.product_checkout.shop.shop_layout, t)], [t('Product Layout', 'পণ্য লেআউট'), styleLabel(pending.preset.product_checkout.product_detail.detail_layout, t)], [t('Checkout Layout', 'চেকআউট লেআউট'), styleLabel(pending.preset.product_checkout.checkout.checkout_layout, t)], [t('Header', 'হেডার'), headerLabel(pending.preset, t)], [t('Sticky header', 'স্টিকি হেডার'), pending.preset.header.sticky_enabled ? t('On', 'চালু') : t('Off', 'বন্ধ')], [t('Product image', 'পণ্যের ছবি'), aspectLabel(pending.preset, t)], [t('Desktop / mobile columns', 'ডেস্কটপ / মোবাইল কলাম'), `${pending.preset.product_card.desktop_columns} / ${pending.preset.product_card.mobile_columns}`], [t('Card style', 'কার্ড স্টাইল'), styleLabel(pending.preset.product_card.card_style, t)], [t('Button style', 'বাটন স্টাইল'), `${styleLabel(pending.preset.product_card.button_style, t)} · ${styleLabel(pending.preset.product_card.button_mode, t)}`], [t('Footer columns', 'ফুটার কলাম'), String(pending.preset.footer.columns_count)], [t('Font', 'ফন্ট'), pending.preset.theme.font_family]].map(([label, value]) => <div key={label} className="flex justify-between gap-3 border-b border-slate-100 pb-1"><dt>{label}</dt><dd className="text-right font-medium text-slate-800">{value}</dd></div>)}</dl></div></div>
+                <div className="mt-4 grid gap-5 sm:grid-cols-2"><PresetPreview preset={pending.preset} storeName={currentStoreName} logoUrl={currentLogoUrl} samples={samples.products} t={t} /><div><h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900"><LayoutGrid size={16} />{t('Layout details', 'বিন্যাসের বিস্তারিত')}</h3><dl className="mt-2 space-y-2 text-xs text-slate-600">{[[t('Hero Layout', 'হিরো লেআউট'), styleLabel(pending.preset.homepage.hero_layout, t)], [t('Categories', 'ক্যাটাগরি'), styleLabel(pending.preset.homepage.category_layout, t)], [t('Card Variant', 'কার্ডের ধরন'), styleLabel(pending.preset.product_card.card_variant, t)], [t('Shop Layout', 'শপ লেআউট'), styleLabel(pending.preset.product_checkout.shop.shop_layout, t)], [t('Product Layout', 'পণ্য লেআউট'), styleLabel(pending.preset.product_checkout.product_detail.detail_layout, t)], [t('Checkout Layout', 'চেকআউট লেআউট'), styleLabel(pending.preset.product_checkout.checkout.checkout_layout, t)], [t('Header', 'হেডার'), headerLabel(pending.preset, t)], [t('Sticky header', 'স্টিকি হেডার'), pending.preset.header.sticky_enabled ? t('On', 'চালু') : t('Off', 'বন্ধ')], [t('Product image', 'পণ্যের ছবি'), aspectLabel(pending.preset, t)], [t('Desktop / mobile columns', 'ডেস্কটপ / মোবাইল কলাম'), `${pending.preset.product_card.desktop_columns} / ${pending.preset.product_card.mobile_columns}`], [t('Card style', 'কার্ড স্টাইল'), styleLabel(pending.preset.product_card.card_style, t)], [t('Button style', 'বাটন স্টাইল'), `${styleLabel(pending.preset.product_card.button_style, t)} · ${styleLabel(pending.preset.product_card.button_mode, t)}`], [t('Footer columns', 'ফুটার কলাম'), String(pending.preset.footer.columns_count)], [t('Font', 'ফন্ট'), pending.preset.theme.font_family]].map(([label, value]) => <div key={label} className="flex justify-between gap-3 border-b border-slate-100 pb-1"><dt>{label}</dt><dd className="text-right font-medium text-slate-800">{value}</dd></div>)}</dl></div></div>
                 <h3 className="mt-5 text-sm font-semibold text-slate-900">{t('Full color palette', 'সম্পূর্ণ Color Palette')}</h3><div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">{Object.entries(pending.preset.storefront_colors).map(([name, color]) => <div key={name} className="flex min-w-0 items-center gap-2 rounded-lg border border-slate-100 p-1.5"><span className="h-7 w-7 shrink-0 rounded-md border border-black/10" style={{ backgroundColor: color }} /><span className="min-w-0"><span className="block truncate text-xs font-medium capitalize text-slate-700">{name.replaceAll('-', ' ')}</span><span className="block text-[10px] uppercase text-slate-500">{color}</span></span></div>)}</div>
                 <div className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900"><strong>{t('Your content stays yours.', 'আপনার content অক্ষত থাকবে।')}</strong> {t('Products, logo, menus, custom text and campaign pages are not replaced. Homepage section order changes, not its text or visibility.', 'পণ্য, Logo, Menu, নিজের লেখা ও campaign page বদলানো হয় না। হোমপেজ section-এর লেখা বা দৃশ্যমানতা নয়, শুধু ক্রম বদলায়।')}</div>
                 <p className="mt-3 text-xs text-slate-500">{t('Preview is illustrative, not a live storefront.', 'এটি নমুনা preview, লাইভ storefront নয়।')}</p>
-                <div className="mt-5 flex justify-end gap-2"><Button variant="outline" onClick={() => setPending(null)}>{t('Close', 'বন্ধ করুন')}</Button><Button variant="accent" onClick={() => setPending({ kind: 'apply', preset: pending.preset })}>{t('Apply Theme', 'থিম প্রয়োগ করুন')}</Button></div>
+                <div className="mt-5 flex justify-end gap-2"><Button variant="outline" onClick={() => { setLiveId(pending.preset.id); setPending(null); }}><MonitorSmartphone size={15} className="mr-1.5" />{t('See on my store', 'আমার দোকানে দেখুন')}</Button><Button variant="accent" onClick={() => setPending({ kind: 'apply', preset: pending.preset })}>{t('Apply Theme', 'থিম প্রয়োগ করুন')}</Button></div>
             </> : <><h2 id="preset-dialog-title" className="font-semibold text-slate-900">{pending.kind === 'apply' ? t('Apply this theme?', 'এই থিম প্রয়োগ করবেন?') : t('Restore the previous theme?', 'আগের থিম ফিরিয়ে আনবেন?')}</h2>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{pending.kind === 'apply' ? t(`Apply ${pending.preset.name.en}? Your current visual settings will be saved for one undo. Applying another preset replaces that undo snapshot.`, `${pending.preset.name.bn} প্রয়োগ করবেন? বর্তমান visual settings একবার ফেরানোর জন্য সংরক্ষিত হবে। আরেকটি preset প্রয়োগ করলে সেই snapshot বদলে যাবে।`) : t('Your current visual settings will be replaced with the previous snapshot, including any changes made since the last preset.', 'বর্তমান visual settings আগের snapshot-এ ফিরে যাবে; শেষ preset-এর পরের পরিবর্তনগুলোও প্রতিস্থাপিত হবে।')}</p>
                 {Object.keys(errors).length > 0 && <div role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{Object.entries(errors).map(([key, message]) => <p key={key}>{message}</p>)}</div>}

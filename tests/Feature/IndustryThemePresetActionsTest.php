@@ -13,8 +13,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-test('all six presets provide valid sanitized design options and accessible button contrast', function () {
-    expect(IndustryThemePresets::ids())->toBe(['velure_fashion', 'techpulse_gadgets', 'silicon_pc', 'freshmart_grocery', 'bloom_cosmetics', 'bazaar_cod'])
+test('all presets provide valid sanitized design options and accessible button contrast', function () {
+    expect(IndustryThemePresets::ids())->toBe(['velure_fashion', 'techpulse_gadgets', 'silicon_pc', 'freshmart_grocery', 'bloom_cosmetics', 'bazaar_cod', 'noir_jewelry', 'nordic_home', 'playbox_kids', 'bookhaven_stationery', 'medicare_health', 'apex_sports'])
         ->and(IndustryThemePresets::find('not-a-theme'))->toBeNull();
     $settings = app(SettingsService::class);
     $luminance = static function (string $hex): float {
@@ -31,6 +31,20 @@ test('all six presets provide valid sanitized design options and accessible butt
             $a = $luminance($preset['storefront_colors'][$key]);
             $b = $luminance($preset['storefront_colors']['cta-text']);
             expect((max($a, $b) + 0.05) / (min($a, $b) + 0.05))->toBeGreaterThanOrEqual(4.5);
+        }
+        $c = $preset['storefront_colors'];
+        $header = $preset['header'];
+        $footer = $preset['footer']['colors'];
+        foreach ([
+            [$c['ink'], $c['surface']], [$c['body'], $c['page']], [$c['heading'], $c['page']],
+            [$header['colors']['text_color'], $header['colors']['bg_color']],
+            [$header['colors']['nav_text_color'], $header['colors']['nav_bg_color']],
+            [$header['announcement']['text_color'], $header['announcement']['bg_color']],
+            [$footer['text_color'], $footer['bg_color']],
+        ] as [$text, $background]) {
+            $a = $luminance($text);
+            $b = $luminance($background);
+            expect((max($a, $b) + 0.05) / (min($a, $b) + 0.05))->toBeGreaterThanOrEqual(4.5, "{$preset['id']}: {$text} on {$background}");
         }
         expect($preset['name'])->toHaveKeys(['en', 'bn'])->and($preset['best_for']['en'])->not->toBeEmpty()
             ->and($preset['product_card']['button_mode'])->toBe('both')
@@ -154,6 +168,12 @@ test('all preset layout identities preserve merchant text and undo restores the 
         'freshmart_grocery' => ['sidebar_mega_hero', 'grid_cards', 'asymmetric_showcase', 'grocery_quick_qty', 'left_sidebar', 'split_gallery', 'two_column_classic'],
         'bloom_cosmetics' => ['boxed_slider', 'circle_story', 'asymmetric_showcase', 'editorial_minimal', 'top_filter_bar', 'editorial_stacked', 'two_column_classic'],
         'bazaar_cod' => ['compact_flash_hero', 'icon_pills', 'full_strip', 'bazaar_express', 'top_filter_bar', 'split_gallery', 'two_column_classic'],
+        'noir_jewelry' => ['full_cover', 'tall_lookbook', 'asymmetric_showcase', 'editorial_minimal', 'top_filter_bar', 'editorial_stacked', 'two_column_classic'],
+        'nordic_home' => ['full_cover', 'mosaic_tiles', 'dual_split', 'classic', 'left_sidebar', 'split_gallery', 'two_column_classic'],
+        'playbox_kids' => ['bento_split', 'circle_story', 'three_column_mini', 'classic', 'top_filter_bar', 'split_gallery', 'express_single_column'],
+        'bookhaven_stationery' => ['boxed_slider', 'icon_pills', 'dual_split', 'classic', 'left_sidebar', 'split_gallery', 'compact_boxed'],
+        'medicare_health' => ['sidebar_mega_hero', 'icon_pills', 'three_column_mini', 'grocery_quick_qty', 'left_sidebar', 'spec_first_wide', 'express_single_column'],
+        'apex_sports' => ['full_cover', 'mosaic_tiles', 'full_strip', 'bazaar_express', 'top_filter_bar', 'split_gallery', 'two_column_classic'],
     ];
     $settings = app(SettingsService::class);
     $home = $settings->getHomepageConfig();
