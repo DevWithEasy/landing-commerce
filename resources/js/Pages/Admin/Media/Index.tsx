@@ -2,8 +2,6 @@ import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { formatAdminDate } from '@/Shared/i18n/adminDate';
 import { Head, router, usePage } from '@inertiajs/react';
 import {
-    Check,
-    Copy,
     ImagePlus,
     Images,
     Layers,
@@ -19,6 +17,7 @@ import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { Button } from '@/Shared/Button';
 import { Pagination } from '@/Shared/Pagination';
 import { SafeImage } from '@/Shared/SafeImage';
+import { MediaDetails } from './MediaDetails';
 import type { MediaIndexProps, MediaLibraryItem } from '@/types';
 
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -48,8 +47,14 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
     const [isUploading, setIsUploading] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [isDragging, setIsDragging] = useState(false);
-    const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-    const deleteDialog = useAdminDialogFocus(isDeleteOpen, () => { if (!isDeleting) setIsDeleteOpen(false); });
+    const [deleteKeys, setDeleteKeys] = useState<string[]>([]);
+    const isDeleteOpen = deleteKeys.length > 0;
+    const deleteDialog = useAdminDialogFocus(isDeleteOpen, () => { if (!isDeleting) setDeleteKeys([]); });
+    const [detailKey, setDetailKey] = useState<string | null>(null);
+    const detailIndex = media.data.findIndex((item) => item.key === detailKey);
+    const detail = detailIndex >= 0 ? media.data[detailIndex] : null;
+    const previousItem = media.data[detailIndex - 1];
+    const nextItem = media.data[detailIndex + 1];
     const [copiedKey, setCopiedKey] = useState<string | null>(null);
     const [uploadError, setUploadError] = useState<
         { kind: 'limit' | 'type' | 'failed' } | { kind: 'size'; filename: string } | { kind: 'server'; message: string } | null
@@ -67,6 +72,14 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
     useEffect(() => {
         setSelected([]);
     }, [media.current_page]);
+
+    const typeLabel = (item: MediaLibraryItem) =>
+        item.source === 'combo' || item.media_type === 'combo' ? (bn ? 'কম্বো ছবি' : 'Combo Image')
+        : item.media_type === 'gallery' ? (bn ? 'গ্যালারির ছবি' : 'Gallery Image')
+        : item.source === 'product' || item.media_type === 'product' ? (bn ? 'পণ্যের ছবি' : 'Product Image')
+        : (bn ? 'লাইব্রেরি' : 'Library');
+    const sourceLabel = (item: MediaLibraryItem) =>
+        bn && item.source === 'library' && item.source_label === 'Media Library' ? 'মিডিয়া লাইব্রেরি' : item.source_label;
 
     const toggleSelected = (key: string) => {
         setSelected((current) =>
@@ -179,17 +192,18 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
     };
 
     const deleteSelected = () => {
-        if (selected.length === 0) {
+        if (deleteKeys.length === 0) {
             return;
         }
 
         setIsDeleting(true);
         router.delete('/admin/media', {
-            data: { items: selected },
+            data: { items: deleteKeys },
             preserveScroll: true,
             onSuccess: () => {
-                setSelected([]);
-                setIsDeleteOpen(false);
+                setSelected((current) => current.filter((key) => !deleteKeys.includes(key)));
+                setDeleteKeys([]);
+                setDetailKey(null);
             },
             onFinish: () => {
                 setIsDeleting(false);
@@ -372,7 +386,7 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                                         variant="danger"
                                         size="sm"
                                         className="inline-flex items-center gap-1.5"
-                                        onClick={() => setIsDeleteOpen(true)}
+                                        onClick={() => setDeleteKeys(selected)}
                                     >
                                         <Trash2 className="h-3.5 w-3.5" />
                                         {bn ? "নির্বাচিত ছবি মুছুন" : "Delete Selected"}
@@ -393,113 +407,44 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                             </p>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3 lg:grid-cols-6 xl:grid-cols-8">
                             {media.data.map((item) => {
                                 const isSelected = selected.includes(item.key);
 
                                 return (
                                     <div
                                         key={item.key}
-                                        className={`group overflow-hidden rounded-xl border bg-white shadow-sm transition-shadow hover:shadow-md ${
+                                        className={`group relative aspect-square overflow-hidden rounded-xl border bg-gray-100 transition-shadow hover:shadow-md ${
                                             isSelected
-                                                ? 'border-primary-500 ring-2 ring-primary-500/30'
+                                                ? 'border-primary-500 ring-2 ring-primary-500/40'
                                                 : 'border-gray-200'
                                         }`}
                                     >
-                                        <div className="relative aspect-square bg-gray-100">
+                                        <button
+                                            type="button"
+                                            onClick={() => setDetailKey(item.key)}
+                                            aria-label={`${bn ? 'বিস্তারিত দেখুন' : 'View details'}: ${item.alt_text || item.name}`}
+                                            title={item.alt_text || sourceLabel(item)}
+                                            className="block h-full w-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
+                                        >
                                             <SafeImage
                                                 src={item.thumb_url}
-                                                alt={item.alt_text || item.name}
-                                                className="h-full w-full object-cover"
-                                                fallbackIcon={<ImagePlus className="h-8 w-8" />}
-                                                fallbackText={bn ? "ছবি পাওয়া যাচ্ছে না" : "Image unavailable"}
+                                                alt=""
+                                                loading="lazy"
+                                                className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                                                fallbackIcon={<ImagePlus className="h-6 w-6" />}
+                                                fallbackText={bn ? "ছবি পাওয়া যাচ্ছে না" : "Image unavailable"}
                                             />
-                                            <label className="absolute left-2 top-2 z-10 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-white/80 bg-white/90 shadow-sm backdrop-blur">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={isSelected}
-                                                    onChange={() => toggleSelected(item.key)}
-                                                    className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-                                                    aria-label={`${bn ? 'বাছুন' : 'Select'} ${item.name}`}
-                                                />
-                                            </label>
-                                            {item.is_primary && (
-                                                <span className="absolute right-2 top-2 rounded-full bg-primary-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white shadow-sm">
-                                                    {bn ? "প্রধান" : "Primary"}
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        <div className="p-3">
-                                            <div className="flex items-center gap-1.5">
-                                                <span
-                                                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-                                                        item.source === 'combo' || item.media_type === 'combo'
-                                                            ? 'bg-amber-50 text-amber-700'
-                                                            : item.media_type === 'gallery'
-                                                            ? 'bg-indigo-50 text-indigo-700'
-                                                            : item.source === 'product' || item.media_type === 'product'
-                                                            ? 'bg-blue-50 text-blue-700'
-                                                            : 'bg-emerald-50 text-emerald-700'
-                                                    }`}
-                                                >
-                                                    {item.source === 'combo' || item.media_type === 'combo'
-                                                        ? (bn ? 'কম্বো ছবি' : 'Combo Image')
-                                                        : item.media_type === 'gallery'
-                                                        ? (bn ? 'গ্যালারির ছবি' : 'Gallery Image')
-                                                        : item.source === 'product' || item.media_type === 'product'
-                                                        ? (bn ? 'পণ্যের ছবি' : 'Product Image')
-                                                        : (bn ? 'লাইব্রেরি' : 'Library')}
-                                                </span>
-                                                {item.created_at && (
-                                                    <span className="text-[10px] text-gray-400">
-                                                        {formatDate(item.created_at, bn)}
-                                                    </span>
-                                                )}
-                                            </div>
-
-                                            <p
-                                                className="mt-2 truncate text-xs font-semibold text-gray-900"
-                                                title={item.name}
-                                            >
-                                                {item.name}
-                                            </p>
-                                            <p
-                                                className="mt-0.5 truncate text-[11px] text-gray-500"
-                                                title={bn && item.source === 'library' && item.source_label === 'Media Library' ? 'মিডিয়া লাইব্রেরি' : item.source_label}
-                                            >
-                                                {bn && item.source === 'library' && item.source_label === 'Media Library' ? 'মিডিয়া লাইব্রেরি' : item.source_label}
-                                            </p>
-                                            <p
-                                                className="mt-0.5 truncate text-[10px] text-gray-400"
-                                                title={item.url}
-                                            >
-                                                {item.url}
-                                            </p>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => copyLink(item)}
-                                                className={`mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs font-medium transition-colors ${
-                                                    copiedKey === item.key
-                                                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                                                        : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
-                                                }`}
-                                                title={`${bn ? 'কপি করুন' : 'Copy'} ${item.url}`}
-                                            >
-                                                {copiedKey === item.key ? (
-                                                    <>
-                                                        <Check className="h-3.5 w-3.5" />
-                                                        {bn ? "কপি হয়েছে!" : "Copied!"}
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <Copy className="h-3.5 w-3.5" />
-                                                        {bn ? "লিংক কপি করুন" : "Copy Link"}
-                                                    </>
-                                                )}
-                                            </button>
-                                        </div>
+                                        </button>
+                                        <label className="absolute left-1.5 top-1.5 z-10 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-white/90 shadow-sm">
+                                            <input
+                                                type="checkbox"
+                                                checked={isSelected}
+                                                onChange={() => toggleSelected(item.key)}
+                                                className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                                                aria-label={`${bn ? 'বাছুন' : 'Select'} ${item.name}`}
+                                            />
+                                        </label>
                                     </div>
                                 );
                             })}
@@ -517,13 +462,29 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                 </div>
             </AdminLayout>
 
+            {detail && (
+                <MediaDetails
+                    item={detail}
+                    typeLabel={typeLabel(detail)}
+                    sourceLabel={sourceLabel(detail)}
+                    dateLabel={formatDate(detail.created_at, bn)}
+                    bn={bn}
+                    copied={copiedKey === detail.key}
+                    onCopy={() => copyLink(detail)}
+                    onDelete={() => setDeleteKeys([detail.key])}
+                    onClose={() => setDetailKey(null)}
+                    onPrevious={previousItem && (() => setDetailKey(previousItem.key))}
+                    onNext={nextItem && (() => setDetailKey(nextItem.key))}
+                />
+            )}
+
             {isDeleteOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
                     <div
                         className="absolute inset-0 bg-gray-900/50"
                         onClick={() => {
                             if (!isDeleting) {
-                                setIsDeleteOpen(false);
+                                setDeleteKeys([]);
                             }
                         }}
                     />
@@ -534,7 +495,7 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                             </div>
                             <div>
                                 <h3 id="media-delete-title" className="text-base font-semibold text-gray-900">
-                                    {bn ? `${number(selected.length)}টি ছবি মুছবেন?` : `Delete ${selected.length} ${selected.length === 1 ? 'image' : 'images'}?`}
+                                    {bn ? `${number(deleteKeys.length)}টি ছবি মুছবেন?` : `Delete ${deleteKeys.length} ${deleteKeys.length === 1 ? 'image' : 'images'}?`}
                                 </h3>
                                 <p className="mt-1 text-sm text-gray-500">
                                     {bn ? "নির্বাচিত ফাইলগুলো স্থায়ীভাবে মুছে যাবে। পণ্যের ছবিও তার গ্যালারি থেকে সরানো হবে এবং এই লিংক ব্যবহার করা ল্যান্ডিং পেজে ছবি আর দেখা যাবে না।" : "This permanently removes the selected files. Product images will also be removed from their product galleries, and any landing page using these links will no longer display them."}
@@ -545,7 +506,7 @@ export default function MediaIndex({ media, stats }: MediaIndexProps) {
                             <Button
                                 type="button"
                                 variant="secondary"
-                                onClick={() => setIsDeleteOpen(false)}
+                                onClick={() => setDeleteKeys([])}
                                 disabled={isDeleting}
                             >
                                 {bn ? "বাতিল" : "Cancel"}

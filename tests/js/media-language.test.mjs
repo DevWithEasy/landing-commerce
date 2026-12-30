@@ -15,7 +15,7 @@ const { createRoot } = await import('react-dom/client');
 const button = (text) => [...document.querySelectorAll('button')].find((el) => el.textContent.trim() === text);
 const reactProps = (el) => el[Object.keys(el).find((key) => key.startsWith('__reactProps$'))];
 const item = { key: 'library:7', source: 'library', media_type: 'library', name: 'Product Photo', source_label: 'Media Library', url: 'https://example.test/photo.png', thumb_url: 'https://example.test/photo.png', is_primary: true, created_at: '2026-01-02T12:00:00Z' };
-const page = { media: { data: [item], total: 1, per_page: 15, from: 1, to: 1, links: [], current_page: 1 }, stats: { total: 1, product: 0, gallery: 0, combo: 0, library: 1 } };
+const page = { media: { data: [item, { ...item, key: 'library:8', name: 'Second Photo' }], total: 2, per_page: 15, from: 1, to: 1, links: [], current_page: 1 }, stats: { total: 1, product: 0, gallery: 0, combo: 0, library: 1 } };
 
 test('media language updates errors and selection, preserving uploads, copy and delete payloads', async () => {
     globalThis.requests = []; let copied = '';
@@ -36,12 +36,23 @@ test('media language updates errors and selection, preserving uploads, copy and 
         const large = new dom.window.File([new Uint8Array(10 * 1024 * 1024 + 1)], 'large.png', { type: 'image/png' });
         await act(async () => triggerFile([large])); assert.match(document.querySelector('[role=alert]').textContent, /large.png/);
         assert.match(document.body.textContent, /মিডিয়া লাইব্রেরি/);
-        assert.match(document.body.textContent, /Product Photo/);
+        assert.doesNotMatch(document.body.textContent, /photo\.png|Product Photo/);
         await act(async () => triggerFile([new dom.window.File(['a'], 'valid.png', { type: 'image/png' })]));
         assert.equal(requests[0][0], 'post'); assert.equal(requests[0][1], '/admin/media');
         assert.equal(requests[0][2].get('images[]').name, 'valid.png');
         await act(async () => requests[0][3].onFinish());
+        await act(async () => document.querySelector('[aria-label="বিস্তারিত দেখুন: Product Photo"]').click());
+        const details = document.querySelector('[role=dialog]');
+        assert.match(details.textContent, /Product Photo/); assert.equal(details.querySelector('input').value, item.url);
         await act(async () => button('লিংক কপি করুন').click()); assert.equal(copied, item.url);
+        await act(async () => details.querySelector('[aria-label="পরের ছবি"]').click());
+        assert.match(document.querySelector('[role=dialog]').textContent, /Second Photo/);
+        await act(async () => button('এই ছবি মুছুন').click());
+        assert.match([...document.querySelectorAll('[role=dialog]')].at(-1).textContent, /১টি ছবি মুছবেন/);
+        await act(async () => [...[...document.querySelectorAll('[role=dialog]')].at(-1).querySelectorAll('button')].at(-1).click());
+        assert.deepEqual(requests.at(-1)[2].data, { items: ['library:8'] });
+        await act(async () => { requests.at(-1)[2].onSuccess(); requests.at(-1)[2].onFinish(); });
+        assert.equal(document.querySelector('[role=dialog]'), null);
         await act(async () => document.querySelector('[aria-label="বাছুন Product Photo"]').click());
         assert.match(document.body.textContent, /১টি নির্বাচিত/);
         await act(async () => button('নির্বাচিত ছবি মুছুন').click());
