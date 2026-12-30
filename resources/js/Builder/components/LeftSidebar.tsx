@@ -378,7 +378,7 @@ export function LeftSidebar({
                         </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto p-2.5 space-y-3">
+                    <div className="lc-panel-scroll flex-1 overflow-y-auto p-2.5 space-y-3">
                         <p className="rounded-md bg-primary-50/70 px-2 py-1.5 text-[10px] font-medium leading-snug text-primary-800">
                             {bn ? 'ব্লক বা সেকশন যোগ করতে ক্লিক করুন, অথবা পেজে টেনে আনুন। ব্লক নির্বাচন করলে তার লেখা ও ডিজাইন বদলাতে পারবেন।' : 'Click to add a block or section, or drag it onto the page. Select a block to edit its content and design.'}
                         </p>
@@ -434,7 +434,7 @@ export function LeftSidebar({
 
             {/* Mode 2: Navigator (Layers Tree) */}
             {panelMode === 'layers' && (
-                <div className="flex-1 overflow-y-auto p-3 space-y-1">
+                <div className="lc-panel-scroll flex-1 overflow-y-auto p-3 space-y-1">
                     {blocks.length === 0 ? (
                         <div className="text-center py-12 px-4 text-gray-400">
                             <Layers className="w-8 h-8 mx-auto mb-2 opacity-50" />

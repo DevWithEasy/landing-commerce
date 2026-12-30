@@ -228,7 +228,7 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                     </div>
 
                     {/* Navigation */}
-                    <div className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
+                    <div className="flex-1 px-4 py-6 space-y-1 overflow-y-auto lc-panel-scroll">
                         <div className="px-2 text-[11px] font-semibold uppercase tracking-wider text-emerald-200/70 mb-2">
                             {bn ? 'কমার্স মেনু' : 'Commerce Core'}
                         </div>

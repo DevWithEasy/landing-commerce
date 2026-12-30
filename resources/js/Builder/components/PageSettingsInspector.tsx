@@ -116,7 +116,7 @@ export function PageSettingsInspector({
                 </div>
             )}
 
-            <div className="flex-1 overflow-y-auto p-2 space-y-2">
+            <div className="lc-panel-scroll flex-1 overflow-y-auto p-2 space-y-2">
                 <ControlSection title={bn ? 'Typography' : 'Typography'} icon={Type} defaultOpen>
                     <p className="text-[10px] font-medium text-gray-500">{bn ? 'Font Family' : 'Font family'}</p>
                     <div className="space-y-1.5">

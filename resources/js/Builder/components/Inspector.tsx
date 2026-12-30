@@ -557,7 +557,7 @@ export function Inspector({
             </div>
 
             {/* Inspector Body */}
-            <div className="flex-1 space-y-3 overflow-y-auto bg-white p-3" role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${activeTab}`}>
+            <div className="lc-panel-scroll flex-1 space-y-3 overflow-y-auto bg-white p-3" role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${activeTab}`}>
                 {activeTab === 'content' && (
                     <div className="space-y-3">
                         <ResponsiveDeviceBar viewport={viewport} onChange={setViewport} label={bn ? 'প্রিভিউ' : 'Preview'} />
