@@ -510,8 +510,8 @@ export default function CheckoutShow({
                 <meta name="robots" content="noindex, nofollow" />
             </Head>
 
-            <div className="bg-page py-8 px-4 sm:px-6 lg:px-8">
-                <div data-checkout-layout={checkoutLayout} className={isExpress ? 'max-w-2xl mx-auto' : isCompact ? 'max-w-5xl mx-auto bg-surface/80 sm:rounded-2xl sm:border sm:border-line sm:p-6 shadow-xs' : 'max-w-7xl mx-auto'}>
+            <div className="bg-page py-8">
+                <div data-checkout-layout={checkoutLayout} className={isExpress ? 'max-w-2xl mx-auto px-4' : isCompact ? 'max-w-5xl mx-auto px-4 bg-surface/80 sm:rounded-2xl sm:border sm:border-line sm:p-6 shadow-xs' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'}>
                 {/* Top Header & 3-Step Progress Stepper */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-7">
                     <div>
@@ -834,7 +834,7 @@ export default function CheckoutShow({
                         </div>
 
                         {/* Right Column: Order Summary, Place Order Button & Return Policies */}
-                        <div data-checkout-summary-column className={`${isExpress ? 'w-full order-1' : isCompact ? 'lg:col-span-5 lg:sticky lg:top-4' : 'lg:col-span-4 lg:sticky lg:top-4'} space-y-5`}>
+                        <div data-checkout-summary-column className={`${isExpress ? 'w-full order-1' : isCompact ? 'lg:col-span-5 lg:sticky lg:top-32' : 'lg:col-span-4 lg:sticky lg:top-32'} space-y-5`}>
                         {/* One summary instance shared across all layouts */}
                         <SummaryContainer open={isExpress ? true : undefined} className={`bg-surface rounded-xl border border-line/80 ${isCompact ? 'p-4' : 'p-6'}`}>
                             {isExpress ? (

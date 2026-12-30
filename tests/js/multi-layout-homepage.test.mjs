@@ -44,6 +44,18 @@ test('homepage renders layout families, keeps safe fallback and lazy category lo
  } finally {globalThis.fetch=oldFetch;await act(async()=>root.unmount());}
 });
 
+test('hero without its own image shows distinct product photos',async()=>{
+ const root=createRoot(document.getElementById('root'));
+ const product=(id,url,extra=[])=>({id,title:`Product ${id}`,slug:`product-${id}`,regular_price:100,sale_price:null,variants:[],primary_image:{url},images:[{url},...extra.map(url=>({url}))]});
+ const photos=()=>[...document.querySelectorAll('[data-hero-products] img')].map(img=>img.getAttribute('src'));
+ const only={...home,sections:home.sections.map(s=>({...s,enabled:s.key==='hero_slider'}))};
+ try {
+  await render(root,only,{newArrivals:[product(1,'/a.jpg',['/b.jpg']),product(2,'/a.jpg'),product(3,'/c.jpg'),product(4,'javascript:alert(1)')]});
+  assert.deepEqual(photos(),['/a.jpg','/c.jpg','/b.jpg']);
+  await render(root,only,{newArrivals:[]});assert.deepEqual(photos(),[]);assert.match(document.body.textContent,/Modern Fashion/);
+ } finally {await act(async()=>root.unmount());}
+});
+
 test('bilingual homepage layout selectors update state and schematic preview',async()=>{
  const root=createRoot(document.getElementById('root'));const t=(en,bn)=>bn;let current=home;
  const draw=async()=>act(async()=>root.render(React.createElement(React.Fragment,null,React.createElement(HomepageControls,{value:current,onChange:v=>{current=v},t,bn:true}),React.createElement(HomepagePreview,{config:current,t}))));

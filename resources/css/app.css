@@ -135,6 +135,58 @@ select:not([multiple]):not([size]) {
     }
 }
 
+/* Storefront surfaces: depth comes from the store's own brand colour, so every admin theme keeps its identity. */
+.sf-brand-panel {
+    background-image:
+        radial-gradient(60rem 30rem at 100% 0%, color-mix(in srgb, var(--color-brand) 86%, #ffffff) 0%, transparent 60%),
+        radial-gradient(48rem 28rem at 0% 120%, color-mix(in srgb, var(--color-brand) 68%, #000000) 0%, transparent 62%);
+}
+
+.sf-card {
+    transition: transform 250ms ease, box-shadow 250ms ease, border-color 250ms ease;
+}
+
+.sf-cta {
+    transition: transform 150ms ease, filter 150ms ease, background-color 150ms ease;
+}
+
+.sf-cta:not(:disabled):active {
+    transform: scale(0.98);
+}
+
+@media (hover: hover) {
+    .sf-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 18px 36px -18px color-mix(in srgb, var(--color-ink) 32%, transparent);
+    }
+
+    .sf-cta:not(:disabled):hover {
+        filter: brightness(0.93);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sf-card,
+    .sf-cta {
+        transition: none;
+    }
+
+    .sf-card:hover,
+    .sf-cta:active {
+        transform: none;
+    }
+}
+
+.sf-scroll-x {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+}
+
+.sf-scroll-x::-webkit-scrollbar {
+    display: none;
+}
+
 /* Page builder image carousel (public Blade renderer) */
 .lc-carousel-track {
     display: flex;

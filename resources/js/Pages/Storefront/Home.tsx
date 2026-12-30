@@ -59,7 +59,7 @@ export default function Home({
     const section = (key: HomepageSectionKey) => homeConfig?.sections.find(item => item.key === key);
     const enabled = (key: HomepageSectionKey, legacy: boolean) => homeConfig ? (section(key)?.enabled ?? false) : legacy;
     const headingStyle = homeConfig?.section_heading_style ?? 'classic';
-    const headingClass = headingStyle === 'centered' ? 'flex flex-col items-center gap-3 border-b border-line pb-4 text-center mb-6' : headingStyle === 'accent_bar' ? 'flex items-center justify-between gap-4 border-l-4 border-highlight pl-4 mb-6' : 'flex items-center justify-between mb-6 gap-4';
+    const headingClass = headingStyle === 'centered' ? 'flex flex-col items-center gap-3 text-center mb-7 sm:mb-9' : headingStyle === 'accent_bar' ? 'flex items-center justify-between gap-4 border-l-4 border-highlight pl-4 mb-7' : 'flex items-end justify-between mb-7 gap-4';
     const categoryEnabled = enabled('category_sections', sectionsConfig.category_sections_enabled);
     const customHeading = (key: HomepageSectionKey) => {
         const item = section(key);
@@ -168,7 +168,7 @@ export default function Home({
             {/* 1. Hero Slider Section */}
             {enabled('hero_slider', sectionsConfig.hero_slider_enabled) && (
                 <section>
-                    <HeroSlider sliders={sliders} theme={theme} defaultHero={defaultHero} layout={homeConfig?.hero_layout ?? 'boxed_slider'} categories={categories} promoBanners={promoBanners} />
+                    <HeroSlider sliders={sliders} theme={theme} defaultHero={defaultHero} layout={homeConfig?.hero_layout ?? 'boxed_slider'} categories={categories} promoBanners={promoBanners} products={newArrivals} />
                 </section>
             )}
 
@@ -216,10 +216,10 @@ export default function Home({
         new_arrivals: <>
             {/* 3. New Arrivals Section */}
             {enabled('new_arrivals', sectionsConfig.new_arrivals_enabled) && newArrivals.length > 0 && (
-                <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
                     <div className={headingClass}>
                         <div>
-                            <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
+                            <h2 className="text-2xl sm:text-[2rem] font-serif font-bold text-ink tracking-tight leading-tight text-balance">
                                 {section('new_arrivals')?.title || 'New Arrivals'}
                             </h2>
                             {homeConfig && section('new_arrivals')?.subtitle && (
@@ -228,7 +228,7 @@ export default function Home({
                         </div>
                         {(section('new_arrivals')?.view_all_label || (!homeConfig && 'View All')) && (<Link
                             href="/shop?sort=latest"
-                            className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-stone-700 hover:text-price transition shrink-0"
+                            className="group/link inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs sm:text-sm font-semibold text-ink hover:border-current hover:text-price transition shrink-0"
                         >
                             <span>{section('new_arrivals')?.view_all_label || 'View All'}</span>
                             <ArrowRight className="w-4 h-4" />
@@ -256,11 +256,11 @@ export default function Home({
                         return (
                             <section
                                 key={catSection.id}
-                                className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8"
+                                className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12"
                             >
                                 <div className={headingClass}>
                                     <div>
-                                        <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
+                                        <h2 className="text-2xl sm:text-[2rem] font-serif font-bold text-ink tracking-tight leading-tight text-balance">
                                             {catSection.name}
                                         </h2>
                                         {catSection.description && (
@@ -271,7 +271,7 @@ export default function Home({
                                     </div>
                                     {(section('category_sections')?.view_all_label || (!homeConfig && 'View All')) && (<Link
                                         href={`/category/${catSection.slug}`}
-                                        className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-stone-700 hover:text-price transition shrink-0"
+                                        className="group/link inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs sm:text-sm font-semibold text-ink hover:border-current hover:text-price transition shrink-0"
                                     >
                                         <span>{section('category_sections')?.view_all_label || 'View All'}</span>
                                         <ArrowRight className="w-4 h-4" />
@@ -297,9 +297,9 @@ export default function Home({
 
                     {/* 4.b Others Product Section (renders at the very end of category streams) */}
                     {!homeConfig && pendingCategoryIds.length === 0 && otherProducts.length > 0 && (
-                        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
                             <div className="flex items-center justify-between mb-6">
-                                <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
+                                <h2 className="text-2xl sm:text-[2rem] font-serif font-bold text-ink tracking-tight leading-tight text-balance">
                                     {section('other_products')?.title || 'Others Product'}
                                 </h2>
                                 {(section('other_products')?.view_all_label || (!homeConfig && 'View All')) && (<Link
@@ -326,10 +326,10 @@ export default function Home({
         other_products: <>
             {/* If category sections disabled but uncategorized products exist */}
             {enabled('other_products', !sectionsConfig.category_sections_enabled) && (homeConfig || !categoryEnabled) && !waitForCategories && otherProducts.length > 0 && (
-                <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
                     <div className={headingClass}>
                         <div>
-                            <h2 className="text-2xl sm:text-[28px] font-serif font-bold text-ink tracking-tight">
+                            <h2 className="text-2xl sm:text-[2rem] font-serif font-bold text-ink tracking-tight leading-tight text-balance">
                                 {section('other_products')?.title || 'Others Product'}
                             </h2>
                             {homeConfig && section('other_products')?.subtitle && (
@@ -338,7 +338,7 @@ export default function Home({
                         </div>
                         {(section('other_products')?.view_all_label || (!homeConfig && 'View All')) && (<Link
                             href="/shop"
-                            className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-stone-700 hover:text-price transition shrink-0"
+                            className="group/link inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs sm:text-sm font-semibold text-ink hover:border-current hover:text-price transition shrink-0"
                         >
                             <span>{section('other_products')?.view_all_label || 'View All'}</span>
                             <ArrowRight className="w-4 h-4" />
@@ -360,10 +360,10 @@ export default function Home({
             {/* 5. Dual Promo Banners (Seasonal Sale + Combo Deals) */}
             {enabled('promo_banners', promoBanners?.enabled ?? true) && homeConfig?.promo_layout && homeConfig.promo_layout !== 'dual_split' && <PromoLayouts layout={homeConfig.promo_layout} promo={promoBanners} />}
             {enabled('promo_banners', promoBanners?.enabled ?? true) && (!homeConfig?.promo_layout || homeConfig.promo_layout === 'dual_split') && (
-                <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                         {/* Left: Deep Forest Green Seasonal Sale (no gradient) */}
-                        <div className="rounded-xl bg-brand text-brand-text p-7 sm:p-9 flex items-center justify-between gap-4 min-h-[190px] relative overflow-hidden">
+                        <div className="sf-brand-panel bg-brand rounded-2xl text-brand-text p-7 sm:p-10 flex items-center justify-between gap-4 min-h-[190px] relative overflow-hidden">
                             <div className="relative z-10 max-w-xs">
                                 {(promoBanners?.seasonal.badge ?? 'SEASONAL SALE') && (
                                     <span className="text-[11px] font-semibold uppercase tracking-[0.18em] opacity-80">
@@ -401,7 +401,7 @@ export default function Home({
                         </div>
 
                         {/* Right: Warm Sand Combo Deals */}
-                        <div className="rounded-xl bg-soft border border-line/80 p-7 sm:p-9 flex items-center justify-between gap-4 min-h-[190px] relative overflow-hidden">
+                        <div className="rounded-2xl bg-soft border border-line/80 p-7 sm:p-10 flex items-center justify-between gap-4 min-h-[190px] relative overflow-hidden">
                             <div className="relative z-10 max-w-xs">
                                 <h3 className="text-2xl sm:text-3xl font-serif font-bold text-ink leading-tight">
                                     {promoBanners?.combo.title || 'Combo Deals'}

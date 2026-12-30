@@ -150,8 +150,8 @@ export default function CartPage({
             </Head>
 
             {/* Breadcrumb */}
-            <div className="bg-surface border-b border-line/80 py-3.5 px-4">
-                <div className="max-w-7xl mx-auto flex items-center gap-2 text-xs text-muted">
+            <div className="bg-surface border-b border-line/80 py-3.5">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-2 text-xs text-muted">
                     <Link href="/" className="hover:text-heading transition">
                         {t('Home')}
                     </Link>
@@ -347,7 +347,7 @@ export default function CartPage({
 
                         {/* Right Col: Order Summary Box */}
                         <div className="lg:col-span-1">
-                            <div className="bg-surface rounded-xl border border-line/80 p-6 sticky top-24 space-y-5">
+                            <div className="bg-surface rounded-xl border border-line/80 p-6 sticky top-32 space-y-5">
                                 <h3 className="text-lg font-serif font-bold text-heading border-b border-stone-100 pb-4">
                                     {t('Order Summary')}
                                 </h3>

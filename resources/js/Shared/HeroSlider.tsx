@@ -1,7 +1,9 @@
 import { Link } from '@inertiajs/react';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import type { Category, DefaultHeroConfig, PromoBannersConfig, Slider } from '@/types';
+import type { Category, DefaultHeroConfig, Product, PromoBannersConfig, Slider } from '@/types';
+import { formatBdt } from '@/Shared/Storefront/formatBdt';
+import { pickDisplayVariant, resolveProductImageUrl, resolveProductPrice } from '@/Shared/Storefront/productPricing';
 import { safeStorefrontImage, safeStorefrontUrl } from '@/Shared/Storefront/safeLinks';
 import type { HeroLayoutVariant, StorefrontTheme } from '@/types/storefront';
 
@@ -12,6 +14,52 @@ interface HeroSliderProps {
     layout?: HeroLayoutVariant;
     categories?: Category[];
     promoBanners?: PromoBannersConfig;
+    products?: Product[];
+}
+
+interface HeroPick {
+    product: Product;
+    image: string;
+}
+
+/** Up to three different photos of products on sale now, each product first contributing its main photo. */
+function heroPicks(products: Product[]): HeroPick[] {
+    const picks: HeroPick[] = [];
+    const galleries = products.map((product) => ({
+        product,
+        urls: [
+            pickDisplayVariant(product)?.images?.[0]?.url || resolveProductImageUrl(product),
+            ...(product.images ?? []).map((image) => image.url),
+            ...(product.combo_colors ?? []).map((color) => color.image_url),
+        ],
+    }));
+    for (let position = 0; position < Math.max(0, ...galleries.map(({ urls }) => urls.length)); position++) {
+        for (const { product, urls } of galleries) {
+            const image = safeStorefrontImage(urls[position]);
+            if (image && !picks.some((pick) => pick.image === image)) picks.push({ product, image });
+            if (picks.length === 3) return picks;
+        }
+    }
+    return picks;
+}
+
+function HeroProducts({ picks }: { picks: HeroPick[] }) {
+    const [main, ...others] = picks;
+    if (!main) return null;
+    const price = resolveProductPrice(main.product, pickDisplayVariant(main.product)).effective;
+    const href = (pick: HeroPick) => `/product/${encodeURIComponent(pick.product.slug)}`;
+    return <div data-hero-products className="grid h-72 w-full max-w-md grid-cols-3 grid-rows-1 gap-3 sm:h-96 sm:gap-4">
+        <Link href={href(main)} className={`group relative overflow-hidden rounded-2xl bg-soft shadow-2xl ${others.length ? 'col-span-2' : 'col-span-3'}`}>
+            <img src={main.image} alt={main.product.title} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+            <span className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2 rounded-xl bg-surface/95 px-3 py-2 text-ink shadow-sm">
+                <span className="min-w-0"><span className="block truncate text-xs font-medium">{main.product.title}</span><span className="block text-sm font-bold text-price">{formatBdt(price)}</span></span>
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </span>
+        </Link>
+        {others.length > 0 && <div className={`grid gap-3 sm:gap-4 ${others.length === 2 ? 'grid-rows-2' : ''}`}>
+            {others.map((pick) => <Link key={pick.image} href={href(pick)} aria-label={pick.product.title} className="group relative overflow-hidden rounded-2xl bg-soft shadow-xl"><img src={pick.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" /></Link>)}
+        </div>}
+    </div>;
 }
 
 export function HeroSlider({ layout = 'boxed_slider', categories = [], promoBanners, ...props }: HeroSliderProps) {
@@ -28,7 +76,7 @@ export function HeroSlider({ layout = 'boxed_slider', categories = [], promoBann
     </div>;
 }
 
-function HeroSliderCore({ sliders, theme, defaultHero, embedded = false, compact = false }: HeroSliderProps & { embedded?: boolean; compact?: boolean }) {
+function HeroSliderCore({ sliders, theme, defaultHero, products = [], embedded = false, compact = false }: HeroSliderProps & { embedded?: boolean; compact?: boolean }) {
     const [currentIndex, setCurrentIndex] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
 
@@ -85,19 +133,20 @@ function HeroSliderCore({ sliders, theme, defaultHero, embedded = false, compact
         const secondaryBtnUrl = (embedded ? safeStorefrontUrl(defaultHero?.secondary_button_url) : defaultHero?.secondary_button_url) || '/shop?sort=latest';
         const cardTitle = defaultHero?.card_title || 'Curated Essentials';
         const cardSubtitle = defaultHero?.card_subtitle || '100% Authentic · Fast Cash on Delivery';
+        const picks = heroPicks(products);
         const heroImageUrl = (embedded ? safeStorefrontImage(defaultHero?.image_url) : defaultHero?.image_url) || '';
 
         return (
             <div className={embedded ? '' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6'}>
-                <div className="relative rounded-xl overflow-hidden bg-brand text-brand-text border border-line/20">
-                    <div className={`grid grid-cols-1 md:grid-cols-12 items-center ${compact ? 'min-h-[220px] sm:min-h-[260px]' : 'min-h-[340px] sm:min-h-[390px]'}`}>
-                        <div className={`md:col-span-7 relative z-10 ${compact ? 'p-6 sm:p-8' : 'p-8 sm:p-12 lg:p-14'}`}>
+                <div className="sf-brand-panel bg-brand relative overflow-hidden rounded-2xl text-brand-text">
+                    <div className={`grid grid-cols-1 md:grid-cols-12 items-center ${compact ? 'min-h-[220px] sm:min-h-[260px]' : 'min-h-[340px] sm:min-h-[430px]'}`}>
+                        <div className={`md:col-span-7 relative z-10 ${compact ? 'p-6 sm:p-8' : 'p-6 sm:p-12 lg:p-14'}`}>
                             {badgeText && (
                                 <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.18em] opacity-85 mb-3">
                                     {badgeText}
                                 </span>
                             )}
-                            <h1 className="text-3xl sm:text-5xl font-serif font-bold tracking-tight leading-[1.12] mb-4">
+                            <h1 className="text-[2rem] sm:text-5xl lg:text-6xl font-serif font-bold tracking-tight leading-[1.1] text-balance mb-4">
                                 {heroTitle}
                             </h1>
                             {heroDescription && (
@@ -106,11 +155,11 @@ function HeroSliderCore({ sliders, theme, defaultHero, embedded = false, compact
                                 </p>
                             )}
                             {(primaryBtnText || secondaryBtnText) && (
-                                <div className="flex flex-wrap items-center gap-3">
+                                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                                     {primaryBtnText && (
                                         <Link
                                             href={primaryBtnUrl}
-                                            className="inline-flex items-center gap-2 h-11 px-6 bg-surface hover:bg-soft text-heading font-semibold rounded-lg shadow-xs transition text-sm"
+                                            className="sf-cta inline-flex items-center gap-2 h-12 px-5 sm:px-7 bg-surface text-heading font-semibold rounded-full shadow-lg text-sm"
                                         >
                                             <span>{primaryBtnText}</span>
                                             <ArrowRight className="w-4 h-4" />
@@ -119,7 +168,7 @@ function HeroSliderCore({ sliders, theme, defaultHero, embedded = false, compact
                                     {secondaryBtnText && (
                                         <Link
                                             href={secondaryBtnUrl}
-                                            className="inline-flex items-center h-11 px-6 border border-current/40 hover:bg-white/10 text-brand-text font-medium rounded-lg transition text-sm"
+                                            className="inline-flex items-center h-12 px-4 sm:px-6 border border-current/40 hover:bg-white/10 text-brand-text font-medium rounded-full transition text-sm"
                                         >
                                             {secondaryBtnText}
                                         </Link>
@@ -128,8 +177,8 @@ function HeroSliderCore({ sliders, theme, defaultHero, embedded = false, compact
                             )}
                         </div>
 
-                        <div className={`${compact ? 'hidden' : 'hidden md:flex'} md:col-span-5 h-full items-end justify-center relative pr-6 pt-6`}>
-                            {heroImageUrl ? (
+                        <div className={`${compact ? 'hidden' : !heroImageUrl && picks.length ? 'flex items-center px-6 pb-6 md:py-8 md:pl-0 md:pr-10' : 'hidden md:flex items-end pr-6 pt-6'} md:col-span-5 h-full justify-center relative`}>
+                            {!heroImageUrl && picks.length ? <HeroProducts picks={picks} /> : heroImageUrl ? (
                                 <div className="w-full max-w-[360px] h-[320px] rounded-t-full bg-soft border border-white/20 overflow-hidden">
                                     <img
                                         src={heroImageUrl}
@@ -162,7 +211,7 @@ function HeroSliderCore({ sliders, theme, defaultHero, embedded = false, compact
     return (
         <div className={embedded ? '' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6'}>
             <div
-                className="relative w-full overflow-hidden rounded-xl bg-brand group"
+                className="relative w-full overflow-hidden rounded-2xl bg-brand group"
                 onMouseEnter={() => setIsPaused(true)}
                 onMouseLeave={() => setIsPaused(false)}
                 onFocus={() => setIsPaused(true)}
@@ -210,14 +259,14 @@ function HeroSliderCore({ sliders, theme, defaultHero, embedded = false, compact
                                                 <div className="pt-2 flex flex-wrap items-center gap-3">
                                                     <Link
                                                         href={(embedded ? safeStorefrontUrl(slide.link_url) : slide.link_url) || '/shop'}
-                                                        className="inline-flex items-center gap-2 h-11 px-6 bg-surface hover:bg-soft text-heading font-semibold text-xs sm:text-sm rounded-lg shadow-xs transition"
+                                                        className="sf-cta inline-flex items-center gap-2 h-11 sm:h-12 px-6 sm:px-7 bg-surface text-heading font-semibold text-xs sm:text-sm rounded-full shadow-lg"
                                                     >
                                                         <span>{slide.button_text || 'Shop Now'}</span>
                                                         <ArrowRight className="w-4 h-4" />
                                                     </Link>
                                                     <Link
                                                         href="/shop?sort=latest"
-                                                        className="inline-flex items-center h-11 px-5 border border-current/40 hover:bg-white/10 text-brand-text font-medium text-xs sm:text-sm rounded-lg transition"
+                                                        className="inline-flex items-center h-11 sm:h-12 px-5 border border-current/40 hover:bg-white/10 text-brand-text font-medium text-xs sm:text-sm rounded-full transition"
                                                     >
                                                         Explore Collection
                                                     </Link>
