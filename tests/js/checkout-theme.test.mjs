@@ -6,7 +6,7 @@ const preview = readFileSync('resources/js/Builder/blocks/CodCheckoutBlock.tsx',
 const published = readFileSync('resources/views/builder/blocks/cod-checkout.blade.php', 'utf8');
 
 test('checkout editor keeps the configured button color visible without selected products', () => {
-    assert.match(preview, /safeCheckoutCss\(props\.buttonBgColor\)[\s\S]*?accentColor/);
+    assert.match(preview, /backgroundColor: colors\.button,/);
     assert.match(preview, /!isEditor && \(hasIncompleteComboSelection \|\| selectedProductIds\.length === 0\)/);
 });
 

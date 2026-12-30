@@ -400,6 +400,8 @@ export interface CodCheckoutBlockProps {
     // Typography & layout
     // ---------------------------------------------------------------------
     checkoutLayout?: 'one-column' | 'two-column';
+    /** Which side the order form takes in the two-column layout. */
+    formSide?: 'left' | 'right';
     shippingLayout?: 'one-column' | 'two-column';
     fontFamily?: string;
     accentColor?: string;
@@ -478,6 +480,8 @@ export interface CodCheckoutBlockProps {
     productPanelPadding?: string;
     productPanelTitleColor?: string;
     productCardBgColor?: string;
+    /** Radio, checkbox and tick colour of selected items. */
+    selectedMarkColor?: string;
     productCardSelectedBgColor?: string;
     productCardBorderColor?: string;
     productCardSelectedBorderColor?: string;
@@ -515,6 +519,8 @@ export interface CodCheckoutBlockProps {
     shippingTextColor?: string;
     shippingBorderColor?: string;
     shippingBorderWidth?: string;
+    shippingOptionBgColor?: string;
+    shippingOptionBorderColor?: string;
     shippingBorderRadius?: string;
     shippingPadding?: string;
     shippingFontSize?: string;

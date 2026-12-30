@@ -600,6 +600,9 @@ export function Inspector({
                                     mode="styles"
                                     props={selectedBlock.props as unknown as CodCheckoutBlockProps}
                                     onChange={handlePropChange}
+                                    onBatchChange={(updates) =>
+                                        updateBlockProps(selectedBlock.id, updates as Record<string, unknown>)
+                                    }
                                 />
                             )}
                             <BlockStylesForm

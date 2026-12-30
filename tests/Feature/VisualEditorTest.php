@@ -7,6 +7,7 @@ use App\Modules\Catalog\Models\Product;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Models\LandingPageRevision;
 use App\Modules\PageBuilder\Services\BlockRegistry;
+use App\Modules\PageBuilder\Support\CheckoutTheme;
 use App\Modules\Settings\Services\SettingsService;
 use Database\Seeders\BangladeshGeographicSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -209,7 +210,8 @@ test('builder widget default primary colors inherit active storefront cta color 
             ->where('blockDefinitions.HeroBlock.defaultProps.buttonBgColor', '#e11d48')
             ->where('blockDefinitions.ButtonBlock.defaultProps.backgroundColor', '#e11d48')
             ->where('blockDefinitions.ProductsBlock.defaultProps.accentColor', '#e11d48')
-            ->where('blockDefinitions.CodCheckoutBlock.defaultProps.buttonBgColor', '#e11d48')
+            // The checkout stores no copy: empty colours follow the live theme colour.
+            ->where('blockDefinitions.CodCheckoutBlock.defaultProps.buttonBgColor', '')
             ->where('blockDefinitions.OfferBundleBlock.defaultProps.accentColor', '#e11d48')
             ->where('blockDefinitions.StepsTimelineBlock.defaultProps.accentColor', '#e11d48')
             ->where('blockDefinitions.StickyBarBlock.defaultStyles.buttonBgColor', '#e11d48')
@@ -233,16 +235,15 @@ test('builder widget default primary colors fall back to storefront default cta 
         );
 });
 
-test('checkout color defaults derive tints and focus ring from the storefront primary', function () {
+test('checkout color defaults stay empty so they follow the storefront primary', function () {
     $props = BlockRegistry::getDefaultProps('CodCheckoutBlock', '#e11d48');
-    expect($props['accentColor'])->toBe('#e11d48')
-        ->and($props['buttonBgColor'])->toBe('#e11d48')
-        ->and($props['inputFocusRingColor'])->toBe('rgba(225, 29, 72, 0.18)')
-        ->and($props['productCardSelectedBgColor'])->toBe('#fdedf0')
-        ->and($props['shippingBgColor'])->toBe('#fdedf0');
 
-    $short = BlockRegistry::getDefaultProps('CodCheckoutBlock', '#f00');
-    expect($short['inputFocusRingColor'])->toBe('rgba(255, 0, 0, 0.18)');
+    foreach (CheckoutTheme::THEME_KEYS as $key) {
+        expect($props[$key])->toBe('', $key);
+    }
+
+    // Copies stored from a short hex theme colour are recognised as well.
+    expect(CheckoutTheme::follow(['accentColor' => '#f00', 'inputFocusRingColor' => 'rgba(255, 0, 0, 0.18)', 'shippingBgColor' => '#ffebeb']))->toBe([]);
 });
 
 test('all themed widgets derive tints, borders, and badge colors from active storefront cta color', function () {

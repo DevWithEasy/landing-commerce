@@ -93,7 +93,16 @@
         return $parts === [] ? '' : 'style="'.e(implode('; ', $parts)).'"';
     };
 
-    $accentColor = $safeCss($props['accentColor'] ?? ($props['highlightColor'] ?? 'var(--lc-primary, #059669)')) ?: 'var(--lc-primary, #059669)';
+    // Selected items, borders and the button share these colours. Mirrors resolveCheckoutColors().
+    $accentColor = $safeCss($props['accentColor'] ?? null) ?? $safeCss($props['highlightColor'] ?? null) ?? 'var(--lc-primary, #059669)';
+    $softColor = 'color-mix(in srgb, '.$accentColor.' 8%, #ffffff)';
+    $markColor = $safeCss($props['selectedMarkColor'] ?? null) ?? $accentColor;
+    $buttonBg = $safeCss($props['buttonBgColor'] ?? null) ?? $safeCss($styles['buttonBgColor'] ?? null) ?? $accentColor;
+    $codVariables = [
+        '--cod-accent' => $accentColor,
+        '--cod-soft' => $softColor,
+        '--cod-mark' => $markColor,
+    ];
     $requiredMarkColor = $safeCss($props['requiredMarkColor'] ?? '#f43f5e') ?: '#f43f5e';
     $inputHorizontalPadding = $safeCss($props['inputPaddingX'] ?? '12px') ?: '12px';
     $productPanelTitleColor = $safeCss($props['productPanelTitleColor'] ?? '#334155') ?: '#334155';
@@ -125,11 +134,12 @@
         return $safeStyle ?? $safeProp ?? $defaultVal;
     };
 
-    $resolvedCardBorderWidth = $pickCardToken(
-        $props['cardBorderWidth'] ?? null,
-        '2px',
-        $styles['borderWidth'] ?? ($styles['border-width'] ?? null)
-    );
+    // The card has no border until the merchant asks for one, by width or by colour.
+    $cardBorderColor = $safeCss($props['cardBorderColor'] ?? null)
+        ?? $safeCss($styles['borderColor'] ?? ($styles['border-color'] ?? null));
+    $resolvedCardBorderWidth = $safeCss($props['cardBorderWidth'] ?? null)
+        ?? $safeCss($styles['borderWidth'] ?? ($styles['border-width'] ?? null))
+        ?? ($cardBorderColor !== null ? '2px' : '0px');
     $propBorderStyle = $safeCss($props['cardBorderStyle'] ?? null);
     $styleBorderStyle = $safeCss($styles['borderStyle'] ?? ($styles['border-style'] ?? null));
     $resolvedCardBorderStyle = ($propBorderStyle !== null && $propBorderStyle !== 'solid')
@@ -140,24 +150,23 @@
 
     $cardStyle = $inlineStyle([
         'font-family' => $props['fontFamily'] ?? null,
-        '--cod-accent' => $accentColor,
+        ...$codVariables,
         '--cod-focus' => $props['inputFocusColor'] ?? $accentColor,
-        '--cod-focus-ring' => $props['inputFocusRingColor'] ?? 'color-mix(in srgb, var(--lc-primary, #10b981) 18%, transparent)',
+        '--cod-focus-ring' => $props['inputFocusRingColor'] ?? 'color-mix(in srgb, '.$accentColor.' 18%, transparent)',
         '--cod-focus-ring-width' => $props['inputFocusRingWidth'] ?? '3px',
         '--cod-placeholder' => $props['inputPlaceholderColor'] ?? '#94a3b8',
-        '--cod-btn-hover' => $props['buttonHoverBgColor'] ?? 'color-mix(in srgb, var(--lc-primary, #047857) 85%, #000000)',
-        '--cod-card-selected-bg' => $props['productCardSelectedBgColor'] ?? 'var(--lc-primary-soft, #ecfdf5)',
+        '--cod-btn-hover' => $props['buttonHoverBgColor'] ?? 'color-mix(in srgb, '.$buttonBg.' 85%, #000000)',
+        '--cod-card-selected-bg' => $props['productCardSelectedBgColor'] ?? $softColor,
         '--cod-card-selected-border' => $props['productCardSelectedBorderColor'] ?? $accentColor,
         '--cod-card-selected-width' => $props['productCardSelectedBorderWidth'] ?? '2px',
         '--cod-variant-active-bg' => $props['variantSelectedBgColor'] ?? $accentColor,
         '--cod-variant-active-text' => $props['variantSelectedTextColor'] ?? '#ffffff',
         '--cod-variant-active-border' => $props['variantSelectedBorderColor'] ?? $accentColor,
+        '--cod-ship-bg' => $props['shippingBgColor'] ?? $softColor,
+        '--cod-ship-border' => $props['shippingBorderColor'] ?? $accentColor,
+        '--cod-ship-width' => $props['shippingBorderWidth'] ?? '2px',
         'background-color' => $props['cardBgColor'] ?? '#ffffff',
-        'border-color' => $pickCardToken(
-            $props['cardBorderColor'] ?? null,
-            '#10b981',
-            $styles['borderColor'] ?? ($styles['border-color'] ?? 'var(--lc-primary, #10b981)')
-        ),
+        'border-color' => $cardBorderColor ?? $accentColor,
         'border-width' => $isCardBorderless ? '0px' : $resolvedCardBorderWidth,
         'border-style' => $isCardBorderless ? 'none' : $resolvedCardBorderStyle,
         'border-radius' => $pickCardToken(
@@ -170,11 +179,9 @@
         'padding-bottom' => $safeCss($props['cardPaddingBottom'] ?? null) ?? '32px',
         'padding-left' => $safeCss($props['cardPaddingLeft'] ?? null) ?? '32px',
         'padding-right' => $safeCss($props['cardPaddingRight'] ?? null) ?? '32px',
-        'box-shadow' => $pickCardToken(
-            $props['cardShadow'] ?? null,
-            '0 25px 50px -12px rgb(0 0 0 / 0.25)',
-            $styles['boxShadow'] ?? ($styles['box-shadow'] ?? null)
-        ),
+        'box-shadow' => $safeCss($props['cardShadow'] ?? null)
+            ?? $safeCss($styles['boxShadow'] ?? ($styles['box-shadow'] ?? null))
+            ?? '0 10px 30px -12px rgb(15 23 42 / 0.16)',
     ]);
 
     $headerStyle = $inlineStyle([
@@ -199,8 +206,8 @@
         'gap' => '6px',
         'padding' => ($safeCss($props['badgePaddingY'] ?? '4px') ?: '4px').' '.($safeCss($props['badgePaddingX'] ?? '12px') ?: '12px'),
         'border-radius' => $props['badgeBorderRadius'] ?? '9999px',
-        'background-color' => $props['badgeBgColor'] ?? 'var(--lc-primary-soft, #d1fae5)',
-        'color' => $props['badgeTextColor'] ?? 'var(--lc-primary, #065f46)',
+        'background-color' => $props['badgeBgColor'] ?? $softColor,
+        'color' => $props['badgeTextColor'] ?? $accentColor,
         'font-size' => $props['badgeFontSize'] ?? '11px',
         'font-weight' => $props['badgeFontWeight'] ?? '700',
         'letter-spacing' => '0.05em',
@@ -305,10 +312,10 @@
 
     $shippingStyle = $inlineStyle([
         'width' => '100%',
-        'background-color' => $props['shippingBgColor'] ?? 'var(--lc-primary-soft, #ecfdf5)',
+        'background-color' => $props['shippingOptionBgColor'] ?? '#ffffff',
         'color' => $props['shippingTextColor'] ?? '#0f172a',
-        'border-color' => $props['shippingBorderColor'] ?? 'var(--lc-primary, #10b981)',
-        'border-width' => $props['shippingBorderWidth'] ?? '2px',
+        'border-color' => $props['shippingOptionBorderColor'] ?? '#e2e8f0',
+        'border-width' => '1px',
         'border-style' => 'solid',
         'border-radius' => $props['shippingBorderRadius'] ?? '12px',
         'padding' => $props['shippingPadding'] ?? '10px',
@@ -340,7 +347,6 @@
         'font-size' => $props['summaryTotalFontSize'] ?? '18px',
     ]);
 
-    $buttonBg = $props['buttonBgColor'] ?? ($styles['buttonBgColor'] ?? $accentColor);
     $buttonTextColor = $props['buttonTextColor'] ?? ($styles['buttonTextColor'] ?? '#ffffff');
     $buttonPulse = ! empty($styles['buttonPulseAnimation']);
 
@@ -359,7 +365,7 @@
         'padding-right' => $props['buttonPaddingX'] ?? '24px',
         'font-size' => $props['buttonFontSize'] ?? '16px',
         'font-weight' => $props['buttonFontWeight'] ?? '800',
-        'box-shadow' => $props['buttonShadow'] ?? '0 20px 25px -5px color-mix(in srgb, var(--lc-primary, #059669) 30%, transparent)',
+        'box-shadow' => $props['buttonShadow'] ?? '0 14px 24px -10px color-mix(in srgb, '.$buttonBg.' 45%, transparent)',
         'text-transform' => $props['buttonTextTransform'] ?? 'none',
         'letter-spacing' => $props['buttonLetterSpacing'] ?? '0px',
         'transition' => 'background-color 0.15s ease, transform 0.15s ease',
@@ -535,7 +541,34 @@
         border-color: var(--cod-accent) !important;
         color: #fff !important;
     }
-    #cod-checkout .cod-shipping-option:hover { border-color: var(--cod-accent); }
+    #cod-checkout .cod-shipping-option:hover { border-color: var(--cod-accent) !important; }
+
+    /* Extra width is drawn as a ring, so choosing an option does not move the layout. */
+    #cod-checkout .cod-shipping-option:has(input:checked),
+    #cod-checkout .cod-payment-option:has(input:checked) {
+        background-color: var(--cod-ship-bg) !important;
+        border-color: var(--cod-ship-border) !important;
+        box-shadow: 0 0 0 max(0px, calc(var(--cod-ship-width) - 1px)) var(--cod-ship-border);
+    }
+
+    #cod-checkout input[type="radio"],
+    #cod-checkout input[type="checkbox"] {
+        color: var(--cod-mark);
+        accent-color: var(--cod-mark);
+    }
+
+    #cod-checkout .cod-tone-text { color: var(--cod-accent); }
+    #cod-checkout .cod-tone-soft {
+        background-color: var(--cod-soft);
+        border-color: color-mix(in srgb, var(--cod-accent) 35%, #ffffff);
+        color: var(--cod-accent);
+    }
+    #cod-checkout .cod-tone-filled { border-color: var(--cod-accent); }
+    #cod-checkout .cod-tone-picked {
+        border-color: var(--cod-accent);
+        background-color: var(--cod-soft);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--cod-accent) 22%, transparent);
+    }
 
     #cod-checkout .cod-product-card {
         transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
@@ -736,12 +769,11 @@
                                     data-is-combo="{{ $pIsCombo ? '1' : '0' }}"
                                     {!! $itemCardStyle !!}>
                                     <div class="flex w-full flex-wrap items-center justify-between gap-3">
-                                        <label class="flex min-w-0 flex-1 cursor-pointer items-center space-x-3">
+                                        <label class="flex min-w-[180px] flex-1 cursor-pointer items-center space-x-3">
                                             {{-- Selector Input --}}
                                             @if ($mode === 'multiple')
                                                 <input type="checkbox"
                                                     class="cod-product-toggle h-4 w-4 flex-shrink-0 rounded"
-                                                    style="accent-color: {{ e($accentColor) }};"
                                                     data-product-id="{{ $pItem->id }}"
                                                     data-variant-id="{{ $pVarId }}"
                                                     data-price="{{ $pEffPrice }}"
@@ -751,7 +783,6 @@
                                             @else
                                                 <input type="radio" name="cod_radio_product"
                                                     class="cod-product-toggle h-4 w-4 flex-shrink-0"
-                                                    style="accent-color: {{ e($accentColor) }};"
                                                     data-product-id="{{ $pItem->id }}"
                                                     data-variant-id="{{ $pVarId }}"
                                                     data-price="{{ $pEffPrice }}"
@@ -983,7 +1014,7 @@
                 {{-- Bottom 2-Column Layout on PC (Mobile remains single-column) --}}
                 <div class="grid grid-cols-1 {{ ($props['checkoutLayout'] ?? 'two-column') === 'one-column' ? '' : 'lg:grid-cols-12' }} gap-6 lg:gap-8 items-start">
                     {{-- Left Column: Billing details & Shipping --}}
-                    <div class="{{ ($props['checkoutLayout'] ?? 'two-column') === 'one-column' ? '' : 'lg:col-span-6' }} space-y-4">
+                    <div class="{{ ($props['checkoutLayout'] ?? 'two-column') === 'one-column' ? '' : 'lg:col-span-6'.(($props['formSide'] ?? 'left') === 'right' ? ' lg:order-last' : '') }} space-y-4">
                         <h3 class="text-base font-bold text-slate-900">
                             {{ $billingTitle }}
                         </h3>
@@ -1037,9 +1068,9 @@
                                 @endif
                             </h3>
                             @if ($shippingFree)
-                                <p class="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900" data-funnel-free-shipping>{{ $funnelShipping['free_label'] }} · ৳0</p>
+                                <p class="cod-tone-soft rounded-xl border px-4 py-3 text-sm font-bold" data-funnel-free-shipping>{{ $funnelShipping['free_label'] }} · ৳0</p>
                             @else
-                                <p id="cod-product-free-shipping-banner" class="{{ $hasInitialFreeProduct ? '' : 'hidden ' }}rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900">ফ্রি ডেলিভারি (এই প্রোডাক্টে ডেলিভারি চার্জ ফ্রি) · ৳0</p>
+                                <p id="cod-product-free-shipping-banner" class="{{ $hasInitialFreeProduct ? '' : 'hidden ' }}cod-tone-soft rounded-xl border px-4 py-3 text-sm font-bold">ফ্রি ডেলিভারি (এই প্রোডাক্টে ডেলিভারি চার্জ ফ্রি) · ৳0</p>
                                 <div id="cod-shipping-methods-wrap" class="{{ $hasInitialFreeProduct ? 'hidden' : '' }}">
                                 @if ($activeMethods->isEmpty())
                                     <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">ডেলিভারি পদ্ধতি এখনো সেট করা হয়নি। অর্ডারের জন্য ব্যবসার সঙ্গে যোগাযোগ করুন।</p>
@@ -1059,11 +1090,10 @@
                                             $zoneDistrict = 'Chattogram';
                                         }
                                     @endphp
-                                    <label class="cod-shipping-option flex w-full min-w-0 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 transition">
+                                    <label class="cod-shipping-option flex w-full min-w-0 cursor-pointer flex-wrap items-center justify-between gap-2 transition" {!! $shippingStyle !!}>
                                         <span class="flex min-w-0 items-center gap-2.5">
                                             <input type="radio" name="shipping_method_id"
                                                 class="cod-shipping-radio h-4 w-4 shrink-0"
-                                                style="accent-color: {{ e($accentColor) }};"
                                                 value="{{ $sMethod->id }}"
                                                 data-rate="{{ $sRate }}"
                                                 data-zone="{{ $zoneDistrict }}"
@@ -1112,7 +1142,7 @@
                                         style="color: {{ e($accentColor) }};">{{ ($shippingFree || $hasInitialFreeProduct) ? '৳0' : ($firstMethod ? '৳'.number_format($defaultShippingFee, 2) : 'সেট করা হয়নি') }}</span>
                                 </div>
                                 @if ($hasCoupons)
-                                <div id="cod-summary-discount-row" class="hidden justify-between text-emerald-700">
+                                <div id="cod-summary-discount-row" class="hidden justify-between cod-tone-text">
                                     <span>কুপন <span id="cod-summary-coupon-code"></span></span>
                                     <span id="cod-summary-discount" class="font-bold">-৳0</span>
                                 </div>
@@ -1130,7 +1160,7 @@
                             <fieldset class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
                                 <legend class="px-1 text-sm font-bold text-slate-800">পেমেন্ট পদ্ধতি</legend>
                                 @forelse ($funnelPayments as $method)
-                                    <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 bg-white p-3 text-sm">
+                                    <label class="cod-payment-option flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 bg-white p-3 text-sm transition">
                                         <input type="radio" class="cod-payment-radio mt-1" name="payment_method" value="{{ $method->code }}" data-requires-transaction="{{ $method->requires_transaction_id ? '1' : '0' }}" {{ $loop->first ? 'checked' : '' }} />
                                         <span><strong>{{ $method->name }}</strong>@if ($method->account_number)<span class="block text-xs text-slate-600">{{ $method->account_number }}</span>@endif @if ($method->instructions)<span class="block whitespace-pre-line text-xs text-slate-600">{{ $method->instructions }}</span>@endif</span>
                                     </label>
@@ -1214,11 +1244,11 @@
     </div>
 
     {{-- Checkout Combo Color Selection Modal --}}
-    <div id="cod-combo-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/65 backdrop-blur-xs">
+    <div id="cod-combo-modal" {!! $inlineStyle($codVariables) !!} class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/65 backdrop-blur-xs">
         <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[85vh] flex flex-col overflow-hidden border border-slate-100" onclick="event.stopPropagation()">
             <div class="sticky top-0 z-40 flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-slate-50 shrink-0 shadow-2xs">
                 <div>
-                    <span id="cod-combo-modal-eyebrow" class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">Combo Pack Selection</span>
+                    <span id="cod-combo-modal-eyebrow" class="text-[10px] font-bold uppercase tracking-wider cod-tone-text block">Combo Pack Selection</span>
                     <h3 id="cod-combo-modal-title" class="text-sm sm:text-base font-bold text-slate-900">বক্স #1-এর জন্য কালার সিলেক্ট করুন</h3>
                 </div>
                 <button type="button" id="cod-combo-modal-close" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition">
@@ -1230,7 +1260,7 @@
                 <div id="cod-combo-modal-colors" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
                 <div id="cod-combo-modal-sizes-wrap" class="hidden pt-3 border-t border-slate-100">
                     <div class="text-xs font-bold text-slate-700 mb-2">
-                        কমন সাইজ সিলেক্ট করুন (Size): <span id="cod-combo-modal-size-val" class="text-emerald-700"></span>
+                        কমন সাইজ সিলেক্ট করুন (Size): <span id="cod-combo-modal-size-val" class="cod-tone-text"></span>
                     </div>
                     <div id="cod-combo-modal-sizes" class="flex flex-wrap gap-1.5"></div>
                 </div>
@@ -1373,10 +1403,10 @@
                         openBtn.textContent = isAllFilled ? '✓ কালার কমপ্লিট (পরিবর্তন করুন)' : 'কালার বাছাই করুন';
                         if (isAllFilled) {
                             openBtn.classList.remove('bg-amber-100', 'border-amber-300', 'text-amber-900');
-                            openBtn.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-700');
+                            openBtn.classList.add('cod-tone-soft');
                         } else {
                             openBtn.classList.add('bg-amber-100', 'border-amber-300', 'text-amber-900');
-                            openBtn.classList.remove('bg-emerald-50', 'border-emerald-200', 'text-emerald-700');
+                            openBtn.classList.remove('cod-tone-soft');
                         }
                     }
 
@@ -1390,7 +1420,7 @@
 
                         if (slot) {
                             box.classList.remove('border-dashed', 'border-amber-400', 'bg-amber-100/60', 'hover:bg-amber-100');
-                            box.classList.add('border-emerald-500', 'bg-white');
+                            box.classList.add('cod-tone-filled', 'bg-white');
                             if (emptyUi) emptyUi.classList.add('hidden');
                             if (imgUi) {
                                 imgUi.src = slot.image_url || slot.imageUrl || st.mainImage || '';
@@ -1404,7 +1434,7 @@
                             if (clearBtn) clearBtn.classList.remove('hidden');
                         } else {
                             box.classList.add('border-dashed', 'border-amber-400', 'bg-amber-100/60', 'hover:bg-amber-100');
-                            box.classList.remove('border-emerald-500', 'bg-white');
+                            box.classList.remove('cod-tone-filled', 'bg-white');
                             if (emptyUi) emptyUi.classList.remove('hidden');
                             if (imgUi) {
                                 imgUi.src = '';
@@ -1452,7 +1482,7 @@
                         box.setAttribute('tabindex', '0');
                         box.className = 'relative w-14 h-16 rounded-xl border-2 transition cursor-pointer flex flex-col items-center justify-center overflow-hidden select-none ' +
                             (isActive
-                                ? 'border-emerald-600 ring-2 ring-emerald-500/30 bg-emerald-50/40'
+                                ? 'cod-tone-picked'
                                 : (slot ? 'border-slate-300 bg-white' : 'border-dashed border-amber-400 bg-amber-100/60'));
 
                         var badgeNum = document.createElement('span');
@@ -1495,7 +1525,7 @@
                             var btn = document.createElement('button');
                             btn.type = 'button';
                             btn.className = 'group flex flex-col items-center rounded-xl border-2 p-2 transition text-left cursor-pointer ' +
-                                (isPicked ? 'border-emerald-600 bg-emerald-50/50 ring-2 ring-emerald-500/20' : 'border-slate-200 bg-white hover:border-amber-400 hover:shadow-sm');
+                                (isPicked ? 'cod-tone-picked' : 'border-slate-200 bg-white hover:border-amber-400 hover:shadow-sm');
 
                             var imgWrap = document.createElement('div');
                             imgWrap.className = 'w-full aspect-square rounded-lg overflow-hidden bg-slate-50 mb-1.5 border border-slate-100';
@@ -1510,7 +1540,7 @@
                             nameSpan.textContent = c.name || '';
 
                             var pickLabel = document.createElement('span');
-                            pickLabel.className = 'mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700';
+                            pickLabel.className = 'mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold cod-tone-text';
                             pickLabel.textContent = '+ সিলেক্ট করুন';
 
                             btn.appendChild(imgWrap);
@@ -1557,8 +1587,8 @@
                             var isSel = st.selectedSize === sz;
                             var sBtn = document.createElement('button');
                             sBtn.type = 'button';
-                            sBtn.className = 'min-w-[40px] px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ' +
-                                (isSel ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-500');
+                            sBtn.className = 'cod-combo-size-btn min-w-[40px] px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ' +
+                                (isSel ? 'cod-size-active' : 'bg-white border-slate-200 text-slate-700');
                             sBtn.textContent = sz;
                             sBtn.addEventListener('click', function() {
                                 st.selectedSize = sz;
@@ -2054,7 +2084,7 @@
 
                         if (resolvedSummary) {
                             var summarySub = document.createElement('span');
-                            summarySub.className = 'block text-[10px] font-semibold text-emerald-700 truncate';
+                            summarySub.className = 'block text-[10px] font-semibold cod-tone-text truncate';
                             summarySub.textContent = resolvedSummary;
                             textWrap.appendChild(summarySub);
                         }

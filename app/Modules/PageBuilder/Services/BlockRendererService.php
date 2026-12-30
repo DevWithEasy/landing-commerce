@@ -8,6 +8,7 @@ use App\Modules\Catalog\Models\Product;
 use App\Modules\Checkout\Services\CheckoutFields;
 use App\Modules\Checkout\Support\CheckoutFormToken;
 use App\Modules\PageBuilder\Models\LandingPage;
+use App\Modules\PageBuilder\Support\CheckoutTheme;
 use App\Modules\PageBuilder\Support\EmptyBlock;
 use App\Modules\PageBuilder\Support\LandingPageFunnelConfig;
 use App\Modules\Payments\Models\PaymentMethod;
@@ -373,6 +374,9 @@ class BlockRendererService
         }
 
         $props = array_merge($defaultProps, $blockProps);
+        if ($type === 'CodCheckoutBlock') {
+            $props = CheckoutTheme::follow($props);
+        }
 
         // Customers never see an unfinished block; the preview still shows it.
         if (($context['isPreview'] ?? true) === false && EmptyBlock::check($type, $props)) {

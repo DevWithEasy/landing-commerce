@@ -1,5 +1,6 @@
 import { editorFeedbackText, type EditorFeedback } from '@/Builder/editorFeedback';
 import { applyTemplateChoice } from '@/Builder/applyTemplate';
+import { followCheckoutThemeInAst } from '@/Builder/blocks/codCheckoutDesign';
 import { syncDefaultProductInBlockTree } from '@/Builder/blocks/commerceComboHelpers';
 import { sectionInsertionIndex } from '@/Builder/presets/sectionInsertion';
 import { dragPlacementFromEvent } from '@/Builder/dragPlacement';
@@ -48,7 +49,7 @@ const csrfToken = () => document.querySelector<HTMLMetaElement>('meta[name="csrf
 
 export default function Editor({
     landingPage,
-    initialAst,
+    initialAst: savedAst,
     blockDefinitions,
     themeTokens,
     products,
@@ -56,6 +57,8 @@ export default function Editor({
     ai = { configured: false, enabled: false, model: null },
 }: BuilderEditorProps) {
     const bn = useAdminLanguage() === 'bn';
+    // Older checkout blocks stored an earlier theme colour; let them follow the active one.
+    const initialAst = useMemo(() => followCheckoutThemeInAst(savedAst), [savedAst]);
     const {
         ast,
         setAst,
