@@ -293,7 +293,10 @@ export interface BuilderState {
     clearOperationError: () => void;
     clearLastDeleted: () => void;
 
+    /** Open a document: starts a fresh undo history. */
     setAst: (ast: PageAst) => void;
+    /** Replace the open document, e.g. with an older draft, as one undoable step. */
+    loadAst: (ast: PageAst) => void;
     setSelectedBlockId: (id: string | null) => void;
     setViewport: (viewport: ViewportMode) => void;
     setPageProductId: (id: number | null) => void;
@@ -333,6 +336,38 @@ export interface BuilderState {
     redo: () => void;
     canUndo: () => boolean;
     canRedo: () => boolean;
+}
+
+const TYPING_PAUSE_MS = 1000;
+let lastEdit: { ast: PageAst; key: string; at: number } | null = null;
+
+/** Values that change bit by bit while typing or dragging, unlike a toggle or an added list item. */
+function isContinuousChange(before: unknown, after: unknown): boolean {
+    if (Array.isArray(before) && Array.isArray(after)) return before.length === after.length;
+    if (typeof after === 'boolean' || typeof before === 'boolean') return false;
+    return true;
+}
+
+/** Record an edit, folding a quick run of changes to the same field into one undo step. */
+function recordEdit(
+    state: Pick<BuilderState, 'ast' | 'history' | 'historyIndex'>,
+    ast: PageAst,
+    target: string,
+    before: object | undefined,
+    after: object | undefined
+): Pick<BuilderState, 'ast' | 'history' | 'historyIndex'> {
+    const old = (before ?? {}) as Record<string, unknown>;
+    const next = (after ?? {}) as Record<string, unknown>;
+    const changed = [...new Set([...Object.keys(old), ...Object.keys(next)])].filter((key) => old[key] !== next[key]).sort();
+    const key = changed.length > 0 && changed.every((name) => isContinuousChange(old[name], next[name]))
+        ? `${target}:${changed.join(',')}`
+        : '';
+    const now = Date.now();
+    const continues = key !== '' && lastEdit !== null && lastEdit.key === key && lastEdit.ast === state.ast
+        && now - lastEdit.at < TYPING_PAUSE_MS && state.historyIndex > 0;
+    const history = [...state.history.slice(0, state.historyIndex + (continues ? 0 : 1)), ast];
+    lastEdit = { ast, key, at: now };
+    return { ast, history, historyIndex: history.length - 1 };
 }
 
 const DEFAULT_AST: PageAst = {
@@ -384,6 +419,19 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
             ast,
             history: [ast],
             historyIndex: 0,
+            selectedBlockId: null,
+            operationError: null,
+            lastDeleted: null,
+        });
+    },
+
+    loadAst: (ast: PageAst) => {
+        const { history, historyIndex } = get();
+        const newHistory = [...history.slice(0, historyIndex + 1), ast];
+        set({
+            ast,
+            history: newHistory,
+            historyIndex: newHistory.length - 1,
             selectedBlockId: null,
             operationError: null,
             lastDeleted: null,
@@ -510,48 +558,27 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
     },
 
     updateBlockProps: (id: string, props: Partial<BlockProps>) => {
-        const { ast, history, historyIndex } = get();
+        const { ast } = get();
         const newBlocks = updateBlockPropsInTree(ast.blocks, id, props);
 
         const newAst: PageAst = { ...ast, blocks: newBlocks };
-        const newHistory = history.slice(0, historyIndex + 1);
-        newHistory.push(newAst);
-
-        set({
-            ast: newAst,
-            history: newHistory,
-            historyIndex: newHistory.length - 1,
-        });
+        set(recordEdit(get(), newAst, `props:${id}`, findBlockInTree(ast.blocks, id)?.props, findBlockInTree(newBlocks, id)?.props));
     },
 
     updateBlockStyles: (id: string, styles: Partial<BlockStyles>) => {
-        const { ast, history, historyIndex } = get();
+        const { ast } = get();
         const newBlocks = updateBlockStylesInTree(ast.blocks, id, styles);
 
         const newAst: PageAst = { ...ast, blocks: newBlocks };
-        const newHistory = history.slice(0, historyIndex + 1);
-        newHistory.push(newAst);
-
-        set({
-            ast: newAst,
-            history: newHistory,
-            historyIndex: newHistory.length - 1,
-        });
+        set(recordEdit(get(), newAst, `styles:${id}`, findBlockInTree(ast.blocks, id)?.styles, findBlockInTree(newBlocks, id)?.styles));
     },
 
     setBlockStyles: (id: string, styles: BlockStyles) => {
-        const { ast, history, historyIndex } = get();
+        const { ast } = get();
         const newBlocks = setBlockStylesInTree(ast.blocks, id, styles);
 
         const newAst: PageAst = { ...ast, blocks: newBlocks };
-        const newHistory = history.slice(0, historyIndex + 1);
-        newHistory.push(newAst);
-
-        set({
-            ast: newAst,
-            history: newHistory,
-            historyIndex: newHistory.length - 1,
-        });
+        set(recordEdit(get(), newAst, `styles:${id}`, findBlockInTree(ast.blocks, id)?.styles, styles));
     },
 
     copyBlockStyles: (id: string) => {
@@ -605,17 +632,10 @@ export const useBuilderStore = create<BuilderState>((set, get) => ({
     },
 
     updatePageSettings: (settings: Partial<import('@/types/builder').PageSettings>) => {
-        const { ast, history, historyIndex } = get();
+        const { ast } = get();
         const newSettings = { ...(ast.settings || {}), ...settings };
         const newAst: PageAst = { ...ast, settings: newSettings };
-        const newHistory = history.slice(0, historyIndex + 1);
-        newHistory.push(newAst);
-
-        set({
-            ast: newAst,
-            history: newHistory,
-            historyIndex: newHistory.length - 1,
-        });
+        set(recordEdit(get(), newAst, 'page', ast.settings, newSettings));
     },
 
     removeBlock: (id: string) => {

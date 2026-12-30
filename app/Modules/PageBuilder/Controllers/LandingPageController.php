@@ -436,6 +436,9 @@ class LandingPageController extends Controller
                 $updates['product_ids'] = $productIds;
             }
             $page->update($updates);
+            if ($latest->is_autosave) {
+                $latest->update(['is_autosave' => false]);
+            }
 
             return $latest;
         });

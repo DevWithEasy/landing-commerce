@@ -167,13 +167,17 @@ class CheckoutPageController extends Controller
      */
     public function thankYou(string $orderNumber): Response
     {
-        $order = Order::with(['items', 'landingPage:id,title,slug,funnel_settings'])
+        $order = Order::with(['items', 'landingPage:id,title,slug,status,funnel_settings,tracking_settings'])
             ->where('order_number', $orderNumber)
             ->firstOrFail();
 
         $rawFunnel = $order->landingPage?->funnel_settings;
         $thankYou = LandingPageFunnelConfig::sanitize(is_array($rawFunnel) ? $rawFunnel : [])['thank_you'];
         $thankYouOverride = array_filter($thankYou, static fn (string $value): bool => $value !== '') !== [] ? $thankYou : null;
+        // The order must be counted by the same pixels that tracked its landing page.
+        if ($order->landingPage) {
+            request()->attributes->set('tracking_landing_page', $order->landingPage);
+        }
         // Send only the sanitized thank-you copy, not the page's private funnel configuration.
         $order->unsetRelation('landingPage');
 

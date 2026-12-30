@@ -19,7 +19,7 @@ import {
     type DragStartEvent,
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AiGenerateModal, type AiEditingTarget } from '@/Builder/components/AiGenerateModal';
@@ -38,6 +38,10 @@ import {
     useBuilderStore,
 } from '@/Builder/stores/useBuilderStore';
 import type { Block, BlockType, BuilderEditorProps, LandingPageRevisionSummary } from '@/types';
+
+const AUTOSAVE_DELAY = 5000;
+const AUTOSAVE_RETRY_DELAY = 30000;
+const csrfToken = () => document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
 
 export default function Editor({
     landingPage,
@@ -76,7 +80,13 @@ export default function Editor({
     const [pageState, setPageState] = useState(landingPage);
     const [savedSignature, setSavedSignature] = useState(() => JSON.stringify(initialAst));
     const [savedRevision, setSavedRevision] = useState<LandingPageRevisionSummary | null>(landingPage.revisions?.[0] ?? null);
+    const savedRevisionId = useRef(landingPage.revisions?.[0]?.id ?? 0);
     const saveGuard = useRef(false);
+    const manualSaveQueued = useRef(false);
+    const leaveWithoutSaving = useRef(false);
+    const [autosaveStatus, setAutosaveStatus] = useState<'idle' | 'saving' | 'failed'>('idle');
+    const [autosaveRetry, setAutosaveRetry] = useState(0);
+    const [autosaveBlocked, setAutosaveBlocked] = useState(false);
     const [checklistOpen, setChecklistOpen] = useState(false);
     const closeChecklist = useCallback(() => setChecklistOpen(false), []);
     const [publishing, setPublishing] = useState(false);
@@ -188,29 +198,36 @@ export default function Editor({
         setAvailableCategories(categories ?? []);
     }, [categories, setAvailableCategories]);
 
-    // Handle saving current AST to backend revision endpoint
-    const handleSave = useCallback(async () => {
-        if (saveGuard.current || publishing) return;
+    // Save the canvas as a draft. Autosaves stay quiet and replace each other on the server.
+    const saveDraft = useCallback(async (autosave: boolean) => {
+        if (publishing) return;
+        if (saveGuard.current) {
+            // Never drop a Save click because an autosave happens to be running.
+            if (!autosave) manualSaveQueued.current = true;
+            return;
+        }
         saveGuard.current = true;
-        if (document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable) document.activeElement.blur();
+        if (!autosave && document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable) document.activeElement.blur();
         const savedAst = useBuilderStore.getState().ast;
-        setIsSaving(true);
-        setSaveSuccess(null);
+        if (autosave) {
+            setAutosaveStatus('saving');
+        } else {
+            setIsSaving(true);
+            setSaveSuccess(null);
+        }
         setSaveError(null);
+        let failed = true;
+        let offline = false;
 
         try {
-            const csrfToken =
-                (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ||
-                '';
-
             const response = await fetch(`/admin/landing-pages/${landingPage.id}/revisions`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     Accept: 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
+                    'X-CSRF-TOKEN': csrfToken(),
                 },
-                body: JSON.stringify({ ast: savedAst, base_revision_id: savedRevision?.id ?? 0 }),
+                body: JSON.stringify({ ast: savedAst, base_revision_id: savedRevisionId.current, ...(autosave ? { autosave: true } : {}) }),
             });
 
             const data = (await response.json()) as {
@@ -220,6 +237,7 @@ export default function Editor({
                 revision?: {
                     id: number;
                     revision_number: number;
+                    is_autosave?: boolean;
                     created_by: string | null;
                     created_at: string;
                 };
@@ -227,6 +245,10 @@ export default function Editor({
             };
 
             if (!response.ok) {
+                if ([401, 403, 409, 419].includes(response.status)) setAutosaveBlocked(true);
+                else if (response.status >= 500) offline = true;
+                // Half-finished input is normal while working, so only a real save explains it.
+                if (autosave && (response.status === 422 || response.status >= 500)) return;
                 if (data.errors) {
                     const firstMsg = Object.values(data.errors).flat()[0];
                     setSaveError(firstMsg ? { en: 'Could not save', bn: 'সংরক্ষণ করা যায়নি', detail: firstMsg } : { en: 'Could not save. Check the block information.', bn: 'সংরক্ষণ করা যায়নি। ব্লকের তথ্য যাচাই করুন।' });
@@ -236,21 +258,25 @@ export default function Editor({
                 return;
             }
 
+            failed = false;
+            setAutosaveBlocked(false);
             if (data.revision) {
                 const newRev: LandingPageRevisionSummary = {
                     id: data.revision.id,
                     landing_page_id: landingPage.id,
                     revision_number: data.revision.revision_number,
+                    is_autosave: autosave,
                     ast_content: savedAst,
                     created_by: data.revision.created_by,
                     created_at: data.revision.created_at || new Date().toISOString(),
                 };
+                savedRevisionId.current = newRev.id;
                 setSavedRevision(newRev);
                 setSavedSignature(JSON.stringify(savedAst));
-                setPageState(current => ({ ...current, revisions: [newRev, ...(current.revisions || [])] }));
+                setPageState(current => ({ ...current, revisions: [newRev, ...(current.revisions || []).filter((rev, index) => !(index === 0 && rev.is_autosave && rev.id !== current.published_revision_id))] }));
             }
 
-            setSaveSuccess({ en: 'Draft saved; it has not been published yet.', bn: 'খসড়া সংরক্ষিত হয়েছে; এখনো প্রকাশ করা হয়নি।' });
+            if (!autosave) setSaveSuccess({ en: 'Draft saved; it has not been published yet.', bn: 'খসড়া সংরক্ষিত হয়েছে; এখনো প্রকাশ করা হয়নি।' });
             setTimeout(() => setSaveSuccess(null), 3500);
 
             // Auto-reload open live preview tabs
@@ -265,26 +291,40 @@ export default function Editor({
                 localStorage.setItem(`lc_preview_reload_${landingPage.id}`, String(Date.now()));
             } catch { /* Preview reload is best effort. */ }
         } catch {
-            setSaveError({ en: 'Could not save. Check your internet connection and try again.', bn: 'সংরক্ষণ করা যায়নি। ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করুন।' });
+            offline = true;
+            if (!autosave) setSaveError({ en: 'Could not save. Check your internet connection and try again.', bn: 'সংরক্ষণ করা যায়নি। ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করুন।' });
         } finally {
             saveGuard.current = false;
-            setIsSaving(false);
+            setAutosaveStatus(failed ? 'failed' : 'idle');
+            if (offline) setAutosaveRetry((count) => count + 1);
+            else if (!failed) setAutosaveRetry(0);
+            if (!autosave) setIsSaving(false);
+            const saveAgain = autosave && manualSaveQueued.current;
+            manualSaveQueued.current = false;
+            if (saveAgain) void saveDraft(false);
         }
-    }, [landingPage.id, savedRevision, publishing]);
+    }, [landingPage.id, publishing]);
+    const handleSave = useCallback(() => { void saveDraft(false); }, [saveDraft]);
+
+    // Autosave after a short pause in editing; retry more slowly when the server cannot be reached.
+    useEffect(() => {
+        if (!dirty || loadedAst !== initialAst || autosaveBlocked || isSaving || publishing) return;
+        const timer = window.setTimeout(() => void saveDraft(true), autosaveRetry > 0 ? AUTOSAVE_RETRY_DELAY : AUTOSAVE_DELAY);
+        return () => window.clearTimeout(timer);
+    }, [ast, dirty, loadedAst, initialAst, autosaveBlocked, autosaveRetry, isSaving, publishing, saveDraft, savedRevision?.id]);
 
     const handlePublish = async () => {
         if (publishing || saveGuard.current || !savedRevision || JSON.stringify(useBuilderStore.getState().ast) !== savedSignature) return;
         setPublishing(true);
         setPublishError(null);
         try {
-            const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
             const response = await fetch(`/admin/landing-pages/${landingPage.id}/publish`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken() },
                 body: JSON.stringify({ revision_id: savedRevision.id }),
             });
             const data = await response.json() as { message?: string; published_revision_id?: number };
             if (!response.ok) { setPublishError(data.message || { en: 'Could not publish.', bn: 'প্রকাশ করা যায়নি।' }); return; }
-            setPageState(current => ({ ...current, status: 'published', published_revision_id: data.published_revision_id ?? savedRevision.id }));
+            setPageState(current => ({ ...current, status: 'published', published_revision_id: data.published_revision_id ?? savedRevision.id, revisions: current.revisions?.map(rev => rev.id === savedRevision.id ? { ...rev, is_autosave: false } : rev) }));
             setChecklistOpen(false);
             setSaveSuccess({ en: `Published revision #${savedRevision.revision_number}.`, bn: `সংস্করণ #${savedRevision.revision_number} প্রকাশিত হয়েছে।` });
         } catch { setPublishError({ en: 'Connection lost. Check whether the page was published before trying again.', bn: 'সংযোগ বিচ্ছিন্ন হয়েছে। পেজটি প্রকাশ হয়েছে কি না যাচাই করে আবার চেষ্টা করুন।' }); }
@@ -331,6 +371,29 @@ export default function Editor({
         window.addEventListener('beforeunload', handleBeforeUnload);
         return () => window.removeEventListener('beforeunload', handleBeforeUnload);
     }, [savedSignature]);
+
+    // In-app links do not trigger beforeunload, so ask before they discard recent changes.
+    useEffect(() => router.on('before', (event) => {
+        if (event.detail.visit.prefetch || JSON.stringify(useBuilderStore.getState().ast) === savedSignature) return;
+        if (!window.confirm(bn ? 'শেষ পরিবর্তনগুলো এখনো সংরক্ষিত হয়নি। সংরক্ষণ না করেই বের হবেন?' : 'Your latest changes are not saved yet. Leave without saving?')) {
+            event.preventDefault();
+            return;
+        }
+        leaveWithoutSaving.current = true;
+    }), [savedSignature, bn]);
+
+    // Browser Back cannot be paused, so keep the latest changes as an autosave on the way out.
+    const latest = useRef({ savedSignature, autosaveBlocked });
+    latest.current = { savedSignature, autosaveBlocked };
+    useEffect(() => () => {
+        const current = useBuilderStore.getState().ast;
+        if (leaveWithoutSaving.current || latest.current.autosaveBlocked || saveGuard.current || JSON.stringify(current) === latest.current.savedSignature) return;
+        void fetch(`/admin/landing-pages/${landingPage.id}/revisions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken() },
+            body: JSON.stringify({ ast: current, base_revision_id: savedRevisionId.current, autosave: true }),
+        }).catch(() => undefined);
+    }, [landingPage.id]);
 
     // Configure sensors for drag and drop
     const sensors = useSensors(
@@ -594,6 +657,7 @@ export default function Editor({
                     landingPage={pageState}
                     isSaving={isSaving || publishing}
                     hasUnsavedChanges={dirty}
+                    autosaveStatus={autosaveStatus}
                     savedRevisionNumber={savedRevision?.revision_number ?? null}
                     hasUnpublishedDraft={!!savedRevision && (pageState.status !== 'published' || pageState.published_revision_id !== savedRevision.id)}
                     saveSuccess={editorFeedbackText(saveSuccess, bn)}

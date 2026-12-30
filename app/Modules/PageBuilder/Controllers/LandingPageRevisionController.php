@@ -43,12 +43,19 @@ class LandingPageRevisionController extends Controller
                 abort(409, $this->usesBengaliAdminLanguage($request) ? 'আরও নতুন খসড়া আছে। সেটি প্রতিস্থাপন এড়াতে সংরক্ষণের আগে বিল্ডার আবার লোড করুন।' : 'A newer draft exists. Reload the builder before saving to avoid overwriting it.');
             }
 
-            return LandingPageRevision::create([
+            // An unpublished autosave is a rolling draft: the next save takes its place, under a
+            // new id so another tab still holding the old one is stopped by the check above.
+            $replaced = $latest?->is_autosave && $latest->id !== $page->published_revision_id ? $latest : null;
+            $revision = LandingPageRevision::create([
                 'landing_page_id' => $page->id,
-                'revision_number' => ($latest?->revision_number ?? 0) + 1,
+                'revision_number' => $replaced ? $replaced->revision_number : ($latest?->revision_number ?? 0) + 1,
+                'is_autosave' => $request->boolean('autosave'),
                 'ast_content' => $validatedAst,
                 'created_by' => $request->user()?->name ?? 'System',
             ]);
+            $replaced?->delete();
+
+            return $revision;
         });
 
         return response()->json([

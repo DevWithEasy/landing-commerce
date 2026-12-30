@@ -2449,6 +2449,32 @@
 
             updateSubmitButtonState();
 
+            // Report InitiateCheckout once, when the shopper really starts using the form
+            var checkoutTracked = false;
+            function trackCheckoutStart(event) {
+                if (checkoutTracked || !event.isTrusted) return;
+                checkoutTracked = true;
+                var ids = [];
+                var count = 0;
+                form.querySelectorAll('#cod-items-container input[name$="[variant_id]"]').forEach(function(input) {
+                    var qty = form.querySelector('input[name="' + input.name.replace(/\[variant_id\]$/, '[quantity]') + '"]');
+                    ids.push(String(input.value || input.getAttribute('data-product-id') || ''));
+                    count += Math.max(1, parseInt(qty ? qty.value : '1', 10) || 1);
+                });
+                var value = currentSubtotal + getBumpPrice() + getShippingRate();
+                if (typeof window.fbq === 'function') {
+                    window.fbq('track', 'InitiateCheckout', { content_type: 'product', content_ids: ids, num_items: count, value: value, currency: 'BDT' }, window._lcMetaTestEventCode ? { test_event_code: window._lcMetaTestEventCode } : {});
+                }
+                if (typeof window.gtag === 'function') {
+                    window.gtag('event', 'begin_checkout', { currency: 'BDT', value: value, items: ids.map(function(id) { return { item_id: id }; }) });
+                }
+                if (window.ttq && typeof window.ttq.track === 'function') {
+                    window.ttq.track('InitiateCheckout', { content_type: 'product', content_id: ids[0] || '', quantity: count, value: value, currency: 'BDT' });
+                }
+            }
+            form.addEventListener('focusin', trackCheckoutStart);
+            form.addEventListener('change', trackCheckoutStart);
+
             // Silent Incomplete Order (abandoned checkout) auto-capture
             var incompleteUrl = form.getAttribute('data-incomplete-url');
             var draftTokenInput = document.getElementById('cod_draft_token');

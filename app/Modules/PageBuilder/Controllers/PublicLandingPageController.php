@@ -185,7 +185,8 @@ class PublicLandingPageController extends Controller
             'sale_price' => $landingPage->product->sale_price,
         ] : null;
 
-        $trackingHead = $trackingService->renderHeadScripts($resolvedTracking, [
+        // Staff previews must never count as visits, even when the page is live.
+        $trackingHead = $isPreview ? '' : $trackingService->renderHeadScripts($resolvedTracking, [
             'event' => 'ViewContent',
             'product' => $contextProduct,
             'landingPage' => [
@@ -194,7 +195,7 @@ class PublicLandingPageController extends Controller
             ],
         ]);
 
-        $trackingBody = $trackingService->renderBodyScripts($resolvedTracking);
+        $trackingBody = $isPreview ? '' : $trackingService->renderBodyScripts($resolvedTracking);
 
         return view('landing-page.show', [
             'landingPage' => $landingPage,
@@ -206,6 +207,7 @@ class PublicLandingPageController extends Controller
             'trackingHead' => $trackingHead,
             'trackingBody' => $trackingBody,
             'isPreview' => $isPreview,
+            'storeName' => (string) $settingsService->get('store.name', config('app.name', 'Landing Commerce')),
         ]);
     }
 }

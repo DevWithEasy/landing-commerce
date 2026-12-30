@@ -194,12 +194,13 @@ class TrackingService
      *
      * @return array<string, mixed>
      */
-    public function getResolvedSettings(?LandingPage $landingPage = null): array
+    public function getResolvedSettings(?LandingPage $landingPage = null, bool $requirePublished = true): array
     {
         $global = $this->getGlobalSettings();
 
         // 1. If landing page is in draft or archived, public tracking is STRICTLY disabled.
-        if ($landingPage !== null && $landingPage->status !== 'published') {
+        // Order confirmation opts out: the sale already happened while the page was live.
+        if ($landingPage !== null && $requirePublished && $landingPage->status !== 'published') {
             return $this->buildDisabledSettings();
         }
 

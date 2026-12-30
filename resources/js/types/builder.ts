@@ -1262,6 +1262,7 @@ export interface LandingPageRevisionSummary {
     id: number;
     landing_page_id: number;
     revision_number: number;
+    is_autosave?: boolean;
     ast_content?: PageAst;
     created_by: string | null;
     created_at: string;

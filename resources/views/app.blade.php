@@ -22,7 +22,7 @@
             $isPublicRoute = ! request()->is('admin*') && ! request()->is('login*');
             $trackingService = app(\App\Modules\Tracking\Services\TrackingService::class);
             $isThemePreview = request()->attributes->has('theme_preview');
-            $globalTracking = $isPublicRoute && ! $isThemePreview ? $trackingService->getResolvedSettings() : null;
+            $globalTracking = $isPublicRoute && ! $isThemePreview ? $trackingService->getResolvedSettings(request()->attributes->get('tracking_landing_page'), false) : null;
         @endphp
         @if($isPublicRoute && $globalTracking)
             {!! $trackingService->renderHeadScripts($globalTracking) !!}

@@ -14,6 +14,17 @@
         $fontFamily = 'Hind Siliguri, Inter, sans-serif';
     }
 
+    $astHasFooter = function (array $blocks) use (&$astHasFooter): bool {
+        foreach ($blocks as $block) {
+            if (($block['type'] ?? '') === 'FooterBlock' || $astHasFooter($block['children'] ?? [])) {
+                return true;
+            }
+        }
+
+        return false;
+    };
+    $hasFooterBlock = $astHasFooter($revision->ast_content['blocks'] ?? []);
+
     // Universal `--lc-*` theme tokens (printed on both the Builder Canvas and this
     // shell). Safe fallbacks keep older render callers working when the controller
     // did not pass `$themeTokens`.
@@ -46,6 +57,9 @@
 
     @if($landingPage->product)
         @php
+            $schemaVariants = $landingPage->product->variants;
+            $schemaInStock = $schemaVariants->isEmpty()
+                || $schemaVariants->contains(fn ($variant) => ! $variant->manage_stock || $variant->stock_quantity > 0);
             $productSchema = [
                 '@context' => 'https://schema.org',
                 '@type' => 'Product',
@@ -56,7 +70,7 @@
                     '@type' => 'Offer',
                     'priceCurrency' => 'BDT',
                     'price' => (float) ($landingPage->product->sale_price ?? $landingPage->product->regular_price),
-                    'availability' => 'https://schema.org/InStock',
+                    'availability' => $schemaInStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
                     'url' => url()->current(),
                 ],
             ];
@@ -135,11 +149,13 @@
             {!! $renderedBlocksHtml !!}
         </main>
 
+        @unless($hasFooterBlock)
         <footer class="py-6 text-center text-xs text-slate-400 bg-slate-900 border-t border-slate-800">
             <div class="max-w-7xl mx-auto px-4 sm:px-6">
-                <p>&copy; {{ date('Y') }} {{ config('app.name', 'Landing Commerce') }}. All rights reserved.</p>
+                <p>&copy; {{ date('Y') }} {{ $storeName ?? config('app.name', 'Landing Commerce') }}. All rights reserved.</p>
             </div>
         </footer>
+        @endunless
     </div>
 
     @if(str_contains($renderedBlocksHtml, 'data-sr-carousel'))

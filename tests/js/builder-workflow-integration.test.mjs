@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 const output = new URL('../../node_modules/.cache/builder-workflow-integration.mjs', import.meta.url);
 await build({ stdin: { contents: `export { default as Editor } from './resources/js/Pages/Admin/Builder/Editor'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage';`, resolveDir: resolve('.'), sourcefile: 'workflow-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: fileURLToPath(output), plugins: [{ name: 'inertia-test', setup(builder) {
     builder.onResolve({ filter: /^@inertiajs\/react$/ }, () => ({ path: 'inertia', namespace: 'stub' }));
-    builder.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: `import React from 'react'; export const Head = () => null; export const Link = ({ children, href, ...props }) => React.createElement('a', { href, ...props }, children); export const usePage = () => ({ props: {} }); export const router = { visit() {}, get() {}, post() {} };`, loader: 'jsx', resolveDir: resolve('.') }));
+    builder.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: `import React from 'react'; export const Head = () => null; export const Link = ({ children, href, ...props }) => React.createElement('a', { href, ...props }, children); export const usePage = () => ({ props: {} }); export const router = { on: () => () => {}, visit() {}, get() {}, post() {} };`, loader: 'jsx', resolveDir: resolve('.') }));
 } }] });
 const { Editor, useBuilderStore, setAdminLanguage } = await import(output.href);
 const h = React.createElement;
