@@ -79,8 +79,9 @@
                     @php
                         $firstVariant = $item->variants->first();
                         $firstVariantId = $firstVariant?->id ?? 0;
-                        $itemEffectivePrice = (float) ($firstVariant?->sale_price ?? ($firstVariant?->regular_price ?? ($item->sale_price ?? $item->regular_price)));
-                        $itemRegPrice = (float) ($firstVariant?->regular_price ?? $item->regular_price);
+                        $itemPricing = \App\Modules\Catalog\Support\ProductPricing::resolve($item, $firstVariant);
+                        $itemEffectivePrice = $itemPricing['effective'];
+                        $itemRegPrice = $itemPricing['regular'];
                         $hasDiscount = ($itemEffectivePrice < $itemRegPrice);
                         $discountPercent = $hasDiscount && $itemRegPrice > 0 ? round((($itemRegPrice - $itemEffectivePrice) / $itemRegPrice) * 100) : 0;
 
@@ -150,13 +151,13 @@
                             'combo_colors' => $comboColors,
                             'combo_sizes' => $comboSizes,
                             'has_variants' => $hasVariants,
-                            'variants' => $item->variants->map(function($v) use ($imgUrl) {
+                            'variants' => $item->variants->map(function($v) use ($imgUrl, $item) {
                                 return [
                                     'id' => $v->id,
                                     'name' => $v->name,
                                     'regular_price' => (float) $v->regular_price,
                                     'sale_price' => $v->sale_price ? (float) $v->sale_price : null,
-                                    'price' => (float) ($v->sale_price ?? $v->regular_price),
+                                    'price' => \App\Modules\Catalog\Support\ProductPricing::resolve($item, $v)['effective'],
                                     'image' => $v->images->first()?->url ?? $imgUrl,
                                 ];
                             })->values()->all(),
@@ -316,8 +317,9 @@
             @php
                 $firstVar = $product->variants->first();
                 $firstVarId = $firstVar?->id ?? 0;
-                $effPrice = (float) ($firstVar?->sale_price ?? ($firstVar?->regular_price ?? ($product->sale_price ?? $product->regular_price)));
-                $regPrice = (float) ($firstVar?->regular_price ?? $product->regular_price);
+                $singlePricing = \App\Modules\Catalog\Support\ProductPricing::resolve($product, $firstVar);
+                $effPrice = $singlePricing['effective'];
+                $regPrice = $singlePricing['regular'];
                 $hasDisc = ($effPrice < $regPrice);
                 $discPct = $hasDisc && $regPrice > 0 ? round((($regPrice - $effPrice) / $regPrice) * 100) : 0;
 
@@ -383,13 +385,13 @@
                     'combo_colors' => $comboColors,
                     'combo_sizes' => $comboSizes,
                     'has_variants' => $hasVariants,
-                    'variants' => $product->variants->map(function($v) use ($singleImg) {
+                    'variants' => $product->variants->map(function($v) use ($singleImg, $product) {
                         return [
                             'id' => $v->id,
                             'name' => $v->name,
                             'regular_price' => (float) $v->regular_price,
                             'sale_price' => $v->sale_price ? (float) $v->sale_price : null,
-                            'price' => (float) ($v->sale_price ?? $v->regular_price),
+                            'price' => \App\Modules\Catalog\Support\ProductPricing::resolve($product, $v)['effective'],
                             'image' => $v->images->first()?->url ?? $singleImg,
                         ];
                     })->values()->all(),
@@ -535,7 +537,7 @@
                                 <div class="flex flex-wrap gap-2">
                                     @foreach($product->variants as $vIdx => $v)
                                         @php
-                                            $vPrice = (float) ($v->sale_price ?? $v->regular_price ?? $effPrice);
+                                            $vPrice = \App\Modules\Catalog\Support\ProductPricing::resolve($product, $v)['effective'];
                                             $vImage = $v->images->first()?->url ?? $singleImg;
                                             $isVActive = ($vIdx === 0);
                                         @endphp

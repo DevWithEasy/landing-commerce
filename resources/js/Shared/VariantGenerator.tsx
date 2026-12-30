@@ -11,6 +11,8 @@ export interface VariantRowItem {
     regular_price: string | number;
     sale_price: string | number | null;
     stock_quantity: number;
+    /** Stock when the form was loaded, so the server can keep sales made since then. */
+    original_stock_quantity?: number;
     manage_stock: boolean;
     image_file?: File | null;
     image_url?: string | null;
@@ -194,7 +196,9 @@ export function VariantGenerator({
             ? productSlug.toUpperCase().replace(/[^A-Z0-9]/g, '')
             : 'PROD';
 
-        const newVariants: VariantRowItem[] = combos.map((c, i) => ({
+        // Keep saved variants that are still in the matrix: replacing them would drop their stock and price.
+        const savedByName = new Map(variants.filter((v) => v.id).map((v) => [v.name, v]));
+        const newVariants: VariantRowItem[] = combos.map((c, i) => savedByName.get(c.nameParts.join(' / ')) ?? ({
             name: c.nameParts.join(' / '),
             sku: `${prefix}-${c.skuParts.join('-') || `VAR-${i + 1}`}`,
             attributes: c.attrs,

@@ -200,11 +200,13 @@ test('cod checkout block ships with zero outer spacing by default', function () 
         'styles' => $defaults,
     ]);
 
+    preg_match_all('/<(?:section|div)[^>]*data-lc-el="(?:section|container)"[^>]*>/', $html, $wrappers);
+
     expect($html)
         ->toContain('padding-top: 0px')
-        ->toContain('padding-bottom: 0px')
-        ->not->toContain('py-12')
-        ->not->toContain('py-10');
+        ->toContain('padding-bottom: 0px');
+    expect($wrappers[0])->toHaveCount(2)
+        ->and(implode('', $wrappers[0]))->not->toMatch('/\bpy-(?!0\b)/');
 });
 
 test('cod checkout design props are rendered and unsafe css values are discarded', function () {

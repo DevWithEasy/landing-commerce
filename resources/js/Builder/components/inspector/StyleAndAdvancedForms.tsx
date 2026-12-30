@@ -414,16 +414,17 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyle
 
     return (
         <div className="space-y-2">
-            <ControlSection
-                title={bn ? 'কাস্টম সেকশন আইডি (Anchor ID)' : 'Custom Section ID (#Anchor)'}
-                icon={Hash}
-                description={
-                    bn
+            {/* Not a ControlSection: the accordion opens its first section, which must stay Margin & Padding. */}
+            <div className="border-b border-slate-200 bg-white px-3 py-3.5">
+                <p className="flex items-center gap-2 text-[12px] font-semibold text-slate-900">
+                    <Hash aria-hidden="true" className="h-3 w-3 shrink-0" />
+                    {bn ? 'কাস্টম সেকশন আইডি (Anchor ID)' : 'Custom Section ID (#Anchor)'}
+                </p>
+                <p className="mb-2 mt-1 text-[10px] leading-relaxed text-slate-500">
+                    {bn
                         ? 'যেকোনো বাটন বা লিংক দিয়ে এই ব্লকে সরাসরি স্ক্রল করে আসতে কাস্টম আইডি দিন।'
-                        : 'Set a custom ID so any button or link can jump directly to this block.'
-                }
-                defaultOpen
-            >
+                        : 'Set a custom ID so any button or link can jump directly to this block.'}
+                </p>
                 <div className="space-y-1.5">
                     <div className="flex items-center gap-1.5">
                         <div className="relative flex-1">
@@ -480,7 +481,7 @@ export function BlockAdvancedForm({ styles, onChange, onBatchChange, sourceStyle
                         </p>
                     )}
                 </div>
-            </ControlSection>
+            </div>
 
             <ControlSection
                 title={t('Margin & Padding')}

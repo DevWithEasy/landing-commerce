@@ -51,7 +51,7 @@ test('empty setup is explicit, images are safe and warnings identify unfinished 
 
 test('selector shows real variant price and does not invent discount or trust claims', async () => {
     const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'https://example.test' }); Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, IS_REACT_ACT_ENVIRONMENT: true });
-    const product = { id: 3, title: 'Real item', regular_price: '500', sale_price: '300', variants: [{ id: 9, name: 'Standard', regular_price: '450', sale_price: null, images: [] }], images: [] };
+    const product = { id: 3, title: 'Real item', has_variants: true, regular_price: '500', sale_price: '300', variants: [{ id: 9, name: 'Standard', regular_price: '450', sale_price: null, images: [] }], images: [] };
     useBuilderStore.getState().setAvailableProducts([product]);
     const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root'));
     try {

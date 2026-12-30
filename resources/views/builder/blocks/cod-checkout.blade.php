@@ -421,8 +421,11 @@
                 } elseif ($defaultSelection !== 'none') {
                     $isCandChecked = $pIdx === 0;
                 }
-                if ($isCandChecked && ! empty($pCand->is_free_shipping)) {
-                    $hasInitialFreeProduct = true;
+                if (! $isCandChecked) {
+                    continue;
+                }
+                $hasInitialFreeProduct = ! empty($pCand->is_free_shipping);
+                if (! $hasInitialFreeProduct) {
                     break;
                 }
             }
@@ -486,7 +489,7 @@
         $metaFirstVar = $metaProd->variants?->first();
         $metaPackSize = max(1, (int) ($metaProd->combo_pack_size ?? 1));
         $metaImg = $resolveProductImgUrl($metaProd, $metaFirstVar);
-        $metaEffPrice = (float) ($metaFirstVar?->sale_price ?? ($metaFirstVar?->regular_price ?? ($metaProd->sale_price ?? $metaProd->regular_price)));
+        $metaEffPrice = \App\Modules\Catalog\Support\ProductPricing::resolve($metaProd, $metaFirstVar)['effective'];
         $comboMetaByPid[$metaProd->id] = [
             'id' => $metaProd->id,
             'title' => $metaProd->title,
@@ -639,10 +642,7 @@
                             @php
                                 $firstVar = $item->variants->first();
                                 $varId = $firstVar?->id ?? 0;
-                                $effectivePrice =
-                                    (float) ($firstVar?->sale_price ??
-                                        ($firstVar?->regular_price ??
-                                            ($item->sale_price ?? $item->regular_price)));
+                                $effectivePrice = \App\Modules\Catalog\Support\ProductPricing::resolve($item, $firstVar)['effective'];
                                 $itemImgUrl = $resolveProductImgUrl($item, $firstVar) ?? '';
                                 if ($defaultSelection === 'none') {
                                     $isChecked = false;
@@ -670,7 +670,7 @@
                         <input type="hidden" class="cod-item-input" name="items[0][variant_id]"
                             value="{{ $firstVariantId }}"
                             data-product-id="{{ $firstProduct?->id ?? '' }}"
-                            data-price="{{ (float) ($firstVariant?->sale_price ?? ($firstVariant?->regular_price ?? ($firstProduct?->sale_price ?? ($firstProduct?->regular_price ?? 0)))) }}"
+                            data-price="{{ $firstProduct ? \App\Modules\Catalog\Support\ProductPricing::resolve($firstProduct, $firstVariant)['effective'] : 0 }}"
                             data-title="{{ e($firstProduct?->title ?? '') }}"
                             data-image="{{ e($firstProductImgUrl) }}" />
                         <input type="hidden" class="cod-item-qty" name="items[0][quantity]" value="1" />
@@ -694,10 +694,9 @@
                                 @php
                                     $pVar = $pItem->variants->first();
                                     $pVarId = $pVar?->id ?? 0;
-                                    $pEffPrice =
-                                        (float) ($pVar?->sale_price ??
-                                            ($pVar?->regular_price ?? ($pItem->sale_price ?? $pItem->regular_price)));
-                                    $pRegPrice = (float) ($pVar?->regular_price ?? $pItem->regular_price);
+                                    $pPricing = \App\Modules\Catalog\Support\ProductPricing::resolve($pItem, $pVar);
+                                    $pEffPrice = $pPricing['effective'];
+                                    $pRegPrice = $pPricing['regular'];
                                     $pHasDiscount = $pEffPrice < $pRegPrice;
                                     $pDiscountPct =
                                         $pHasDiscount && $pRegPrice > 0
@@ -887,7 +886,7 @@
                                                 style="color: {{ e($variantTextColor) }};">ভ্যারিয়েন্ট:</span>
                                             @foreach ($pItem->variants as $vIdx => $vObj)
                                                 @php
-                                                    $vItemPrice = (float) ($vObj->sale_price ?? $vObj->regular_price);
+                                                    $vItemPrice = \App\Modules\Catalog\Support\ProductPricing::resolve($pItem, $vObj)['effective'];
                                                     $vItemImg = $vObj->images->first()?->url ?? $pImgUrl;
                                                     $isVActive = $vIdx === 0;
                                                     $variantButtonStyle = $inlineStyle([
@@ -1051,9 +1050,10 @@
                                         $sRate = (float) ($sMethod->rate ?? 0);
                                         $sTime = $sMethod->delivery_time ? "({$sMethod->delivery_time})" : '';
                                         $zCode = $sMethod->zone_code ?? ($sMethod->zone?->code ?? '');
-                                        if ($zCode === 'inside_dhaka' || str_contains(strtolower($sMethod->name), 'inside')) {
+                                        $hasOwnZone = in_array($zCode, ['inside_dhaka', 'sub_dhaka', 'outside_dhaka'], true);
+                                        if ($zCode === 'inside_dhaka' || (! $hasOwnZone && str_contains(strtolower($sMethod->name), 'inside'))) {
                                             $zoneDistrict = 'Dhaka';
-                                        } elseif ($zCode === 'sub_dhaka' || str_contains(strtolower($sMethod->name), 'sub')) {
+                                        } elseif ($zCode === 'sub_dhaka' || (! $hasOwnZone && str_contains(strtolower($sMethod->name), 'sub'))) {
                                             $zoneDistrict = 'Gazipur';
                                         } else {
                                             $zoneDistrict = 'Chattogram';
@@ -1729,13 +1729,13 @@
             }
 
             function hasFreeShippingProductSelected() {
+                // Free only when every selected product ships free (same rule as the server).
                 for (var i = 0; i < currentCartItems.length; i++) {
-                    if (currentCartItems[i].isFreeShipping) return true;
                     var pid = parseInt(currentCartItems[i].productId || '0', 10);
                     var cat = pid ? (pageCatalog[pid] || pageCatalog[String(pid)]) : null;
-                    if (cat && cat.is_free_shipping) return true;
+                    if (!(cat ? cat.is_free_shipping : currentCartItems[i].isFreeShipping)) return false;
                 }
-                return false;
+                return currentCartItems.length > 0;
             }
 
             function isShippingFree() {

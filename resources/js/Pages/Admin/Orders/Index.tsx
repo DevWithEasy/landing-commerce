@@ -84,6 +84,7 @@ export default function Index({
     filters,
     statusCounts,
     allowedTransitions,
+    permissions,
     courierConfig,
     smsConfig,
 }: OrderIndexProps) {
@@ -231,7 +232,7 @@ export default function Index({
             ? `${order.delivery_address}, ${order.upazila}, ${order.district}`
             : `${order.delivery_address}, ${order.district}`;
         setDispatchRecipientAddress(destination);
-        setDispatchCodAmount(order.total);
+        setDispatchCodAmount(order.payment_status === 'paid' ? 0 : order.total);
         setDispatchNote(order.notes || '');
         setDispatchWeight('0.5');
         setDispatchError(null);
@@ -410,6 +411,22 @@ export default function Index({
                 onError: () => {
                     setIsTransitioning(false);
                 },
+            }
+        );
+    };
+
+    // Record that payment was received, or undo it
+    const [isPaymentUpdating, setIsPaymentUpdating] = useState(false);
+    const updatePaymentStatus = (paymentStatus: 'paid' | 'unpaid') => {
+        if (!detailOrder || isPaymentUpdating) return;
+        setIsPaymentUpdating(true);
+        router.post(
+            `/admin/orders/${detailOrder.id}/payment-status`,
+            { payment_status: paymentStatus },
+            {
+                preserveScroll: true,
+                onSuccess: () => openOrderDetail({ ...detailOrder, payment_status: paymentStatus }),
+                onFinish: () => setIsPaymentUpdating(false),
             }
         );
     };
@@ -811,14 +828,14 @@ export default function Index({
                         <Button variant="primary" size="sm" onClick={() => setBulkModalOpen(true)}>
                             {bn ? "অবস্থা পরিবর্তন..." : "Update Status..."}
                         </Button>
-                        <Button
+                        {permissions.delete && <Button
                             variant="danger"
                             size="sm"
                             onClick={() => setBulkDeleteModalOpen(true)}
                         >
                             <Trash2 className="w-3.5 h-3.5 mr-1.5" />
                             {bn ? "নির্বাচিত অর্ডার মুছুন" : "Delete Selected"}
-                        </Button>
+                        </Button>}
                         <Button
                             variant="secondary"
                             size="sm"
@@ -1163,7 +1180,7 @@ export default function Index({
                                                     >
                                                         <FileText className="w-4 h-4" />
                                                     </a>
-                                                    <button
+                                                    {permissions.delete && <button
                                                         type="button"
                                                         onClick={() => setSingleDeleteOrder(order)}
                                                         className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors"
@@ -1171,7 +1188,7 @@ export default function Index({
                                                         aria-label={`${bn ? "অর্ডার মুছুন" : "Delete Order"}: ${order.order_number}`}
                                                     >
                                                         <Trash2 className="w-4 h-4" />
-                                                    </button>
+                                                    </button>}
                                                 </div>
                                             </td>
                                         </tr>
@@ -1261,7 +1278,7 @@ export default function Index({
                                     >
                                         <MessageSquare className="w-4 h-4" />
                                     </button>
-                                    <button
+                                    {permissions.delete && <button
                                         type="button"
                                         onClick={() => setSingleDeleteOrder(detailOrder)}
                                         className="p-2 text-rose-400 hover:text-rose-300 hover:bg-rose-950/60 rounded-lg transition-colors"
@@ -1269,7 +1286,7 @@ export default function Index({
                                         aria-label={bn ? "অর্ডার মুছুন" : "Delete Order"}
                                     >
                                         <Trash2 className="w-4 h-4" />
-                                    </button>
+                                    </button>}
                                     <button
                                         type="button"
                                         onClick={closeOrderDetail}
@@ -1631,6 +1648,18 @@ export default function Index({
                                             <div className="mt-1.5 text-gray-600 font-mono">
                                                 TrxID: <span className="font-bold text-primary-700">{detailOrder.payment_transaction_id}</span>
                                             </div>
+                                        )}
+                                        {permissions.updatePayment && (
+                                            <button
+                                                type="button"
+                                                disabled={isPaymentUpdating}
+                                                onClick={() => updatePaymentStatus(detailOrder.payment_status === 'paid' ? 'unpaid' : 'paid')}
+                                                className="mt-2 rounded-lg border border-gray-300 bg-white px-2.5 py-1 font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-60"
+                                            >
+                                                {detailOrder.payment_status === 'paid'
+                                                    ? (bn ? 'অপরিশোধিত করুন' : 'Mark as unpaid')
+                                                    : (bn ? 'পেমেন্ট পাওয়া গেছে' : 'Mark as paid')}
+                                            </button>
                                         )}
                                     </div>
 

@@ -18,6 +18,8 @@ use App\Modules\PageBuilder\Support\LandingPageFunnelConfig;
 use App\Modules\Payments\Models\PaymentMethod;
 use App\Modules\Shipping\Models\ShippingMethod;
 use App\Modules\Shipping\Services\ShippingCalculatorService;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -110,9 +112,10 @@ class ProcessCodOrderAction
         $lockKey = "checkout:{$normalizedPhone}:{$idempotencyKey}";
         $lock = Cache::lock($lockKey, 15);
 
-        // Attempt to acquire lock; block up to 5 seconds
-        $acquired = $lock->block(5);
-        if (! $acquired) {
+        // Attempt to acquire lock; block up to 5 seconds (block() throws on timeout, it never returns false)
+        try {
+            $lock->block(5);
+        } catch (LockTimeoutException) {
             $existingOrder = Order::with('items')->where('idempotency_key', $idempotencyKey)->first();
             if ($existingOrder) {
                 return $existingOrder;
@@ -147,11 +150,17 @@ class ProcessCodOrderAction
                 }
                 $paymentMethod = PaymentMethod::where('code', $paymentCode)->first();
                 if (! $paymentMethod && $paymentCode === 'cod' && $funnel['payment_mode'] !== 'custom_methods') {
-                    $paymentMethod = PaymentMethod::firstOrCreate(['code' => 'cod'], [
-                        'name' => 'Cash on Delivery', 'description' => 'Pay cash upon delivery at your doorstep.',
-                        'instructions' => 'Keep the exact cash amount ready for the delivery courier.',
-                        'is_active' => true, 'is_online' => false, 'requires_transaction_id' => false, 'sort_order' => 1,
-                    ]);
+                    try {
+                        $paymentMethod = PaymentMethod::create([
+                            'code' => 'cod', 'name' => 'Cash on Delivery', 'description' => 'Pay cash upon delivery at your doorstep.',
+                            'instructions' => 'Keep the exact cash amount ready for the delivery courier.',
+                            'is_active' => true, 'is_online' => false, 'requires_transaction_id' => false, 'sort_order' => 1,
+                        ]);
+                    } catch (UniqueConstraintViolationException) {
+                        // A simultaneous first order created it. This transaction's snapshot predates that row,
+                        // so only a locking read can see it.
+                        $paymentMethod = PaymentMethod::where('code', 'cod')->sharedLock()->first();
+                    }
                 }
                 if (! $paymentMethod || ! $paymentMethod->is_active) {
                     throw new InvalidArgumentException('Selected payment method is unavailable.');
@@ -183,7 +192,8 @@ class ProcessCodOrderAction
 
                 $subtotalCents = 0;
                 $orderItemsData = [];
-                $hasFreeShippingProduct = false;
+                // Free delivery applies only when every ordered product (order bump aside) ships free.
+                $allProductsShipFree = true;
 
                 foreach ($items as $item) {
                     $variantId = (int) $item['variant_id'];
@@ -194,12 +204,17 @@ class ProcessCodOrderAction
                     }
 
                     // Acquire pessimistic row lock
-                    /** @var ProductVariant $variant */
                     $variant = ProductVariant::where('id', $variantId)
                         ->lockForUpdate()
-                        ->firstOrFail();
+                        ->first();
 
-                    if ($item['is_bump'] && ((int) $variant->product_id !== $bump['product_id'] || ! $variant->product || $variant->product->status !== 'active')) {
+                    if (! $variant || ! $variant->product || $variant->product->status !== 'active') {
+                        throw new InvalidArgumentException($item['is_bump']
+                            ? 'The order bump is unavailable.'
+                            : 'দুঃখিত, নির্বাচিত পণ্যটি এখন আর পাওয়া যাচ্ছে না।');
+                    }
+
+                    if ($item['is_bump'] && ((int) $variant->product_id !== $bump['product_id'])) {
                         throw new InvalidArgumentException('The order bump is unavailable.');
                     }
 
@@ -216,14 +231,12 @@ class ProcessCodOrderAction
                         $variant->decrement('stock_quantity', $quantity);
                     }
 
-                    if ($variant->product && $variant->product->is_free_shipping) {
-                        $hasFreeShippingProduct = true;
+                    if (! $item['is_bump'] && ! $variant->product->is_free_shipping) {
+                        $allProductsShipFree = false;
                     }
 
                     // Price and multiplication are performed in integer cents, never client prices.
-                    $resolvedUnit = $variant->product
-                        ? ProductPricing::resolve($variant->product, $variant)['effective']
-                        : (float) ($variant->sale_price ?? $variant->regular_price);
+                    $resolvedUnit = ProductPricing::resolve($variant->product, $variant)['effective'];
                     $unitCents = self::moneyToCents((string) $resolvedUnit);
                     if ($item['is_bump'] && $bump['offer_price'] !== null) {
                         $unitCents = min($unitCents, self::moneyToCents($bump['offer_price']));
@@ -244,7 +257,7 @@ class ProcessCodOrderAction
                     $orderItemsData[] = [
                         'product_id' => $variant->product_id,
                         'variant_id' => $variant->id,
-                        'product_title' => $variant->product ? $variant->product->title : 'Product',
+                        'product_title' => $variant->product->title,
                         'variant_name' => $comboSummary ?: $variant->name,
                         'unit_price' => self::centsToMoney($unitCents),
                         'quantity' => $quantity,
@@ -254,7 +267,7 @@ class ProcessCodOrderAction
                 }
 
                 $selectedShipping = isset($data['shipping_method_id']) ? (int) $data['shipping_method_id'] : null;
-                if ($funnel['shipping_mode'] === 'free' || $hasFreeShippingProduct) {
+                if ($funnel['shipping_mode'] === 'free' || $allProductsShipFree) {
                     $shippingCents = 0;
                     $shippingMethodId = null;
                     $shippingMethodName = ($funnel['shipping_mode'] === 'free' && ! empty($funnel['free_shipping_label']))
@@ -270,6 +283,7 @@ class ProcessCodOrderAction
                     if (! $method) {
                         throw new InvalidArgumentException('No allowed shipping method is available for this landing page.');
                     }
+                    $this->shippingCalculator->assertMethodServesDistrict($method, $data['district'], $data['upazila'] ?? null);
                     $shippingCents = self::moneyToCents((string) $method->rate);
                     $shippingMethodId = $method->id;
                     $shippingMethodName = $method->name;

@@ -406,6 +406,7 @@ export interface OrderIndexProps extends SharedProps {
     };
     statusCounts: Record<string, number>;
     allowedTransitions: Record<string, string[]>;
+    permissions: { delete: boolean; updatePayment: boolean };
     courierConfig?: CourierConfig;
     smsConfig?: SmsConfig;
 }

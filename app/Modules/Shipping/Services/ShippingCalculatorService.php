@@ -49,6 +49,7 @@ class ShippingCalculatorService
                 // If not in the preliminary zone, check if this is a valid active method in the store
                 $directMethod = ShippingMethod::active()->find((int) $shippingMethodId);
                 if ($directMethod) {
+                    $this->assertMethodServesDistrict($directMethod, $district, $upazila);
                     $selectedMethod = $directMethod;
                     $methodZone = $directMethod->shippingZone ?? ShippingZone::where('code', $directMethod->zone_code)->first();
                     if ($methodZone) {
@@ -97,6 +98,47 @@ class ShippingCalculatorService
             shippingMethodName: $methodName,
             availableMethods: $methodsArray
         );
+    }
+
+    /**
+     * Reject a method that belongs to another zone than the customer's district.
+     *
+     * Checkout forms without a district picker submit the zone's own label ("Outside Dhaka") instead of a
+     * district; only a real district name (or model/ID) is strong enough evidence to refuse the method.
+     *
+     * @throws InvalidArgumentException
+     */
+    public function assertMethodServesDistrict(
+        ShippingMethod $method,
+        District|string|int $district,
+        Upazila|string|int|null $upazila = null
+    ): void {
+        $methodZone = $method->zone_code ?: $method->zone?->code;
+        if (! $methodZone || $methodZone === 'all') {
+            return;
+        }
+
+        $districtModel = is_string($district) ? $this->findDistrictByName(trim($district)) : $this->resolveDistrict($district);
+        if (! $districtModel) {
+            return;
+        }
+
+        $zone = $this->resolveZone($districtModel, $this->resolveUpazila($upazila, $districtModel));
+        if ($zone->code !== $methodZone) {
+            throw new InvalidArgumentException('নির্বাচিত ডেলিভারি পদ্ধতি এই জেলার জন্য প্রযোজ্য নয়। সঠিক ডেলিভারি পদ্ধতি বেছে নিন।');
+        }
+    }
+
+    protected function findDistrictByName(string $name): ?District
+    {
+        if ($name === '') {
+            return null;
+        }
+
+        return District::where('name', $name)
+            ->orWhere('bn_name', $name)
+            ->orWhereRaw('LOWER(name) = ?', [strtolower($name)])
+            ->first();
     }
 
     /**
@@ -187,10 +229,7 @@ class ShippingCalculatorService
         }
 
         // Match exact or case-insensitive name or Bengali name
-        $dist = District::where('name', $term)
-            ->orWhere('bn_name', $term)
-            ->orWhereRaw('LOWER(name) = ?', [strtolower($term)])
-            ->first();
+        $dist = $this->findDistrictByName($term);
 
         if ($dist) {
             return $dist;

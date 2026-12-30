@@ -329,7 +329,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                                                     Conversions API (CAPI) Access Token
                                                 </label>
-                                                <span className="text-[11px] text-slate-400 font-medium">Server CAPI Token</span>
+                                                <span className="text-[11px] text-amber-700 font-medium">{t("Not active yet")}</span>
                                             </div>
                                             <div className="relative">
                                                 <input
@@ -349,6 +349,8 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             </div>
                                             <p className="text-[11px] text-slate-500 mt-1">
                                                 {t("Generated in Meta Events Manager > Settings > Generate Access Token. Stored securely with AES-256 encryption.")}</p>
+                                            <p className="mt-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900">
+                                                {t("Server-side events are not sent yet: only the browser Pixel is active. A token saved here is stored encrypted but is not used.")}</p>
                                         </div>
 
                                         {/* 3. Test Event Code */}
@@ -398,7 +400,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             <span className="w-2 h-2 rounded-full bg-slate-300"></span>
                                             <span>{t("Disabled")}</span>
                                         </span>
-                                        <span className="text-[11px] text-slate-400">{t("Toggle switch to configure Pixel ID, CAPI & Test Events")}</span>
+                                        <span className="text-[11px] text-slate-400">{t("Toggle switch to configure Pixel ID & Test Events")}</span>
                                     </div>
                                 )}
                             </div>

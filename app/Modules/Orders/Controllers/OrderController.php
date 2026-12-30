@@ -8,12 +8,14 @@ use App\Http\Controllers\Controller;
 use App\Modules\Checkout\Services\BlacklistService;
 use App\Modules\Checkout\Services\FraudShieldService;
 use App\Modules\Couriers\Services\CourierManager;
+use App\Modules\Orders\Actions\UpdateOrderPaymentStatusAction;
 use App\Modules\Orders\Exceptions\InvalidOrderStateTransitionException;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Models\OrderStatus;
 use App\Modules\Orders\Requests\BulkTransitionOrderRequest;
 use App\Modules\Orders\Requests\TransitionOrderRequest;
+use App\Modules\Orders\Requests\UpdateOrderPaymentStatusRequest;
 use App\Modules\Orders\Services\BarcodeGeneratorService;
 use App\Modules\Orders\Services\OrderStateMachine;
 use App\Modules\Orders\Support\AdminOrderTransitionLanguage;
@@ -94,6 +96,10 @@ class OrderController extends Controller
             ],
             'statusCounts' => $statusCounts,
             'allowedTransitions' => OrderStateMachine::ALLOWED_TRANSITIONS,
+            'permissions' => [
+                'delete' => $request->user()?->can('deleteAny', Order::class) ?? false,
+                'updatePayment' => $request->user()?->can('updatePayment', Order::class) ?? false,
+            ],
             'courierConfig' => [
                 'default' => config('courier.default', 'mock'),
                 'drivers' => $this->courierManager->getSupportedDrivers(),
@@ -197,6 +203,25 @@ class OrderController extends Controller
 
             return back()->withErrors(['status' => $error]);
         }
+    }
+
+    /**
+     * Record that an order's payment was received, or undo that.
+     */
+    public function updatePaymentStatus(
+        Order $order,
+        UpdateOrderPaymentStatusRequest $request,
+        UpdateOrderPaymentStatusAction $action
+    ): RedirectResponse {
+        $status = (string) $request->validated('payment_status');
+        $action->execute($order, $status, $request->user());
+
+        $bengali = $this->usesBengaliAdminLanguage($request);
+        $label = $bengali ? ($status === 'paid' ? 'পরিশোধিত' : 'অপরিশোধিত') : $status;
+
+        return back()->with('success', $bengali
+            ? "অর্ডার {$order->order_number}-এর পেমেন্ট {$label} করা হয়েছে।"
+            : "Order {$order->order_number} marked as {$label}.");
     }
 
     /**

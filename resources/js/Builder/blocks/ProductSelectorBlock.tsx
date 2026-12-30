@@ -1,6 +1,7 @@
 import { Check, CheckCircle2, Eye, Layers, Plus, ShoppingBag, X } from 'lucide-react';
 import { useState, type CSSProperties } from 'react';
 import { SafeImage } from '@/Shared/SafeImage';
+import { resolveProductPrice } from '@/Shared/Storefront/productPricing';
 import { useBuilderStore } from '../stores/useBuilderStore';
 import type { Product } from '@/types';
 import type { BlockStyles, ProductSelectorBlockProps } from '@/types/builder';
@@ -174,9 +175,7 @@ export function ProductSelectorBlock({
                 if (!prod) return null;
                 const activeVarId = selectedVariantMap[pid] || prod.variants?.[0]?.id || 0;
                 const activeVar = prod.variants?.find((v) => v.id === activeVarId) || prod.variants?.[0];
-                const effPrice = activeVar
-                    ? Number(activeVar.sale_price ?? activeVar.regular_price ?? 0)
-                    : Number(prod.sale_price ?? prod.regular_price ?? 0);
+                const effPrice = resolveProductPrice(prod, activeVar).effective;
                 const img = activeVar?.images?.[0]?.url || getProductFallbackImage(prod) || '';
                 const isCombo = isComboProduct(prod);
                 const slots = isCombo ? getSlotsForProduct(prod) : undefined;
@@ -1401,8 +1400,7 @@ export function ProductSelectorBlock({
     const singleProd = availableProducts.find((p) => p.id === productIds[0]);
     if (!singleProd) return <section className="lc-block-root w-full py-8"><div className="mx-auto max-w-7xl px-4"><p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-600">পণ্যের তথ্য যোগ করা হয়নি।</p></div></section>;
     const singleFirstVar = singleProd?.variants?.[0];
-    const singleEff = Number(singleFirstVar?.sale_price ?? singleFirstVar?.regular_price ?? singleProd.sale_price ?? singleProd.regular_price ?? 0);
-    const singleReg = Number(singleFirstVar?.regular_price ?? singleProd.regular_price ?? 0);
+    const { effective: singleEff, regular: singleReg } = resolveProductPrice(singleProd, singleFirstVar);
     const singleImg = singleFirstVar?.images?.[0]?.url || getProductFallbackImage(singleProd);
     const singleIsCombo = isComboProduct(singleProd);
 

@@ -10,13 +10,15 @@ use App\Modules\Orders\Models\IncompleteOrder;
 use App\Modules\Orders\Models\IncompleteOrderStatus;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Shipping\Models\ShippingMethod;
+use App\Modules\Shipping\Services\ShippingCalculatorService;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 class ConvertIncompleteOrderAction
 {
     public function __construct(
-        protected ProcessCodOrderAction $processCodOrderAction
+        protected ProcessCodOrderAction $processCodOrderAction,
+        protected ShippingCalculatorService $shippingCalculator
     ) {}
 
     /**
@@ -36,8 +38,17 @@ class ConvertIncompleteOrderAction
         $shippingMethodId = $overrides['shipping_method_id'] ?? $incompleteOrder->shipping_method_id;
 
         $district = trim((string) ($overrides['district'] ?? $incompleteOrder->district ?? ''));
+        $method = $shippingMethodId ? ShippingMethod::with('zone')->find((int) $shippingMethodId) : null;
+        if ($method && $district !== '' && empty($overrides['district'])) {
+            // The lead's district was guessed from the delivery option it was captured with, so staff
+            // choosing another delivery option replaces that guess.
+            try {
+                $this->shippingCalculator->assertMethodServesDistrict($method, $district, $incompleteOrder->upazila);
+            } catch (InvalidArgumentException) {
+                $district = '';
+            }
+        }
         if ($district === '' && $shippingMethodId) {
-            $method = ShippingMethod::with('zone')->find((int) $shippingMethodId);
             $zoneName = $method?->zone?->name ?? $method?->name ?? '';
             $district = str_contains(strtolower($zoneName), 'inside') ? 'Dhaka' : ($zoneName ?: 'Dhaka');
         }

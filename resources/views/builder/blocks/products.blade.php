@@ -101,9 +101,9 @@
                 'colors' => $colors,
                 'sizes' => $sizes,
                 'variants' => $variants->map(static function ($v) use ($p, $imgUrl) {
-                    $reg = (float) ($v->regular_price ?? $p->regular_price ?? 0);
-                    $sale = $v->sale_price ?? $p->sale_price;
-                    $eff = ($sale !== null && (float) $sale > 0 && (float) $sale < $reg) ? (float) $sale : $reg;
+                    $pricing = \App\Modules\Catalog\Support\ProductPricing::resolve($p, $v);
+                    $reg = $pricing['regular'];
+                    $eff = $pricing['effective'];
                     $disc = ($eff < $reg && $reg > 0) ? (int) round((($reg - $eff) / $reg) * 100) : 0;
                     return [
                         'id' => (int) $v->id,
@@ -171,11 +171,9 @@
                 @foreach($items as $idx => $item)
                     @php
                         $firstVar = $item->variants?->first();
-                        $regPrice = (float) ($firstVar?->regular_price ?? $item->regular_price ?? 0);
-                        $saleVal = $firstVar?->sale_price ?? $item->sale_price;
-                        $effPrice = ($saleVal !== null && (float) $saleVal > 0 && (float) $saleVal < $regPrice)
-                            ? (float) $saleVal
-                            : $regPrice;
+                        $pricing = \App\Modules\Catalog\Support\ProductPricing::resolve($item, $firstVar);
+                        $regPrice = $pricing['regular'];
+                        $effPrice = $pricing['effective'];
                         $hasDiscount = $effPrice > 0 && $effPrice < $regPrice;
                         $discountPct = ($hasDiscount && $regPrice > 0)
                             ? (int) round((($regPrice - $effPrice) / $regPrice) * 100)

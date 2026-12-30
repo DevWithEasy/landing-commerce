@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { SafeImage } from '@/Shared/SafeImage';
+import { resolveProductPrice } from '@/Shared/Storefront/productPricing';
 import { resolveBlockStyles } from '../styleSystem';
 import { useBuilderStore } from '../stores/useBuilderStore';
 import { safeCtaTarget } from './ctaLinks';
@@ -605,18 +606,9 @@ export function CodCheckoutBlock({
         const activeVariantId = selectedVariantMap[pid] || realProd?.variants?.[0]?.id || 0;
         const activeVariant =
             realProd?.variants?.find((v) => v.id === activeVariantId) || realProd?.variants?.[0];
-        const regPrice = activeVariant
-            ? Number(activeVariant.regular_price)
-            : realProd
-              ? Number(realProd.regular_price)
-              : 1500;
-        const salePrice = activeVariant?.sale_price
-            ? Number(activeVariant.sale_price)
-            : realProd?.sale_price
-              ? Number(realProd.sale_price)
-              : realProd
-                ? null
-                : 1250;
+        const pricing = realProd ? resolveProductPrice(realProd, activeVariant) : null;
+        const regPrice = pricing ? pricing.regular : 1500;
+        const salePrice = pricing ? pricing.sale : 1250;
         const effPrice = salePrice || regPrice;
         const imgUrl =
             activeVariant?.images?.[0]?.url ||
@@ -884,7 +876,7 @@ export function CodCheckoutBlock({
                             <>
                                 {isEditor && isCheckoutEmpty && (
                                     <div
-                                        data-lc-el="empty-checkout-editor-notice"
+                                        data-lc-editor-notice="empty-checkout"
                                         className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-900"
                                     >
                                         <span>
@@ -929,18 +921,9 @@ export function CodCheckoutBlock({
                                             realProd?.variants?.find((v) => v.id === activeVariantId) ||
                                             realProd?.variants?.[0];
 
-                                        const regPrice = activeVariant
-                                            ? Number(activeVariant.regular_price)
-                                            : realProd
-                                              ? Number(realProd.regular_price)
-                                              : 1500;
-                                        const salePrice = activeVariant?.sale_price
-                                            ? Number(activeVariant.sale_price)
-                                            : realProd?.sale_price
-                                              ? Number(realProd.sale_price)
-                                              : realProd
-                                                ? null
-                                                : 1250;
+                                        const pricing = realProd ? resolveProductPrice(realProd, activeVariant) : null;
+        const regPrice = pricing ? pricing.regular : 1500;
+        const salePrice = pricing ? pricing.sale : 1250;
                                         const effPrice = salePrice || regPrice;
                                         const hasDiscount = salePrice && salePrice < regPrice;
                                         const discountPct =

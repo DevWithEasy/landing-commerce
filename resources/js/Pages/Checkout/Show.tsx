@@ -134,7 +134,7 @@ export default function CheckoutShow({
     }, [shippingMethods, selectedShippingMethodId]);
 
     const hasFreeShipping = isCartMode
-        ? Boolean(cart?.has_free_shipping || cart?.items?.some((item) => item.is_free_shipping))
+        ? Boolean(cart?.has_free_shipping)
         : Boolean(product?.is_free_shipping);
 
     // The selected method's rate is authoritative for display; the server
@@ -977,7 +977,7 @@ export default function CheckoutShow({
                                                         >
                                                             <div className="truncate font-semibold">{v.name}</div>
                                                             <div className="text-[11px] text-gray-500 mt-0.5">
-                                                                {formatBdt(v.sale_price ?? v.regular_price)}
+                                                                {formatBdt(product ? resolveProductPrice(product, v).effective : v.regular_price)}
                                                             </div>
                                                         </button>
                                                     );

@@ -80,7 +80,7 @@ class Cart extends Model
 
         $subtotal = 0.0;
         $totalItems = 0;
-        $hasFreeShipping = false;
+        $allShipFree = true;
         $formattedItems = [];
 
         foreach ($items as $item) {
@@ -98,8 +98,8 @@ class Cart extends Model
 
             $subtotal += $lineTotal;
             $totalItems += $item->quantity;
-            if ($product->is_free_shipping) {
-                $hasFreeShipping = true;
+            if (! $product->is_free_shipping) {
+                $allShipFree = false;
             }
 
             // Resolve image url (including combo color images; avoid bogus /placeholder.png 404)
@@ -153,7 +153,7 @@ class Cart extends Model
             'subtotal' => $subtotal,
             'formatted_subtotal' => self::formatBdt($subtotal),
             'items' => $formattedItems,
-            'has_free_shipping' => $hasFreeShipping,
+            'has_free_shipping' => $allShipFree && $formattedItems !== [],
             'is_empty' => empty($formattedItems),
         ];
     }

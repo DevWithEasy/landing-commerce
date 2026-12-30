@@ -123,7 +123,7 @@ test('ordering a free-shipping product enforces 0 shipping fee server-side while
         ->and((float) $freeOrderRes->json('order.total'))->toBe(3500.0)
         ->and($freeOrderRes->json('order.shipping_method_name'))->toBe('Free Delivery');
 
-    // 2. Mixed order (1 free-shipping + 1 normal) -> shipping_fee is 0.00
+    // 2. Mixed order (1 free-shipping + 1 normal) -> the normal product still pays delivery
     $mixedOrderRes = $this->postJson('/checkout/cod', [
         'customer_name' => 'Nadia Akter',
         'customer_phone' => '01811223344',
@@ -137,8 +137,8 @@ test('ordering a free-shipping product enforces 0 shipping fee server-side while
         ],
     ])->assertCreated();
 
-    expect((float) $mixedOrderRes->json('order.shipping_fee'))->toBe(0.0)
-        ->and((float) $mixedOrderRes->json('order.total'))->toBe(4300.0);
+    expect((float) $mixedOrderRes->json('order.shipping_fee'))->toBe(70.0)
+        ->and((float) $mixedOrderRes->json('order.total'))->toBe(4370.0);
 
     // 3. Normal-only order -> regular 70.00 shipping charged
     $paidOrderRes = $this->postJson('/checkout/cod', [

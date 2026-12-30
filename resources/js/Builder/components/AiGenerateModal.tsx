@@ -384,7 +384,16 @@ export function AiGenerateModal({
             isReplaceAction && editingTarget && onReplace
                 ? onReplace(editingTarget.blockId, blocks)
                 : onInsert(blocks);
-        if (problem) setError(problem);
+        if (problem) {
+            setError(problem);
+            return;
+        }
+        // The design is on the page now, so the next request starts fresh instead of refining it.
+        setBlocks([]);
+        setIntent('new');
+        setRefinePrompt('');
+        setHasRefined(false);
+        setRefineCount(0);
     };
 
     return (

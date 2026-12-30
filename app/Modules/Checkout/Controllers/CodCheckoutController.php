@@ -108,7 +108,7 @@ class CodCheckoutController extends Controller
             ]);
 
             return response()->json([
-                'message' => 'অর্ডার সম্পন্ন করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন। ('.$e->getMessage().')',
+                'message' => 'অর্ডার সম্পন্ন করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।',
                 'error' => 'server_error',
             ], 500);
         }

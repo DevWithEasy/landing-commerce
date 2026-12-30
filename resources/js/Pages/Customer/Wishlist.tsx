@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { CustomerLayout } from '@/Layouts/CustomerLayout';
 import { formatBdt } from '@/Shared/ProductCard';
 import { SafeImage } from '@/Shared/SafeImage';
+import { resolveProductPrice } from '@/Shared/Storefront/productPricing';
 import type { Category, PaginatedData, WishlistItem } from '@/types';
 import type { StorefrontTheme } from '@/types/storefront';
 
@@ -97,13 +98,7 @@ export default function CustomerWishlist({ theme, categories, wishlist }: Wishli
                                 const imgUrl = primaryImg ? `/storage/${primaryImg.file_path}` : null;
                                 const isUnavailable = product.status !== 'active';
 
-                                const currentPrice = item.variant
-                                    ? (item.variant.sale_price ?? item.variant.regular_price)
-                                    : (product.sale_price ?? product.regular_price);
-
-                                const regularPrice = item.variant
-                                    ? item.variant.regular_price
-                                    : product.regular_price;
+                                const { effective: currentPrice, regular: regularPrice } = resolveProductPrice(product, item.variant);
 
                                 const isSale = Number(regularPrice) > Number(currentPrice);
 

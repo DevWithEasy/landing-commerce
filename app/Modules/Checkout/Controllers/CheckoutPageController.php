@@ -19,8 +19,10 @@ use App\Modules\Shipping\Models\ShippingMethod;
 use App\Modules\Shipping\Services\ShippingCalculatorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 
 class CheckoutPageController extends Controller
 {
@@ -139,11 +141,15 @@ class CheckoutPageController extends Controller
             'shipping_method_id' => ['nullable', 'integer'],
         ]);
 
-        $result = $calculator->calculate(
-            $validated['district'],
-            $validated['upazila'] ?? null,
-            isset($validated['shipping_method_id']) ? (int) $validated['shipping_method_id'] : null
-        );
+        try {
+            $result = $calculator->calculate(
+                $validated['district'],
+                $validated['upazila'] ?? null,
+                isset($validated['shipping_method_id']) ? (int) $validated['shipping_method_id'] : null
+            );
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['shipping_method_id' => $e->getMessage()]);
+        }
 
         return response()->json([
             'shipping_fee' => $result->shippingFee,

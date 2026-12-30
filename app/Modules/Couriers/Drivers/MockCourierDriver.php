@@ -53,7 +53,7 @@ class MockCourierDriver implements CourierDriverInterface
             rawResponse: [
                 'provider' => 'mock',
                 'order_number' => $order->order_number,
-                'cod_amount' => (float) $order->total,
+                'cod_amount' => $order->amountToCollect($options),
                 'customer_name' => $order->customer_name,
                 'customer_phone' => $order->customer_phone,
                 'district' => $order->district,

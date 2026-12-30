@@ -12,7 +12,7 @@ await build({ stdin: { contents: `export { default as Create } from './resources
     plugins: [{ name: 'test-stubs', setup(build) {
         build.onResolve({ filter: /^@inertiajs\/react$/ }, () => ({ path: 'inertia', namespace: 'stub' }));
         build.onResolve({ filter: /^@\/Shared\/(ComboOptionsEditor|ImageUploader|RichTextEditor|VariantGenerator)$/ }, (args) => ({ path: args.path.split('/').at(-1), namespace: 'stub' }));
-        build.onLoad({ filter: /.*/, namespace: 'stub' }, (args) => args.path === 'inertia' ? ({ loader: 'jsx', resolveDir: resolve('.'), contents: `import React, { useState, useRef } from 'react'; export const Link = ({href,children,...props}) => <a href={href} {...props}>{children}</a>; export const Head = () => null; export const router = { post(...a) { globalThis.requests.push(['router-post',...a]) }, delete(...a) { globalThis.requests.push(['delete',...a]) } }; export const usePage = () => ({props:{auth:{user:{name:'Test',role:'super_admin'}},flash:{}}}); export function useForm(initial) { const [data,set] = useState(initial); const transformRef = useRef(v => v); const setData = (key,value) => typeof key === 'function' ? set(key) : set(old => ({...old,[key]:value})); return {data,setData,processing:false,errors:{},transform:fn => {transformRef.current=fn},post:(url,opts)=>globalThis.requests.push(['post',url,transformRef.current(data),opts])}; }` }) : ({ loader: 'jsx', resolveDir: resolve('.'), contents: `import React from 'react'; export const ComboOptionsEditor = () => <div>Combo editor stub</div>; export const ImageUploader = () => <div>Uploader stub</div>; export const RichTextEditor = ({label,value}) => <div>{label}: {value}</div>; export const VariantGenerator = () => <div>Variant stub</div>;` }));
+        build.onLoad({ filter: /.*/, namespace: 'stub' }, (args) => args.path === 'inertia' ? ({ loader: 'jsx', resolveDir: resolve('.'), contents: `import React, { useState, useRef } from 'react'; export const Link = ({href,children,...props}) => <a href={href} {...props}>{children}</a>; export const Head = () => null; export const router = { post(...a) { globalThis.requests.push(['router-post',...a]) }, delete(...a) { globalThis.requests.push(['delete',...a]) } }; export const usePage = () => ({props:{auth:{user:{name:'Test',role:'super_admin'}},flash:{}}}); export function useForm(initial) { const [data,set] = useState(initial); const transformRef = useRef(v => v); const setData = (key,value) => typeof key === 'function' ? set(key) : set(old => ({...old,[key]:value})); return {data,setData,processing:false,errors:{},transform:fn => {transformRef.current=fn},post:(url,opts)=>globalThis.requests.push(['post',url,transformRef.current(data),opts])}; }` }) : ({ loader: 'jsx', resolveDir: resolve('.'), contents: `import React from 'react'; export const ComboOptionsEditor = () => <div>Combo editor stub</div>; export const ImageUploader = () => <div>Uploader stub</div>; export const RichTextEditor = ({label,value}) => <div>{label}: {value}</div>; export const VariantGenerator = (props) => { globalThis.variantProps = props; return <div>Variant stub</div>; };` }));
     } }] });
 const { Create, Edit } = await import(`file://${outfile}`);
 const { createRoot } = await import('react-dom/client');
@@ -49,5 +49,27 @@ test('product edit retains existing values across language change and submits sa
         await act(async () => reactProps(name.closest('form')).onSubmit({ preventDefault() {} }));
         assert.equal(requests[0][1], '/admin/products/42'); assert.equal(requests[0][2]._method, 'put');
         assert.equal(requests[0][2].title, 'Edited Product'); assert.equal(requests[0][2].description, 'User text');
+    } finally { await act(async () => root.unmount()); }
+});
+
+test('product edit sends the loaded stock and removed variants, then restarts from the saved product', async () => {
+    globalThis.requests = []; const root = createRoot(document.getElementById('root'));
+    const variant = (id, stock) => ({ id, name: `V${id}`, sku: `SKU${id}`, attributes: null, regular_price: '100', sale_price: null, stock_quantity: stock, manage_stock: true, images: [] });
+    const product = { id: 42, title: 'Mango', slug: 'mango', description: '', regular_price: '100', sale_price: null, has_variants: true, variants: [variant(1, 50), variant(2, 8)], images: [], categories: [], status: 'active' };
+    const submit = async () => { await act(async () => reactProps(document.querySelector('form')).onSubmit({ preventDefault() {} })); return requests.at(-1); };
+    try {
+        await act(async () => root.render(React.createElement(Edit, { product, categories: [] })));
+        await act(async () => variantProps.onChangeVariants([{ ...variantProps.variants[0], stock_quantity: 60 }]));
+        let [, , payload, options] = await submit();
+        assert.deepEqual(payload.removed_variant_ids, [2]);
+        assert.equal(payload.variants[0].stock_quantity, 60); assert.equal(payload.variants[0].original_stock_quantity, 50);
+
+        await act(async () => options.onError({ removed_variant_ids: 'has orders' }));
+        assert.deepEqual(variantProps.variants.map((v) => v.id).sort(), [1, 2]);
+
+        await act(async () => options.onSuccess({ props: { product: { ...product, variants: [variant(1, 57), variant(9, 10)] } } }));
+        [, , payload] = await submit();
+        assert.deepEqual(payload.removed_variant_ids, []);
+        assert.deepEqual(payload.variants.map((v) => [v.id, v.stock_quantity, v.original_stock_quantity]), [[1, 57, 57], [9, 10, 10]]);
     } finally { await act(async () => root.unmount()); dom.window.close(); }
 });

@@ -140,7 +140,7 @@ test('React CodCheckoutBlock keeps form editable in Editor when empty and Inspec
 
         await act(async () => root.render(h(EditorFixture)));
 
-        assert.ok(container.querySelector('[data-lc-el="empty-checkout-editor-notice"]'), 'Editor shows notice explaining live empty state');
+        assert.ok(container.querySelector('[data-lc-editor-notice="empty-checkout"]'), 'Editor shows notice explaining live empty state');
         assert.ok(container.querySelector('[data-lc-el="button"]'), 'Editor still shows form fields & submit button for styling');
         assert.ok(container.querySelector('input[placeholder="Select a product first to order"]'), 'Empty Checkout Prompt fields render when Pick Before Form is active');
 

@@ -5,6 +5,7 @@ import {
     type QuickSelectCheckoutPayload,
 } from '@/Shared/ProductQuickSelectModal';
 import { SafeImage } from '@/Shared/SafeImage';
+import { resolveProductPrice } from '@/Shared/Storefront/productPricing';
 import { useBuilderStore } from '../stores/useBuilderStore';
 import { resolveEffectivePagePrimaryColor } from '../styleSystem';
 import type { Product } from '@/types';
@@ -18,17 +19,11 @@ export interface ProductsBlockComponentProps {
 }
 
 function getEffectivePrice(product: Product): number {
-    const firstVar = product.variants?.[0];
-    const sale = firstVar?.sale_price ?? product.sale_price;
-    const regular = firstVar?.regular_price ?? product.regular_price;
-    const numSale = sale !== null && sale !== undefined && sale !== '' ? Number(sale) : null;
-    const numReg = Number(regular || 0);
-    return numSale !== null && numSale > 0 && numSale < numReg ? numSale : numReg;
+    return resolveProductPrice(product, product.variants?.[0]).effective;
 }
 
 function getRegularPrice(product: Product): number {
-    const firstVar = product.variants?.[0];
-    return Number(firstVar?.regular_price ?? product.regular_price ?? 0);
+    return resolveProductPrice(product, product.variants?.[0]).regular;
 }
 
 export function ProductsBlock({

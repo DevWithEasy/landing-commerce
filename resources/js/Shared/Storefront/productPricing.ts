@@ -67,7 +67,9 @@ export function resolveProductPrice(
         return { regular: productRegular, sale: validSale, effective, discountPercent };
     }
 
-    const candidateSale = variantSale ?? productSale;
+    // Mirrors ProductPricing::resolve(): only a variant at the product's own regular price inherits its sale price.
+    const inheritsProductSale = Math.abs(productRegular - variantRegular) < 0.005;
+    const candidateSale = variantSale ?? (inheritsProductSale ? productSale : null);
     const validSale = candidateSale !== null && candidateSale < variantRegular ? candidateSale : null;
     const effective = validSale ?? variantRegular;
     const discountPercent =

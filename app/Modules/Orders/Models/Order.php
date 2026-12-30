@@ -90,6 +90,20 @@ class Order extends Model
     }
 
     /**
+     * Cash the courier must collect from the customer: nothing once the order is paid.
+     *
+     * @param  array<string, mixed>  $options
+     */
+    public function amountToCollect(array $options = []): float
+    {
+        if ($this->payment_status === 'paid') {
+            return 0.0;
+        }
+
+        return (float) ($options['cod_amount'] ?? $this->total);
+    }
+
+    /**
      * Get masked phone number for safe public order tracking.
      */
     public function getMaskedPhone(): string
