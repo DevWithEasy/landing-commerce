@@ -2,7 +2,7 @@ name: CI
 
 on:
     push:
-        branches: [main]
+        branches: [main, arena/ee226b0c-landing-commerce]
     pull_request:
 
 permissions:
