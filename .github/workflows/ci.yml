@@ -84,7 +84,10 @@ jobs:
             - name: Prepare environment
               run: |
                   cp .env.example .env
-                  php artisan key:generate
+                  # Before installation the app boots with a temporary key, so a plain key:generate cannot fill in .env.
+                  APP_KEY="$(php artisan key:generate --show --no-ansi)"
+                  sed -i "s|^APP_KEY=.*|APP_KEY=$APP_KEY|" .env
+                  grep -q '^APP_KEY=base64:' .env
             - run: ./vendor/bin/pint --test
             - name: Tests (SQLite)
               run: php -d memory_limit=1G vendor/bin/pest --exclude-group=mysql --log-junit=junit.xml
@@ -93,10 +96,13 @@ jobs:
               shell: php {0}
               run: |
                   <?php
-                  foreach (simplexml_load_file('junit.xml')->xpath('//testcase[failure or error]') as $case) {
-                      $text = $case['name'].': '.substr((string) ($case->failure ?: $case->error), 0, 1500);
-                      echo '::error::'.str_replace(['%', "\r", "\n"], ['%25', '', '%0A'], $text)."\n";
+                  // One annotation for all failures: GitHub shows at most 10 per step.
+                  $cases = simplexml_load_file('junit.xml')->xpath('//testcase[failure or error]');
+                  $text = count($cases)." failed tests\n";
+                  foreach ($cases as $case) {
+                      $text .= '- '.$case['name'].': '.substr((string) ($case->failure ?: $case->error), 0, 400)."\n";
                   }
+                  echo '::error::'.str_replace(['%', "\r", "\n"], ['%25', '', '%0A'], substr($text, 0, 30000))."\n";
             - name: Stock locking tests (MySQL)
               if: ${{ !cancelled() }}
               run: |
