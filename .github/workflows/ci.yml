@@ -87,8 +87,18 @@ jobs:
                   php artisan key:generate
             - run: ./vendor/bin/pint --test
             - name: Tests (SQLite)
-              run: php -d memory_limit=1G vendor/bin/pest --exclude-group=mysql
+              run: php -d memory_limit=1G vendor/bin/pest --exclude-group=mysql --log-junit=junit.xml
+            - name: Show failed tests on the run page
+              if: failure() && hashFiles('junit.xml') != ''
+              shell: php {0}
+              run: |
+                  <?php
+                  foreach (simplexml_load_file('junit.xml')->xpath('//testcase[failure or error]') as $case) {
+                      $text = $case['name'].': '.substr((string) ($case->failure ?: $case->error), 0, 1500);
+                      echo '::error::'.str_replace(['%', "\r", "\n"], ['%25', '', '%0A'], $text)."\n";
+                  }
             - name: Stock locking tests (MySQL)
+              if: ${{ !cancelled() }}
               run: |
                   DB_CONNECTION=mysql DB_DATABASE=laravel php artisan migrate --force
                   php vendor/bin/pest --group=mysql --fail-on-skipped
