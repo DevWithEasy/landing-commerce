@@ -11,7 +11,7 @@ await build({stdin:{contents:`export {default as Checkout} from './resources/js/
  b.onResolve({filter:/^@inertiajs\/react$/},()=>({path:'inertia',namespace:'stub'}));
  b.onResolve({filter:/^@\/Layouts\/StorefrontLayout$/},()=>({path:'layout',namespace:'stub'}));
  b.onResolve({filter:/^@\/Shared\/Tracking$/},()=>({path:'tracking',namespace:'stub'}));
- b.onLoad({filter:/.*/,namespace:'stub'},a=>({loader:'jsx',resolveDir:rootDir,contents:{inertia:`import React from 'react';export const Link=({href,children,...p})=><a href={href} {...p}>{children}</a>; export const Head=()=>null;export const router={visit:()=>{},post:()=>{}};export const usePage=()=>({props:{}});`,layout:`import React from 'react';export const StorefrontLayout=({children})=><main>{children}</main>;`,tracking:`export const trackAddPaymentInfo=()=>{};export const trackInitiateCheckout=()=>{};`}[a.path]}));
+ b.onLoad({filter:/.*/,namespace:'stub'},a=>({loader:'jsx',resolveDir:rootDir,contents:{inertia:`import React from 'react';export const Link=({href,children,...p})=><a href={href} {...p}>{children}</a>; export const Head=()=>null;export const router={visit:()=>{},post:()=>{}};export const usePage=()=>({props:{}});`,layout:`import React from 'react';export const StorefrontLayout=({children})=><main>{children}</main>;`,tracking:`export const trackAddToCart=()=>{};export const trackViewContent=()=>{};export const trackAddPaymentInfo=()=>{};export const trackInitiateCheckout=()=>{};`}[a.path]}));
 }}]});
 const {Checkout,Product}=await import(`file://${outfile}`); const {createRoot}=await import('react-dom/client');
 const variant={id:11,sku:'SKU-11',regular_price:120,sale_price:null,stock_quantity:3,manage_stock:true,attributes:{Size:'M'},images:[]};

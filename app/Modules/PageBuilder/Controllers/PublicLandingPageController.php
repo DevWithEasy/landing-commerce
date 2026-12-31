@@ -6,6 +6,7 @@ namespace App\Modules\PageBuilder\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Support\ProductPricing;
 use App\Modules\PageBuilder\Actions\RecordLandingPageVisitAction;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Services\BlockRendererService;
@@ -185,11 +186,14 @@ class PublicLandingPageController extends Controller
         $trackingService = app(TrackingService::class);
         $resolvedTracking = $trackingService->getResolvedSettings($landingPage);
 
+        // Checkout and Purchase report variant ids, so the view must use the same id to be matched.
+        $contextVariant = $landingPage->product?->variants->first();
+        $contextPrice = $landingPage->product ? ProductPricing::resolve($landingPage->product, $contextVariant) : null;
         $contextProduct = $landingPage->product ? [
-            'id' => $landingPage->product->id,
+            'id' => $contextVariant->id ?? $landingPage->product->id,
             'title' => $landingPage->product->title,
-            'regular_price' => $landingPage->product->regular_price,
-            'sale_price' => $landingPage->product->sale_price,
+            'regular_price' => $contextPrice['regular'],
+            'sale_price' => $contextPrice['sale'],
         ] : null;
 
         // Staff previews must never count as visits, even when the page is live.

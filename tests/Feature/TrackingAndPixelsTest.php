@@ -438,3 +438,27 @@ test('tracking validation follows admin language preference', function () {
         ->assertUnprocessable()->assertJsonValidationErrors(['meta_pixel.pixel_id'])
         ->assertSee('must contain 8 to 20 digits');
 });
+
+test('google ads gets a complete conversion target even when only digits were saved', function () {
+    $off = ['enabled' => false];
+    $render = fn (array $ads) => app(TrackingService::class)->renderHeadScripts([
+        'meta_pixel' => $off, 'ga4' => $off, 'tiktok_pixel' => $off, 'gtm' => $off, 'google_ads' => ['enabled' => true] + $ads,
+    ]);
+
+    expect($render(['conversion_id' => '123456789', 'conversion_label' => 'AbC-D_ef123']))
+        ->toContain('gtag/js?id=AW-123456789"')
+        ->toContain("gtag('config', 'AW-123456789')")
+        ->toContain("window._lcGoogleAdsConversion = 'AW-123456789/AbC-D_ef123';")
+        ->and($render(['conversion_id' => 'aw-123456789', 'conversion_label' => '']))
+        ->toContain("gtag('config', 'AW-123456789')")
+        ->not->toContain('_lcGoogleAdsConversion');
+});
+
+test('a product title cannot close the tracking script', function () {
+    $html = app(TrackingService::class)->renderHeadScripts(
+        ['meta_pixel' => ['enabled' => true, 'pixel_id' => '123456789012345']],
+        ['event' => 'ViewContent', 'product' => ['id' => 1, 'title' => "</script><script>alert('x')</script>", 'regular_price' => 10]]
+    );
+
+    expect($html)->toContain('ViewContent')->not->toContain('<script>alert');
+});

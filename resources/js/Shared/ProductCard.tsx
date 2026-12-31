@@ -8,6 +8,7 @@ import { cardButtonContainerClasses, cardButtonStyles } from './Storefront/produ
 import { pickDisplayVariant, resolveProductImageUrl, resolveProductPrice } from './Storefront/productPricing';
 import { ProductQuickSelectModal } from './ProductQuickSelectModal';
 import { SafeImage } from './SafeImage';
+import { trackAddToCart } from './Tracking';
 import { VariantProductCard } from './Storefront/VariantProductCard';
 
 interface ProductCardProps {
@@ -60,6 +61,7 @@ export function ProductCard({ product }: ProductCardProps) {
             return;
         }
 
+        const addedQuantity = config?.card_variant === 'grocery_quick_qty' ? effectiveQuantity : 1;
         setIsAdding(true);
         const csrfToken = document
             .querySelector('meta[name="csrf-token"]')
@@ -76,12 +78,13 @@ export function ProductCard({ product }: ProductCardProps) {
                 body: JSON.stringify({
                     product_id: product.id,
                     variant_id: primaryVariant?.id,
-                    quantity: config?.card_variant === 'grocery_quick_qty' ? effectiveQuantity : 1,
+                    quantity: addedQuantity,
                 }),
             });
 
             const data = await res.json();
             if (res.ok) {
+                trackAddToCart({ contentId: primaryVariant?.id ?? product.id, name: product.title, price: currentPrice, quantity: addedQuantity });
                 window.dispatchEvent(new CustomEvent('open-mini-cart', { detail: data.cart }));
                 router.reload({ only: ['cart'] });
             }

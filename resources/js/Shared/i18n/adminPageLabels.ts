@@ -262,6 +262,7 @@ const labels: Record<string, string> = {
     "Toggle switch to configure GA4 Measurement ID": "GA4 Measurement ID সেট করতে সুইচ চালু করুন",
     "Track ROAS and successful checkout conversions": "ROAS ও সফল checkout conversion ট্র্যাক করুন",
     "(Optional)": "(ঐচ্ছিক)",
+    "Without a Conversion Label, orders are not counted as Google Ads conversions.": "Conversion Label না দিলে অর্ডারগুলো Google Ads-এর conversion হিসেবে গোনা হবে না।",
     "Toggle switch to configure Google Ads Conversion Tracking": "Google Ads Conversion Tracking সেট করতে সুইচ চালু করুন",
     "Track TikTok marketing traffic and conversions": "TikTok marketing traffic ও conversion ট্র্যাক করুন",
     "Toggle switch to configure TikTok Pixel ID": "TikTok Pixel ID সেট করতে সুইচ চালু করুন",

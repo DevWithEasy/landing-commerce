@@ -5,6 +5,8 @@ import { CustomerLayout } from '@/Layouts/CustomerLayout';
 import { formatBdt } from '@/Shared/ProductCard';
 import { SafeImage } from '@/Shared/SafeImage';
 import { resolveProductPrice } from '@/Shared/Storefront/productPricing';
+import { trackAddToCart } from '@/Shared/Tracking';
+import type { CartSummary } from '@/types/cart';
 import type { Category, PaginatedData, WishlistItem } from '@/types';
 import type { StorefrontTheme } from '@/types/storefront';
 
@@ -17,6 +19,7 @@ interface WishlistProps {
 export default function CustomerWishlist({ theme, categories, wishlist }: WishlistProps) {
     const [removingId, setRemovingId] = useState<number | null>(null);
     const [addingToCartId, setAddingToCartId] = useState<number | null>(null);
+    const [cartError, setCartError] = useState<{ itemId: number; message: string } | null>(null);
 
     const handleRemove = (id: number) => {
         setRemovingId(id);
@@ -26,20 +29,42 @@ export default function CustomerWishlist({ theme, categories, wishlist }: Wishli
         });
     };
 
-    const handleAddToCart = (item: WishlistItem) => {
+    const handleAddToCart = async (item: WishlistItem) => {
         setAddingToCartId(item.id);
-        router.post(
-            '/cart/items',
-            {
-                product_id: item.product_id,
-                variant_id: item.variant_id ?? null,
-                quantity: 1,
-            },
-            {
-                preserveScroll: true,
-                onFinish: () => setAddingToCartId(null),
+        setCartError(null);
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+        try {
+            // The cart endpoint answers with JSON, so it cannot be posted to through Inertia
+            const res = await fetch('/cart/items', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
+                },
+                body: JSON.stringify({ product_id: item.product_id, variant_id: item.variant_id ?? null, quantity: 1 }),
+            });
+            const data = (await res.json()) as { cart?: CartSummary; message?: string };
+            if (!res.ok || !data.cart) {
+                setCartError({ itemId: item.id, message: data.message || 'কার্টে যোগ করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।' });
+                return;
             }
-        );
+
+            // A product saved without a variant gets its default one from the server
+            const added = data.cart.items.find((row) => row.product_id === item.product_id);
+            trackAddToCart({
+                contentId: item.variant_id ?? added?.variant_id ?? item.product_id,
+                name: item.product.title,
+                price: resolveProductPrice(item.product, item.variant).effective,
+            });
+            window.dispatchEvent(new CustomEvent('open-mini-cart', { detail: data.cart }));
+            router.reload({ only: ['cart'] });
+        } catch {
+            setCartError({ itemId: item.id, message: 'নেটওয়ার্ক সমস্যা হয়েছে। আবার চেষ্টা করুন।' });
+        } finally {
+            setAddingToCartId(null);
+        }
     };
 
     return (
@@ -185,6 +210,9 @@ export default function CustomerWishlist({ theme, categories, wishlist }: Wishli
                                                         <ShoppingBag className="w-3.5 h-3.5" />
                                                         <span>{addingToCartId === item.id ? 'যোগ হচ্ছে...' : 'কার্টে যোগ করুন'}</span>
                                                     </button>
+                                                )}
+                                                {cartError?.itemId === item.id && (
+                                                    <p role="alert" className="mt-1.5 text-xs text-red-600">{cartError.message}</p>
                                                 )}
                                             </div>
                                         </div>

@@ -25,6 +25,7 @@ import { useStorefrontLanguage } from '@/Shared/i18n/storefrontLanguage';
 import { ProductCard, formatBdt } from '@/Shared/ProductCard';
 import { SafeImage } from '@/Shared/SafeImage';
 import { SeoHead } from '@/Shared/SeoHead';
+import { trackAddToCart, trackViewContent } from '@/Shared/Tracking';
 import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { safeStorefrontColor } from '@/Shared/Storefront/safeLinks';
 import { productGridClasses, quietButtonStyle } from '@/Shared/Storefront/productGrid';
@@ -280,15 +281,21 @@ export default function ProductDetail({
         );
     };
 
-    // Sync initial selectedVariant with the highlighted initial Color & Size options
+    // Sync initial selectedVariant with the highlighted initial Color & Size options,
+    // then report the product view once with the variant the page settles on
     useEffect(() => {
-        if (isComboProduct || (colorOptions.length === 0 && sizeOptions.length === 0)) {
-            return;
+        let viewed = selectedVariant;
+        if (!isComboProduct && (colorOptions.length > 0 || sizeOptions.length > 0)) {
+            viewed = findMatchingVariant(selectedSingleColor, selectedSize) ?? selectedVariant;
+            if (viewed && viewed.id !== selectedVariant?.id) {
+                setSelectedVariant(viewed);
+            }
         }
-        const matched = findMatchingVariant(selectedSingleColor, selectedSize);
-        if (matched && matched.id !== selectedVariant?.id) {
-            setSelectedVariant(matched);
-        }
+        trackViewContent({
+            contentId: viewed?.id ?? product.id,
+            name: product.title,
+            price: resolveProductPrice(product, isComboProduct ? undefined : viewed).effective,
+        });
     }, [product.id]);
 
     // Handle picking a color for the active `[ + ]` slot in Combo Mode
@@ -501,6 +508,7 @@ export default function ProductDetail({
             if (!res.ok) {
                 setCartError(data.message || 'Could not add item to cart.');
             } else {
+                trackAddToCart({ contentId: selectedVariant.id, name: product.title, price: currentPrice, quantity });
                 setCartToast(true);
                 setTimeout(() => setCartToast(false), 3000);
                 window.dispatchEvent(new CustomEvent('open-mini-cart', { detail: data.cart }));

@@ -6,6 +6,7 @@ namespace App\Modules\Tracking\Services;
 
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\Settings\Services\SettingsService;
+use Illuminate\Support\Js;
 use InvalidArgumentException;
 
 class TrackingService
@@ -297,10 +298,15 @@ class TrackingService
         $hasGa4 = ! empty($resolved['ga4']['enabled']) && ! empty($resolved['ga4']['measurement_id']);
         $hasGads = ! empty($resolved['google_ads']['enabled']) && ! empty($resolved['google_ads']['conversion_id']);
 
+        // Google only recognises the ID with an upper-case "AW-" prefix, while admins may save just the digits.
+        $gadsId = $hasGads
+            ? 'AW-'.htmlspecialchars((string) preg_replace('/^AW-/i', '', (string) $resolved['google_ads']['conversion_id']), ENT_QUOTES, 'UTF-8')
+            : '';
+
         if ($hasGa4 || $hasGads) {
             $primaryId = $hasGa4
                 ? htmlspecialchars($resolved['ga4']['measurement_id'], ENT_QUOTES, 'UTF-8')
-                : htmlspecialchars($resolved['google_ads']['conversion_id'], ENT_QUOTES, 'UTF-8');
+                : $gadsId;
 
             $html .= "<!-- Google tag (gtag.js) -->\n";
             $html .= "<script async src=\"https://www.googletagmanager.com/gtag/js?id={$primaryId}\"></script>\n";
@@ -315,10 +321,13 @@ class TrackingService
             }
 
             if ($hasGads) {
-                $rawGadsId = $resolved['google_ads']['conversion_id'];
-                $formattedGadsId = str_starts_with($rawGadsId, 'AW-') ? $rawGadsId : 'AW-'.$rawGadsId;
-                $gadsId = htmlspecialchars($formattedGadsId, ENT_QUOTES, 'UTF-8');
                 $html .= "  gtag('config', '{$gadsId}');\n";
+
+                // Read by Tracking.ts when an order completes
+                $gadsLabel = (string) ($resolved['google_ads']['conversion_label'] ?? '');
+                if (preg_match(self::GOOGLE_ADS_LABEL_REGEX, $gadsLabel)) {
+                    $html .= "  window._lcGoogleAdsConversion = '{$gadsId}/{$gadsLabel}';\n";
+                }
             }
 
             $html .= "</script>\n";
@@ -372,7 +381,7 @@ class TrackingService
             $p = $context['product'];
             $price = (float) ($p['sale_price'] ?? $p['regular_price'] ?? 0);
             $pId = (string) ($p['id'] ?? '');
-            $pTitle = addslashes((string) ($p['title'] ?? 'Product'));
+            $pTitle = Js::from((string) ($p['title'] ?? 'Product'))->toHtml();
 
             $html .= "<!-- ViewContent Standard Event -->\n";
             $html .= "<script>\n";
@@ -382,7 +391,7 @@ class TrackingService
                     : '';
                 $html .= "  if (typeof fbq === 'function') {\n";
                 $html .= "    fbq('track', 'ViewContent', {\n";
-                $html .= "      content_name: '{$pTitle}',\n";
+                $html .= "      content_name: {$pTitle},\n";
                 $html .= "      content_ids: ['{$pId}'],\n";
                 $html .= "      content_type: 'product',\n";
                 $html .= "      value: {$price},\n";
@@ -390,12 +399,12 @@ class TrackingService
                 $html .= "    }{$metaEventOpts});\n";
                 $html .= "  }\n";
             }
-            if ($hasGa4) {
+            if ($hasGa4 || $hasGads) {
                 $html .= "  if (typeof gtag === 'function') {\n";
                 $html .= "    gtag('event', 'view_item', {\n";
                 $html .= "      currency: 'BDT',\n";
                 $html .= "      value: {$price},\n";
-                $html .= "      items: [{ item_id: '{$pId}', item_name: '{$pTitle}', price: {$price} }]\n";
+                $html .= "      items: [{ item_id: '{$pId}', item_name: {$pTitle}, price: {$price} }]\n";
                 $html .= "    });\n";
                 $html .= "  }\n";
             }
@@ -403,7 +412,7 @@ class TrackingService
                 $html .= "  if (typeof ttq === 'object' && typeof ttq.track === 'function') {\n";
                 $html .= "    ttq.track('ViewContent', {\n";
                 $html .= "      content_id: '{$pId}',\n";
-                $html .= "      content_name: '{$pTitle}',\n";
+                $html .= "      content_name: {$pTitle},\n";
                 $html .= "      content_type: 'product',\n";
                 $html .= "      value: {$price},\n";
                 $html .= "      currency: 'BDT'\n";

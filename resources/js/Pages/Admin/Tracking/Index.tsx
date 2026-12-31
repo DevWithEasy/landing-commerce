@@ -536,6 +536,9 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                                 />
                                             </div>
                                         </div>
+                                        {!data.google_ads.conversion_label.trim() && (
+                                            <p className="text-[11px] text-amber-700">{t("Without a Conversion Label, orders are not counted as Google Ads conversions.")}</p>
+                                        )}
                                         {(!isGadsValid || errors['google_ads.conversion_id' as keyof typeof errors]) && (
                                             <p className="text-xs text-red-600 mt-1 flex items-center space-x-1">
                                                 <AlertCircle className="w-3.5 h-3.5" />

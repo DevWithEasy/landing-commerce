@@ -120,3 +120,12 @@ test('nothing is sent to Meta without a token', function () {
     $this->postJson('/checkout/cod', ($this->order)('capi-2'))->assertCreated();
     Http::assertNothingSent();
 });
+
+test('a landing page view reports the same variant id and price as checkout', function () {
+    app(TrackingService::class)->updateGlobalSettings(['meta_pixel' => ['enabled' => true, 'pixel_id' => '111111111111111'], 'target_mode' => 'all']);
+    $this->product->update(['has_variants' => true]);
+    $this->variant->update(['regular_price' => 80]);
+    ProductVariant::whereKey($this->variant->id)->update(['id' => 901]);
+
+    $this->get('/p/deal')->assertOk()->assertSee("content_ids: ['901']", false)->assertSee('value: 80', false);
+});

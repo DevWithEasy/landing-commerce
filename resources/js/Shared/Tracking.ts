@@ -37,7 +37,70 @@ declare global {
         };
         dataLayer?: Array<Record<string, unknown> | unknown[]>;
         _lcMetaTestEventCode?: string;
+        /** Google Ads conversion target ("AW-id/label"), set by the server when both values are saved. */
+        _lcGoogleAdsConversion?: string;
     }
+}
+
+export interface TrackedProduct {
+    /** The variant id: checkout, Purchase and the server-side Purchase all report variants. */
+    contentId: string | number;
+    name: string;
+    price: number;
+    quantity?: number;
+}
+
+function trackProductEvent(
+    names: { meta: string; google: string; tiktok: string },
+    { contentId, name, price, quantity = 1 }: TrackedProduct
+): void {
+    const id = String(contentId);
+    const value = Math.round(price * quantity * 100) / 100;
+
+    // Meta Pixel
+    if (typeof window.fbq === 'function') {
+        window.fbq(
+            'track',
+            names.meta,
+            { content_name: name, content_ids: [id], content_type: 'product', value, currency: 'BDT' },
+            window._lcMetaTestEventCode ? { test_event_code: window._lcMetaTestEventCode } : {}
+        );
+    }
+
+    // Google Analytics 4 / Google Ads
+    if (typeof window.gtag === 'function') {
+        window.gtag('event', names.google, {
+            currency: 'BDT',
+            value,
+            items: [{ item_id: id, item_name: name, price, quantity }],
+        });
+    }
+
+    // TikTok Pixel
+    if (typeof window.ttq === 'object' && typeof window.ttq.track === 'function') {
+        window.ttq.track(names.tiktok, {
+            content_id: id,
+            content_name: name,
+            content_type: 'product',
+            quantity,
+            value,
+            currency: 'BDT',
+        });
+    }
+}
+
+/**
+ * Track ViewContent event (when a storefront product page opens).
+ */
+export function trackViewContent(product: TrackedProduct): void {
+    trackProductEvent({ meta: 'ViewContent', google: 'view_item', tiktok: 'ViewContent' }, product);
+}
+
+/**
+ * Track AddToCart event. Call only after the server has accepted the item.
+ */
+export function trackAddToCart(product: TrackedProduct): void {
+    trackProductEvent({ meta: 'AddToCart', google: 'add_to_cart', tiktok: 'AddToCart' }, product);
 }
 
 /**
@@ -197,6 +260,16 @@ export function trackPurchase(order: PurchaseOrderPayload): boolean {
                 quantity: Number(i.quantity) || 1,
             })),
         });
+
+        // Google Ads counts a sale only when the event names its conversion label
+        if (window._lcGoogleAdsConversion) {
+            window.gtag('event', 'conversion', {
+                send_to: window._lcGoogleAdsConversion,
+                value,
+                currency: 'BDT',
+                transaction_id: order.order_number,
+            });
+        }
     }
 
     // TikTok Pixel
