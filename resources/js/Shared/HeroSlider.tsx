@@ -2,6 +2,8 @@ import { Link } from '@inertiajs/react';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { Category, DefaultHeroConfig, Product, PromoBannersConfig, Slider } from '@/types';
+import { BannerRowHero, GalleryFrameHero } from '@/Shared/Storefront/HeroLayouts';
+import { isShopTypeHero, ShopTypeHero } from '@/Shared/Storefront/ShopTypeHeroes';
 import { formatBdt } from '@/Shared/Storefront/formatBdt';
 import { pickDisplayVariant, resolveProductImageUrl, resolveProductPrice } from '@/Shared/Storefront/productPricing';
 import { safeStorefrontImage, safeStorefrontUrl } from '@/Shared/Storefront/safeLinks';
@@ -63,6 +65,11 @@ function HeroProducts({ picks }: { picks: HeroPick[] }) {
 }
 
 export function HeroSlider({ layout = 'boxed_slider', categories = [], promoBanners, ...props }: HeroSliderProps) {
+    if (isShopTypeHero(layout)) return <ShopTypeHero layout={layout} sliders={props.sliders} defaultHero={props.defaultHero} products={props.products ?? []} storeName={props.theme.store_name} categories={categories} />;
+    if (layout === 'gallery_frame' || layout === 'banner_row') {
+        const Hero = layout === 'gallery_frame' ? GalleryFrameHero : BannerRowHero;
+        return <Hero sliders={props.sliders} defaultHero={props.defaultHero} products={props.products ?? []} storeName={props.theme.store_name} />;
+    }
     if (layout === 'boxed_slider' || !['bento_split', 'sidebar_mega_hero', 'compact_flash_hero', 'full_cover'].includes(layout)) return <HeroSliderCore {...props} />;
     if (layout === 'full_cover') return <div data-hero-layout={layout}><HeroSliderCore {...props} embedded cover /></div>;
     const safeLink = (url: string | undefined) => safeStorefrontUrl(url) || '/shop';

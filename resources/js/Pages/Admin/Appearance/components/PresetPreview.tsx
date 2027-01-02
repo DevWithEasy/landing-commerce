@@ -4,6 +4,8 @@ import { SafeImage } from '@/Shared/SafeImage';
 import { safeStorefrontImage } from '@/Shared/Storefront/safeLinks';
 import type { Preset, PresetSamples, Translate } from './presetTypes';
 
+import { PresetSketch } from './PresetSketch';
+
 interface PresetPreviewProps { preset: Preset; storeName: string; logoUrl: string; samples: PresetSamples['products']; t: Translate }
 
 const RADIUS: Record<string, number> = { none: 0, sm: 3, md: 5, xl: 8, '2xl': 12 };
@@ -24,6 +26,7 @@ export function PresetPreview({ preset, storeName, logoUrl, samples, t }: Preset
     };
     const storeTitle = <span className="max-w-24 truncate text-[9px] font-extrabold tracking-tight">{storeName || t('Your store', 'আপনার স্টোর')}</span>;
     const logo = logoUrl ? <SafeImage src={logoUrl} alt="" className="max-h-4 max-w-16 object-contain" fallbackText="" fallbackIcon={storeTitle} /> : storeTitle;
+    const arranged = Object.keys(preset.homepage_layouts ?? {}).length > 0;
     const full = hero === 'full_cover';
     const tileCount = category === 'icon_pills' ? 4 : category === 'mosaic_tiles' ? 5 : category === 'grid_cards' ? 6 : 5;
 
@@ -39,6 +42,7 @@ export function PresetPreview({ preset, storeName, logoUrl, samples, t }: Preset
             </div>
             {!singleRow && <div className="flex h-4 items-center gap-3 px-3" style={{ backgroundColor: header.colors.nav_bg_color, color: header.colors.nav_text_color }}><span className="h-1 w-7 rounded-full bg-current opacity-60" /><span className="h-1 w-9 rounded-full bg-current opacity-40" /><span className="h-1 w-6 rounded-full bg-current opacity-40" /></div>}
 
+            {arranged ? <PresetSketch preset={preset} photo={photo} t={t} /> : <>
             <div data-preview-hero={hero} className={`flex gap-1 ${full ? '' : 'px-2.5 pt-2.5'} ${hero === 'compact_flash_hero' ? 'h-16' : full ? 'h-28' : 'h-24'}`}>
                 {hero === 'sidebar_mega_hero' && <div data-preview-rail className="flex w-1/5 flex-col justify-center gap-1.5 rounded p-1.5" style={{ backgroundColor: c.surface, border: `1px solid ${c.line}` }}>{[0, 1, 2, 3, 4].map(i => <span key={i} className="h-1 rounded opacity-30" style={{ backgroundColor: c.ink }} />)}</div>}
                 <div className={`sf-brand-panel flex min-w-0 flex-1 items-center justify-between gap-2 overflow-hidden ${full ? 'px-4' : 'rounded-lg px-3'}`} style={{ backgroundColor: c.brand, color: card.colors.secondary_button_text ?? '#ffffff', ['--color-brand' as string]: c.brand }}>
@@ -63,6 +67,7 @@ export function PresetPreview({ preset, storeName, logoUrl, samples, t }: Preset
                     </div>)}
                 </div>
             </div>
+            </>}
             <div className="flex gap-3 px-3 py-2.5" style={{ backgroundColor: footer.colors.bg_color, color: footer.colors.text_color }}>{Array.from({ length: footer.columns_count }, (_, i) => <div key={i} className="flex-1 space-y-1"><div className="h-1 w-3/4 rounded-full" style={{ backgroundColor: footer.colors.heading_color }} /><div className="h-1 w-1/2 rounded-full bg-current opacity-40" /><div className="h-1 w-2/3 rounded-full bg-current opacity-30" /></div>)}</div>
         </div>
     </div>;

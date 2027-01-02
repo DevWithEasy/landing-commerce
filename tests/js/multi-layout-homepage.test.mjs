@@ -15,7 +15,7 @@ await build({stdin:{contents:`export {default as Home} from './resources/js/Page
  b.onResolve({filter:/^@inertiajs\/react$/},()=>({path:'inertia',namespace:'stub'}));
  b.onResolve({filter:/^@\/Layouts\/StorefrontLayout$/},()=>({path:'layout',namespace:'stub'}));
  b.onResolve({filter:/^@\/Shared\/(ProductCard|SeoHead)$/},a=>({path:a.path.split('/').pop(),namespace:'stub'}));
- b.onLoad({filter:/.*/,namespace:'stub'},a=>({loader:'jsx',resolveDir:rootDir,contents:{inertia:`import React from 'react';export const Link=({href,children,...p})=><a href={href} {...p}>{children}</a>;`,layout:`import React from 'react';export const StorefrontLayout=({children})=><main>{children}</main>;`,ProductCard:`import React from 'react';export const ProductCard=({product})=><div>{product.title}</div>;`,SeoHead:`export const SeoHead=()=>null;`}[a.path]}));
+ b.onLoad({filter:/.*/,namespace:'stub'},a=>({loader:'jsx',resolveDir:rootDir,contents:{inertia:`import React from 'react';export const Link=({href,children,...p})=><a href={href} {...p}>{children}</a>;export const usePage=()=>({props:{}});export const router={reload(){}};`,layout:`import React from 'react';export const StorefrontLayout=({children})=><main>{children}</main>;`,ProductCard:`import React from 'react';export const ProductCard=({product})=><div>{product.title}</div>;`,SeoHead:`export const SeoHead=()=>null;`}[a.path]}));
 }}]});
 const {Home,HomepageControls,HomepagePreview}=await import(new URL('../../node_modules/.cache/multi-layout-home.mjs',import.meta.url).href);
 const {createRoot}=await import('react-dom/client');

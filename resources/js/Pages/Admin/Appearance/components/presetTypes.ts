@@ -17,7 +17,11 @@ export interface Preset {
     homepage: { hero_layout: HeroLayoutVariant; category_layout: CategoryStripVariant; promo_layout: string; section_heading_style: string };
     product_checkout: { shop: { shop_layout: ShopLayoutVariant }; product_detail: { detail_layout: ProductDetailLayoutVariant }; checkout: { checkout_layout: CheckoutLayoutVariant } };
     homepage_order: string[];
+    /** Product section layouts; sections not listed use a plain grid. */
+    homepage_layouts?: Record<string, string> | never[];
+    homepage_extra?: Array<{ after: string; section: { key: string; id: string; layout: string } }>;
 }
+export type PresetScope = 'all' | 'layout' | 'colors';
 export type PreviewPage = 'home' | 'shop' | 'product' | 'checkout';
 export interface PresetSamples {
     products: Array<{ title: string; image: string }>;

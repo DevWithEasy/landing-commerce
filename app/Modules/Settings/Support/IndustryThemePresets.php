@@ -15,6 +15,66 @@ final class IndustryThemePresets
         'bookhaven_stationery' => 'general', 'medicare_health' => 'grocery', 'apex_sports' => 'fashion',
     ];
 
+    /** How a preset lays out its product sections, and the extra sections it brings. Sections not named here use a plain grid. */
+    private const ARRANGEMENTS = [
+        'noir_jewelry' => [
+            'layouts' => ['new_arrivals' => 'lookbook', 'category_sections' => 'feature', 'other_products' => 'carousel'],
+            'trust' => 'line',
+        ],
+        'freshmart_grocery' => [
+            'layouts' => ['category_sections' => 'aisles', 'new_arrivals' => 'carousel'],
+            'extra' => [
+                ['after' => 'category_sections', 'section' => ['key' => 'products', 'id' => 'preset-freshmart-sale', 'layout' => 'carousel', 'source' => 'on_sale', 'limit' => 12]],
+            ],
+            'trust' => 'line',
+        ],
+        'silicon_pc' => [
+            'layouts' => ['new_arrivals' => 'directory_list', 'category_sections' => 'price_list', 'other_products' => 'price_list'],
+            'extra' => [
+                ['after' => 'category_sections', 'section' => ['key' => 'products', 'id' => 'preset-silicon-sale', 'layout' => 'carousel', 'source' => 'on_sale', 'limit' => 12]],
+            ],
+            'trust' => 'line',
+        ],
+        'velure_fashion' => [
+            'layouts' => ['new_arrivals' => 'staggered', 'category_sections' => 'carousel'],
+        ],
+        'techpulse_gadgets' => [
+            'layouts' => ['category_sections' => 'tabs', 'new_arrivals' => 'carousel'],
+            'extra' => [
+                ['after' => 'categories', 'section' => ['key' => 'products', 'id' => 'preset-techpulse-sale', 'layout' => 'wide_cards', 'source' => 'on_sale', 'limit' => 6]],
+            ],
+            'trust' => 'line',
+        ],
+        'bloom_cosmetics' => [
+            'layouts' => ['new_arrivals' => 'carousel', 'category_sections' => 'feature'],
+            'trust' => 'line',
+        ],
+        'bazaar_cod' => [
+            'layouts' => ['new_arrivals' => 'dense', 'category_sections' => 'dense', 'other_products' => 'dense'],
+        ],
+        'nordic_home' => [
+            'layouts' => ['new_arrivals' => 'feature', 'category_sections' => 'carousel'],
+            'trust' => 'line',
+        ],
+        'playbox_kids' => [
+            'layouts' => ['category_sections' => 'tabs'],
+        ],
+        'bookhaven_stationery' => [
+            'layouts' => ['category_sections' => 'shelf', 'new_arrivals' => 'price_list', 'other_products' => 'shelf'],
+            'trust' => 'line',
+        ],
+        'medicare_health' => [
+            'layouts' => ['new_arrivals' => 'dense', 'category_sections' => 'wide_cards', 'other_products' => 'dense'],
+            'trust' => 'line',
+        ],
+        'apex_sports' => [
+            'layouts' => ['new_arrivals' => 'carousel', 'category_sections' => 'feature'],
+            'extra' => [
+                ['after' => 'categories', 'section' => ['key' => 'products', 'id' => 'preset-apex-sale', 'layout' => 'dense', 'source' => 'on_sale', 'limit' => 12]],
+            ],
+        ],
+    ];
+
     /** @return list<array<string, mixed>> */
     public static function all(): array
     {
@@ -194,7 +254,7 @@ final class IndustryThemePresets
                     'desktop_button_layout' => 'same_row',
                     'mobile_button_layout' => 'two_rows',
                 ],
-                'homepage_order' => ['hero_slider', 'trust_badges', 'categories', 'category_sections', 'new_arrivals', 'promo_banners', 'other_products'],
+                'homepage_order' => ['hero_slider', 'categories', 'category_sections', 'promo_banners', 'new_arrivals', 'other_products', 'trust_badges'],
             ],
             [
                 'id' => 'silicon_pc',
@@ -282,7 +342,7 @@ final class IndustryThemePresets
                     'desktop_button_layout' => 'two_rows',
                     'mobile_button_layout' => 'two_rows',
                 ],
-                'homepage_order' => ['hero_slider', 'categories', 'category_sections', 'new_arrivals', 'trust_badges', 'promo_banners', 'other_products'],
+                'homepage_order' => ['new_arrivals', 'category_sections', 'hero_slider', 'categories', 'other_products', 'promo_banners', 'trust_badges'],
             ],
             [
                 'id' => 'freshmart_grocery',
@@ -370,7 +430,7 @@ final class IndustryThemePresets
                     'desktop_button_layout' => 'same_row',
                     'mobile_button_layout' => 'two_rows',
                 ],
-                'homepage_order' => ['hero_slider', 'categories', 'trust_badges', 'new_arrivals', 'category_sections', 'promo_banners', 'other_products'],
+                'homepage_order' => ['categories', 'hero_slider', 'category_sections', 'trust_badges', 'new_arrivals', 'promo_banners', 'other_products'],
             ],
             [
                 'id' => 'bloom_cosmetics',
@@ -458,7 +518,7 @@ final class IndustryThemePresets
                     'desktop_button_layout' => 'same_row',
                     'mobile_button_layout' => 'two_rows',
                 ],
-                'homepage_order' => ['hero_slider', 'categories', 'new_arrivals', 'promo_banners', 'category_sections', 'trust_badges', 'other_products'],
+                'homepage_order' => ['hero_slider', 'trust_badges', 'new_arrivals', 'categories', 'promo_banners', 'category_sections', 'other_products'],
             ],
             [
                 'id' => 'bazaar_cod',
@@ -546,7 +606,7 @@ final class IndustryThemePresets
                     'desktop_button_layout' => 'same_row',
                     'mobile_button_layout' => 'two_rows',
                 ],
-                'homepage_order' => ['hero_slider', 'trust_badges', 'new_arrivals', 'categories', 'category_sections', 'promo_banners', 'other_products'],
+                'homepage_order' => ['hero_slider', 'categories', 'new_arrivals', 'trust_badges', 'promo_banners', 'category_sections', 'other_products'],
             ],
             ...self::compactPresets(),
         ];
@@ -554,22 +614,27 @@ final class IndustryThemePresets
         return array_map(static function (array $preset): array {
             // Layout identities contain presentation choices only, never merchant-authored copy.
             $layouts = [
-                'velure_fashion' => ['boxed_slider', 'circle_story', 'dual_split', 'centered', 'editorial_minimal', 'top_filter_bar', 'clean_minimal_header', 'grid', 'editorial_stacked', 'tabs', 'two_column_classic'],
-                'techpulse_gadgets' => ['bento_split', 'icon_pills', 'three_column_mini', 'accent_bar', 'tech_spec', 'left_sidebar', 'brand_banner', 'grid', 'spec_first_wide', 'tabs', 'two_column_classic'],
-                'silicon_pc' => ['bento_split', 'icon_pills', 'full_strip', 'accent_bar', 'tech_spec', 'compact_catalog', 'compact_breadcrumb', 'list', 'spec_first_wide', 'stacked_cards', 'compact_boxed'],
-                'freshmart_grocery' => ['sidebar_mega_hero', 'grid_cards', 'asymmetric_showcase', 'classic', 'grocery_quick_qty', 'left_sidebar', 'brand_banner', 'grid', 'split_gallery', 'accordion', 'two_column_classic'],
-                'bloom_cosmetics' => ['boxed_slider', 'circle_story', 'asymmetric_showcase', 'centered', 'editorial_minimal', 'top_filter_bar', 'clean_minimal_header', 'grid', 'editorial_stacked', 'stacked_cards', 'two_column_classic'],
-                'bazaar_cod' => ['compact_flash_hero', 'icon_pills', 'full_strip', 'accent_bar', 'bazaar_express', 'top_filter_bar', 'compact_breadcrumb', 'grid', 'split_gallery', 'accordion', 'two_column_classic'],
-                'noir_jewelry' => ['full_cover', 'tall_lookbook', 'asymmetric_showcase', 'centered', 'editorial_minimal', 'top_filter_bar', 'clean_minimal_header', 'grid', 'editorial_stacked', 'tabs', 'two_column_classic'],
-                'nordic_home' => ['full_cover', 'mosaic_tiles', 'dual_split', 'classic', 'classic', 'left_sidebar', 'clean_minimal_header', 'grid', 'split_gallery', 'stacked_cards', 'two_column_classic'],
-                'playbox_kids' => ['bento_split', 'circle_story', 'three_column_mini', 'centered', 'classic', 'top_filter_bar', 'brand_banner', 'grid', 'split_gallery', 'accordion', 'express_single_column'],
-                'bookhaven_stationery' => ['boxed_slider', 'icon_pills', 'dual_split', 'classic', 'classic', 'left_sidebar', 'compact_breadcrumb', 'grid', 'split_gallery', 'tabs', 'compact_boxed'],
-                'medicare_health' => ['sidebar_mega_hero', 'icon_pills', 'three_column_mini', 'accent_bar', 'grocery_quick_qty', 'left_sidebar', 'compact_breadcrumb', 'grid', 'spec_first_wide', 'accordion', 'express_single_column'],
-                'apex_sports' => ['full_cover', 'mosaic_tiles', 'full_strip', 'accent_bar', 'bazaar_express', 'top_filter_bar', 'brand_banner', 'grid', 'split_gallery', 'tabs', 'two_column_classic'],
+                'velure_fashion' => ['photo_pair', 'tall_lookbook', 'dual_split', 'centered', 'editorial_minimal', 'top_filter_bar', 'clean_minimal_header', 'grid', 'editorial_stacked', 'tabs', 'two_column_classic'],
+                'techpulse_gadgets' => ['product_stage', 'icon_pills', 'three_column_mini', 'accent_bar', 'tech_spec', 'left_sidebar', 'brand_banner', 'grid', 'spec_first_wide', 'tabs', 'two_column_classic'],
+                'silicon_pc' => ['compact_flash_hero', 'directory', 'full_strip', 'accent_bar', 'tech_spec', 'compact_catalog', 'compact_breadcrumb', 'list', 'spec_first_wide', 'stacked_cards', 'compact_boxed'],
+                'freshmart_grocery' => ['banner_row', 'aisle_shelf', 'asymmetric_showcase', 'classic', 'grocery_quick_qty', 'left_sidebar', 'brand_banner', 'grid', 'split_gallery', 'accordion', 'two_column_classic'],
+                'bloom_cosmetics' => ['arch_window', 'circle_story', 'asymmetric_showcase', 'centered', 'editorial_minimal', 'top_filter_bar', 'clean_minimal_header', 'grid', 'editorial_stacked', 'stacked_cards', 'two_column_classic'],
+                'bazaar_cod' => ['deal_board', 'grid_cards', 'full_strip', 'accent_bar', 'bazaar_express', 'top_filter_bar', 'compact_breadcrumb', 'grid', 'split_gallery', 'accordion', 'two_column_classic'],
+                'noir_jewelry' => ['gallery_frame', 'name_index', 'asymmetric_showcase', 'centered', 'editorial_minimal', 'top_filter_bar', 'clean_minimal_header', 'grid', 'editorial_stacked', 'tabs', 'two_column_classic'],
+                'nordic_home' => ['room_view', 'mosaic_tiles', 'dual_split', 'classic', 'classic', 'left_sidebar', 'clean_minimal_header', 'grid', 'split_gallery', 'stacked_cards', 'two_column_classic'],
+                'playbox_kids' => ['play_blocks', 'color_blocks', 'three_column_mini', 'centered', 'classic', 'top_filter_bar', 'brand_banner', 'grid', 'split_gallery', 'accordion', 'express_single_column'],
+                'bookhaven_stationery' => ['book_shelf', 'text_labels', 'dual_split', 'classic', 'classic', 'left_sidebar', 'compact_breadcrumb', 'grid', 'split_gallery', 'tabs', 'compact_boxed'],
+                'medicare_health' => ['search_first', 'need_list', 'three_column_mini', 'accent_bar', 'grocery_quick_qty', 'left_sidebar', 'compact_breadcrumb', 'grid', 'spec_first_wide', 'accordion', 'express_single_column'],
+                'apex_sports' => ['slant_split', 'slant_panels', 'full_strip', 'accent_bar', 'bazaar_express', 'top_filter_bar', 'brand_banner', 'grid', 'split_gallery', 'tabs', 'two_column_classic'],
             ];
             [$hero, $category, $promo, $heading, $card, $shop, $shopHeader, $view, $detail, $tabs, $checkout] = $layouts[$preset['id']];
+            $arrangement = self::ARRANGEMENTS[$preset['id']] ?? [];
+            $preset['homepage_layouts'] = $arrangement['layouts'] ?? [];
+            $preset['homepage_extra'] = array_map(static fn (array $extra): array => [
+                'after' => $extra['after'], 'section' => HomepageSections::added($extra['section']),
+            ], $arrangement['extra'] ?? []);
             $preset['group'] = self::GROUPS[$preset['id']];
-            $preset['homepage'] = ['hero_layout' => $hero, 'category_layout' => $category, 'promo_layout' => $promo, 'section_heading_style' => $heading];
+            $preset['homepage'] = ['hero_layout' => $hero, 'category_layout' => $category, 'promo_layout' => $promo, 'section_heading_style' => $heading, 'trust_layout' => $arrangement['trust'] ?? 'boxed'];
             $preset['product_card']['card_variant'] = $card;
             $c = $preset['storefront_colors'];
             $contrast = static fn (string $background): string => self::contrastText($background);
@@ -632,7 +697,7 @@ final class IndustryThemePresets
                     'show_category' => false, 'show_wishlist' => true, 'button_mode' => 'both', 'button_style' => 'solid',
                     'desktop_button_layout' => 'same_row', 'mobile_button_layout' => 'two_rows',
                 ],
-                'homepage_order' => ['hero_slider', 'new_arrivals', 'categories', 'promo_banners', 'category_sections', 'trust_badges', 'other_products'],
+                'homepage_order' => ['hero_slider', 'new_arrivals', 'categories', 'category_sections', 'promo_banners', 'other_products', 'trust_badges'],
             ],
             [
                 'id' => 'nordic_home',
@@ -706,7 +771,7 @@ final class IndustryThemePresets
                     'show_category' => true, 'show_wishlist' => true, 'button_mode' => 'both', 'button_style' => 'solid',
                     'desktop_button_layout' => 'same_row', 'mobile_button_layout' => 'two_rows',
                 ],
-                'homepage_order' => ['hero_slider', 'categories', 'new_arrivals', 'trust_badges', 'category_sections', 'promo_banners', 'other_products'],
+                'homepage_order' => ['hero_slider', 'categories', 'category_sections', 'promo_banners', 'new_arrivals', 'other_products', 'trust_badges'],
             ],
             [
                 'id' => 'bookhaven_stationery',
@@ -743,7 +808,7 @@ final class IndustryThemePresets
                     'show_category' => true, 'show_wishlist' => true, 'button_mode' => 'both', 'button_style' => 'solid',
                     'desktop_button_layout' => 'two_rows', 'mobile_button_layout' => 'two_rows',
                 ],
-                'homepage_order' => ['hero_slider', 'categories', 'new_arrivals', 'category_sections', 'promo_banners', 'other_products', 'trust_badges'],
+                'homepage_order' => ['hero_slider', 'categories', 'category_sections', 'promo_banners', 'new_arrivals', 'other_products', 'trust_badges'],
             ],
             [
                 'id' => 'medicare_health',
@@ -817,7 +882,7 @@ final class IndustryThemePresets
                     'show_category' => true, 'show_wishlist' => true, 'button_mode' => 'both', 'button_style' => 'solid',
                     'desktop_button_layout' => 'same_row', 'mobile_button_layout' => 'two_rows',
                 ],
-                'homepage_order' => ['hero_slider', 'categories', 'promo_banners', 'new_arrivals', 'category_sections', 'trust_badges', 'other_products'],
+                'homepage_order' => ['hero_slider', 'new_arrivals', 'categories', 'promo_banners', 'category_sections', 'other_products', 'trust_badges'],
             ],
         ];
     }

@@ -9,13 +9,16 @@ import {
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StorefrontLayout } from '@/Layouts/StorefrontLayout';
 import { HeroSlider } from '@/Shared/HeroSlider';
-import { ProductCard } from '@/Shared/ProductCard';
+import { useStorefrontLanguage } from '@/Shared/i18n/storefrontLanguage';
 import { SafeImage } from '@/Shared/SafeImage';
 import { SeoHead } from '@/Shared/SeoHead';
-import { CategoryStrip, PromoLayouts } from '@/Shared/Storefront/HomepageLayouts';
+import { CategoryStrip, ImageBannerSection, PromoLayouts } from '@/Shared/Storefront/HomepageLayouts';
+import { CategoryAisles, ProductLayout } from '@/Shared/Storefront/ProductSectionLayouts';
 import { productGridClasses } from '@/Shared/Storefront/productGrid';
-import type { Category } from '@/types';
-import type { HomepageSectionKey, StorefrontHomeProps } from '@/types/storefront';
+import type { Category, Product } from '@/types';
+import type { BuiltInSectionItem, HomepageSectionKey, ProductSectionLayout, ProductsSectionItem, StorefrontHomeProps } from '@/types/storefront';
+
+const TRUST_ICONS = { truck: Truck, refresh: RefreshCw, shield: ShieldCheck, headphones: Headphones };
 
 function CategorySectionSkeleton() {
     return (
@@ -49,6 +52,7 @@ export default function Home({
     categorySections,
     remainingCategoryIds = [],
     otherProducts = [],
+    sectionProducts = {},
     theme,
     sectionsConfig,
     storefrontHomepageConfigured, storefrontHomepage, storefrontProductCardConfigured, storefrontProductCard,
@@ -56,10 +60,17 @@ export default function Home({
     const homeConfig = storefrontHomepageConfigured ? storefrontHomepage : null;
     const cardConfig = storefrontProductCardConfigured ? storefrontProductCard : null;
     const productGrid = productGridClasses(cardConfig, 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5');
-    const section = (key: HomepageSectionKey) => homeConfig?.sections.find(item => item.key === key);
+    const { t } = useStorefrontLanguage();
+    const section = (key: HomepageSectionKey) => homeConfig?.sections.find((item): item is BuiltInSectionItem => item.key === key);
     const enabled = (key: HomepageSectionKey, legacy: boolean) => homeConfig ? (section(key)?.enabled ?? false) : legacy;
     const headingStyle = homeConfig?.section_heading_style ?? 'classic';
     const headingClass = headingStyle === 'centered' ? 'flex flex-col items-center gap-3 text-center mb-7 sm:mb-9' : headingStyle === 'accent_bar' ? 'flex items-center justify-between gap-4 border-l-4 border-highlight pl-4 mb-7' : 'flex items-end justify-between mb-7 gap-4';
+    const layoutOf = (key: 'new_arrivals' | 'other_products'): ProductSectionLayout => {
+        const layout = section(key)?.layout;
+        return layout && layout !== 'aisles' && layout !== 'tabs' ? layout : 'grid';
+    };
+    const categoryLayout = section('category_sections')?.layout ?? 'grid';
+    const aisles = categoryLayout === 'aisles' || categoryLayout === 'tabs';
     const categoryEnabled = enabled('category_sections', sectionsConfig.category_sections_enabled);
     const customHeading = (key: HomepageSectionKey) => {
         const item = section(key);
@@ -73,7 +84,7 @@ export default function Home({
     const sentinelRef = useRef<HTMLDivElement | null>(null);
     const categoryPosition = homeConfig?.sections.findIndex(item => item.key === 'category_sections') ?? -1;
     const otherPosition = homeConfig?.sections.findIndex(item => item.key === 'other_products') ?? -1;
-    const waitForCategories = Boolean(homeConfig && categoryEnabled && categoryPosition >= 0 && categoryPosition < otherPosition && pendingCategoryIds.length > 0);
+    const waitForCategories = Boolean(homeConfig && categoryEnabled && !aisles && categoryPosition >= 0 && categoryPosition < otherPosition && pendingCategoryIds.length > 0);
 
     useEffect(() => {
         setLoadedCategorySections(categorySections);
@@ -84,7 +95,7 @@ export default function Home({
     }, [remainingCategoryIds]);
 
     useEffect(() => {
-        if (!categoryEnabled || pendingCategoryIds.length === 0) {
+        if (!categoryEnabled || aisles || pendingCategoryIds.length === 0) {
             return;
         }
 
@@ -129,7 +140,7 @@ export default function Home({
         return () => {
             observer.disconnect();
         };
-    }, [pendingCategoryIds, isLoadingNextCategory, categoryEnabled]);
+    }, [pendingCategoryIds, isLoadingNextCategory, categoryEnabled, aisles]);
     const homeJsonLd = useMemo(() => {
         const origin = typeof window !== 'undefined' ? window.location.origin : '';
         return [
@@ -161,6 +172,43 @@ export default function Home({
             },
         ];
     }, [theme]);
+
+    const productSection = ({ key, title, subtitle, href, viewAll, layout = 'grid', products }: { key?: string | number; title: string; subtitle?: ReactNode; href: string; viewAll?: string | false; layout?: ProductSectionLayout; products: Product[] }) => (
+        <section key={key} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+            <div className={headingClass}>
+                <div>
+                    <h2 className="text-2xl sm:text-[2rem] font-serif font-bold text-ink tracking-tight leading-tight text-balance">{title}</h2>
+                    {subtitle}
+                </div>
+                {viewAll && (
+                    <Link href={href} className="group/link inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs sm:text-sm font-semibold text-ink hover:border-current hover:text-price transition shrink-0">
+                        <span>{viewAll}</span>
+                        <ArrowRight className="w-4 h-4" />
+                    </Link>
+                )}
+            </div>
+            <ProductLayout layout={layout} products={products} categories={categories} gridClassName={productGrid} />
+        </section>
+    );
+    const sectionSubtitle = (text: string | undefined) => text ? <p className="text-sm text-muted mt-1">{text}</p> : null;
+    const viewAllOf = (key: HomepageSectionKey) => section(key)?.view_all_label || (!homeConfig && 'View All');
+
+    const addedProducts = (item: ProductsSectionItem) => {
+        const products = sectionProducts[item.id] ?? [];
+        if (products.length === 0) return null;
+        const category = item.source === 'category'
+            ? categories.flatMap((root) => [root, ...(root.children ?? [])]).find((entry) => entry.id === item.category_id)
+            : undefined;
+        const fallback = { latest: t('New Arrivals'), on_sale: t('On Sale'), best_selling: t('Best Sellers'), category: category?.name ?? '' }[item.source];
+        return productSection({
+            title: item.title || fallback,
+            subtitle: sectionSubtitle(item.subtitle),
+            href: category ? `/category/${encodeURIComponent(category.slug)}` : item.source === 'latest' ? '/shop?sort=latest' : '/shop',
+            viewAll: item.view_all_label,
+            layout: item.layout,
+            products,
+        });
+    };
 
     const sectionViews: Record<HomepageSectionKey, ReactNode> = {
         hero_slider: <>
@@ -215,33 +263,14 @@ export default function Home({
         </>,
         new_arrivals: <>
             {/* 3. New Arrivals Section */}
-            {enabled('new_arrivals', sectionsConfig.new_arrivals_enabled) && newArrivals.length > 0 && (
-                <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-                    <div className={headingClass}>
-                        <div>
-                            <h2 className="text-2xl sm:text-[2rem] font-serif font-bold text-ink tracking-tight leading-tight text-balance">
-                                {section('new_arrivals')?.title || 'New Arrivals'}
-                            </h2>
-                            {homeConfig && section('new_arrivals')?.subtitle && (
-                                <p className="text-sm text-muted mt-1">{section('new_arrivals')?.subtitle}</p>
-                            )}
-                        </div>
-                        {(section('new_arrivals')?.view_all_label || (!homeConfig && 'View All')) && (<Link
-                            href="/shop?sort=latest"
-                            className="group/link inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs sm:text-sm font-semibold text-ink hover:border-current hover:text-price transition shrink-0"
-                        >
-                            <span>{section('new_arrivals')?.view_all_label || 'View All'}</span>
-                            <ArrowRight className="w-4 h-4" />
-                        </Link>)}
-                    </div>
-
-                    <div className={productGrid}>
-                        {newArrivals.slice(0, cardConfig?.desktop_columns === 5 ? 5 : newArrivals.length >= 8 ? 8 : newArrivals.length > 4 ? 4 : 4).map((product) => (
-                            <ProductCard key={product.id} product={product} />
-                        ))}
-                    </div>
-                </section>
-            )}
+            {enabled('new_arrivals', sectionsConfig.new_arrivals_enabled) && newArrivals.length > 0 && productSection({
+                title: section('new_arrivals')?.title || 'New Arrivals',
+                subtitle: sectionSubtitle(section('new_arrivals')?.subtitle),
+                href: '/shop?sort=latest',
+                viewAll: viewAllOf('new_arrivals'),
+                layout: layoutOf('new_arrivals'),
+                products: layoutOf('new_arrivals') === 'grid' ? newArrivals.slice(0, cardConfig?.desktop_columns === 5 ? 5 : newArrivals.length >= 8 ? 8 : 4) : newArrivals,
+            })}
 
 
         </>,
@@ -250,74 +279,37 @@ export default function Home({
             {categoryEnabled && (loadedCategorySections.length > 0 || pendingCategoryIds.length > 0) && (
                 <div className="space-y-4">
                     {homeConfig && section('category_sections')?.enabled && customHeading('category_sections')}
-                    {loadedCategorySections.map((catSection) => {
+                    {aisles && (
+                        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+                            <CategoryAisles tabs={categoryLayout === 'tabs'} loaded={loadedCategorySections.filter((entry) => entry.products && entry.products.length > 0)} pendingIds={pendingCategoryIds} categories={categories} viewAllLabel={section('category_sections')?.view_all_label ?? ''} />
+                        </section>
+                    )}
+                    {!aisles && loadedCategorySections.map((catSection) => {
                         if (!catSection.products || catSection.products.length === 0) return null;
 
-                        return (
-                            <section
-                                key={catSection.id}
-                                className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12"
-                            >
-                                <div className={headingClass}>
-                                    <div>
-                                        <h2 className="text-2xl sm:text-[2rem] font-serif font-bold text-ink tracking-tight leading-tight text-balance">
-                                            {catSection.name}
-                                        </h2>
-                                        {catSection.description && (
-                                            <p className="text-xs text-muted mt-1 max-w-xl line-clamp-1">
-                                                {catSection.description}
-                                            </p>
-                                        )}
-                                    </div>
-                                    {(section('category_sections')?.view_all_label || (!homeConfig && 'View All')) && (<Link
-                                        href={`/category/${catSection.slug}`}
-                                        className="group/link inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs sm:text-sm font-semibold text-ink hover:border-current hover:text-price transition shrink-0"
-                                    >
-                                        <span>{section('category_sections')?.view_all_label || 'View All'}</span>
-                                        <ArrowRight className="w-4 h-4" />
-                                    </Link>)}
-                                </div>
-
-                                <div className={productGrid}>
-                                    {catSection.products.slice(0, 8).map((product) => (
-                                        <ProductCard key={product.id} product={product} />
-                                    ))}
-                                </div>
-                            </section>
-                        );
+                        return productSection({
+                            key: catSection.id,
+                            title: catSection.name,
+                            subtitle: catSection.description && <p className="text-xs text-muted mt-1 max-w-xl line-clamp-1">{catSection.description}</p>,
+                            href: `/category/${catSection.slug}`,
+                            viewAll: viewAllOf('category_sections'),
+                            layout: categoryLayout,
+                            products: catSection.products.slice(0, 8),
+                        });
                     })}
 
                     {/* Shimmer Skeleton Loader when fetching next category */}
                     {isLoadingNextCategory && <CategorySectionSkeleton />}
 
                     {/* Sentinel target for IntersectionObserver */}
-                    {pendingCategoryIds.length > 0 && (
+                    {!aisles && pendingCategoryIds.length > 0 && (
                         <div ref={sentinelRef} className="h-6 w-full pointer-events-none" />
                     )}
 
                     {/* 4.b Others Product Section (renders at the very end of category streams) */}
-                    {!homeConfig && pendingCategoryIds.length === 0 && otherProducts.length > 0 && (
-                        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-                            <div className="flex items-center justify-between mb-6">
-                                <h2 className="text-2xl sm:text-[2rem] font-serif font-bold text-ink tracking-tight leading-tight text-balance">
-                                    {section('other_products')?.title || 'Others Product'}
-                                </h2>
-                                {(section('other_products')?.view_all_label || (!homeConfig && 'View All')) && (<Link
-                                    href="/shop"
-                                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-stone-700 hover:text-price transition"
-                                >
-                                    <span>{section('other_products')?.view_all_label || 'View All'}</span>
-                                    <ArrowRight className="w-4 h-4" />
-                                </Link>)}
-                            </div>
-
-                            <div className={productGrid}>
-                                {otherProducts.slice(0, 8).map((product) => (
-                                    <ProductCard key={product.id} product={product} />
-                                ))}
-                            </div>
-                        </section>
-                    )}
+                    {!homeConfig && pendingCategoryIds.length === 0 && otherProducts.length > 0 && productSection({
+                        title: 'Others Product', href: '/shop', viewAll: 'View All', products: otherProducts.slice(0, 8),
+                    })}
                 </div>
             )}
 
@@ -325,33 +317,14 @@ export default function Home({
         </>,
         other_products: <>
             {/* If category sections disabled but uncategorized products exist */}
-            {enabled('other_products', !sectionsConfig.category_sections_enabled) && (homeConfig || !categoryEnabled) && !waitForCategories && otherProducts.length > 0 && (
-                <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-                    <div className={headingClass}>
-                        <div>
-                            <h2 className="text-2xl sm:text-[2rem] font-serif font-bold text-ink tracking-tight leading-tight text-balance">
-                                {section('other_products')?.title || 'Others Product'}
-                            </h2>
-                            {homeConfig && section('other_products')?.subtitle && (
-                                <p className="text-sm text-muted mt-1">{section('other_products')?.subtitle}</p>
-                            )}
-                        </div>
-                        {(section('other_products')?.view_all_label || (!homeConfig && 'View All')) && (<Link
-                            href="/shop"
-                            className="group/link inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs sm:text-sm font-semibold text-ink hover:border-current hover:text-price transition shrink-0"
-                        >
-                            <span>{section('other_products')?.view_all_label || 'View All'}</span>
-                            <ArrowRight className="w-4 h-4" />
-                        </Link>)}
-                    </div>
-
-                    <div className={productGrid}>
-                        {otherProducts.slice(0, 8).map((product) => (
-                            <ProductCard key={product.id} product={product} />
-                        ))}
-                    </div>
-                </section>
-            )}
+            {enabled('other_products', !sectionsConfig.category_sections_enabled) && (homeConfig || !categoryEnabled) && !waitForCategories && otherProducts.length > 0 && productSection({
+                title: section('other_products')?.title || 'Others Product',
+                subtitle: sectionSubtitle(section('other_products')?.subtitle),
+                href: '/shop',
+                viewAll: viewAllOf('other_products'),
+                layout: layoutOf('other_products'),
+                products: otherProducts.slice(0, 8),
+            })}
 
 
         </>,
@@ -453,7 +426,17 @@ export default function Home({
         trust_badges: <>
 {homeConfig && section('trust_badges')?.enabled && customHeading('trust_badges')}
             {/* 6. 4-Column Trust & Value Proposition Badges */}
-            {enabled('trust_badges', true) && (homeConfig ? <section className="mx-auto max-w-7xl px-4 pb-12 pt-2 sm:px-6 lg:px-8"><div className="grid grid-cols-2 gap-5 rounded-xl border border-line/80 bg-surface px-6 py-5 lg:grid-cols-4">{homeConfig.trust_badges.filter(item => item.visible).map(item => { const Icon = {truck: Truck, refresh: RefreshCw, shield: ShieldCheck, headphones: Headphones}[item.icon]; return <div key={item.id} className="flex items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cta/10 text-price"><Icon className="h-5 w-5" aria-hidden="true" /></div><div><h4 className="text-xs font-bold text-ink sm:text-sm">{item.title}</h4><p className="text-[11px] text-muted">{item.subtitle}</p></div></div>; })}</div></section> : (            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 pt-2">
+            {enabled('trust_badges', true) && homeConfig?.trust_layout === 'line' && homeConfig.trust_badges.some((item) => item.visible) && (
+                <section data-trust-layout="line" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+                    <ul className="grid grid-cols-2 gap-x-4 gap-y-5 border-y border-line py-6 lg:flex lg:justify-between">
+                        {homeConfig.trust_badges.filter((item) => item.visible).map((item) => {
+                            const Icon = TRUST_ICONS[item.icon];
+                            return <li key={item.id} className="flex items-start gap-2.5"><Icon className="mt-0.5 h-5 w-5 shrink-0 text-heading" aria-hidden="true" /><div><p className="text-sm font-semibold leading-snug text-ink">{item.title}</p>{item.subtitle && <p className="text-xs text-muted">{item.subtitle}</p>}</div></li>;
+                        })}
+                    </ul>
+                </section>
+            )}
+            {enabled('trust_badges', true) && homeConfig?.trust_layout !== 'line' && (homeConfig ? <section className="mx-auto max-w-7xl px-4 pb-12 pt-2 sm:px-6 lg:px-8"><div className="grid grid-cols-2 gap-5 rounded-xl border border-line/80 bg-surface px-6 py-5 lg:grid-cols-4">{homeConfig.trust_badges.filter(item => item.visible).map(item => { const Icon = TRUST_ICONS[item.icon]; return <div key={item.id} className="flex items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cta/10 text-price"><Icon className="h-5 w-5" aria-hidden="true" /></div><div><h4 className="text-xs font-bold text-ink sm:text-sm">{item.title}</h4><p className="text-[11px] text-muted">{item.subtitle}</p></div></div>; })}</div></section> : (            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 pt-2">
                 <div className="bg-surface rounded-xl border border-line/80 px-6 py-5 grid grid-cols-2 lg:grid-cols-4 gap-5">
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-brand/10 flex items-center justify-center shrink-0 text-heading">
@@ -499,7 +482,7 @@ export default function Home({
 
         </>,
     };
-    const sectionOrder: HomepageSectionKey[] = homeConfig ? homeConfig.sections.map(item => item.key) : ['hero_slider', 'categories', 'new_arrivals', 'category_sections', 'other_products', 'promo_banners', 'trust_badges'];
+    const defaultOrder: HomepageSectionKey[] = ['hero_slider', 'categories', 'new_arrivals', 'category_sections', 'other_products', 'promo_banners', 'trust_badges'];
 
     return (
         <StorefrontLayout theme={theme} categories={categories}>
@@ -511,7 +494,13 @@ export default function Home({
                 jsonLd={homeJsonLd}
             />
 
-            {sectionOrder.map(key => <Fragment key={key}>{sectionViews[key]}</Fragment>)}
+            {homeConfig
+                ? homeConfig.sections.map((item) => (
+                    <Fragment key={item.id ?? item.key}>
+                        {item.key === 'products' ? item.enabled && addedProducts(item) : item.key === 'image_banner' ? item.enabled && <ImageBannerSection section={item} /> : sectionViews[item.key]}
+                    </Fragment>
+                ))
+                : defaultOrder.map((key) => <Fragment key={key}>{sectionViews[key]}</Fragment>)}
         </StorefrontLayout>
     );
 }

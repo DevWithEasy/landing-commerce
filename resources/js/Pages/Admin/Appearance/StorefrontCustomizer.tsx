@@ -9,9 +9,11 @@ import type { StorefrontHomepageConfig, StorefrontProductCardConfig, StorefrontP
 import { Panel } from './components/HeaderFooterControls';
 import { HomepageControls, ProductCardControls, ProductCheckoutControls } from './components/StorefrontCustomizerControls';
 import { CardPreview, HomepagePreview, ProductCheckoutPreview } from './components/StorefrontCustomizerPreview';
+import type { CategoryOption } from './components/HomepageSectionsPanel';
 import { AppearanceNav } from './components/AppearanceNav';
 
 interface Props {
+    categoryOptions?: CategoryOption[];
     productCardConfig: StorefrontProductCardConfig; homepageConfig: StorefrontHomepageConfig; productCheckoutConfig: StorefrontProductCheckoutConfig;
     defaultProductCardConfig: StorefrontProductCardConfig; defaultHomepageConfig: StorefrontHomepageConfig; defaultProductCheckoutConfig: StorefrontProductCheckoutConfig;
 }
@@ -88,7 +90,7 @@ export default function StorefrontCustomizer(props: Props) {
             <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(300px,0.8fr)]">
                 <fieldset disabled={busy} className="min-w-0 space-y-2 disabled:opacity-60" key={tab}>
                     {tab==='product_card' && <ProductCardControls value={card} onChange={setCard} t={t} bn={bn} />}
-                    {tab==='homepage' && <HomepageControls value={home} onChange={setHome} t={t} bn={bn} />}
+                    {tab==='homepage' && <HomepageControls value={home} categories={props.categoryOptions} onChange={setHome} t={t} bn={bn} />}
                     {tab==='product_checkout' && <ProductCheckoutControls value={product} onChange={setProduct} t={t} bn={bn} />}
                 </fieldset>
                 <div className="xl:sticky xl:top-20"><Panel title={t('Illustrative preview','নমুনা preview')} collapsible initiallyOpen>

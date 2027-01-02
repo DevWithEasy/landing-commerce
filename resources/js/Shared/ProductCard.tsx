@@ -9,16 +9,20 @@ import { pickDisplayVariant, resolveProductImageUrl, resolveProductPrice } from 
 import { ProductQuickSelectModal } from './ProductQuickSelectModal';
 import { SafeImage } from './SafeImage';
 import { trackAddToCart } from './Tracking';
+import { ProductFrame, ProductRow, ProductTile, ProductWide } from './Storefront/CompactProductViews';
 import { VariantProductCard } from './Storefront/VariantProductCard';
 
 interface ProductCardProps {
     product: Product;
+    /** 'card' follows the store's card design; the others are the plain views used by homepage sections. */
+    view?: 'card' | 'row' | 'frame' | 'wide' | 'photo' | 'cover' | 'dense';
+    frameClassName?: string;
 }
 
 export { formatBdt } from './Storefront/formatBdt';
 import { formatBdt } from './Storefront/formatBdt';
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, view = 'card', frameClassName }: ProductCardProps) {
     const shared = usePage<SharedProps>().props;
     const config = shared.storefrontProductCardConfigured ? shared.storefrontProductCard : null;
     const isCombo = isComboProduct(product);
@@ -46,6 +50,7 @@ export function ProductCard({ product }: ProductCardProps) {
     useEffect(() => { setQuantity(1); }, [product.id]);
     const maxQuantity = !requiresSelection && primaryVariant?.manage_stock ? Math.max(1, Math.min(20, primaryVariant.stock_quantity)) : 20;
     const effectiveQuantity = Math.min(quantity, maxQuantity);
+    const hasStepper = view === 'card' && config?.card_variant === 'grocery_quick_qty';
     const [isAdding, setIsAdding] = useState(false);
     const [isSelectModalOpen, setIsSelectModalOpen] = useState(false);
     const [selectionAction, setSelectionAction] = useState<'cart' | 'order'>('cart');
@@ -61,7 +66,7 @@ export function ProductCard({ product }: ProductCardProps) {
             return;
         }
 
-        const addedQuantity = config?.card_variant === 'grocery_quick_qty' ? effectiveQuantity : 1;
+        const addedQuantity = hasStepper ? effectiveQuantity : 1;
         setIsAdding(true);
         const csrfToken = document
             .querySelector('meta[name="csrf-token"]')
@@ -104,17 +109,25 @@ export function ProductCard({ product }: ProductCardProps) {
     const handleOrder = () => {
         if (!isInStock) return;
         if (requiresSelection) { setSelectionAction('order'); setIsSelectModalOpen(true); }
-        else router.visit(checkoutUrl(primaryVariant?.id, config?.card_variant === 'grocery_quick_qty' ? effectiveQuantity : 1));
+        else router.visit(checkoutUrl(primaryVariant?.id, hasStepper ? effectiveQuantity : 1));
     };
     const selector = requiresSelection && <ProductQuickSelectModal
         product={product} isOpen={isSelectModalOpen} onClose={() => setIsSelectModalOpen(false)}
-        initialQuantity={config?.card_variant === 'grocery_quick_qty' ? effectiveQuantity : 1}
+        initialQuantity={hasStepper ? effectiveQuantity : 1}
         onSelectForCheckout={selectionAction === 'order' ? item => router.visit(checkoutUrl(item.variantId, item.quantity, item.comboSummary)) : undefined}
         ctaLabel={selectionAction === 'order' ? (config?.order_now_label || 'Order Now') : undefined}
         onAdded={cartData => { window.dispatchEvent(new CustomEvent('open-mini-cart', { detail: cartData })); router.reload({ only: ['cart'] }); }} />;
 
     const secondaryImage = product.images?.map(image => safeStorefrontImage(image.url)).find(url => url && url !== imageUrl) || '';
     const hoverImage = secondaryImage && <SafeImage src={secondaryImage} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 hidden h-full w-full object-cover opacity-0 [@media(hover:hover)]:block transition-opacity duration-300 group-hover:opacity-100" fallbackText="" />;
+
+    if (view !== 'card') {
+        const shown = { product, config: config ?? null, imageUrl, currentPrice, regular, discountPercent, isInStock, requiresSelection, isAdding, onAdd: handleQuickAddToCart, onOrder: handleOrder, selector };
+        if (view === 'row') return <ProductRow {...shown} />;
+        if (view === 'wide') return <ProductWide {...shown} />;
+        if (view !== 'frame') return <ProductTile {...shown} look={view} />;
+        return <ProductFrame {...shown} imageClassName={frameClassName} />;
+    }
 
     if (config && config.card_variant && config.card_variant !== 'classic') {
         return <VariantProductCard product={product} config={config} imageUrl={imageUrl} secondaryImage={secondaryImage}

@@ -272,6 +272,12 @@ final class HeaderFooterConfig
 
     private static function image(mixed $value): string
     {
+        return self::sanitizeImageUrl($value);
+    }
+
+    /** Accept only PNG, JPEG and WebP links that are safe to use. */
+    public static function sanitizeImageUrl(mixed $value): string
+    {
         $url = self::url($value);
         if ($url === '' || str_starts_with($url, '#') || preg_match('/^(?:tel|mailto):/i', $url)) {
             return '';

@@ -83,11 +83,11 @@ test('the apply and undo endpoints preserve merchant content while changing all 
         ->and($settings->getFooterConfig()['colors']['bg_color'])->toBe($preset['footer']['colors']['bg_color'])
         ->and($settings->getProductCardConfig()['desktop_columns'])->toBe(5)
         ->and($settings->getProductCardConfig()['card_variant'])->toBe('tech_spec')
-        ->and($settings->getHomepageConfig()['hero_layout'])->toBe('bento_split')
+        ->and($settings->getHomepageConfig()['hero_layout'])->toBe('compact_flash_hero')
         ->and($settings->getProductCheckoutConfig()['shop']['shop_layout'])->toBe('compact_catalog')
         ->and($settings->getProductCheckoutConfig()['product_detail']['detail_layout'])->toBe('spec_first_wide')
         ->and($settings->getProductCheckoutConfig()['checkout']['checkout_layout'])->toBe('compact_boxed')
-        ->and(array_column($settings->getHomepageConfig()['sections'], 'key'))->toBe($preset['homepage_order'])
+        ->and(collect($settings->getHomepageConfig()['sections'])->whereNull('id')->pluck('key')->all())->toBe($preset['homepage_order'])
         ->and($settings->getProductCheckoutConfig()['checkout']['submit_button_bg'])->toBe($preset['product_checkout']['checkout']['submit_button_bg'])
         ->and($settings->get('store.name'))->toBe('Example merchant')
         ->and($settings->get('store.logo_url'))->toBe('/storage/logo.png')
@@ -113,12 +113,12 @@ test('appearance managers can preview a preset on the real storefront without sa
         ->assertSee('--color-brand:'.$preset['storefront_colors']['brand'], false)
         ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
         ->assertInertia(fn (Assert $page) => $page->where('themePreview', 'noir_jewelry')
-            ->where('storefrontHomepage.hero_layout', 'full_cover')->where('storefrontHeader.colors.bg_color', '#14110f'));
+            ->where('storefrontHomepage.hero_layout', 'gallery_frame')->where('storefrontHeader.colors.bg_color', '#14110f'));
     expect($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and(Setting::query()->orderBy('key')->get(['key', 'value'])->toArray())->toBe($before);
 
     $this->get('/')->assertOk()->assertDontSee('--color-brand:'.$preset['storefront_colors']['brand'], false)
-        ->assertInertia(fn (Assert $page) => $page->where('themePreview', null)->whereNot('storefrontHomepage.hero_layout', 'full_cover'));
+        ->assertInertia(fn (Assert $page) => $page->where('themePreview', null)->whereNot('storefrontHomepage.hero_layout', 'gallery_frame'));
     $this->get('/?theme_preview=unknown')->assertOk()->assertInertia(fn (Assert $page) => $page->where('themePreview', null));
 });
 

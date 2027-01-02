@@ -45,11 +45,14 @@ final class ThemePresetController extends Controller
         Gate::authorize('manage-appearance');
         $bn = $this->usesBengaliAdminLanguage($request);
         $validated = $request->validate(
-            ['preset_id' => ['required', 'string', Rule::in(IndustryThemePresets::ids())]],
+            [
+                'preset_id' => ['required', 'string', Rule::in(IndustryThemePresets::ids())],
+                'scope' => ['sometimes', 'required', 'string', Rule::in(ApplyIndustryThemePresetAction::SCOPES)],
+            ],
             $this->adminValidationMessages($request),
-            $bn ? ['preset_id' => 'থিম প্রিসেট'] : ['preset_id' => 'theme preset'],
+            $bn ? ['preset_id' => 'থিম প্রিসেট', 'scope' => 'কী প্রয়োগ হবে'] : ['preset_id' => 'theme preset', 'scope' => 'what to apply'],
         );
-        $action->execute($validated['preset_id']);
+        $action->execute($validated['preset_id'], $validated['scope'] ?? 'all');
 
         return back()->with('success', $bn ? 'থিম প্রিসেট প্রয়োগ করা হয়েছে। চাইলে আগের থিমে ফিরে যেতে পারবেন।' : 'Theme preset applied. You can undo the last preset.');
     }

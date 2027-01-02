@@ -54,7 +54,7 @@ test('all presets provide valid sanitized design options and accessible button c
         expect($settings->getHeaderConfig()['layout_preset'])->toBe($preset['header']['layout_preset'])
             ->and($settings->getProductCardConfig()['card_style'])->toBe($preset['product_card']['card_style'])
             ->and($settings->getProductCardConfig()['button_mode'])->toBe($preset['product_card']['button_mode'])
-            ->and(array_column($settings->getHomepageConfig()['sections'], 'key'))->toBe($preset['homepage_order']);
+            ->and(collect($settings->getHomepageConfig()['sections'])->whereNull('id')->pluck('key')->all())->toBe($preset['homepage_order']);
         expect(app(UndoIndustryThemePresetAction::class)->execute())->toBeTrue();
     }
 });
@@ -162,18 +162,18 @@ test('undo preserves fallback color of campaigns created after applying a preset
 
 test('all preset layout identities preserve merchant text and undo restores the prior layouts', function () {
     $expected = [
-        'velure_fashion' => ['boxed_slider', 'circle_story', 'dual_split', 'editorial_minimal', 'top_filter_bar', 'editorial_stacked', 'two_column_classic'],
-        'techpulse_gadgets' => ['bento_split', 'icon_pills', 'three_column_mini', 'tech_spec', 'left_sidebar', 'spec_first_wide', 'two_column_classic'],
-        'silicon_pc' => ['bento_split', 'icon_pills', 'full_strip', 'tech_spec', 'compact_catalog', 'spec_first_wide', 'compact_boxed'],
-        'freshmart_grocery' => ['sidebar_mega_hero', 'grid_cards', 'asymmetric_showcase', 'grocery_quick_qty', 'left_sidebar', 'split_gallery', 'two_column_classic'],
-        'bloom_cosmetics' => ['boxed_slider', 'circle_story', 'asymmetric_showcase', 'editorial_minimal', 'top_filter_bar', 'editorial_stacked', 'two_column_classic'],
-        'bazaar_cod' => ['compact_flash_hero', 'icon_pills', 'full_strip', 'bazaar_express', 'top_filter_bar', 'split_gallery', 'two_column_classic'],
-        'noir_jewelry' => ['full_cover', 'tall_lookbook', 'asymmetric_showcase', 'editorial_minimal', 'top_filter_bar', 'editorial_stacked', 'two_column_classic'],
-        'nordic_home' => ['full_cover', 'mosaic_tiles', 'dual_split', 'classic', 'left_sidebar', 'split_gallery', 'two_column_classic'],
-        'playbox_kids' => ['bento_split', 'circle_story', 'three_column_mini', 'classic', 'top_filter_bar', 'split_gallery', 'express_single_column'],
-        'bookhaven_stationery' => ['boxed_slider', 'icon_pills', 'dual_split', 'classic', 'left_sidebar', 'split_gallery', 'compact_boxed'],
-        'medicare_health' => ['sidebar_mega_hero', 'icon_pills', 'three_column_mini', 'grocery_quick_qty', 'left_sidebar', 'spec_first_wide', 'express_single_column'],
-        'apex_sports' => ['full_cover', 'mosaic_tiles', 'full_strip', 'bazaar_express', 'top_filter_bar', 'split_gallery', 'two_column_classic'],
+        'velure_fashion' => ['photo_pair', 'tall_lookbook', 'dual_split', 'editorial_minimal', 'top_filter_bar', 'editorial_stacked', 'two_column_classic'],
+        'techpulse_gadgets' => ['product_stage', 'icon_pills', 'three_column_mini', 'tech_spec', 'left_sidebar', 'spec_first_wide', 'two_column_classic'],
+        'silicon_pc' => ['compact_flash_hero', 'directory', 'full_strip', 'tech_spec', 'compact_catalog', 'spec_first_wide', 'compact_boxed'],
+        'freshmart_grocery' => ['banner_row', 'aisle_shelf', 'asymmetric_showcase', 'grocery_quick_qty', 'left_sidebar', 'split_gallery', 'two_column_classic'],
+        'bloom_cosmetics' => ['arch_window', 'circle_story', 'asymmetric_showcase', 'editorial_minimal', 'top_filter_bar', 'editorial_stacked', 'two_column_classic'],
+        'bazaar_cod' => ['deal_board', 'grid_cards', 'full_strip', 'bazaar_express', 'top_filter_bar', 'split_gallery', 'two_column_classic'],
+        'noir_jewelry' => ['gallery_frame', 'name_index', 'asymmetric_showcase', 'editorial_minimal', 'top_filter_bar', 'editorial_stacked', 'two_column_classic'],
+        'nordic_home' => ['room_view', 'mosaic_tiles', 'dual_split', 'classic', 'left_sidebar', 'split_gallery', 'two_column_classic'],
+        'playbox_kids' => ['play_blocks', 'color_blocks', 'three_column_mini', 'classic', 'top_filter_bar', 'split_gallery', 'express_single_column'],
+        'bookhaven_stationery' => ['book_shelf', 'text_labels', 'dual_split', 'classic', 'left_sidebar', 'split_gallery', 'compact_boxed'],
+        'medicare_health' => ['search_first', 'need_list', 'three_column_mini', 'grocery_quick_qty', 'left_sidebar', 'spec_first_wide', 'express_single_column'],
+        'apex_sports' => ['slant_split', 'slant_panels', 'full_strip', 'bazaar_express', 'top_filter_bar', 'split_gallery', 'two_column_classic'],
     ];
     $settings = app(SettingsService::class);
     $home = $settings->getHomepageConfig();

@@ -12,6 +12,7 @@ use App\Modules\PageBuilder\Controllers\PublicLandingPageController;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Services\BlockRendererService;
 use App\Modules\Settings\Services\SettingsService;
+use App\Modules\Storefront\Services\HomepageProductSections;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -141,6 +142,9 @@ class StorefrontHomeController extends Controller
                 'categorySections' => $categorySections,
                 'remainingCategoryIds' => $remainingCategoryIds,
                 'otherProducts' => $otherProducts,
+                'sectionProducts' => $this->settingsService->has('storefront.homepage_config')
+                    ? app(HomepageProductSections::class)->load($this->settingsService->getHomepageConfig()['sections'])
+                    : (object) [],
                 'theme' => $theme,
                 'sectionsConfig' => $sectionsConfig,
             ]);

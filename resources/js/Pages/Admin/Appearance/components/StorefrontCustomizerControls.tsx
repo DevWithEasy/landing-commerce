@@ -1,16 +1,13 @@
-import type { HomepageSectionKey, HomepageTrustBadge, StorefrontHomepageConfig, StorefrontProductCardConfig, StorefrontProductCheckoutConfig } from '@/types/storefront';
+import type { HomepageTrustBadge, StorefrontHomepageConfig, StorefrontProductCardConfig, StorefrontProductCheckoutConfig } from '@/types/storefront';
 import { Button } from '@/Shared/Button';
+import { SHOP_CATEGORY_NAMES, SHOP_HERO_NAMES } from './homepageSectionLabels';
+import { HomepageSectionsPanel, type CategoryOption } from './HomepageSectionsPanel';
 import { CollapsibleItem, Field, moveItem, MoveButtons, Panel, Select, Toggle } from './HeaderFooterControls';
 
 export type Translate = (en: string, bn: string) => string;
 type Props<T> = { value: T; onChange: (value: T) => void; t: Translate; bn: boolean };
 const swatch = (value: string) => /^#[0-9a-f]{3}$/i.test(value) ? `#${[...value.slice(1)].map(c => c + c).join('')}` : /^#[0-9a-f]{6}$/i.test(value) ? value : '#000000';
 const options = (items: readonly (readonly [string, string, string])[], t: Translate) => items.map(([value, en, bn]) => <option key={value} value={value}>{t(en, bn)}</option>);
-export const sectionName = (key: HomepageSectionKey, t: Translate): string => ({
-    hero_slider: t('Hero slider', 'হিরো স্লাইডার'), trust_badges: t('Trust badges', 'আস্থার ব্যাজ'), categories: t('Categories', 'ক্যাটাগরি'),
-    new_arrivals: t('New arrivals', 'নতুন পণ্য'), promo_banners: t('Promo banners', 'প্রমো ব্যানার'), category_sections: t('Category sections', 'ক্যাটাগরি সেকশন'), other_products: t('Other products', 'অন্যান্য পণ্য'),
-})[key];
-
 export function ProductCardControls({ value: c, onChange, t }: Props<StorefrontProductCardConfig>) {
     const change = (patch: Partial<StorefrontProductCardConfig>) => onChange({ ...c, ...patch });
     return <>
@@ -39,26 +36,18 @@ export function ProductCardControls({ value: c, onChange, t }: Props<StorefrontP
     </>;
 }
 
-export function HomepageControls({value: c, onChange, t, bn}: Props<StorefrontHomepageConfig>) {
-    const changeSection = (index: number, patch: Partial<typeof c.sections[number]>) => onChange({...c,sections:c.sections.map((item,i) => i === index ? {...item,...patch} : item)});
+export function HomepageControls({value: c, onChange, t, bn, categories = []}: Props<StorefrontHomepageConfig> & {categories?: CategoryOption[]}) {
     const changeBadge = (id: string, patch: Partial<HomepageTrustBadge>) => onChange({...c,trust_badges:c.trust_badges.map(item => item.id === id ? {...item,...patch} : item)});
     const add = () => { const id = `badge_${globalThis.crypto?.randomUUID?.().replaceAll('-', '') ?? `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`}`; onChange({...c,trust_badges:[...c.trust_badges,{id,icon:'truck',title:'',subtitle:'',visible:true}]}); };
     return <>
         <Panel title={t('Homepage layouts', 'হোমপেজ লেআউট')} collapsible initiallyOpen><div className="grid gap-3 sm:grid-cols-2">
-            <Select label={t('Hero Layout', 'হিরো লেআউট')} value={c.hero_layout ?? 'boxed_slider'} onChange={v => onChange({...c,hero_layout:v as StorefrontHomepageConfig['hero_layout']})}>{options([['boxed_slider','Boxed slider','বক্সড স্লাইডার'],['bento_split','Bento split','বেন্টো স্প্লিট'],['sidebar_mega_hero','Category sidebar','ক্যাটাগরি সাইডবার'],['compact_flash_hero','Compact flash','কম্প্যাক্ট ফ্ল্যাশ'],['full_cover','Full-width cover','পুরো চওড়া কভার']],t)}</Select>
-            <Select label={t('Category Strip Style', 'ক্যাটাগরি স্ট্রিপ স্টাইল')} value={c.category_layout ?? 'grid_cards'} onChange={v => onChange({...c,category_layout:v as StorefrontHomepageConfig['category_layout']})}>{options([['grid_cards','Grid cards','গ্রিড কার্ড'],['circle_story','Circle stories','বৃত্তাকার স্টোরি'],['icon_pills','Icon pills','আইকন পিল'],['tall_lookbook','Tall lookbook','লম্বা লুকবুক'],['mosaic_tiles','Photo mosaic','ছবির মোজাইক']],t)}</Select>
+            <Select label={t('Hero Layout', 'হিরো লেআউট')} value={c.hero_layout ?? 'boxed_slider'} onChange={v => onChange({...c,hero_layout:v as StorefrontHomepageConfig['hero_layout']})}>{options([['boxed_slider','Boxed slider','বক্সড স্লাইডার'],['bento_split','Bento split','বেন্টো স্প্লিট'],['sidebar_mega_hero','Category sidebar','ক্যাটাগরি সাইডবার'],['compact_flash_hero','Compact flash','কম্প্যাক্ট ফ্ল্যাশ'],['full_cover','Full-width cover','পুরো চওড়া কভার'],['gallery_frame','Tall gallery frame','পর্দাজোড়া ছবি'],['banner_row','Row of slim banners','পাশাপাশি সরু ব্যানার'],...Object.entries(SHOP_HERO_NAMES).map(([value,[en,bangla]]): [string,string,string] => [value,en,bangla])],t)}</Select>
+            <Select label={t('Category Strip Style', 'ক্যাটাগরি স্ট্রিপ স্টাইল')} value={c.category_layout ?? 'grid_cards'} onChange={v => onChange({...c,category_layout:v as StorefrontHomepageConfig['category_layout']})}>{options([['grid_cards','Grid cards','গ্রিড কার্ড'],['circle_story','Circle stories','বৃত্তাকার স্টোরি'],['icon_pills','Icon pills','আইকন পিল'],['tall_lookbook','Tall lookbook','লম্বা লুকবুক'],['mosaic_tiles','Photo mosaic','ছবির মোজাইক'],['name_index','Large names with photo','বড় নাম ও ছবি'],['directory','Directory with sub-categories','সাব-ক্যাটাগরিসহ তালিকা'],['aisle_shelf','Tinted small tiles','রঙিন ছোট টাইল'],...Object.entries(SHOP_CATEGORY_NAMES).map(([value,[en,bangla]]): [string,string,string] => [value,en,bangla])],t)}</Select>
             <Select label={t('Promo Banner Layout', 'প্রমো ব্যানার লেআউট')} value={c.promo_layout ?? 'dual_split'} onChange={v => onChange({...c,promo_layout:v as StorefrontHomepageConfig['promo_layout']})}>{options([['dual_split','Dual split','দুই কলাম বিভক্ত'],['full_strip','Full strip','পূর্ণ স্ট্রিপ'],['three_column_mini','Three columns','তিন কলাম কার্ড'],['asymmetric_showcase','Asymmetric showcase','অ্যাসিমেট্রিক শোকেস']],t)}</Select>
             <Select label={t('Section Heading Style', 'শিরোনামের স্টাইল')} value={c.section_heading_style ?? 'classic'} onChange={v => onChange({...c,section_heading_style:v as StorefrontHomepageConfig['section_heading_style']})}>{options([['classic','Classic','ক্লাসিক'],['centered','Centered','মাঝখানে'],['accent_bar','Accent bar','অ্যাকসেন্ট বার']],t)}</Select>
+            <Select label={t('Trust Badge Style', 'আস্থার ব্যাজের স্টাইল')} value={c.trust_layout ?? 'boxed'} onChange={v => onChange({...c,trust_layout:v as StorefrontHomepageConfig['trust_layout']})}>{options([['boxed','Boxed','বক্সের ভেতর'],['line','Plain line','এক সারিতে']],t)}</Select>
         </div></Panel>
-        <Panel title={t('Homepage sections', 'হোমপেজ সেকশন')} collapsible><p className="text-xs text-slate-500">{t('Change order or hide sections. Entered storefront text is not translated.', 'সেকশনের ক্রম বদলান বা লুকান। আপনার দেওয়া লেখা অনুবাদ করা হবে না।')}</p>
-            {c.sections.map((item,index) => <CollapsibleItem key={item.key} initiallyOpen={index===0} title={sectionName(item.key,t)}>
-                <MoveButtons index={index} length={c.sections.length} bn={bn} move={delta => onChange({...c,sections:moveItem(c.sections,index,delta)})} />
-                <Toggle label={t('Show section','সেকশন দেখান')} checked={item.enabled} onChange={v => changeSection(index,{enabled:v})} />
-                <Field label={t('Section title','সেকশনের শিরোনাম')} maxLength={160} value={item.title} onChange={v => changeSection(index,{title:v})} />
-                <Field label={t('Section subtitle','সেকশনের সাবটাইটেল')} maxLength={300} value={item.subtitle} onChange={v => changeSection(index,{subtitle:v})} />
-                <Field label={t('View all label','সব দেখার বাটনের লেখা')} maxLength={120} value={item.view_all_label} onChange={v => changeSection(index,{view_all_label:v})} />
-            </CollapsibleItem>)}
-        </Panel>
+        <HomepageSectionsPanel sections={c.sections} categories={categories} onChange={sections => onChange({...c,sections})} t={t} bn={bn} />
         <Panel title={t('Trust badge items', 'আস্থার ব্যাজের তথ্য')} collapsible><p className="text-xs text-slate-500">{t('Up to four items. Show the Trust badges section to display them.', 'সর্বোচ্চ চারটি ব্যাজ। দেখাতে Trust badges সেকশন চালু রাখুন।')}</p>
             {c.trust_badges.map((item,index) => <CollapsibleItem key={item.id} initiallyOpen={index===0 || !item.title} title={`${t('Badge','ব্যাজ')} ${index+1}${item.title ? ` — ${item.title}` : ''}`}>
                 <MoveButtons index={index} length={c.trust_badges.length} bn={bn} move={delta => onChange({...c,trust_badges:moveItem(c.trust_badges,index,delta)})} remove={() => onChange({...c,trust_badges:c.trust_badges.filter(b => b.id!==item.id)})} />

@@ -8,7 +8,8 @@ import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { AppearanceNav } from './components/AppearanceNav';
 import { PresetLivePreview } from './components/PresetLivePreview';
 import { PresetPreview } from './components/PresetPreview';
-import type { Preset, PresetGroup, PresetSamples, Translate } from './components/presetTypes';
+import { LAYOUT_NAMES, SHOP_CATEGORY_NAMES, SHOP_HERO_NAMES } from './components/homepageSectionLabels';
+import type { Preset, PresetGroup, PresetSamples, PresetScope, Translate } from './components/presetTypes';
 
 interface Props { presets: Preset[]; activePreset: string | null; canUndo: boolean; currentStoreName: string; currentLogoUrl: string; currentColors: Record<string, string>; samples: PresetSamples }
 type Pending = { kind: 'apply' | 'details'; preset: Preset } | { kind: 'undo' } | null;
@@ -34,10 +35,12 @@ function aspectLabel(preset: Preset, t: Translate) {
 }
 function styleLabel(style: string, t: Translate) {
     const labels: Record<string, [string, string]> = {
+        ...SHOP_HERO_NAMES, ...SHOP_CATEGORY_NAMES,
         minimal: ['Minimal', 'সাধারণ'], bordered: ['Bordered', 'বর্ডারসহ'], shadow: ['Shadow', 'ছায়াসহ'],
         solid: ['Solid', 'সলিড'], outline: ['Outline', 'আউটলাইন'], icon_cart: ['Cart icon', 'কার্ট আইকন'],
         add_to_cart: ['Add to cart', 'কার্টে যোগ'], order_now: ['Order now', 'অর্ডার করুন'], both: ['Both buttons', 'দুটি বাটন'], none: ['No button', 'বাটন নেই'],
         boxed_slider: ['Boxed slider', 'বক্সড স্লাইডার'], bento_split: ['Bento split', 'বেন্টো স্প্লিট'], sidebar_mega_hero: ['Category sidebar', 'ক্যাটাগরি সাইডবার'], compact_flash_hero: ['Compact flash', 'কম্প্যাক্ট ফ্ল্যাশ'], full_cover: ['Full-width cover', 'পুরো চওড়া কভার'],
+        gallery_frame: ['Tall gallery frame', 'পর্দাজোড়া ছবি'], banner_row: ['Slim banner row', 'সরু ব্যানারের সারি'], name_index: ['Large category names', 'বড় ক্যাটাগরির নাম'], directory: ['Category directory', 'ক্যাটাগরির তালিকা'], aisle_shelf: ['Tinted small tiles', 'রঙিন ছোট টাইল'],
         grid_cards: ['Grid cards', 'গ্রিড কার্ড'], circle_story: ['Circle stories', 'বৃত্তাকার স্টোরি'], icon_pills: ['Icon pills', 'আইকন পিল'], tall_lookbook: ['Tall lookbook', 'লম্বা লুকবুক'], mosaic_tiles: ['Photo mosaic', 'ছবির মোজাইক'],
         classic: ['Classic', 'ক্লাসিক'], editorial_minimal: ['Editorial minimal', 'এডিটোরিয়াল মিনিমাল'], tech_spec: ['Tech & spec', 'টেক ও স্পেক'], grocery_quick_qty: ['Grocery quick-add', 'গ্রোসারি কুইক-অ্যাড'], bazaar_express: ['Express COD', 'এক্সপ্রেস সিওডি'],
         left_sidebar: ['Left sidebar', 'বাম সাইডবার'], top_filter_bar: ['Top filter bar', 'উপরের ফিল্টার বার'], compact_catalog: ['Compact catalog', 'কম্প্যাক্ট ক্যাটালগ'],
@@ -53,6 +56,7 @@ export default function Presets({ presets, activePreset, canUndo, currentStoreNa
     const bn = language === 'bn';
     const t: Translate = (en, bangla) => bn ? bangla : en;
     const [pending, setPending] = useState<Pending>(null);
+    const [scope, setScope] = useState<PresetScope>('all');
     const [busy, setBusy] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [group, setGroup] = useState<PresetGroup | 'all'>('all');
@@ -72,6 +76,7 @@ export default function Presets({ presets, activePreset, canUndo, currentStoreNa
     };
     const dialog = useAdminDialogFocus(pending !== null, () => { if (!busy) setPending(null); });
     const pendingKind = pending?.kind ?? null;
+    const askToApply = (preset: Preset) => { setScope('all'); setPending({ kind: 'apply', preset }); };
     const pendingPresetId = pending && 'preset' in pending ? pending.preset.id : null;
     useEffect(() => {
         if (!pendingKind || !dialog.current) return;
@@ -85,7 +90,7 @@ export default function Presets({ presets, activePreset, canUndo, currentStoreNa
     const submit = () => {
         if (!pending || pending.kind === 'details' || busy) return;
         const path = pending.kind === 'apply' ? '/admin/appearance/presets/apply' : '/admin/appearance/presets/undo';
-        const data = pending.kind === 'apply' ? { preset_id: pending.preset.id } : {};
+        const data = pending.kind === 'apply' ? { preset_id: pending.preset.id, ...(scope === 'all' ? {} : { scope }) } : {};
         setBusy(true); setErrors({});
         router.post(path, data, { preserveScroll: true, onSuccess: () => setPending(null), onError: setErrors, onFinish: () => setBusy(false) });
     };
@@ -123,27 +128,32 @@ export default function Presets({ presets, activePreset, canUndo, currentStoreNa
                     <div className="mt-4 flex items-start justify-between gap-2"><h3 className="font-bold text-slate-900">{preset.name[language]}</h3>{activePreset === preset.id && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-800"><Check size={12} />{t('Active', 'সক্রিয়')}</span>}</div>
                     <p className="mt-1 min-h-10 text-sm text-slate-500">{preset.tagline[language]}</p>
                     <div className="mt-3 flex items-center gap-1.5" aria-label={t('Theme colors', 'থিমের Color')}>{preset.swatch_colors.map((color, i) => <span key={`${color}-${i}`} title={color} className="h-5 w-5 rounded-full border border-black/10" style={{ backgroundColor: color }} />)}</div>
-                    <div className="mt-3 flex flex-wrap gap-1.5">{[aspectLabel(preset, t), `${preset.product_card.desktop_columns} ${t('Cols', 'কলাম')}`, styleLabel(preset.homepage.hero_layout, t), styleLabel(preset.homepage.category_layout, t)].map(label => <span key={label} className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600">{label}</span>)}</div>
+                    <div className="mt-3 flex flex-wrap gap-1.5">{[aspectLabel(preset, t), `${preset.product_card.desktop_columns} ${t('Cols', 'কলাম')}`, styleLabel(preset.homepage.hero_layout, t), styleLabel(preset.homepage.category_layout, t), ...Object.values(preset.homepage_layouts ?? {}).slice(0, 1).map(layout => t(...(LAYOUT_NAMES[layout] ?? [layout, layout])))].map(label => <span key={label} className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600">{label}</span>)}</div>
                     <div className="mt-4"><p className="mb-1.5 text-xs font-semibold text-slate-500">{t('Best for', 'উপযোগী')}</p><div className="flex flex-wrap gap-1.5">{preset.best_for[language].map(item => <span key={item} className="rounded-full border border-slate-200 px-2 py-0.5 text-xs text-slate-600">{item}</span>)}</div></div>
                     <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
                         <Button variant="outline" size="sm" disabled={busy} onClick={() => setPending({ kind: 'details', preset })} className="w-full"><Eye size={14} className="mr-1.5 shrink-0" />{t('Preview Details', 'Preview বিস্তারিত')}</Button>
-                        <Button variant="accent" size="sm" disabled={busy || activePreset === preset.id} onClick={() => setPending({ kind: 'apply', preset })} className="w-full">{activePreset === preset.id ? <><Check size={14} className="mr-1 shrink-0" />{t('Active', 'সক্রিয়')}</> : t('Apply Theme', 'থিম প্রয়োগ করুন')}</Button>
+                        <Button variant="accent" size="sm" disabled={busy || activePreset === preset.id} onClick={() => askToApply(preset)} className="w-full">{activePreset === preset.id ? <><Check size={14} className="mr-1 shrink-0" />{t('Active', 'সক্রিয়')}</> : t('Apply Theme', 'থিম প্রয়োগ করুন')}</Button>
                     </div>
                 </article>)}
             </div>
             {visible.length === 0 && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center"><p className="text-sm text-slate-600">{t('No theme matches this search.', 'এই খোঁজে কোনো থিম পাওয়া যায়নি।')}</p><Button variant="outline" size="sm" className="mt-3" onClick={() => { setQuery(''); setGroup('all'); }}>{t('Show all themes', 'সব থিম দেখান')}</Button></div>}
         </div>
-        {livePreset && !pending && <PresetLivePreview preset={livePreset} pages={samples.pages} active={activePreset === livePreset.id} language={language} t={t} onStep={stepLive} onClose={() => setLiveId(null)} onApply={() => { setLiveId(null); setPending({ kind: 'apply', preset: livePreset }); }} />}
+        {livePreset && !pending && <PresetLivePreview preset={livePreset} pages={samples.pages} active={activePreset === livePreset.id} language={language} t={t} onStep={stepLive} onClose={() => setLiveId(null)} onApply={() => { setLiveId(null); askToApply(livePreset); }} />}
         {pending && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="preset-dialog-title" tabIndex={-1} className={`max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-white p-5 shadow-xl sm:p-6 ${pending.kind === 'details' ? 'max-w-2xl' : 'max-w-md'}`}>
             {pending.kind === 'details' ? <>
                 <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-wider text-indigo-700">{t('Theme preview', 'থিম preview')}</p><h2 id="preset-dialog-title" className="mt-1 text-xl font-bold text-slate-900">{pending.preset.name[language]}</h2><p className="mt-1 text-sm text-slate-500">{pending.preset.tagline[language]}</p></div><button type="button" onClick={() => setPending(null)} aria-label={t('Close', 'বন্ধ করুন')} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"><X size={18} /></button></div>
                 <div className="mt-4 grid gap-5 sm:grid-cols-2"><PresetPreview preset={pending.preset} storeName={currentStoreName} logoUrl={currentLogoUrl} samples={samples.products} t={t} /><div><h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900"><LayoutGrid size={16} />{t('Layout details', 'বিন্যাসের বিস্তারিত')}</h3><dl className="mt-2 space-y-2 text-xs text-slate-600">{[[t('Hero Layout', 'হিরো লেআউট'), styleLabel(pending.preset.homepage.hero_layout, t)], [t('Categories', 'ক্যাটাগরি'), styleLabel(pending.preset.homepage.category_layout, t)], [t('Card Variant', 'কার্ডের ধরন'), styleLabel(pending.preset.product_card.card_variant, t)], [t('Shop Layout', 'শপ লেআউট'), styleLabel(pending.preset.product_checkout.shop.shop_layout, t)], [t('Product Layout', 'পণ্য লেআউট'), styleLabel(pending.preset.product_checkout.product_detail.detail_layout, t)], [t('Checkout Layout', 'চেকআউট লেআউট'), styleLabel(pending.preset.product_checkout.checkout.checkout_layout, t)], [t('Header', 'হেডার'), headerLabel(pending.preset, t)], [t('Sticky header', 'স্টিকি হেডার'), pending.preset.header.sticky_enabled ? t('On', 'চালু') : t('Off', 'বন্ধ')], [t('Product image', 'পণ্যের ছবি'), aspectLabel(pending.preset, t)], [t('Desktop / mobile columns', 'ডেস্কটপ / মোবাইল কলাম'), `${pending.preset.product_card.desktop_columns} / ${pending.preset.product_card.mobile_columns}`], [t('Card style', 'কার্ড স্টাইল'), styleLabel(pending.preset.product_card.card_style, t)], [t('Button style', 'বাটন স্টাইল'), `${styleLabel(pending.preset.product_card.button_style, t)} · ${styleLabel(pending.preset.product_card.button_mode, t)}`], [t('Footer columns', 'ফুটার কলাম'), String(pending.preset.footer.columns_count)], [t('Font', 'ফন্ট'), pending.preset.theme.font_family]].map(([label, value]) => <div key={label} className="flex justify-between gap-3 border-b border-slate-100 pb-1"><dt>{label}</dt><dd className="text-right font-medium text-slate-800">{value}</dd></div>)}</dl></div></div>
                 <h3 className="mt-5 text-sm font-semibold text-slate-900">{t('Full color palette', 'সম্পূর্ণ Color Palette')}</h3><div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">{Object.entries(pending.preset.storefront_colors).map(([name, color]) => <div key={name} className="flex min-w-0 items-center gap-2 rounded-lg border border-slate-100 p-1.5"><span className="h-7 w-7 shrink-0 rounded-md border border-black/10" style={{ backgroundColor: color }} /><span className="min-w-0"><span className="block truncate text-xs font-medium capitalize text-slate-700">{name.replaceAll('-', ' ')}</span><span className="block text-[10px] uppercase text-slate-500">{color}</span></span></div>)}</div>
-                <div className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900"><strong>{t('Your content stays yours.', 'আপনার content অক্ষত থাকবে।')}</strong> {t('Products, logo, menus, custom text and campaign pages are not replaced. Homepage section order changes, not its text or visibility.', 'পণ্য, Logo, Menu, নিজের লেখা ও campaign page বদলানো হয় না। হোমপেজ section-এর লেখা বা দৃশ্যমানতা নয়, শুধু ক্রম বদলায়।')}</div>
+                <div className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900"><strong>{t('Your content stays yours.', 'আপনার content অক্ষত থাকবে।')}</strong> {t('Products, logo, menus, custom text and campaign pages are not replaced. Homepage sections change order and layout, not text or visibility. Sections you added stay.', 'পণ্য, Logo, Menu, নিজের লেখা ও campaign page বদলানো হয় না। হোমপেজ section-এর লেখা বা দৃশ্যমানতা নয়, শুধু ক্রম ও লেআউট বদলায়।')}</div>
                 <p className="mt-3 text-xs text-slate-500">{t('Preview is illustrative, not a live storefront.', 'এটি নমুনা preview, লাইভ storefront নয়।')}</p>
-                <div className="mt-5 flex justify-end gap-2"><Button variant="outline" onClick={() => { setLiveId(pending.preset.id); setPending(null); }}><MonitorSmartphone size={15} className="mr-1.5" />{t('See on my store', 'আমার দোকানে দেখুন')}</Button><Button variant="accent" onClick={() => setPending({ kind: 'apply', preset: pending.preset })}>{t('Apply Theme', 'থিম প্রয়োগ করুন')}</Button></div>
+                <div className="mt-5 flex justify-end gap-2"><Button variant="outline" onClick={() => { setLiveId(pending.preset.id); setPending(null); }}><MonitorSmartphone size={15} className="mr-1.5" />{t('See on my store', 'আমার দোকানে দেখুন')}</Button><Button variant="accent" onClick={() => askToApply(pending.preset)}>{t('Apply Theme', 'থিম প্রয়োগ করুন')}</Button></div>
             </> : <><h2 id="preset-dialog-title" className="font-semibold text-slate-900">{pending.kind === 'apply' ? t('Apply this theme?', 'এই থিম প্রয়োগ করবেন?') : t('Restore the previous theme?', 'আগের থিম ফিরিয়ে আনবেন?')}</h2>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{pending.kind === 'apply' ? t(`Apply ${pending.preset.name.en}? Your current visual settings will be saved for one undo. Applying another preset replaces that undo snapshot.`, `${pending.preset.name.bn} প্রয়োগ করবেন? বর্তমান visual settings একবার ফেরানোর জন্য সংরক্ষিত হবে। আরেকটি preset প্রয়োগ করলে সেই snapshot বদলে যাবে।`) : t('Your current visual settings will be replaced with the previous snapshot, including any changes made since the last preset.', 'বর্তমান visual settings আগের snapshot-এ ফিরে যাবে; শেষ preset-এর পরের পরিবর্তনগুলোও প্রতিস্থাপিত হবে।')}</p>
+                {pending.kind === 'apply' && <fieldset className="mt-4 space-y-2"><legend className="text-sm font-semibold text-slate-900">{t('What to apply', 'কী প্রয়োগ করবেন')}</legend>{([
+                    ['all', t('Everything', 'সবকিছু'), t('Layout, colors and font', 'লেআউট, রং ও ফন্ট')],
+                    ['layout', t('Layout only', 'শুধু লেআউট'), t('Keep your current colors and font', 'এখনকার রং ও ফন্ট থাকবে')],
+                    ['colors', t('Colors only', 'শুধু রং'), t('Keep your current layout', 'এখনকার লেআউট থাকবে')],
+                ] as const).map(([value, label, hint]) => <label key={value} className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 text-sm ${scope === value ? 'border-emerald-600 bg-emerald-50' : 'border-slate-200'}`}><input type="radio" name="preset-scope" value={value} checked={scope === value} disabled={busy} onChange={() => setScope(value)} className="mt-0.5 text-emerald-700 focus:ring-emerald-500" /><span><span className="block font-medium text-slate-900">{label}</span><span className="block text-xs text-slate-500">{hint}</span></span></label>)}</fieldset>}
                 {Object.keys(errors).length > 0 && <div role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{Object.entries(errors).map(([key, message]) => <p key={key}>{message}</p>)}</div>}
                 <div className="mt-5 flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={() => setPending(null)}>{t('Cancel', 'বাতিল')}</Button><Button variant={pending.kind === 'undo' ? 'danger' : 'accent'} isLoading={busy} onClick={submit}>{pending.kind === 'apply' ? t('Apply Theme', 'থিম প্রয়োগ করুন') : t('Restore', 'ফিরিয়ে আনুন')}</Button></div>
             </>}
