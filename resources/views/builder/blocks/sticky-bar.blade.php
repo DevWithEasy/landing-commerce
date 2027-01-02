@@ -21,23 +21,23 @@
     if ($buttonTextColor) $btnCustomStyle .= 'color: ' . e($buttonTextColor) . ';';
 @endphp
 
-<div {!! $styleAttribute !!} class="lc-block-root fixed {{ $isTop ? 'top-0' : 'bottom-0' }} left-0 right-0 z-40 bg-slate-900/95 backdrop-blur-md text-white py-2.5 sm:py-3 px-3 sm:px-4 border-{{ $isTop ? 'b' : 't' }} border-slate-700 shadow-2xl transition-all">
+<div {!! $styleAttribute !!} class="lc-block-root fixed {{ $isTop ? 'top-0' : 'bottom-0 lc-sticky-bottom' }} left-0 right-0 z-40 bg-slate-900/95 backdrop-blur-md text-white py-2.5 sm:py-3 px-3 sm:px-4 border-{{ $isTop ? 'b' : 't' }} border-slate-700 shadow-[0_-8px_30px_rgba(2,6,23,0.45)] transition-all">
     <div class="max-w-6xl mx-auto flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-4">
         <div class="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
             @if($priceText !== '')
                 <div data-lc-el="price" class="inline-flex items-baseline gap-1.5 shrink-0">
-                    <span class="text-base sm:text-lg font-extrabold text-emerald-400 leading-none">{{ $priceText }}</span>
+                    <span class="text-base sm:text-lg font-extrabold text-primary-400 leading-none">{{ $priceText }}</span>
                     @if($oldPriceText !== '')
                         <span class="text-xs text-slate-400 line-through">{{ $oldPriceText }}</span>
                     @endif
                     @if($discountBadge !== '')
-                        <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">{{ $discountBadge }}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-primary-500/20 text-primary-300 border border-primary-500/30 text-[10px] font-bold">{{ $discountBadge }}</span>
                     @endif
                 </div>
             @endif
 
             <div class="flex items-center space-x-2 min-w-0">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0 hidden sm:inline-block"></span>
+                <span class="w-2 h-2 rounded-full bg-primary-400 animate-ping shrink-0 hidden sm:inline-block"></span>
                 <span data-lc-el="message" class="text-xs sm:text-sm font-semibold text-slate-100 line-clamp-2 sm:truncate">
                     {{ $props['message'] ?? 'Special Offer: Free Delivery across Bangladesh today!' }}
                 </span>
@@ -65,7 +65,7 @@
             @endif
 
             <a @if($buttonTarget !== '') href="{{ $buttonTarget }}" @else aria-disabled="true" @endif data-lc-el="button" style="{{ $btnCustomStyle }}" class="inline-flex items-center justify-center px-4 sm:px-6 py-2.5 text-xs sm:text-sm font-extrabold rounded-lg text-white bg-primary-600 hover:bg-primary-500 shadow-md shadow-primary-600/40 transition {{ $buttonPulse ? 'animate-pulse' : '' }}">
-                <span>{{ $props['buttonText'] ?? 'Order Now' }}</span>
+                <span>{{ $props['buttonText'] ?? 'অর্ডার করুন' }}</span>
                 <svg class="w-4 h-4 ml-1.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                 </svg>

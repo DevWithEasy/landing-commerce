@@ -247,7 +247,7 @@ class PathaoCourierDriver implements CourierDriverInterface
             'special_instruction' => (string) ($order->notes ?? ''),
             'item_quantity' => $itemQuantity,
             'item_weight' => (float) ($options['weight'] ?? 0.5),
-            'amount_to_collect' => (float) $order->total,
+            'amount_to_collect' => $order->amountToCollect($options),
             'item_description' => "Order #{$order->order_number}",
         ];
 

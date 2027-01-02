@@ -7,6 +7,8 @@ namespace App\Modules\Storefront\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Orders\Models\OrderItem;
+use App\Modules\Orders\Models\OrderStatus;
 use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -103,7 +105,13 @@ class StorefrontShopController extends Controller
         match ($sort) {
             'price_low_high' => $query->orderByRaw('COALESCE(sale_price, regular_price) ASC'),
             'price_high_low' => $query->orderByRaw('COALESCE(sale_price, regular_price) DESC'),
-            'popular' => $query->orderBy('id', 'asc'),
+            'popular' => $query->orderByDesc(
+                OrderItem::query()
+                    ->selectRaw('COALESCE(SUM(order_items.quantity), 0)')
+                    ->join('orders', 'orders.id', '=', 'order_items.order_id')
+                    ->whereColumn('order_items.product_id', 'products.id')
+                    ->whereNotIn('orders.status', [OrderStatus::CANCELLED, OrderStatus::RETURNED, OrderStatus::SPAM])
+            )->latest('id'),
             default => $query->latest('id'),
         };
 

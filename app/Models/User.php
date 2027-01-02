@@ -62,6 +62,12 @@ class User extends Authenticatable
         return in_array($this->role, ['super_admin', 'store_manager', 'fulfillment_agent'], true);
     }
 
+    /** Deleting orders and recording payments are money-sensitive, so fulfillment staff cannot do them. */
+    public function canManageOrderFinances(): bool
+    {
+        return in_array($this->role, ['super_admin', 'store_manager'], true);
+    }
+
     public function canManageLandingPages(): bool
     {
         return in_array($this->role, ['super_admin', 'store_manager'], true);

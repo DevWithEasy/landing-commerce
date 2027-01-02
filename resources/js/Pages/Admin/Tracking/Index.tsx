@@ -329,7 +329,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                                                     Conversions API (CAPI) Access Token
                                                 </label>
-                                                <span className="text-[11px] text-slate-400 font-medium">Server CAPI Token</span>
+                                                <span className={`text-[11px] font-medium ${data.meta_pixel.access_token ? 'text-emerald-700' : 'text-slate-500'}`}>{data.meta_pixel.access_token ? t("Server-side Purchase is on") : t("Off: no token")}</span>
                                             </div>
                                             <div className="relative">
                                                 <input
@@ -349,6 +349,8 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             </div>
                                             <p className="text-[11px] text-slate-500 mt-1">
                                                 {t("Generated in Meta Events Manager > Settings > Generate Access Token. Stored securely with AES-256 encryption.")}</p>
+                                            <p className="mt-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-700">
+                                                {t("With a token, each order is also sent from your server as a Purchase, so sales blocked in the browser are still counted. Name, phone and email are sent hashed; Meta counts each order once. The token must also have access to any page-specific Pixel.")}</p>
                                         </div>
 
                                         {/* 3. Test Event Code */}
@@ -398,7 +400,7 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                             <span className="w-2 h-2 rounded-full bg-slate-300"></span>
                                             <span>{t("Disabled")}</span>
                                         </span>
-                                        <span className="text-[11px] text-slate-400">{t("Toggle switch to configure Pixel ID, CAPI & Test Events")}</span>
+                                        <span className="text-[11px] text-slate-400">{t("Toggle switch to configure Pixel ID & Test Events")}</span>
                                     </div>
                                 )}
                             </div>
@@ -534,6 +536,9 @@ export default function TrackingIndex({ settings, landingPages }: TrackingIndexP
                                                 />
                                             </div>
                                         </div>
+                                        {!data.google_ads.conversion_label.trim() && (
+                                            <p className="text-[11px] text-amber-700">{t("Without a Conversion Label, orders are not counted as Google Ads conversions.")}</p>
+                                        )}
                                         {(!isGadsValid || errors['google_ads.conversion_id' as keyof typeof errors]) && (
                                             <p className="text-xs text-red-600 mt-1 flex items-center space-x-1">
                                                 <AlertCircle className="w-3.5 h-3.5" />

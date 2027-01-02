@@ -8,12 +8,14 @@ use App\Http\Controllers\Controller;
 use App\Modules\Checkout\Services\BlacklistService;
 use App\Modules\Checkout\Services\FraudShieldService;
 use App\Modules\Couriers\Services\CourierManager;
+use App\Modules\Orders\Actions\UpdateOrderPaymentStatusAction;
 use App\Modules\Orders\Exceptions\InvalidOrderStateTransitionException;
 use App\Modules\Orders\Models\Order;
 use App\Modules\Orders\Models\OrderItem;
 use App\Modules\Orders\Models\OrderStatus;
 use App\Modules\Orders\Requests\BulkTransitionOrderRequest;
 use App\Modules\Orders\Requests\TransitionOrderRequest;
+use App\Modules\Orders\Requests\UpdateOrderPaymentStatusRequest;
 use App\Modules\Orders\Services\BarcodeGeneratorService;
 use App\Modules\Orders\Services\OrderStateMachine;
 use App\Modules\Orders\Support\AdminOrderTransitionLanguage;
@@ -69,23 +71,18 @@ class OrderController extends Controller
         ])
             ->latest('id')
             ->paginate(15)
-            ->withQueryString();
+            ->appends($request->except(['page', 'open']));
 
-        $orders->getCollection()->transform(function (Order $order): Order {
-            $order->setAttribute(
-                'is_phone_blocked',
-                $this->blacklistService->isBlacklisted((string) $order->customer_phone)
-            );
-            $order->setAttribute(
-                'is_ip_blocked',
-                $this->fraudShield->isIpBlocked($order->ip_address)
-            );
+        $orders->getCollection()->transform(fn (Order $order): Order => $this->withBlockFlags($order));
 
-            return $order;
-        });
+        // Set by show(): the order whose details should open, which may not be on this page of the list.
+        $openOrder = $request->integer('open') > 0
+            ? Order::with(['items', 'latestHistory'])->find($request->integer('open'))
+            : null;
 
         return Inertia::render('Admin/Orders/Index', [
             'orders' => $orders,
+            'openOrder' => $openOrder ? $this->withBlockFlags($openOrder) : null,
             'filters' => [
                 'search' => $request->input('search'),
                 'status' => $request->input('status'),
@@ -94,6 +91,10 @@ class OrderController extends Controller
             ],
             'statusCounts' => $statusCounts,
             'allowedTransitions' => OrderStateMachine::ALLOWED_TRANSITIONS,
+            'permissions' => [
+                'delete' => $request->user()?->can('deleteAny', Order::class) ?? false,
+                'updatePayment' => $request->user()?->can('updatePayment', Order::class) ?? false,
+            ],
             'courierConfig' => [
                 'default' => config('courier.default', 'mock'),
                 'drivers' => $this->courierManager->getSupportedDrivers(),
@@ -119,14 +120,28 @@ class OrderController extends Controller
     }
 
     /**
-     * Display detailed order view including timeline. Returns JSON for drawers/modals when requested.
+     * Return an order with its timeline for the detail drawer. A direct link opens the list with that drawer.
      */
-    public function show(Order $order, Request $request): JsonResponse|Response
+    public function show(Order $order, Request $request): JsonResponse|RedirectResponse
     {
         Gate::authorize('view', $order);
 
+        // Inertia visits (such as the redirect after login) are also AJAX, but need a page rather than JSON.
+        if ($request->header('X-Inertia') || ! ($request->wantsJson() || $request->ajax())) {
+            return redirect()->route('admin.orders.index', ['open' => $order->id]);
+        }
+
         $order->load(['items', 'histories.user']);
-        $order->makeVisible('checkout_field_snapshot');
+        $order->makeVisible(['checkout_field_snapshot', 'traffic_source', 'attribution']);
+
+        return response()->json([
+            'order' => $this->withBlockFlags($order),
+            'timeline' => $order->getTimeline(),
+        ]);
+    }
+
+    private function withBlockFlags(Order $order): Order
+    {
         $order->setAttribute(
             'is_phone_blocked',
             $this->blacklistService->isBlacklisted((string) $order->customer_phone)
@@ -135,21 +150,8 @@ class OrderController extends Controller
             'is_ip_blocked',
             $this->fraudShield->isIpBlocked($order->ip_address)
         );
-        $timeline = $order->getTimeline();
 
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
-                'order' => $order,
-                'timeline' => $timeline,
-            ]);
-        }
-
-        // Return Inertia page if direct browser request
-        return Inertia::render('Admin/Orders/Show', [
-            'order' => $order,
-            'timeline' => $timeline,
-            'allowedTransitions' => $this->stateMachine->getAllowedTransitions($order->status),
-        ]);
+        return $order;
     }
 
     /**
@@ -197,6 +199,25 @@ class OrderController extends Controller
 
             return back()->withErrors(['status' => $error]);
         }
+    }
+
+    /**
+     * Record that an order's payment was received, or undo that.
+     */
+    public function updatePaymentStatus(
+        Order $order,
+        UpdateOrderPaymentStatusRequest $request,
+        UpdateOrderPaymentStatusAction $action
+    ): RedirectResponse {
+        $status = (string) $request->validated('payment_status');
+        $action->execute($order, $status, $request->user());
+
+        $bengali = $this->usesBengaliAdminLanguage($request);
+        $label = $bengali ? ($status === 'paid' ? 'পরিশোধিত' : 'অপরিশোধিত') : $status;
+
+        return back()->with('success', $bengali
+            ? "অর্ডার {$order->order_number}-এর পেমেন্ট {$label} করা হয়েছে।"
+            : "Order {$order->order_number} marked as {$label}.");
     }
 
     /**

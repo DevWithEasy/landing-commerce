@@ -8,19 +8,23 @@ use App\Http\Controllers\Controller;
 use App\Modules\Cart\Services\CartManagerService;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Checkout\Actions\AcceptUpsellAction;
 use App\Modules\Checkout\Services\CheckoutFields;
 use App\Modules\Checkout\Support\CheckoutFormToken;
 use App\Modules\Orders\Models\Order;
 use App\Modules\PageBuilder\Models\PolicyPage;
 use App\Modules\PageBuilder\Support\LandingPageFunnelConfig;
 use App\Modules\Payments\Models\PaymentMethod;
+use App\Modules\Promotions\Models\Coupon;
 use App\Modules\Settings\Services\SettingsService;
 use App\Modules\Shipping\Models\ShippingMethod;
 use App\Modules\Shipping\Services\ShippingCalculatorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 
 class CheckoutPageController extends Controller
 {
@@ -112,6 +116,7 @@ class CheckoutPageController extends Controller
         return Inertia::render('Checkout/Show', [
             'checkoutFields' => $checkoutFields = app(CheckoutFields::class)->global(),
             'checkoutFormToken' => CheckoutFormToken::issue($checkoutFields, null, null),
+            'hasCoupons' => Coupon::query()->usable(null)->exists(),
             'mode' => $mode,
             'cart' => $cartSummary,
             'product' => $product,
@@ -139,11 +144,15 @@ class CheckoutPageController extends Controller
             'shipping_method_id' => ['nullable', 'integer'],
         ]);
 
-        $result = $calculator->calculate(
-            $validated['district'],
-            $validated['upazila'] ?? null,
-            isset($validated['shipping_method_id']) ? (int) $validated['shipping_method_id'] : null
-        );
+        try {
+            $result = $calculator->calculate(
+                $validated['district'],
+                $validated['upazila'] ?? null,
+                isset($validated['shipping_method_id']) ? (int) $validated['shipping_method_id'] : null
+            );
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['shipping_method_id' => $e->getMessage()]);
+        }
 
         return response()->json([
             'shipping_fee' => $result->shippingFee,
@@ -161,13 +170,20 @@ class CheckoutPageController extends Controller
      */
     public function thankYou(string $orderNumber): Response
     {
-        $order = Order::with(['items', 'landingPage:id,title,slug,funnel_settings'])
+        $order = Order::with(['items', 'landingPage:id,title,slug,status,funnel_settings,tracking_settings'])
             ->where('order_number', $orderNumber)
             ->firstOrFail();
 
         $rawFunnel = $order->landingPage?->funnel_settings;
         $thankYou = LandingPageFunnelConfig::sanitize(is_array($rawFunnel) ? $rawFunnel : [])['thank_you'];
         $thankYouOverride = array_filter($thankYou, static fn (string $value): bool => $value !== '') !== [] ? $thankYou : null;
+        // The order must be counted by the same pixels that tracked its landing page.
+        if ($order->landingPage) {
+            request()->attributes->set('tracking_landing_page', $order->landingPage);
+        }
+        $upsell = $order->landingPage && request()->session()->get(UpsellController::SESSION_KEY) === $order->order_number && AcceptUpsellAction::available($order)
+            ? LandingPageFunnelConfig::resolveUpsell($order->landingPage)
+            : null;
         // Send only the sanitized thank-you copy, not the page's private funnel configuration.
         $order->unsetRelation('landingPage');
 
@@ -177,6 +193,7 @@ class CheckoutPageController extends Controller
             'order' => $order,
             'merchantWhatsapp' => $merchantWhatsapp !== '' ? $merchantWhatsapp : null,
             'thankYouOverride' => $thankYouOverride,
+            'upsell' => $upsell,
         ]);
     }
 }

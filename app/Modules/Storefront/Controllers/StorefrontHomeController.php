@@ -12,6 +12,7 @@ use App\Modules\PageBuilder\Controllers\PublicLandingPageController;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Services\BlockRendererService;
 use App\Modules\Settings\Services\SettingsService;
+use App\Modules\Storefront\Services\HomepageProductSections;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -41,15 +42,15 @@ class StorefrontHomeController extends Controller
 
                 if ($homeLandingPageId) {
                     $landingPage = LandingPage::where('id', $homeLandingPageId)
-                        ->where('status', 'published')
+                        ->live()
                         ->first();
                 }
 
                 if (! $landingPage) {
                     $landingPage = LandingPage::where('is_default', true)
-                        ->where('status', 'published')
+                        ->live()
                         ->first()
-                        ?? LandingPage::where('status', 'published')->first();
+                        ?? LandingPage::query()->live()->first();
                 }
 
                 if ($landingPage) {
@@ -65,7 +66,7 @@ class StorefrontHomeController extends Controller
             // New Arrivals (active, with images & variants)
             $newArrivals = Product::query()
                 ->active()
-                ->with(['primaryImage', 'categories:id,name,slug', 'variants' => fn ($q) => $q->with('images')->orderBy('id')])
+                ->with(['primaryImage', 'images', 'categories:id,name,slug', 'variants' => fn ($q) => $q->with('images')->orderBy('id')])
                 ->latest('created_at')
                 ->take(8)
                 ->get();
@@ -103,7 +104,7 @@ class StorefrontHomeController extends Controller
             $otherProducts = Product::query()
                 ->active()
                 ->whereDoesntHave('categories')
-                ->with(['primaryImage', 'categories:id,name,slug', 'variants' => fn ($v) => $v->with('images')->orderBy('id')])
+                ->with(['primaryImage', 'images', 'categories:id,name,slug', 'variants' => fn ($v) => $v->with('images')->orderBy('id')])
                 ->latest('id')
                 ->take(8)
                 ->get();
@@ -141,6 +142,9 @@ class StorefrontHomeController extends Controller
                 'categorySections' => $categorySections,
                 'remainingCategoryIds' => $remainingCategoryIds,
                 'otherProducts' => $otherProducts,
+                'sectionProducts' => $this->settingsService->has('storefront.homepage_config')
+                    ? app(HomepageProductSections::class)->load($this->settingsService->getHomepageConfig()['sections'])
+                    : (object) [],
                 'theme' => $theme,
                 'sectionsConfig' => $sectionsConfig,
             ]);
@@ -197,7 +201,7 @@ class StorefrontHomeController extends Controller
         $products = Product::query()
             ->active()
             ->whereHas('categories', fn ($q) => $q->whereIn('categories.id', $familyCategoryIds))
-            ->with(['primaryImage', 'categories:id,name,slug', 'variants' => fn ($v) => $v->orderBy('id')])
+            ->with(['primaryImage', 'images', 'categories:id,name,slug', 'variants' => fn ($v) => $v->orderBy('id')])
             ->latest('id')
             ->take(8)
             ->get();

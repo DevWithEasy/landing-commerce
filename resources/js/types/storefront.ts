@@ -42,6 +42,8 @@ export interface StorefrontHomeProps extends SharedProps {
     categorySections: Category[];
     remainingCategoryIds?: number[];
     otherProducts?: Product[];
+    /** Products of the sections the merchant added, keyed by section id. */
+    sectionProducts?: Record<string, Product[]>;
     theme: StorefrontTheme;
     sectionsConfig: SectionsConfig;
 }
@@ -115,9 +117,15 @@ export interface StorefrontFooterConfig {
     colors: { bg_color: string; heading_color: string; text_color: string; link_hover_color: string; border_color: string };
 }
 
-export type HeroLayoutVariant = 'boxed_slider' | 'bento_split' | 'sidebar_mega_hero' | 'compact_flash_hero';
-export type CategoryStripVariant = 'grid_cards' | 'circle_story' | 'icon_pills' | 'tall_lookbook';
+export type HeroLayoutVariant = 'boxed_slider' | 'bento_split' | 'sidebar_mega_hero' | 'compact_flash_hero' | 'full_cover' | 'gallery_frame' | 'banner_row'
+    | 'photo_pair' | 'product_stage' | 'arch_window' | 'deal_board' | 'room_view' | 'play_blocks' | 'book_shelf' | 'search_first' | 'slant_split';
+export type CategoryStripVariant = 'grid_cards' | 'circle_story' | 'icon_pills' | 'tall_lookbook' | 'mosaic_tiles' | 'name_index' | 'directory' | 'aisle_shelf' | 'color_blocks' | 'text_labels' | 'need_list' | 'slant_panels';
 export type PromoBannerLayoutVariant = 'dual_split' | 'full_strip' | 'three_column_mini' | 'asymmetric_showcase';
+export type TrustLayoutVariant = 'boxed' | 'line';
+export type ProductSectionLayout = 'grid' | 'carousel' | 'price_list' | 'directory_list' | 'feature' | 'lookbook' | 'staggered' | 'wide_cards' | 'shelf' | 'dense';
+export type CategorySectionLayout = Exclude<ProductSectionLayout, 'directory_list'> | 'aisles' | 'tabs';
+export type BannerSectionLayout = 'boxed' | 'full' | 'split';
+export type SectionProductSource = 'latest' | 'on_sale' | 'best_selling' | 'category';
 export type SectionHeadingStyle = 'classic' | 'centered' | 'accent_bar';
 export type ProductCardVariant = 'classic' | 'editorial_minimal' | 'tech_spec' | 'grocery_quick_qty' | 'bazaar_express';
 export type ShopLayoutVariant = 'left_sidebar' | 'top_filter_bar' | 'compact_catalog';
@@ -143,11 +151,18 @@ export interface StorefrontProductCardConfig {
     colors: { card_bg: string; card_border: string; title_color: string; sale_price_color: string; regular_price_color: string; badge_bg: string; badge_text: string; button_bg: string; button_text: string; secondary_button_bg: string; secondary_button_text: string };
 }
 export type HomepageSectionKey = 'hero_slider' | 'trust_badges' | 'categories' | 'new_arrivals' | 'promo_banners' | 'category_sections' | 'other_products';
-export interface HomepageSectionItem { key: HomepageSectionKey; enabled: boolean; title: string; subtitle: string; view_all_label: string }
+interface HomepageSectionText { enabled: boolean; title: string; subtitle: string; view_all_label: string }
+/** One of the seven sections every store has exactly once. */
+export interface BuiltInSectionItem extends HomepageSectionText { key: HomepageSectionKey; id?: undefined; layout?: ProductSectionLayout | CategorySectionLayout }
+/** Sections a merchant can add as often as needed. */
+export interface ProductsSectionItem extends HomepageSectionText { key: 'products'; id: string; layout: ProductSectionLayout; source: SectionProductSource; category_id: number | null; limit: number }
+export interface BannerSectionItem extends HomepageSectionText { key: 'image_banner'; id: string; layout: BannerSectionLayout; image_url: string; link_url: string }
+export type AddedSectionItem = ProductsSectionItem | BannerSectionItem;
+export type HomepageSectionItem = BuiltInSectionItem | AddedSectionItem;
 export interface HomepageTrustBadge { id: string; icon: 'truck' | 'shield' | 'refresh' | 'headphones'; title: string; subtitle: string; visible: boolean }
 export interface StorefrontHomepageConfig {
     hero_layout: HeroLayoutVariant; category_layout: CategoryStripVariant; promo_layout: PromoBannerLayoutVariant;
-    section_heading_style: SectionHeadingStyle; sections: HomepageSectionItem[]; trust_badges: HomepageTrustBadge[];
+    section_heading_style: SectionHeadingStyle; trust_layout?: TrustLayoutVariant; sections: HomepageSectionItem[]; trust_badges: HomepageTrustBadge[];
 }
 export interface StorefrontProductCheckoutConfig {
     shop: { shop_layout: ShopLayoutVariant; shop_hero_style: ShopHeroStyle; default_view: 'grid' | 'list' };

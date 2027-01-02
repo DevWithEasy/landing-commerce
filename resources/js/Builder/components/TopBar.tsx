@@ -29,6 +29,7 @@ export interface TopBarProps {
     onOpenAi: () => void;
     onOpenPublish?: () => void;
     hasUnsavedChanges?: boolean;
+    autosaveStatus?: 'idle' | 'saving' | 'failed';
     savedRevisionNumber?: number | null;
     hasUnpublishedDraft?: boolean;
 }
@@ -44,6 +45,7 @@ export function TopBar({
     onOpenAi,
     onOpenPublish,
     hasUnsavedChanges = false,
+    autosaveStatus = 'idle',
     savedRevisionNumber,
     hasUnpublishedDraft = false,
 }: TopBarProps) {
@@ -55,7 +57,9 @@ export function TopBar({
         { mode: 'tablet', label: bn ? 'ট্যাবলেট প্রিভিউ' : 'Tablet preview', icon: Tablet },
         { mode: 'mobile', label: bn ? 'মোবাইল প্রিভিউ' : 'Mobile preview', icon: Smartphone },
     ];
-    const draftStatus = hasUnsavedChanges ? (bn ? 'অসংরক্ষিত পরিবর্তন' : 'Unsaved changes')
+    const draftStatus = autosaveStatus === 'saving' ? (bn ? 'অটোসেভ হচ্ছে…' : 'Autosaving…')
+        : hasUnsavedChanges && autosaveStatus === 'failed' ? (bn ? 'অসংরক্ষিত: অটোসেভ হয়নি' : 'Unsaved: autosave failed')
+        : hasUnsavedChanges ? (bn ? 'অসংরক্ষিত পরিবর্তন' : 'Unsaved changes')
         : hasUnpublishedDraft ? (bn ? `খসড়া #${savedRevisionNumber} প্রকাশিত নয়` : `Draft #${savedRevisionNumber} not live`)
         : savedRevisionNumber ? (bn ? `সংরক্ষিত #${savedRevisionNumber}` : `Saved #${savedRevisionNumber}`) : (bn ? 'সংরক্ষিত নয়' : 'Not saved');
     const iconButton = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition focus-visible:outline-2 focus-visible:outline-primary-600';

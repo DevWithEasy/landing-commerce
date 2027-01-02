@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Settings\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Catalog\Models\Category;
 use App\Modules\Settings\Requests\UpdateStorefrontCustomizerRequest;
 use App\Modules\Settings\Services\SettingsService;
 use App\Modules\Settings\Support\StorefrontCustomizerConfig;
@@ -30,6 +31,7 @@ class StorefrontCustomizerController extends Controller
             'productCardConfig' => $this->settings->getProductCardConfig(),
             'homepageConfig' => $this->settings->getHomepageConfig(),
             'productCheckoutConfig' => $this->settings->getProductCheckoutConfig(),
+            'categoryOptions' => Category::query()->active()->orderBy('name')->get(['id', 'name'])->map->only(['id', 'name'])->all(),
             'defaultProductCardConfig' => StorefrontCustomizerConfig::defaultProductCardConfig($this->settings),
             'defaultHomepageConfig' => $this->settings->getDefaultHomepageConfig(),
             'defaultProductCheckoutConfig' => StorefrontCustomizerConfig::defaultProductCheckoutConfig($this->settings),

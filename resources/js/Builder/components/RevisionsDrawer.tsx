@@ -28,7 +28,7 @@ export function RevisionsDrawer({
     onRestored,
 }: RevisionsDrawerProps) {
     const bn = useAdminLanguage() === 'bn';
-    const { setAst } = useBuilderStore();
+    const { loadAst } = useBuilderStore();
     const [restoreError, setRestoreError] = useState(false);
     const dialog = useRef<HTMLElement>(null);
     const close = useRef<HTMLButtonElement>(null);
@@ -70,7 +70,7 @@ export function RevisionsDrawer({
                 bn ? `খসড়া #${rev.revision_number} পেজে আনবেন? বর্তমান অসংরক্ষিত পরিবর্তন প্রতিস্থাপিত হবে।` : `Load draft #${rev.revision_number} into the page? Current unsaved changes will be replaced.`
             )
         ) {
-            setAst(rev.ast_content);
+            loadAst(rev.ast_content);
             if (onRestored) {
                 onRestored({
                     bn: `খসড়া #${rev.revision_number} পেজে আনা হয়েছে। খসড়া সংরক্ষণ করে যাচাইয়ের পর প্রকাশ করুন।`,
@@ -161,6 +161,7 @@ export function RevisionsDrawer({
                                                 <span className="font-extrabold text-sm text-gray-900">
                                                     {bn ? 'খসড়া' : 'Draft'} #{rev.revision_number}
                                                 </span>
+                                                {rev.is_autosave && <span className="rounded bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">{bn ? 'অটোসেভ' : 'Autosave'}</span>}
                                                 {isCurrentLive && (
                                                     <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
                                                         <CheckCircle2 className="w-3 h-3 mr-1" />

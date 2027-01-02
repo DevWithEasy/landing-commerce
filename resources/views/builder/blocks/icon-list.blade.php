@@ -27,10 +27,10 @@
             @endif
                 @foreach($items as $item)
                     <li data-lc-el="item" class="rounded-2xl bg-slate-50/80 px-4 py-3.5 sm:px-5 {{ $showDividers ? 'border border-slate-100' : 'border border-transparent' }}">
-                        <div class="flex items-start gap-1.5">
+                        <div class="flex items-start gap-3">
                             @if($showMarkers)
-                                <span data-lc-el="marker" class="mt-0.5 shrink-0 text-sm font-bold leading-relaxed text-slate-500" aria-hidden="true">
-                                    {{ $listType === 'ol' ? $loop->iteration . '.' : '•' }}
+                                <span data-lc-el="marker" class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-extrabold text-primary-700" aria-hidden="true">
+                                    @if($listType === 'ol'){{ $loop->iteration }}@else<svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" /></svg>@endif
                                 </span>
                             @endif
                             <strong data-lc-el="text" class="flex-1 text-sm font-bold leading-relaxed text-slate-800 sm:text-base">

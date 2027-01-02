@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
 use App\Modules\Orders\Models\Order;
+use App\Modules\PageBuilder\Actions\DuplicateLandingPageAction;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Models\LandingPageRevision;
 use App\Modules\PageBuilder\Requests\StoreLandingPageRequest;
@@ -98,15 +99,20 @@ class LandingPageController extends Controller
         $customShipping = $request->input('shipping_mode') === 'custom_methods';
         $customPayment = $request->input('payment_mode') === 'custom_methods';
         $bumpEnabled = $request->boolean('order_bump.enabled');
+        $upsellEnabled = $request->boolean('upsell.enabled');
         $payload = $request->all();
-        if (is_array($payload['order_bump'] ?? null) && isset($payload['order_bump']['offer_price']) && is_string($payload['order_bump']['offer_price'])) {
-            $trimmedOffer = trim($payload['order_bump']['offer_price']);
-            $payload['order_bump']['offer_price'] = $trimmedOffer === '' ? null : $trimmedOffer;
+        foreach (['order_bump', 'upsell'] as $offer) {
+            if (is_array($payload[$offer] ?? null) && is_string($payload[$offer]['offer_price'] ?? null)) {
+                $trimmedOffer = trim($payload[$offer]['offer_price']);
+                $payload[$offer]['offer_price'] = $trimmedOffer === '' ? null : $trimmedOffer;
+            }
         }
         $validator = Validator::make($payload, [
             'product_id' => ['sometimes', 'nullable', 'integer', Rule::exists('products', 'id')],
             'product_ids' => ['sometimes', 'nullable', 'array', 'max:100'],
             'product_ids.*' => ['integer', 'min:1', 'distinct', Rule::exists('products', 'id')],
+            'checkout_product_source' => ['sometimes', 'nullable', Rule::in(['block_default', 'linked', 'widgets'])],
+            'product_selection_mode' => ['sometimes', 'nullable', Rule::in(['block_default', 'single', 'multiple'])],
             'shipping_mode' => ['required', Rule::in(['global', 'free', 'custom_methods'])],
             'free_shipping_label' => ['nullable', 'string', 'max:120'],
             'shipping_method_ids' => [$customShipping ? 'required' : 'present', 'array', 'max:100', ...($customShipping ? ['min:1'] : [])],
@@ -125,6 +131,15 @@ class LandingPageController extends Controller
                 ? ['nullable', 'regex:/\A(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?\z/']
                 : ['nullable', 'string', 'max:32'],
             'order_bump.highlight_color' => ['required', 'string', 'regex:/\A#[a-f0-9]{6}\z/i'],
+            'upsell' => ['sometimes', 'array:enabled,product_id,variant_id,headline,description,offer_price'],
+            'upsell.enabled' => ['required_with:upsell', 'boolean'],
+            'upsell.product_id' => [$upsellEnabled ? 'required' : 'nullable', 'integer', 'min:1'],
+            'upsell.variant_id' => [$upsellEnabled ? 'required' : 'nullable', 'integer', 'min:1'],
+            'upsell.headline' => ['nullable', 'string', 'max:160'],
+            'upsell.description' => ['nullable', 'string', 'max:500'],
+            'upsell.offer_price' => $upsellEnabled
+                ? ['nullable', 'regex:/\A(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?\z/']
+                : ['nullable', 'string', 'max:32'],
             'thank_you' => ['required', 'array:custom_title,custom_message,whatsapp_button_text,whatsapp_message_prefix'],
             'thank_you.custom_title' => ['nullable', 'string', 'max:160'],
             'thank_you.custom_message' => ['nullable', 'string', 'max:2000'],
@@ -136,31 +151,38 @@ class LandingPageController extends Controller
             'payment_mode' => 'Payment পদ্ধতি', 'payment_method_codes' => 'Payment তালিকা', 'payment_method_codes.*' => 'Payment পদ্ধতি',
             'order_bump.product_id' => 'Order Bump পণ্য', 'order_bump.variant_id' => 'Order Bump ভ্যারিয়েন্ট',
             'order_bump.offer_price' => 'Offer Price', 'order_bump.highlight_color' => 'Highlight Color',
+            'upsell.product_id' => 'Upsell পণ্য', 'upsell.variant_id' => 'Upsell ভ্যারিয়েন্ট', 'upsell.offer_price' => 'Upsell-এর অফার মূল্য',
             'thank_you.custom_title' => 'শিরোনাম', 'thank_you.custom_message' => 'বার্তা',
         ] : []);
-        $validator->after(function ($validator) use ($request, $payload, $bumpEnabled, $bn): void {
-            if (! $bumpEnabled || $validator->errors()->has('order_bump.product_id') || $validator->errors()->has('order_bump.variant_id')) {
+        $checkOffer = function ($validator, string $offer, bool $enabled) use ($request, $payload, $bn): void {
+            if (! $enabled || $validator->errors()->has("{$offer}.product_id") || $validator->errors()->has("{$offer}.variant_id")) {
                 return;
             }
-            $variant = ProductVariant::query()->with('product')->whereKey((int) $request->input('order_bump.variant_id'))->first();
-            if (! $variant || (int) $variant->product_id !== (int) $request->input('order_bump.product_id') || ! $variant->product || $variant->product->status !== 'active') {
-                $validator->errors()->add('order_bump.variant_id', $bn ? 'সক্রিয় পণ্যের সঠিক ভ্যারিয়েন্ট নির্বাচন করুন।' : 'Choose a variant belonging to the selected active product.');
+            $variant = ProductVariant::query()->with('product')->whereKey((int) $request->input("{$offer}.variant_id"))->first();
+            if (! $variant || (int) $variant->product_id !== (int) $request->input("{$offer}.product_id") || ! $variant->product || $variant->product->status !== 'active') {
+                $validator->errors()->add("{$offer}.variant_id", $bn ? 'সক্রিয় পণ্যের সঠিক ভ্যারিয়েন্ট নির্বাচন করুন।' : 'Choose a variant belonging to the selected active product.');
 
                 return;
             }
-            $price = $payload['order_bump']['offer_price'] ?? null;
-            if ($price !== null && $price !== '' && ! $validator->errors()->has('order_bump.offer_price')) {
+            $price = $payload[$offer]['offer_price'] ?? null;
+            if ($price !== null && $price !== '' && ! $validator->errors()->has("{$offer}.offer_price")) {
                 $toCents = static function (string $amount): int {
                     [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
 
                     return (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
                 };
                 if ($toCents((string) $price) > $toCents((string) ($variant->sale_price ?? $variant->regular_price))) {
-                    $validator->errors()->add('order_bump.offer_price', $bn ? 'Offer Price বর্তমান বিক্রয়মূল্যের বেশি হতে পারবে না।' : 'Offer price cannot exceed the current variant price.');
+                    $validator->errors()->add("{$offer}.offer_price", $bn ? 'Offer Price বর্তমান বিক্রয়মূল্যের বেশি হতে পারবে না।' : 'Offer price cannot exceed the current variant price.');
                 }
             }
+        };
+        $validator->after(function ($validator) use ($checkOffer, $bumpEnabled, $upsellEnabled): void {
+            $checkOffer($validator, 'order_bump', $bumpEnabled);
+            $checkOffer($validator, 'upsell', $upsellEnabled);
         });
         $validated = $validator->validate();
+        // Callers that do not know about the upsell keep the saved one.
+        $validated += ['upsell' => $landingPage->funnel_settings['upsell'] ?? []];
         $hasProductField = array_key_exists('product_ids', $validated) || array_key_exists('product_id', $validated);
         $oldProductIds = $landingPage->resolvedProductIds();
         $newProductIds = $hasProductField ? $this->normalizeLinkedProductIds($validated) : $oldProductIds;
@@ -230,13 +252,15 @@ class LandingPageController extends Controller
             // Generate initial AST document: validate pre-selected template blocks when supplied,
             // otherwise keep drafts empty so Builder offers Template / AI / Blank choices.
             $settings = $validated['settings'] ?? [];
+            $hasExplicitPrimary = is_string($settings['primaryColor'] ?? null) && trim((string) $settings['primaryColor']) !== '';
             $templateBlocks = $validated['template_blocks'] ?? null;
             if (is_array($templateBlocks) && $templateBlocks !== []) {
                 $candidateAst = [
                     'version' => 1,
                     'settings' => array_merge([
                         'primaryColor' => app(SettingsService::class)->resolveBuilderPrimaryColor(),
-                        'fontFamily' => 'Inter',
+                        'primaryColorSource' => $hasExplicitPrimary ? 'custom' : 'theme',
+                        'fontFamily' => '',
                         'containerMaxWidth' => '1200px',
                     ], $settings),
                     'blocks' => array_values($templateBlocks),
@@ -286,6 +310,19 @@ class LandingPageController extends Controller
     }
 
     /**
+     * Copy a landing page and its latest draft into a new unpublished page.
+     */
+    public function duplicate(LandingPage $landingPage, Request $request, DuplicateLandingPageAction $action): RedirectResponse
+    {
+        Gate::authorize('manage-landing-pages');
+        $bn = $this->usesBengaliAdminLanguage($request);
+        $copy = $action->execute($landingPage, $bn ? ' (কপি)' : ' (copy)', $request->user()?->name);
+
+        return redirect()->route('admin.landing-pages.index')
+            ->with('success', $bn ? "'{$copy->title}' খসড়া হিসেবে তৈরি হয়েছে: /p/{$copy->slug}।" : "'{$copy->title}' was created as a draft at /p/{$copy->slug}.");
+    }
+
+    /**
      * Update the specified landing page details.
      */
     public function update(LandingPage $landingPage, UpdateLandingPageRequest $request): RedirectResponse
@@ -303,7 +340,7 @@ class LandingPageController extends Controller
             : $this->normalizeLinkedProductIds($validated);
         $newPrimaryProductId = $newProductIds[0] ?? null;
 
-        DB::transaction(function () use ($landingPage, $validated, $isDefault, $oldProductIds, $newProductIds, $newPrimaryProductId): void {
+        DB::transaction(function () use ($landingPage, $request, $validated, $isDefault, $oldProductIds, $newProductIds, $newPrimaryProductId): void {
             if ($isDefault && ! $landingPage->is_default) {
                 LandingPage::where('is_default', true)->update(['is_default' => false]);
             }
@@ -316,6 +353,7 @@ class LandingPageController extends Controller
                 'is_default' => $isDefault,
                 'status' => $validated['status'] ?? $landingPage->status,
                 'meta_seo' => $validated['meta_seo'] ?? $landingPage->meta_seo,
+                ...$request->schedule(),
             ]);
 
             if ($oldProductIds !== $newProductIds) {
@@ -432,6 +470,9 @@ class LandingPageController extends Controller
                 $updates['product_ids'] = $productIds;
             }
             $page->update($updates);
+            if ($latest->is_autosave) {
+                $latest->update(['is_autosave' => false]);
+            }
 
             return $latest;
         });

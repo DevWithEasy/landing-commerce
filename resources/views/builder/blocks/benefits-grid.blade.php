@@ -12,6 +12,11 @@
     $isMinimal = $layout === 'minimal';
     $items = is_array($props['items'] ?? null) ? $props['items'] : [];
 
+    $designVariant = trim((string) ($props['designVariant'] ?? ''));
+    $isBentoSoft = $designVariant === 'bento-soft';
+    $isAccentTop = $designVariant === 'accent-top';
+    $isGlass = $designVariant === 'glass';
+
     $cleanCss = static fn (?string $v): string => str_replace(['"', ';', '<', '>'], '', trim((string) $v));
     $sectionTitleColor = $cleanCss($props['sectionTitleColor'] ?? '');
     $cardBgColor = $cleanCss($props['cardBgColor'] ?? '#ffffff') ?: '#ffffff';
@@ -23,7 +28,7 @@
 
     $cardStyle = $isMinimal
         ? ''
-        : 'background-color: ' . e($cardBgColor) . '; border-color: ' . e($cardBorderColor) . ';';
+        : 'background-color: ' . e($isGlass ? 'rgba(255, 255, 255, 0.7)' : $cardBgColor) . '; border-color: ' . e($isGlass ? 'rgba(255, 255, 255, 0.4)' : $cardBorderColor) . ';' . ($isAccentTop ? ' border-top: 3px solid var(--lc-primary, #16a34a);' : '');
     $iconStyle = '';
     if ($iconBgColor !== '') $iconStyle .= 'background-color: ' . e($iconBgColor) . '; ';
     if ($iconColor !== '') $iconStyle .= 'color: ' . e($iconColor) . '; ';
@@ -67,12 +72,12 @@
                 <div
                     data-lc-el="card"
                     @if($cardStyle !== '') style="{{ $cardStyle }}" @endif
-                    class="{{ $isMinimal ? 'p-4 flex flex-col items-center text-center' : ($isIconLeft ? 'rounded-2xl p-5 border shadow-sm hover:shadow-md transition flex items-start gap-4 text-left' : 'rounded-2xl p-6 border shadow-sm hover:shadow-md transition flex flex-col items-center text-center') }}"
+                    class="{{ $isMinimal ? 'p-4 flex flex-col items-center text-center' : ($isIconLeft ? 'rounded-2xl p-5 border shadow-sm transition flex items-start gap-4 text-left' : 'rounded-2xl p-6 border shadow-sm transition flex flex-col items-center text-center') }} {{ !$isMinimal && ($isGlass || $isBentoSoft) ? 'hover:-translate-y-1 duration-200 hover:shadow-lg' : (!$isMinimal ? 'hover:shadow-md' : '') }} {{ $isGlass ? 'bg-white/70 backdrop-blur-md border-white/40' : '' }}"
                 >
                     <div
                         data-lc-el="icon"
                         @if($iconStyle !== '') style="{{ $iconStyle }}" @endif
-                        class="{{ $isIconLeft ? 'p-3 shrink-0' : 'p-3.5 mb-4' }} rounded-2xl flex items-center justify-center {{ $iconBgColor === '' ? 'bg-primary-50' : '' }} {{ $iconColor === '' ? 'text-primary-600' : '' }}"
+                        class="{{ $isIconLeft ? 'p-3 shrink-0' : 'p-3.5 mb-4' }} {{ $isBentoSoft || $isGlass ? 'rounded-full ring-1' : 'rounded-2xl' }} flex items-center justify-center {{ $iconBgColor === '' ? ($isGlass ? 'bg-white/70 ring-white/60' : ($isBentoSoft ? 'bg-primary-50 ring-primary-200/60' : 'bg-primary-50')) : '' }} {{ $iconColor === '' ? 'text-primary-600' : '' }}"
                     >
                         <svg class="{{ $isIconLeft ? 'w-6 h-6' : 'w-8 h-8' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             {!! $svgPath !!}

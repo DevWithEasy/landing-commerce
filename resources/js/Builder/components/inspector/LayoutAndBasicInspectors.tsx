@@ -6,7 +6,9 @@ import {
     LayoutGrid,
     MousePointerClick,
     Palette,
+    Plus,
     Sparkles,
+    Trash2,
     Type,
 } from 'lucide-react';
 import { DEVICE_LABELS } from '../../styleSystem';
@@ -18,6 +20,7 @@ import {
     ColorControl,
     ControlGrid,
     ControlSection,
+    IconPickerControl,
     NumberUnitControl,
     SelectControl,
     SettingsNotice,
@@ -42,11 +45,23 @@ export interface BlockInspectorProps<TProps> {
     block: Block;
     props: TProps;
     viewport: ViewportMode;
+    products?: Array<{
+        id: number;
+        title: string;
+        slug?: string;
+        regular_price?: string | number;
+        sale_price?: string | number | null;
+    }>;
     onChange: (key: string, value: unknown) => void;
 }
 
 
 const basicLabels: Record<string, string> = {
+    "Design": "ডিজাইন",
+    "Design Variant": "ডিজাইন ভ্যারিয়েন্ট",
+    "Default (Classic)": "ডিফল্ট (ক্লাসিক)",
+    "Pill Glow": "পিল গ্লো",
+    "Soft Glass": "সফট গ্লাস",
     "Container Layout": "কন্টেইনার লেআউট",
     "Flex Direction & Wrap": "ফ্লেক্সের দিক ও র‍্যাপ",
     "Direction": "দিক",
@@ -170,7 +185,27 @@ export function ContainerBlockInspector({
     onChange,
 }: BlockInspectorProps<ContainerBlockProps>) {
     const { bn, t } = useBasicLabels();
+    const updateBlockProps = useBuilderStore((state) => state.updateBlockProps);
     const childCount = block.children?.length ?? 0;
+
+    const CONTAINER_PRESETS: Array<{ label: string; patch: Partial<ContainerBlockProps> }> = [
+        {
+            label: bn ? 'উল্লম্ব স্ট্যাক' : 'Stack Vertical',
+            patch: { direction: 'column', wrap: 'nowrap', justifyContent: 'flex-start', alignItems: 'stretch', gap: '16px' },
+        },
+        {
+            label: bn ? 'সমান রো (Row)' : 'Row Split',
+            patch: { direction: 'row', wrap: 'wrap', justifyContent: 'flex-start', alignItems: 'stretch', gap: '16px' },
+        },
+        {
+            label: bn ? 'দুই পাশে (Split)' : 'Space Between',
+            patch: { direction: 'row', wrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '16px' },
+        },
+        {
+            label: bn ? 'মাঝে হিরো বক্স' : 'Centered Box',
+            patch: { direction: 'column', wrap: 'nowrap', justifyContent: 'center', alignItems: 'center', gap: '12px' },
+        },
+    ];
 
     return (
         <div className="space-y-2">
@@ -182,6 +217,24 @@ export function ContainerBlockInspector({
                 <span className="rounded-full bg-primary-200/60 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-primary-800">
                     {childCount} {bn ? 'টি ব্লক' : childCount === 1 ? 'child' : 'children'}
                 </span>
+            </div>
+
+            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-2 space-y-1.5">
+                <span className="block text-[10px] font-semibold text-gray-600">
+                    {bn ? 'এক-ক্লিক লেআউট প্রিসেট' : 'Quick Layout Presets'}
+                </span>
+                <div className="grid grid-cols-2 gap-1">
+                    {CONTAINER_PRESETS.map((preset) => (
+                        <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() => updateBlockProps(block.id, preset.patch)}
+                            className="h-7 rounded-md border border-slate-200 bg-white px-2 text-[10px] font-semibold text-slate-700 transition hover:border-primary-500 hover:bg-primary-50 hover:text-primary-900"
+                        >
+                            {preset.label}
+                        </button>
+                    ))}
+                </div>
             </div>
 
             <ControlSection title={t("Flex Direction & Wrap")} icon={Box} defaultOpen>
@@ -280,15 +333,26 @@ export function ContainerBlockInspector({
 }
 
 export function GridBlockInspector({
+    block,
     props: p,
     viewport,
     onChange,
 }: BlockInspectorProps<GridBlockProps>) {
     const { bn, t } = useBasicLabels();
+    const updateBlockProps = useBuilderStore((state) => state.updateBlockProps);
     const numberValue = (value: string, fallback: number) => {
         const parsed = Number.parseFloat(value);
         return Number.isFinite(parsed) ? parsed : fallback;
     };
+
+    const GRID_PRESETS: Array<{ label: string; cols: number; template: string; fractions: number[] }> = [
+        { label: '50 / 50', cols: 2, template: '1fr 1fr', fractions: [1, 1] },
+        { label: '60 / 40', cols: 2, template: '3fr 2fr', fractions: [3, 2] },
+        { label: '70 / 30', cols: 2, template: '7fr 3fr', fractions: [7, 3] },
+        { label: '33 / 33 / 33', cols: 3, template: '1fr 1fr 1fr', fractions: [1, 1, 1] },
+        { label: '25 / 50 / 25', cols: 3, template: '1fr 2fr 1fr', fractions: [1, 2, 1] },
+        { label: '25 / 25 / 25 / 25', cols: 4, template: '1fr 1fr 1fr 1fr', fractions: [1, 1, 1, 1] },
+    ];
 
     const alignOptions = [
         { label: t("Stretch"), value: 'stretch' },
@@ -314,6 +378,48 @@ export function GridBlockInspector({
     return (
         <div className="space-y-2">
             <ControlSection title={t("Grid Layout")} icon={LayoutGrid} defaultOpen>
+                <div className="space-y-1.5">
+                    <span className="block text-[10px] font-semibold text-gray-600">
+                        {bn ? 'কলামের গঠন প্রিসেট (১-ক্লিক)' : 'Column Structure Presets'}
+                    </span>
+                    <div className="grid grid-cols-3 gap-1">
+                        {GRID_PRESETS.map((preset) => {
+                            const active = (p.columnTemplate || '') === preset.template;
+                            return (
+                                <button
+                                    key={preset.label}
+                                    type="button"
+                                    onClick={() =>
+                                        updateBlockProps(block.id, {
+                                            columns: preset.cols,
+                                            columnTemplate: preset.template,
+                                        })
+                                    }
+                                    title={preset.label}
+                                    className={`flex flex-col items-stretch gap-1 rounded-md border p-1.5 transition ${
+                                        active
+                                            ? 'border-primary-600 bg-primary-50 text-primary-900 ring-1 ring-primary-500'
+                                            : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                                    }`}
+                                >
+                                    <span className="flex h-3 w-full gap-0.5">
+                                        {preset.fractions.map((fr, idx) => (
+                                            <span
+                                                key={idx}
+                                                style={{ flexGrow: fr }}
+                                                className={`rounded-[2px] ${active ? 'bg-primary-500' : 'bg-slate-300'}`}
+                                            />
+                                        ))}
+                                    </span>
+                                    <span className="text-center text-[9px] font-semibold leading-none">
+                                        {preset.label}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+
                 <SliderControl
                     label={`Columns (${DEVICE_LABELS[viewport]})`}
                     value={String(activeColumnsValue)}
@@ -321,9 +427,14 @@ export function GridBlockInspector({
                     min={1}
                     max={6}
                     step={1}
-                    onChange={(value) =>
-                        onChange(activeColumnsKey, numberValue(value, activeColumnsValue))
-                    }
+                    onChange={(value) => {
+                        const nextCols = numberValue(value, activeColumnsValue);
+                        if (activeColumnsKey === 'columns') {
+                            updateBlockProps(block.id, { columns: nextCols, columnTemplate: '' });
+                            return;
+                        }
+                        onChange(activeColumnsKey, nextCols);
+                    }}
                 />
 
                 <ControlGrid>
@@ -503,6 +614,7 @@ export function TextBlockInspector({ props: p, onChange }: BlockInspectorProps<T
 
 export function ImageTextBlockInspector({ props: p, onChange }: BlockInspectorProps<ImageTextBlockProps>) {
     const { t } = useBasicLabels();
+    const bn = useAdminLanguage() === 'bn';
     return (
         <div className="space-y-2">
             <ControlSection title={t("Content")} icon={Type} defaultOpen>
@@ -512,6 +624,35 @@ export function ImageTextBlockInspector({ props: p, onChange }: BlockInspectorPr
             <ControlSection title={t("Image")} icon={ImageIcon}>
                 <MediaField label={t("Choose image")} value={p.imageUrl || ''} onChange={(value) => onChange('imageUrl', value)} />
                 <TextControl label={t("Image description (alt text)")} value={p.altText || ''} onChange={(value) => onChange('altText', value)} />
+                <TextControl label={t("Badge Text")} value={p.badgeText || ''} placeholder={t("Best seller")} onChange={(value) => onChange('badgeText', value)} />
+            </ControlSection>
+            <ControlSection title={t("Mini Metrics")} icon={LayoutGrid}>
+                {(p.metrics ?? []).map((metric, idx) => (
+                    <div key={metric.id || idx} className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-2">
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs font-semibold">{bn ? 'মেট্রিক' : 'Metric'} {idx + 1}</span>
+                            <button
+                                type="button"
+                                aria-label={`${t('Metric')} ${idx + 1} ${t('remove')}`}
+                                onClick={() => onChange('metrics', (p.metrics ?? []).filter((_, i) => i !== idx))}
+                                className="rounded p-1 text-rose-600 hover:bg-white"
+                            >
+                                <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                        </div>
+                        <TextControl label={t("Value")} value={metric.value || ''} onChange={(value) => onChange('metrics', (p.metrics ?? []).map((m, i) => (i === idx ? { ...m, value } : m)))} />
+                        <TextControl label={t("Label")} value={metric.label || ''} onChange={(value) => onChange('metrics', (p.metrics ?? []).map((m, i) => (i === idx ? { ...m, label: value } : m)))} />
+                    </div>
+                ))}
+                <button
+                    type="button"
+                    disabled={(p.metrics ?? []).length >= 4}
+                    onClick={() => onChange('metrics', [...(p.metrics ?? []), { value: '', label: '' }])}
+                    className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold disabled:opacity-40"
+                >
+                    <Plus className="h-4 w-4" />
+                    {t("Add metric")}
+                </button>
             </ControlSection>
             <ControlSection title={t("Layout")} icon={LayoutGrid}>
                 <SelectControl label={t("Image on desktop / tablet")} value={p.imagePosition || 'left'} options={[{ label: t("Left"), value: 'left' }, { label: t("Right"), value: 'right' }]} onChange={(value) => onChange('imagePosition', value)} />
@@ -596,6 +737,19 @@ export function ButtonBlockInspector({
 
     return (
         <div className="space-y-2">
+            <ControlSection title={t("Design")} icon={MousePointerClick}>
+                <SelectControl
+                    label={t("Design Variant")}
+                    value={(p.designVariant as string) || ''}
+                    options={[
+                        { label: t("Default (Classic)"), value: '' },
+                        { label: t("Pill Glow"), value: 'pill-glow' },
+                        { label: t("Soft Glass"), value: 'soft-glass' },
+                    ]}
+                    onChange={(value) => onChange('designVariant', value as ButtonBlockProps['designVariant'])}
+                />
+            </ControlSection>
+
             <ControlSection title={t("Button Content & Action")} icon={MousePointerClick} defaultOpen>
                 <TextControl
                     label={t("Button Text")}
@@ -612,7 +766,7 @@ export function ButtonBlockInspector({
                 />
 
                 <ControlGrid>
-                    <SelectControl
+                    <IconPickerControl
                         label={t("Icon")}
                         value={p.icon || 'none'}
                         options={[

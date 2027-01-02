@@ -15,7 +15,7 @@ await build({stdin:{contents:`export {default as Home} from './resources/js/Page
  b.onResolve({filter:/^@inertiajs\/react$/},()=>({path:'inertia',namespace:'stub'}));
  b.onResolve({filter:/^@\/Layouts\/StorefrontLayout$/},()=>({path:'layout',namespace:'stub'}));
  b.onResolve({filter:/^@\/Shared\/(ProductCard|SeoHead)$/},a=>({path:a.path.split('/').pop(),namespace:'stub'}));
- b.onLoad({filter:/.*/,namespace:'stub'},a=>({loader:'jsx',resolveDir:rootDir,contents:{inertia:`import React from 'react';export const Link=({href,children,...p})=><a href={href} {...p}>{children}</a>;`,layout:`import React from 'react';export const StorefrontLayout=({children})=><main>{children}</main>;`,ProductCard:`import React from 'react';export const ProductCard=({product})=><div>{product.title}</div>;`,SeoHead:`export const SeoHead=()=>null;`}[a.path]}));
+ b.onLoad({filter:/.*/,namespace:'stub'},a=>({loader:'jsx',resolveDir:rootDir,contents:{inertia:`import React from 'react';export const Link=({href,children,...p})=><a href={href} {...p}>{children}</a>;export const usePage=()=>({props:{}});export const router={reload(){}};`,layout:`import React from 'react';export const StorefrontLayout=({children})=><main>{children}</main>;`,ProductCard:`import React from 'react';export const ProductCard=({product})=><div>{product.title}</div>;`,SeoHead:`export const SeoHead=()=>null;`}[a.path]}));
 }}]});
 const {Home,HomepageControls,HomepagePreview}=await import(new URL('../../node_modules/.cache/multi-layout-home.mjs',import.meta.url).href);
 const {createRoot}=await import('react-dom/client');
@@ -30,10 +30,10 @@ test('homepage renders layout families, keeps safe fallback and lazy category lo
  const root=createRoot(document.getElementById('root'));const oldFetch=globalThis.fetch;
  globalThis.fetch=async()=>({json:async()=>({status:'ok',category:{id:7,name:'Lazy result',slug:'lazy',products:[{id:4,title:'Item'}]}})});
  try {
-  for(const hero of ['boxed_slider','bento_split','sidebar_mega_hero','compact_flash_hero']) {await render(root,{...home,hero_layout:hero});assert.match(document.body.textContent,/Modern Fashion/);if(hero!=='boxed_slider')assert.ok(document.querySelector(`[data-hero-layout="${hero}"]`));if(hero==='sidebar_mega_hero')assert.ok(document.querySelector('nav[aria-label="Shop categories"]'));}
+  for(const hero of ['boxed_slider','bento_split','sidebar_mega_hero','compact_flash_hero','full_cover']) {await render(root,{...home,hero_layout:hero});assert.match(document.body.textContent,/Modern Fashion/);if(hero!=='boxed_slider')assert.ok(document.querySelector(`[data-hero-layout="${hero}"]`));if(hero==='sidebar_mega_hero')assert.ok(document.querySelector('nav[aria-label="Shop categories"]'));}
   const slides=[{id:1,title:'First slide',subtitle:'',is_active:true,image_url:'/one.jpg',link_url:'/shop',button_text:'Shop'},{id:2,title:'Second slide',subtitle:'',is_active:true,image_url:'/two.jpg',link_url:'/shop',button_text:'Shop'}];
   await render(root,{...home,hero_layout:'compact_flash_hero'},{sliders:slides});assert.equal(document.querySelector('[aria-label="Go to slide 1"]').className.includes('w-5'),true);await act(async()=>document.querySelector('[aria-label="Next slide"]').click());assert.equal(document.querySelector('[aria-label="Go to slide 2"]').className.includes('w-5'),true);
-  for(const category of ['grid_cards','circle_story','icon_pills','tall_lookbook']) {await render(root,{...home,category_layout:category});if(category==='grid_cards')assert.ok(document.querySelector('a[href="/category/shoes"]'));else assert.ok(document.querySelector(`[data-category-layout="${category}"] a[href="/category/shoes"]`));}
+  for(const category of ['grid_cards','circle_story','icon_pills','tall_lookbook','mosaic_tiles']) {await render(root,{...home,category_layout:category});if(category==='grid_cards')assert.ok(document.querySelector('a[href="/category/shoes"]'));else assert.ok(document.querySelector(`[data-category-layout="${category}"] a[href="/category/shoes"]`));}
   for(const promo of ['dual_split','full_strip','three_column_mini','asymmetric_showcase']) {await render(root,{...home,promo_layout:promo});assert.match(document.body.textContent,/Combo Deals/);if(promo!=='dual_split')assert.ok(document.querySelector(`[data-promo-layout="${promo}"]`));}
   await render(root,{...home,section_heading_style:'centered'});assert.ok([...document.querySelectorAll('h2')].find(e=>e.textContent==='Latest').parentElement.parentElement.className.includes('text-center'));
   await render(root,{...home,section_heading_style:'accent_bar'});assert.ok([...document.querySelectorAll('h2')].find(e=>e.textContent==='Latest').parentElement.parentElement.className.includes('border-l-4'));
@@ -42,6 +42,18 @@ test('homepage renders layout families, keeps safe fallback and lazy category lo
   const promo={enabled:true,seasonal:{title:'Safe offer',subtitle:'',button_text:'Buy',button_url:'javascript:alert(1)',image_url:'javascript:alert(1)'},combo:{title:'Combo',subtitle:'',button_text:'More',button_url:'//evil.test',image_url:''}};
   await render(root,{...home,hero_layout:'bento_split',promo_layout:'three_column_mini'},{promoBanners:promo,remainingCategoryIds:[]});assert.equal(document.querySelector('a[href^="javascript:"]'),null);assert.equal(document.querySelector('a[href^="//evil"]'),null);assert.ok(document.querySelector('.bg-brand.text-brand-text'));assert.ok(document.querySelector('.bg-surface'));
  } finally {globalThis.fetch=oldFetch;await act(async()=>root.unmount());}
+});
+
+test('hero without its own image shows distinct product photos',async()=>{
+ const root=createRoot(document.getElementById('root'));
+ const product=(id,url,extra=[])=>({id,title:`Product ${id}`,slug:`product-${id}`,regular_price:100,sale_price:null,variants:[],primary_image:{url},images:[{url},...extra.map(url=>({url}))]});
+ const photos=()=>[...document.querySelectorAll('[data-hero-products] img')].map(img=>img.getAttribute('src'));
+ const only={...home,sections:home.sections.map(s=>({...s,enabled:s.key==='hero_slider'}))};
+ try {
+  await render(root,only,{newArrivals:[product(1,'/a.jpg',['/b.jpg']),product(2,'/a.jpg'),product(3,'/c.jpg'),product(4,'javascript:alert(1)')]});
+  assert.deepEqual(photos(),['/a.jpg','/c.jpg','/b.jpg']);
+  await render(root,only,{newArrivals:[]});assert.deepEqual(photos(),[]);assert.match(document.body.textContent,/Modern Fashion/);
+ } finally {await act(async()=>root.unmount());}
 });
 
 test('bilingual homepage layout selectors update state and schematic preview',async()=>{

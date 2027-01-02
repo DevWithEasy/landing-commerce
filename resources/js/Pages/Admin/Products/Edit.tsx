@@ -27,6 +27,7 @@ interface EditProductFormData {
     combo_color_images?: Record<number, File>;
     combo_sizes: string[];
     stock_quantity: number;
+    original_stock_quantity: number | null;
     manage_stock: boolean;
     status: 'draft' | 'active' | 'archived';
     category_ids: number[];
@@ -39,6 +40,24 @@ interface EditProductFormData {
     remove_variant_images?: number[];
 }
 
+type EditableProduct = ProductEditProps['product'];
+
+function toVariantRows(product: EditableProduct): VariantRowItem[] {
+    return (product.variants || []).map((v) => ({
+        id: v.id,
+        name: v.name,
+        sku: v.sku,
+        attributes: v.attributes,
+        regular_price: v.regular_price,
+        sale_price: v.sale_price,
+        stock_quantity: v.stock_quantity,
+        original_stock_quantity: v.stock_quantity,
+        manage_stock: Boolean(v.manage_stock),
+        image_url: v.images?.[0]?.thumb_url || v.images?.[0]?.url || null,
+        image_file: null,
+    }));
+}
+
 export default function Edit({
     product,
     categories = [],
@@ -47,18 +66,8 @@ export default function Edit({
 }) {
     const language = useAdminLanguage();
     const bn = language === 'bn';
-    const initialVariants: VariantRowItem[] = (product.variants || []).map((v) => ({
-        id: v.id,
-        name: v.name,
-        sku: v.sku,
-        attributes: v.attributes,
-        regular_price: v.regular_price,
-        sale_price: v.sale_price,
-        stock_quantity: v.stock_quantity,
-        manage_stock: Boolean(v.manage_stock),
-        image_url: v.images?.[0]?.thumb_url || v.images?.[0]?.url || null,
-        image_file: null,
-    }));
+    // The rows this form was last loaded with: what is missing from the form on save was removed by the admin.
+    const [loadedVariants, setLoadedVariants] = useState<VariantRowItem[]>(() => toVariantRows(product));
 
     const initialComboColors: ComboColorRow[] =
         Array.isArray(product.combo_colors) && product.combo_colors.length > 0
@@ -98,10 +107,11 @@ export default function Edit({
         combo_color_images: {},
         combo_sizes: initialComboSizes,
         stock_quantity: defaultVariant ? Number(defaultVariant.stock_quantity) : 10,
+        original_stock_quantity: defaultVariant ? Number(defaultVariant.stock_quantity) : null,
         manage_stock: defaultVariant ? Boolean(defaultVariant.manage_stock) : true,
         status: product.status || 'draft',
         category_ids: (product.categories || []).map((c) => c.id),
-        variants: initialVariants,
+        variants: loadedVariants,
         featured_image: null,
         featured_library_path: null,
         images: [],
@@ -109,6 +119,8 @@ export default function Edit({
         variant_images: {},
         remove_variant_images: [],
     });
+
+    const removalError = (errors as Record<string, string | undefined>).removed_variant_ids;
 
     const [isDeletingProduct, setIsDeletingProduct] = useState(false);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -168,8 +180,17 @@ export default function Edit({
             };
         });
 
+        const isCombo = data.combo_pack_size > 1;
+        const keptVariantIds = new Set(data.variants.map((v) => v.id));
+        const removedVariantIds = isCombo
+            ? []
+            : loadedVariants.flatMap((v) => (v.id && !keptVariantIds.has(v.id) ? [v.id] : []));
+
         transform((currentData) => ({
             ...currentData,
+            // Combo stock is edited in its own field, so its hidden variant rows must not overwrite it.
+            variants: isCombo ? [] : currentData.variants,
+            removed_variant_ids: removedVariantIds,
             has_variants: currentData.combo_pack_size > 1 ? false : currentData.has_variants,
             combo_colors: cleanComboColors,
             combo_color_images: comboColorImagesMap,
@@ -183,11 +204,34 @@ export default function Edit({
         post(`/admin/products/${product.id}`, {
             forceFormData: true,
             preserveScroll: true,
-            onSuccess: () => {
+            onSuccess: (page) => {
                 setFeaturedFile(null);
                 setFeaturedLibraryItem(null);
                 setGalleryLibraryItems([]);
-                setData('images', []);
+                // Start the next edit from what was saved: new variant IDs and current stock.
+                const saved = (page.props as unknown as ProductEditProps).product;
+                const rows = toVariantRows(saved);
+                const savedStock = rows[0] ? Number(rows[0].stock_quantity) : null;
+                setLoadedVariants(rows);
+                setData((prev) => ({
+                    ...prev,
+                    images: [],
+                    variants: rows,
+                    has_variants: Boolean(saved.has_variants),
+                    stock_quantity: savedStock ?? prev.stock_quantity,
+                    original_stock_quantity: savedStock,
+                }));
+            },
+            onError: (formErrors) => {
+                if (!formErrors.removed_variant_ids) return;
+                // The server refused the removal, so put the rows back.
+                setData((prev) => ({
+                    ...prev,
+                    variants: [
+                        ...loadedVariants.filter((v) => v.id && removedVariantIds.includes(v.id)),
+                        ...prev.variants,
+                    ],
+                }));
             },
         });
     };
@@ -479,8 +523,8 @@ export default function Edit({
                                 </span>
                                 <span className="text-xs text-gray-500">
                                     {bn
-                                        ? 'চালু করলে এই পণ্যটি কিনলে চেকআউটে ডেলিভারি চার্জ অটোমেটিক ৳0 (ফ্রি) হয়ে যাবে এবং অন্য ডেলিভারি অপশন লুকানো থাকবে।'
-                                        : 'When enabled, ordering this product automatically applies Free Delivery (৳0) and hides paid shipping options at checkout.'}
+                                        ? 'অর্ডারের সব পণ্যে এটি চালু থাকলে ডেলিভারি চার্জ ৳0 (ফ্রি) হবে। সাথে এটি বন্ধ থাকা কোনো পণ্য থাকলে সাধারণ ডেলিভারি চার্জ লাগবে।'
+                                        : 'Delivery is free (৳0) when every product in the order has this enabled. If the order also has a product without it, the normal delivery charge applies.'}
                                 </span>
                             </div>
                         </label>
@@ -564,6 +608,11 @@ export default function Edit({
                                 baseSalePrice={data.sale_price}
                                 productSlug={data.slug}
                             />
+                            {removalError && (
+                                <p role="alert" className="text-xs text-rose-600 mt-2 font-medium">
+                                    {removalError}
+                                </p>
+                            )}
                             {errors.variants && (
                                 <p className="text-xs text-rose-600 mt-2 font-medium">
                                     {errors.variants}
@@ -658,7 +707,7 @@ export default function Edit({
                                     {bn ? 'মুছবেন' : 'Delete'} &ldquo;{product.title}&rdquo;?
                                 </h3>
                                 <p className="text-xs text-gray-500 mt-1">
-                                    {bn ? "আপনি কি পণ্যটি মুছতে চান? এর সব ভ্যারিয়েন্ট, SKU এবং ছবি স্থায়ীভাবে মুছে যাবে।" : "Are you sure you want to delete this product? All attached variants, SKUs, and media images will be permanently removed."}
+                                    {bn ? "আপনি কি পণ্যটি মুছতে চান? এর সব ভ্যারিয়েন্ট, SKU এবং ছবি স্থায়ীভাবে মুছে যাবে। আগে অর্ডার হয়ে থাকলে পণ্যটি মোছা হবে না, আর্কাইভ হবে।" : "Are you sure you want to delete this product? All attached variants, SKUs, and media images will be permanently removed. If it already has orders, it will be archived instead."}
                                 </p>
                             </div>
                         </div>

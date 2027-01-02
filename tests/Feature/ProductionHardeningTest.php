@@ -33,6 +33,7 @@ test('Content-Security-Policy header is included and allows essential applicatio
     // Directives must be present
     expect($csp)->toContain("default-src 'self'")
         ->and($csp)->toContain("script-src 'self' 'unsafe-inline'")
+        ->and($csp)->toContain('https://googleads.g.doubleclick.net https://www.googleadservices.com')
         ->and($csp)->toContain("style-src 'self' 'unsafe-inline' https://fonts.googleapis.com")
         ->and($csp)->toContain("font-src 'self' https://fonts.gstatic.com data:")
         ->and($csp)->toContain("img-src 'self' data: blob: https:")

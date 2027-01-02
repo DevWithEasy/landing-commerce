@@ -25,11 +25,11 @@ function renderSealIcon(icon: GuaranteeBannerBlockProps['icon'], className: stri
 
 export function GuaranteeBannerBlock({ props, styles = {} }: GuaranteeBannerBlockComponentProps) {
     const layout = props.layout || 'card';
-    const accentColor = props.accentColor || '#059669';
-    const bgColor = props.bgColor || '#ecfdf5';
-    const borderColor = props.borderColor || '#a7f3d0';
-    const titleColor = props.titleColor || '#064e3b';
-    const textColor = props.textColor || '#065f46';
+    const accentColor = props.accentColor || 'var(--lc-primary, #059669)';
+    const bgColor = props.bgColor || 'var(--lc-primary-soft, #ecfdf5)';
+    const borderColor = props.borderColor || `color-mix(in srgb, ${accentColor} 26%, #ffffff)`;
+    const titleColor = props.titleColor || `color-mix(in srgb, ${accentColor} 35%, #0f172a)`;
+    const textColor = props.textColor || `color-mix(in srgb, ${accentColor} 65%, #0f172a)`;
     const highlights = Array.isArray(props.highlights) ? props.highlights : [];
 
     const inlineStyles: CSSProperties = {
@@ -69,7 +69,7 @@ export function GuaranteeBannerBlock({ props, styles = {} }: GuaranteeBannerBloc
                                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold shadow-xs"
                             >
                                 {renderSealIcon(props.icon, 'w-4 h-4 shrink-0')}
-                                <span>{props.sealText}</span>
+                                <span data-lc-inline="sealText">{props.sealText}</span>
                             </div>
                         )}
                         {highlights.map((item, idx) => (
@@ -83,7 +83,7 @@ export function GuaranteeBannerBlock({ props, styles = {} }: GuaranteeBannerBloc
                                     className="w-4 h-4 shrink-0"
                                     style={{ color: accentColor }}
                                 />
-                                <span>{item.text}</span>
+                                <span data-lc-inline={`highlights:${item.id}:text`}>{item.text}</span>
                             </div>
                         ))}
                     </div>
@@ -101,6 +101,7 @@ export function GuaranteeBannerBlock({ props, styles = {} }: GuaranteeBannerBloc
                     data-lc-el="card"
                     style={{
                         backgroundColor: bgColor,
+                        backgroundImage: `radial-gradient(120% 140% at 85% 10%, color-mix(in srgb, ${accentColor} 8%, ${bgColor}), ${bgColor})`,
                         borderColor,
                         borderLeftColor: isBanner ? accentColor : borderColor,
                     }}
@@ -115,13 +116,15 @@ export function GuaranteeBannerBlock({ props, styles = {} }: GuaranteeBannerBloc
                                 style={{
                                     backgroundColor: accentColor,
                                     color: '#ffffff',
+                                    outline: `1.5px solid color-mix(in srgb, ${accentColor} 45%, transparent)`,
+                                    outlineOffset: '3px',
                                 }}
                                 className="w-16 h-16 @min-[640px]:w-20 @min-[640px]:h-20 rounded-2xl flex items-center justify-center shadow-lg ring-4 ring-white/60"
                             >
                                 {renderSealIcon(props.icon, 'w-9 h-9 @min-[640px]:w-10 @min-[640px]:h-10')}
                             </div>
                             {props.sealText && (
-                                <span
+                                <span data-lc-inline="sealText"
                                     style={{
                                         color: accentColor,
                                         backgroundColor: '#ffffff',
@@ -145,7 +148,7 @@ export function GuaranteeBannerBlock({ props, styles = {} }: GuaranteeBannerBloc
                             </h3>
 
                             {props.description && (
-                                <p
+                                <p data-lc-inline="description"
                                     data-lc-el="description"
                                     style={{ color: textColor }}
                                     className="mt-2 text-sm @min-[640px]:text-base leading-relaxed"
@@ -155,7 +158,10 @@ export function GuaranteeBannerBlock({ props, styles = {} }: GuaranteeBannerBloc
                             )}
 
                             {highlights.length > 0 && (
-                                <div className="mt-4 flex flex-wrap items-center justify-center @min-[700px]:justify-start gap-2">
+                                <div aria-hidden="true" className="mt-4 border-t border-dashed" style={{ borderColor }} />
+                            )}
+                            {highlights.length > 0 && (
+                                <div className="mt-3 flex flex-wrap items-center justify-center @min-[700px]:justify-start gap-2">
                                     {highlights.map((item, idx) => (
                                         <span
                                             key={item.id || idx}
@@ -171,7 +177,7 @@ export function GuaranteeBannerBlock({ props, styles = {} }: GuaranteeBannerBloc
                                                 className="w-3.5 h-3.5 shrink-0"
                                                 style={{ color: accentColor }}
                                             />
-                                            <span>{item.text}</span>
+                                            <span data-lc-inline={`highlights:${item.id}:text`}>{item.text}</span>
                                         </span>
                                     ))}
                                 </div>

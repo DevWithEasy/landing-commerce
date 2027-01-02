@@ -71,6 +71,8 @@ return [
                 'https://www.googletagmanager.com',
                 'https://www.google-analytics.com',
                 'https://analytics.tiktok.com',
+                'https://googleads.g.doubleclick.net', // Google Ads conversions and remarketing
+                'https://www.googleadservices.com',
             ],
 
             'style-src' => [

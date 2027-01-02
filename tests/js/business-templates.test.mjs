@@ -10,29 +10,31 @@ const output = new URL('../../node_modules/.cache/business-templates-test.mjs', 
 await build({ stdin: { contents: `export { LANDING_PAGE_TEMPLATES } from './resources/js/Builder/templates/landingPageTemplates'; export { setAdminLanguage } from './resources/js/Shared/i18n/adminLanguage'; export { TemplatesModal } from './resources/js/Builder/components/TemplatesModal'; export { useBuilderStore } from './resources/js/Builder/stores/useBuilderStore'; export { ProductSelectorBlock } from './resources/js/Builder/blocks/ProductSelectorBlock'; export { buildPublishChecklist } from './resources/js/Builder/publishChecklist';`, resolveDir: resolve('.'), sourcefile: 'business-template-entry.ts', loader: 'ts' }, bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', alias: { '@': resolve('resources/js') }, outfile: fileURLToPath(output) });
 const { LANDING_PAGE_TEMPLATES, setAdminLanguage, TemplatesModal, useBuilderStore, ProductSelectorBlock, buildPublishChecklist } = await import(output.href);
 const h = React.createElement;
-const types = ['HeroBlock','ProductSelectorBlock','ProductsBlock','ImageGalleryBlock','ImageTextBlock','ProductSpecificationsBlock','SizeGuideBlock','DeliveryPaymentBlock','DeliveryReturnPolicyBlock','CodCheckoutBlock','BusinessContactBlock','FooterBlock'];
+const types = ['HeroBlock','ProductSelectorBlock','ProductsBlock','StepsTimelineBlock','FaqBlock','ImageGalleryBlock','ImageTextBlock','ProductSpecificationsBlock','SizeGuideBlock','DeliveryPaymentBlock','DeliveryReturnPolicyBlock','CodCheckoutBlock','BusinessContactBlock','FooterBlock'];
 const definitions = Object.fromEntries(types.map(type => [type, { type, defaultProps: { nestedDefault: { values: ['independent'] } }, defaultStyles: { color: '#123456' } }]));
 const get = (blocks, type) => blocks.find(block => block.type === type);
 
 test('business templates are editable native blocks with truthful neutral defaults and a complete ordering', () => {
-    assert.deepEqual(LANDING_PAGE_TEMPLATES.map(template => template.id), ['single-product-cod-funnel','fashion-combo-pack','cosmetics-product','electronics-product','multi-product-offer-page']);
+    assert.deepEqual(LANDING_PAGE_TEMPLATES.map(template => template.id), ['single-product-cod-funnel','fashion-combo-pack','cosmetics-product','electronics-product','multi-product-offer-page','food-product','home-furniture','quick-order','product-story']);
     const sets = LANDING_PAGE_TEMPLATES.map(template => template.buildBlocks(definitions, { productId: 4, productTitle: 'Actual Product', imageUrl: '/media/product.jpg', businessName: 'Real Shop', phone: '01700000000', email: 'hello@example.com' }));
     const ids = sets.flat().map(block => block.id); assert.equal(new Set(ids).size, ids.length);
     for (const [i, blocks] of sets.entries()) {
         const template = LANDING_PAGE_TEMPLATES[i]; assert.ok(blocks.every(block => types.includes(block.type))); assert.equal(blocks.length, template.sections.length);
         assert.equal(get(blocks, 'HeroBlock').props.ctaTarget, '#cod-checkout');
         assert.equal(get(blocks, 'BusinessContactBlock').props.businessName, 'Real Shop'); assert.equal(get(blocks, 'FooterBlock').props.phone, '01700000000');
-        assert.ok(blocks.indexOf(get(blocks, 'CodCheckoutBlock')) > blocks.indexOf(get(blocks, 'DeliveryPaymentBlock')));
+        if (template.id !== 'quick-order') assert.ok(blocks.indexOf(get(blocks, 'CodCheckoutBlock')) > blocks.indexOf(get(blocks, 'DeliveryPaymentBlock')));
         assert.equal(get(blocks, 'CodCheckoutBlock').props.showTrustBadges, false);
         assert.ok(!blocks.some(block => ['ReviewsBlock','TestimonialBlock','GuaranteeBannerBlock','CountdownTimerBlock','StatsCounterBlock'].includes(block.type)));
         const text = JSON.stringify(blocks); assert.doesNotMatch(text, /100% authentic|ওয়ারেন্টি|ফ্রি ডেলিভারি|২৪–৭২|সীমিত সময়|satisfied customers/i);
         if (template.usesSelectedProduct) {
             assert.equal(get(blocks, 'HeroBlock').props.headline, 'Actual Product'); assert.equal(get(blocks, 'HeroBlock').props.imageUrl, '/media/product.jpg');
             assert.deepEqual(get(blocks, 'ProductSelectorBlock').props.productIds, [4]); assert.deepEqual(get(blocks, 'CodCheckoutBlock').props.productIds, [4]);
-            assert.equal(get(blocks, 'ImageGalleryBlock').props.galleryImages[0].imageUrl, '/media/product.jpg');
+            if (template.id !== 'quick-order') assert.equal(get(blocks, 'ImageGalleryBlock').props.galleryImages[0].imageUrl, '/media/product.jpg');
         } else { assert.equal(get(blocks, 'ProductsBlock').props.source, 'all'); assert.equal(get(blocks, 'CodCheckoutBlock').props.usePredefinedProducts, false); assert.equal(get(blocks, 'HeroBlock').props.imageUrl, ''); }
     }
     assert.ok(get(sets[1], 'SizeGuideBlock')); assert.equal(get(sets[2], 'ProductSpecificationsBlock').props.specRows[0].label, 'উপাদান'); assert.equal(get(sets[3], 'ProductSpecificationsBlock').props.specRows[0].label, 'মডেল');
+    assert.equal(get(sets[5], 'ProductSpecificationsBlock').props.specRows[1].label, 'ওজন'); assert.ok(sets[7].indexOf(get(sets[7], 'CodCheckoutBlock')) === 2);
+    const story = LANDING_PAGE_TEMPLATES[8].buildBlocks(definitions, 4); assert.equal(buildPublishChecklist({ version: 1, blocks: story }, [], true).filter(issue => /sample text|নমুনা/.test(issue.message)).length, 2);
     sets[0][0].props.nestedDefault.values[0] = 'changed'; assert.equal(sets[1][0].props.nestedDefault.values[0], 'independent'); assert.equal(definitions.HeroBlock.defaultProps.nestedDefault.values[0], 'independent');
 });
 
@@ -51,7 +53,7 @@ test('empty setup is explicit, images are safe and warnings identify unfinished 
 
 test('selector shows real variant price and does not invent discount or trust claims', async () => {
     const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'https://example.test' }); Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, IS_REACT_ACT_ENVIRONMENT: true });
-    const product = { id: 3, title: 'Real item', regular_price: '500', sale_price: '300', variants: [{ id: 9, name: 'Standard', regular_price: '450', sale_price: null, images: [] }], images: [] };
+    const product = { id: 3, title: 'Real item', has_variants: true, regular_price: '500', sale_price: '300', variants: [{ id: 9, name: 'Standard', regular_price: '450', sale_price: null, images: [] }], images: [] };
     useBuilderStore.getState().setAvailableProducts([product]);
     const { createRoot } = await import('react-dom/client'); const root = createRoot(document.getElementById('root'));
     try {

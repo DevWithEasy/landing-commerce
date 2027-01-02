@@ -6,8 +6,11 @@ namespace App\Modules\PageBuilder\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Support\ProductPricing;
+use App\Modules\PageBuilder\Actions\RecordLandingPageVisitAction;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Services\BlockRendererService;
+use App\Modules\PageBuilder\Services\LandingPageExperiment;
 use App\Modules\PageBuilder\Services\PrimaryProductFromAst;
 use App\Modules\Settings\Actions\ApplyIndustryThemePresetAction;
 use App\Modules\Settings\Actions\UndoIndustryThemePresetAction;
@@ -67,13 +70,18 @@ class PublicLandingPageController extends Controller
             ->with(['product.variants.images', 'product.images', 'product.primaryImage', 'publishedRevision']);
 
         if (! $isPreview) {
-            $query->where('status', 'published');
+            $query->live();
         }
 
         $landingPage = $query->first();
 
         if (! $landingPage) {
             abort(404, 'Landing page not found or unpublished.');
+        }
+
+        $variant = '';
+        if (! $isPreview) {
+            [$landingPage, $variant] = app(LandingPageExperiment::class)->choose($landingPage, $request);
         }
 
         // 3. Resolve revision AST (prefer latest revision in preview mode)
@@ -104,49 +112,92 @@ class PublicLandingPageController extends Controller
             'landingPage' => $landingPage,
             'product' => $linkedProducts->first() ?? $landingPage->product,
             'products' => $linkedProducts,
+            'isPreview' => $isPreview,
         ];
 
         // A previously published revision without an explicit color used the store CTA as a
-        // fallback. Presets must not silently recolor those existing campaign revisions.
-        $astPrimary = $ast['settings']['primaryColor'] ?? null;
-        if (! is_string($astPrimary) || preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i', trim($astPrimary)) !== 1) {
-            $undoRaw = app(SettingsService::class)->get(UndoIndustryThemePresetAction::CAMPAIGN_UNDO_FALLBACK_KEY);
+        // fallback. Presets must not silently recolor existing *live* campaign revisions,
+        // while Admin Preview (?preview=1) always mirrors the live Builder Canvas tokens.
+        $settingsService = app(SettingsService::class);
+        $astPrimary = $settingsService->resolveExplicitAstPrimaryColor(
+            is_array($ast['settings'] ?? null) ? $ast['settings'] : []
+        );
+        $legacyFont = null;
+        if (! $isPreview) {
+            $undoRaw = $settingsService->get(UndoIndustryThemePresetAction::CAMPAIGN_UNDO_FALLBACK_KEY);
             $undoRanges = is_string($undoRaw) ? json_decode($undoRaw, true) : null;
             if (is_array($undoRanges) && array_is_list($undoRanges)) {
                 foreach ($undoRanges as $range) {
                     if (is_array($range) && is_int($range['from'] ?? null) && is_int($range['until'] ?? null) && $revision->id >= $range['from'] && $revision->id <= $range['until'] && is_string($range['color'] ?? null) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i', $range['color'])) {
-                        $context['themePrimaryColor'] = strtolower($range['color']);
+                        if ($astPrimary === null) {
+                            $context['themePrimaryColor'] = strtolower($range['color']);
+                        }
+                        if (is_string($range['font'] ?? null) && trim($range['font']) !== '') {
+                            $legacyFont = trim($range['font']);
+                        }
                         break;
                     }
                 }
             }
-            $raw = app(SettingsService::class)->get(ApplyIndustryThemePresetAction::LEGACY_CAMPAIGN_KEY);
+            $raw = $settingsService->get(ApplyIndustryThemePresetAction::LEGACY_CAMPAIGN_KEY);
             $history = is_string($raw) ? json_decode($raw, true) : null;
-            if (! isset($context['themePrimaryColor']) && is_array($history) && array_is_list($history)) {
+            if (is_array($history) && array_is_list($history)) {
                 foreach ($history as $entry) {
                     if (is_array($entry) && is_int($entry['until'] ?? null) && $revision->id <= $entry['until'] && is_string($entry['color'] ?? null) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i', $entry['color'])) {
-                        $context['themePrimaryColor'] = strtolower($entry['color']);
+                        if (! isset($context['themePrimaryColor']) && $astPrimary === null) {
+                            $context['themePrimaryColor'] = strtolower($entry['color']);
+                        }
+                        if ($legacyFont === null && is_string($entry['font'] ?? null) && trim($entry['font']) !== '') {
+                            $legacyFont = trim($entry['font']);
+                        }
                         break;
                     }
                 }
             }
         }
 
+        if (! isset($context['themePrimaryColor']) && $astPrimary === null) {
+            $context['themePrimaryColor'] = $settingsService->resolveBuilderPrimaryColor();
+        }
+
         $renderedBlocksHtml = $renderer->renderAst($ast, $context);
         $settings = $ast['settings'] ?? [];
         $metaSeo = $landingPage->meta_seo ?? [];
 
+        // Universal `--lc-*` theme tokens for the published page shell. Only the
+        // page-stable primary pair crosses into the shell: legacy campaign colors
+        // win over the AST value so preset recoloring stays isolated. The remaining
+        // tokens are composed in `show.blade.php` from the revision's own AST
+        // settings with this shell's historical literal fallbacks, keeping published
+        // campaigns visually immune to global theme/preset changes
+        // (IndustryThemePresetActionsTest).
+        $tokenPrimary = is_string($context['themePrimaryColor'] ?? null)
+            ? $context['themePrimaryColor']
+            : (is_string($astPrimary) ? $astPrimary : null);
+        $resolvedTokens = app(SettingsService::class)->resolveBuilderThemeTokens($tokenPrimary);
+        $bodyFont = $legacyFont ?? $resolvedTokens['bodyFont'];
+        $themeTokens = [
+            'primaryColor' => $resolvedTokens['primaryColor'],
+            'primarySoft' => $resolvedTokens['primarySoft'],
+            'headingFont' => $bodyFont,
+            'bodyFont' => $bodyFont,
+        ];
+
         $trackingService = app(TrackingService::class);
         $resolvedTracking = $trackingService->getResolvedSettings($landingPage);
 
+        // Checkout and Purchase report variant ids, so the view must use the same id to be matched.
+        $contextVariant = $landingPage->product?->variants->first();
+        $contextPrice = $landingPage->product ? ProductPricing::resolve($landingPage->product, $contextVariant) : null;
         $contextProduct = $landingPage->product ? [
-            'id' => $landingPage->product->id,
+            'id' => $contextVariant->id ?? $landingPage->product->id,
             'title' => $landingPage->product->title,
-            'regular_price' => $landingPage->product->regular_price,
-            'sale_price' => $landingPage->product->sale_price,
+            'regular_price' => $contextPrice['regular'],
+            'sale_price' => $contextPrice['sale'],
         ] : null;
 
-        $trackingHead = $trackingService->renderHeadScripts($resolvedTracking, [
+        // Staff previews must never count as visits, even when the page is live.
+        $trackingHead = $isPreview ? '' : $trackingService->renderHeadScripts($resolvedTracking, [
             'event' => 'ViewContent',
             'product' => $contextProduct,
             'landingPage' => [
@@ -155,17 +206,23 @@ class PublicLandingPageController extends Controller
             ],
         ]);
 
-        $trackingBody = $trackingService->renderBodyScripts($resolvedTracking);
+        $trackingBody = $isPreview ? '' : $trackingService->renderBodyScripts($resolvedTracking);
+
+        if (! $isPreview) {
+            app(RecordLandingPageVisitAction::class)->execute($landingPage, $request, $variant);
+        }
 
         return view('landing-page.show', [
             'landingPage' => $landingPage,
             'revision' => $revision,
             'renderedBlocksHtml' => $renderedBlocksHtml,
             'settings' => $settings,
+            'themeTokens' => $themeTokens,
             'metaSeo' => $metaSeo,
             'trackingHead' => $trackingHead,
             'trackingBody' => $trackingBody,
             'isPreview' => $isPreview,
+            'storeName' => (string) $settingsService->get('store.name', config('app.name', 'Landing Commerce')),
         ]);
     }
 }

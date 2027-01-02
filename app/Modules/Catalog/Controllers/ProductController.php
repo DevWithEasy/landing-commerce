@@ -16,6 +16,7 @@ use App\Modules\Catalog\Requests\UpdateProductRequest;
 use App\Modules\Catalog\Services\VariantMatrixGenerator;
 use App\Modules\Media\Services\MediaLibraryService;
 use App\Modules\Media\Services\MediaUploadService;
+use App\Modules\Orders\Models\OrderItem;
 use App\Support\AdminValidationLanguage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -257,6 +258,11 @@ class ProductController extends Controller
             }
         }
 
+        // Deleting a variant only detaches its images, so remember them to clean them up afterwards.
+        $removedVariantImageIds = ProductImage::where('product_id', $product->id)
+            ->whereIn('variant_id', $validated['removed_variant_ids'] ?? [])
+            ->pluck('id');
+
         $product = $updateProductAction->execute($product, $validated);
 
         // 1. Process Updated Single Featured Product Image (Upload or Library Pick)
@@ -332,10 +338,12 @@ class ProductController extends Controller
         }
 
         // Process any removed variant images
-        if ($request->filled('remove_variant_images')) {
-            $removeVariantIds = (array) $request->input('remove_variant_images');
+        if ($request->filled('remove_variant_images') || $removedVariantImageIds->isNotEmpty()) {
+            $removeVariantIds = (array) $request->input('remove_variant_images', []);
             $imagesToDelete = ProductImage::where('product_id', $product->id)
-                ->whereIn('variant_id', $removeVariantIds)
+                ->where(fn ($query) => $query
+                    ->whereIn('variant_id', $removeVariantIds)
+                    ->orWhereIn('id', $removedVariantImageIds))
                 ->get();
 
             foreach ($imagesToDelete as $oldImg) {
@@ -490,6 +498,18 @@ class ProductController extends Controller
         Gate::authorize('delete', $product);
 
         $productTitle = $product->title;
+
+        // Past orders still need this product, so take it off sale instead of deleting it.
+        if (OrderItem::where('product_id', $product->id)->exists()) {
+            $product->update(['status' => 'archived']);
+
+            return redirect()
+                ->route('admin.products.index')
+                ->with('success', $this->usesBengaliAdminLanguage(request())
+                    ? "'{$productTitle}' পণ্যে আগে অর্ডার হয়েছে, তাই মুছে না ফেলে আর্কাইভ করা হয়েছে। এটি আর বিক্রি হবে না।"
+                    : "Product '{$productTitle}' has orders, so it was archived instead of deleted. It is no longer for sale.");
+        }
+
         $product->load('images');
 
         $candidatePaths = [];

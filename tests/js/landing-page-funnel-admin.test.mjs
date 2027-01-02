@@ -30,6 +30,7 @@ test('bilingual funnel editor saves selections, preserves changes on language sw
   const trigger=button('Funnel / Checkout');trigger.focus();await click(trigger);assert.ok(document.querySelector('[role=dialog]'));
   assert.equal(summary('Shipping').parentElement.open,true);assert.equal(summary('Payment').parentElement.open,false);
   await change(field('Shipping mode'),'custom_methods');await click([...document.querySelectorAll('label')].find(el=>el.textContent.includes('Courier')).querySelector('input'));
+  await change(field('Customer selection mode'),'multiple');await change(field('Checkout product source'),'widgets');
   await click(summary('Payment'));await change(field('Payment mode'),'custom_methods');await click([...document.querySelectorAll('label')].find(el=>el.textContent.trim()==='Cash').querySelector('input'));
   await click(summary('Order Bump'));await click([...document.querySelectorAll('label')].find(el=>el.textContent.includes('Enable order bump')).querySelector('input'));
   await click([...document.querySelectorAll('label')].find(el=>el.textContent.includes('Filter')).querySelector('input'));
@@ -37,7 +38,7 @@ test('bilingual funnel editor saves selections, preserves changes on language sw
   await change(field('Product'),'1');await change(field('Variant'),'9');await change(field('Offer Price (optional)'),'45.25');await change(field('Headline'),'Custom offer');
   await language('bn');assert.ok(document.querySelector('[role=dialog]'));assert.equal(field('শিরোনাম').value,'Custom offer');assert.match(document.body.textContent,/সংযুক্ত পণ্যসমূহ \(2\)/);
   await language('en');await click(button('Save settings'));
-  assert.equal(requests[0][0],'/admin/landing-pages/7/funnel');assert.equal(requests[0][1].product_id,1);assert.deepEqual(requests[0][1].product_ids,[1,2]);assert.deepEqual(requests[0][1].shipping_method_ids,[5]);assert.deepEqual(requests[0][1].payment_method_codes,['cod']);assert.equal(requests[0][1].order_bump.offer_price,'45.25');
+  assert.equal(requests[0][0],'/admin/landing-pages/7/funnel');assert.equal(requests[0][1].product_id,1);assert.deepEqual(requests[0][1].product_ids,[1,2]);assert.equal(requests[0][1].product_selection_mode,'multiple');assert.equal(requests[0][1].checkout_product_source,'widgets');assert.deepEqual(requests[0][1].shipping_method_ids,[5]);assert.deepEqual(requests[0][1].payment_method_codes,['cod']);assert.equal(requests[0][1].order_bump.offer_price,'45.25');
   await act(async()=>{requests[0][2].onError({'order_bump.offer_price':'Price is invalid'});requests[0][2].onFinish();});assert.match(document.querySelector('[role=alert]').textContent,/Price is invalid/);assert.equal(field('Headline').value,'Custom offer');
   await act(async()=>document.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Escape',bubbles:true})));assert.equal(document.querySelector('[role=dialog]'),null);assert.equal(document.activeElement,trigger);
  } finally {await act(async()=>root.unmount());dom.window.close();}

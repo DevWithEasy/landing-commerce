@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StorefrontLayout } from '@/Layouts/StorefrontLayout';
+import { couponDiscount, type CouponTerms } from '@/Shared/coupon';
 import { useStorefrontLanguage } from '@/Shared/i18n/storefrontLanguage';
 import { SafeImage } from '@/Shared/SafeImage';
 import { trackAddPaymentInfo, trackInitiateCheckout } from '@/Shared/Tracking';
@@ -61,6 +62,7 @@ export default function CheckoutShow({
     policyLinks,
     checkoutFields = [],
     checkoutFormToken,
+    hasCoupons = false,
     storefrontProductCheckoutConfigured, storefrontProductCheckout,
 }: CheckoutShowProps) {
     const { t } = useStorefrontLanguage();
@@ -134,7 +136,7 @@ export default function CheckoutShow({
     }, [shippingMethods, selectedShippingMethodId]);
 
     const hasFreeShipping = isCartMode
-        ? Boolean(cart?.has_free_shipping || cart?.items?.some((item) => item.is_free_shipping))
+        ? Boolean(cart?.has_free_shipping)
         : Boolean(product?.is_free_shipping);
 
     // The selected method's rate is authoritative for display; the server
@@ -192,9 +194,39 @@ export default function CheckoutShow({
         return unitPrice * quantity;
     }, [isCartMode, cart, unitPrice, quantity]);
 
+    const [couponInput, setCouponInput] = useState('');
+    const [coupon, setCoupon] = useState<CouponTerms | null>(null);
+    const [couponError, setCouponError] = useState('');
+    const [isCheckingCoupon, setIsCheckingCoupon] = useState(false);
+    const discount = couponDiscount(coupon, subtotal);
+
     const grandTotal = useMemo(() => {
-        return subtotal + shippingFee;
-    }, [subtotal, shippingFee]);
+        return subtotal - discount + shippingFee;
+    }, [subtotal, discount, shippingFee]);
+
+    const applyCoupon = async () => {
+        if (couponInput.trim() === '' || isCheckingCoupon) return;
+        setIsCheckingCoupon(true);
+        setCouponError('');
+        try {
+            const response = await fetch('/checkout/coupon', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '',
+                },
+                body: JSON.stringify({ coupon_code: couponInput, checkout_form: checkoutFormToken }),
+            });
+            const data = (await response.json()) as { coupon?: CouponTerms; message?: string };
+            setCoupon(response.ok && data.coupon ? data.coupon : null);
+            if (!response.ok) setCouponError(response.status === 429 ? t('Too many tries. Please wait a minute.', 'অনেকবার চেষ্টা হয়েছে। এক মিনিট পরে আবার দেখুন।') : data.message ?? '');
+        } catch {
+            setCouponError(t('Could not check the coupon. Please try again.', 'কুপন যাচাই করা যায়নি। আবার চেষ্টা করুন।'));
+        } finally {
+            setIsCheckingCoupon(false);
+        }
+    };
 
     // Track InitiateCheckout on page view
     useEffect(() => {
@@ -327,6 +359,7 @@ export default function CheckoutShow({
             payment_method: selectedPaymentMethod,
             payment_transaction_id: transactionId || undefined,
             idempotency_key: idempotencyKey,
+            coupon_code: coupon?.code,
             draft_token: draftToken,
             items: isCartMode && cart
                 ? cart.items.map((i) => ({
@@ -418,6 +451,91 @@ export default function CheckoutShow({
         }
     };
 
+    const orderSubmitSection = (
+        <div className={isExpress ? 'pt-4 border-t border-stone-100 flex flex-col gap-4' : 'mt-5 pt-4 border-t border-stone-100 flex flex-col gap-3.5'}>
+            <label className="flex items-start gap-2.5 text-xs text-gray-600 cursor-pointer leading-relaxed">
+                <input
+                    type="checkbox"
+                    checked={agreedTerms}
+                    onChange={(e) => setAgreedTerms(e.target.checked)}
+                    className="mt-0.5 rounded border-stone-300 text-brand focus:ring-brand accent-brand shrink-0"
+                />
+                <span>
+                    I agree to the{' '}
+                    {policyLinks?.terms_url !== null ? (
+                        <Link href={policyLinks?.terms_url || '/pages/terms'} className="text-heading font-semibold underline">
+                            Terms &amp; Conditions
+                        </Link>
+                    ) : (
+                        <span className="text-heading font-semibold">Terms &amp; Conditions</span>
+                    )}{' '}
+                    and{' '}
+                    {policyLinks?.privacy_url !== null ? (
+                        <Link href={policyLinks?.privacy_url || '/pages/privacy-policy'} className="text-heading font-semibold underline">
+                            Privacy Policy
+                        </Link>
+                    ) : (
+                        <span className="text-heading font-semibold">Privacy Policy</span>
+                    )}
+                    .
+                </span>
+            </label>
+
+            <button
+                type="submit"
+                style={custom ? {backgroundColor:safeStorefrontColor(custom.submit_button_bg, '#f96d16'),color:safeStorefrontColor(custom.submit_button_text, '#ffffff')} : undefined}
+                disabled={isSubmitting || activePaymentMethods.length === 0 || !agreedTerms}
+                className="w-full inline-flex items-center justify-center gap-2 h-11 px-6 bg-cta hover:bg-cta-hover text-cta-text font-semibold text-sm rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+                {isSubmitting ? (
+                    <>
+                        <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                        <span>{t('Processing...', 'অর্ডার জমা হচ্ছে...')}</span>
+                    </>
+                ) : (
+                    <>
+                        <span>{custom?.submit_button_label || t('Place Order')} ({formatBdt(grandTotal)})</span>
+                        <ArrowRight className="w-4 h-4" />
+                    </>
+                )}
+            </button>
+        </div>
+    );
+
+    const trustCardSection = (custom?.show_trust_note ?? true) ? (
+        <div data-checkout-trust-card className="bg-soft border border-line rounded-2xl p-5 space-y-3.5">
+            {custom?.trust_note_text && <p className="text-xs text-gray-700">{custom.trust_note_text}</p>}
+            <div className="flex items-start gap-3">
+                <Truck className="w-5 h-5 text-heading shrink-0 mt-0.5" />
+                <div>
+                    <p className="text-xs font-bold text-gray-900">Fast Delivery</p>
+                    <p className="text-[11px] text-gray-600">
+                        Estimated: {deliveryTime}
+                    </p>
+                </div>
+            </div>
+            <div className="flex items-start gap-3">
+                <RefreshCw className="w-5 h-5 text-heading shrink-0 mt-0.5" />
+                <div>
+                    <p className="text-xs font-bold text-gray-900">Easy Return</p>
+                    <p className="text-[11px] text-gray-600">
+                        7 days hassle-free return
+                    </p>
+                </div>
+            </div>
+            <div className="flex items-start gap-3">
+                <ShieldCheck className="w-5 h-5 text-heading shrink-0 mt-0.5" />
+                <div>
+                    <p className="text-xs font-bold text-gray-900">Secure Payment</p>
+                    <p className="text-[11px] text-gray-600 flex items-center gap-1">
+                        <Lock className="w-3 h-3 text-heading" />
+                        <span>100% secure &amp; multiple payment options</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    ) : null;
+
     return (
         <StorefrontLayout theme={theme} categories={categories} hideMobileBottomBar>
             <Head>
@@ -425,8 +543,8 @@ export default function CheckoutShow({
                 <meta name="robots" content="noindex, nofollow" />
             </Head>
 
-            <div className="bg-page py-8 px-4 sm:px-6 lg:px-8">
-                <div data-checkout-layout={checkoutLayout} className={isExpress ? 'max-w-2xl mx-auto' : isCompact ? 'max-w-5xl mx-auto bg-surface/80 sm:rounded-2xl sm:border sm:border-line sm:p-6 shadow-xs' : 'max-w-7xl mx-auto'}>
+            <div className="bg-page py-8">
+                <div data-checkout-layout={checkoutLayout} className={isExpress ? 'max-w-2xl mx-auto px-4' : isCompact ? 'max-w-5xl mx-auto px-4 bg-surface/80 sm:rounded-2xl sm:border sm:border-line sm:p-6 shadow-xs' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'}>
                 {/* Top Header & 3-Step Progress Stepper */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-7">
                     <div>
@@ -489,10 +607,10 @@ export default function CheckoutShow({
                     </div>
                 )}
 
-                <div className={isExpress ? 'flex flex-col gap-4' : `grid grid-cols-1 lg:grid-cols-12 items-start ${isCompact ? 'gap-4' : 'gap-7'}`}>
-                    {/* Shared checkout form and submit logic for all layouts */}
-                    <div className={`${isExpress ? 'w-full order-2' : isCompact ? 'lg:col-span-7' : 'lg:col-span-8'} bg-surface rounded-xl border border-line/80 ${isCompact ? 'p-4 sm:p-5' : 'p-6 sm:p-8'}`}>
-                        <form onSubmit={handleSubmit} className={isCompact ? 'space-y-5' : 'space-y-7'}>
+                <form onSubmit={handleSubmit}>
+                    <div className={isExpress ? 'flex flex-col gap-4' : `grid grid-cols-1 lg:grid-cols-12 items-start ${isCompact ? 'gap-4' : 'gap-7'}`}>
+                        {/* Left Column: Customer Info, Delivery Method & Payment Method */}
+                        <div className={`${isExpress ? 'w-full order-2' : isCompact ? 'lg:col-span-7' : 'lg:col-span-8'} bg-surface rounded-xl border border-line/80 ${isCompact ? 'p-4 sm:p-5 space-y-5' : 'p-6 sm:p-8 space-y-7'}`}>
                             {/* Invisible Honeypot Field */}
                             <input
                                 type="text"
@@ -551,7 +669,7 @@ export default function CheckoutShow({
                                     </div>
 
                                     {hasFreeShipping ? (
-                                        <div className="p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50/60 flex items-center justify-between gap-3">
+                                        <div className="p-4 rounded-xl border border-emerald-500 bg-emerald-50/60 flex items-center justify-between gap-3">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
                                                     <Check className="w-3.5 h-3.5" />
@@ -589,7 +707,7 @@ export default function CheckoutShow({
                                                     }}
                                                     className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-center justify-between gap-3 focus:outline-none focus:ring-2 focus:ring-brand/40 ${
                                                         isSelected
-                                                            ? 'border-brand bg-soft ring-1 ring-brand'
+                                                            ? 'border-brand bg-soft'
                                                             : 'border-line hover:border-stone-300 bg-surface'
                                                     }`}
                                                 >
@@ -660,7 +778,7 @@ export default function CheckoutShow({
                                                 }}
                                                 className={`p-3.5 rounded-xl border cursor-pointer transition-all flex items-start gap-2.5 focus:outline-none focus:ring-2 focus:ring-brand/40 ${
                                                     isSelected
-                                                        ? 'border-brand bg-soft ring-1 ring-brand'
+                                                        ? 'border-brand bg-soft'
                                                         : 'border-line hover:border-stone-300 bg-surface'
                                                 }`}
                                             >
@@ -745,60 +863,11 @@ export default function CheckoutShow({
                                 )}
                             </div>
 
-                            {/* Bottom Terms & Place Order Row */}
-                            <div className={isExpress ? 'pt-4 border-t border-stone-100 flex flex-col gap-4' : 'pt-4 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4'}>
-                                <label className="flex items-center gap-2.5 text-xs text-gray-600 cursor-pointer">
-                                    <input
-                                        type="checkbox"
-                                        checked={agreedTerms}
-                                        onChange={(e) => setAgreedTerms(e.target.checked)}
-                                        className="rounded border-stone-300 text-brand focus:ring-brand accent-brand"
-                                    />
-                                    <span>
-                                        I agree to the{' '}
-                                        {policyLinks?.terms_url !== null ? (
-                                            <Link href={policyLinks?.terms_url || '/pages/terms'} className="text-heading font-semibold underline">
-                                                Terms &amp; Conditions
-                                            </Link>
-                                        ) : (
-                                            <span className="text-heading font-semibold">Terms &amp; Conditions</span>
-                                        )}{' '}
-                                        and{' '}
-                                        {policyLinks?.privacy_url !== null ? (
-                                            <Link href={policyLinks?.privacy_url || '/pages/privacy-policy'} className="text-heading font-semibold underline">
-                                                Privacy Policy
-                                            </Link>
-                                        ) : (
-                                            <span className="text-heading font-semibold">Privacy Policy</span>
-                                        )}
-                                        .
-                                    </span>
-                                </label>
+                            {isExpress && orderSubmitSection}
+                        </div>
 
-                                <button
-                                    type="submit"
-                                    style={custom ? {backgroundColor:safeStorefrontColor(custom.submit_button_bg, '#f96d16'),color:safeStorefrontColor(custom.submit_button_text, '#ffffff')} : undefined}
-                                    disabled={isSubmitting || activePaymentMethods.length === 0 || !agreedTerms}
-                                    className={`inline-flex items-center justify-center gap-2 h-11 px-7 bg-cta hover:bg-cta-hover text-cta-text font-semibold text-sm rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0 ${isExpress ? 'w-full' : ''}`}
-                                >
-                                    {isSubmitting ? (
-                                        <>
-                                            <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                                            <span>{t('Processing...', 'অর্ডার জমা হচ্ছে...')}</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <span>{custom?.submit_button_label || t('Place Order')} ({formatBdt(grandTotal)})</span>
-                                            <ArrowRight className="w-4 h-4" />
-                                        </>
-                                    )}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-
-                    {/* Right Column: Order Summary & Trust Card (4 cols) */}
-                    <div className={`${isExpress ? 'w-full order-1' : isCompact ? 'lg:col-span-5 lg:sticky lg:top-4' : 'lg:col-span-4 lg:sticky lg:top-4'} space-y-5`}>
+                        {/* Right Column: Order Summary, Place Order Button & Return Policies */}
+                        <div data-checkout-summary-column className={`${isExpress ? 'w-full order-1' : isCompact ? 'lg:col-span-5 lg:sticky lg:top-32' : 'lg:col-span-4 lg:sticky lg:top-32'} space-y-5`}>
                         {/* One summary instance shared across all layouts */}
                         <SummaryContainer open={isExpress ? true : undefined} className={`bg-surface rounded-xl border border-line/80 ${isCompact ? 'p-4' : 'p-6'}`}>
                             {isExpress ? (
@@ -941,7 +1010,7 @@ export default function CheckoutShow({
                                                         >
                                                             <div className="truncate font-semibold">{v.name}</div>
                                                             <div className="text-[11px] text-gray-500 mt-0.5">
-                                                                {formatBdt(v.sale_price ?? v.regular_price)}
+                                                                {formatBdt(product ? resolveProductPrice(product, v).effective : v.regular_price)}
                                                             </div>
                                                         </button>
                                                     );
@@ -966,6 +1035,25 @@ export default function CheckoutShow({
                                         {shippingFee === 0 ? 'Free' : formatBdt(shippingFee)}
                                     </span>
                                 </div>
+                                {hasCoupons && (coupon ? (
+                                    <div className="flex items-start justify-between gap-3 text-emerald-700">
+                                        <span>
+                                            {t('Coupon', 'কুপন')} {coupon.code}{' '}
+                                            <button type="button" onClick={() => { setCoupon(null); setCouponInput(''); }} className="ml-1 text-xs font-medium text-gray-600 underline">{t('Remove', 'সরান')}</button>
+                                            {discount === 0 && <span className="block text-xs text-amber-700">{t('Order at least', 'কমপক্ষে')} {formatBdt(Number(coupon.min_subtotal))} {t('to use it', 'টাকার পণ্য নিলে ছাড় পাবেন')}</span>}
+                                        </span>
+                                        <span className="shrink-0 font-semibold">-{formatBdt(discount)}</span>
+                                    </div>
+                                ) : (
+                                    <div>
+                                        <label htmlFor="checkout-coupon" className="mb-1 block text-xs font-semibold text-gray-700">{t('Coupon code', 'কুপন কোড')}</label>
+                                        <div className="flex gap-2">
+                                            <input id="checkout-coupon" value={couponInput} maxLength={40} autoComplete="off" onChange={(e) => setCouponInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void applyCoupon(); } }} aria-describedby={couponError ? 'checkout-coupon-error' : undefined} className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-sm uppercase" />
+                                            <button type="button" disabled={isCheckingCoupon} onClick={() => void applyCoupon()} className="h-10 shrink-0 rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:bg-page disabled:opacity-60">{t('Apply', 'ব্যবহার করুন')}</button>
+                                        </div>
+                                        {couponError && <p id="checkout-coupon-error" role="alert" className="mt-1 text-xs text-rose-700">{couponError}</p>}
+                                    </div>
+                                ))}
                                 <div className="pt-3 border-t border-stone-100 flex justify-between items-baseline">
                                     <span className="text-sm sm:text-base font-bold text-gray-900">
                                         Total Payable
@@ -975,44 +1063,19 @@ export default function CheckoutShow({
                                     </span>
                                 </div>
                             </div>
+
+                            {!isExpress && orderSubmitSection}
                         </SummaryContainer>
 
-                        {/* Theme-tinted Trust Card */}
-                        {(custom?.show_trust_note ?? true) && (
-                        <div className="bg-soft border border-line rounded-2xl p-5 space-y-3.5">
-                            {custom?.trust_note_text && <p className="text-xs text-gray-700">{custom.trust_note_text}</p>}
-                            <div className="flex items-start gap-3">
-                                <Truck className="w-5 h-5 text-heading shrink-0 mt-0.5" />
-                                <div>
-                                    <p className="text-xs font-bold text-gray-900">Fast Delivery</p>
-                                    <p className="text-[11px] text-gray-600">
-                                        Estimated: {deliveryTime}
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="flex items-start gap-3">
-                                <RefreshCw className="w-5 h-5 text-heading shrink-0 mt-0.5" />
-                                <div>
-                                    <p className="text-xs font-bold text-gray-900">Easy Return</p>
-                                    <p className="text-[11px] text-gray-600">
-                                        7 days hassle-free return
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="flex items-start gap-3">
-                                <ShieldCheck className="w-5 h-5 text-heading shrink-0 mt-0.5" />
-                                <div>
-                                    <p className="text-xs font-bold text-gray-900">Secure Payment</p>
-                                    <p className="text-[11px] text-gray-600 flex items-center gap-1">
-                                        <Lock className="w-3 h-3 text-heading" />
-                                        <span>100% secure &amp; multiple payment options</span>
-                                    </p>
-                                </div>
-                            </div>
+                        {!isExpress && trustCardSection}
                         </div>
+                        {isExpress && trustCardSection && (
+                            <div className="w-full order-3">
+                                {trustCardSection}
+                            </div>
                         )}
                     </div>
-                </div>
+                </form>
                 </div>
             </div>
         </StorefrontLayout>

@@ -42,6 +42,10 @@
     $columns = $clampColumns($props['columns'] ?? 3, 3);
     $tabletColumns = $clampColumns($props['tabletColumns'] ?? min($columns, 2), min($columns, 2));
     $mobileColumns = $clampColumns($props['mobileColumns'] ?? 1, 1);
+    $rawTemplate = $safeCss($props['columnTemplate'] ?? '');
+    $desktopTemplate = ($rawTemplate !== null && preg_match('/^[0-9\s.%frpxminmax(),]+$/i', $rawTemplate))
+        ? $rawTemplate
+        : "repeat({$columns}, minmax(0, 1fr))";
 
     $columnGap = $safeCss($props['columnGap'] ?? '16px') ?: '16px';
     $rowGap = $safeCss($props['rowGap'] ?? '16px') ?: '16px';
@@ -67,7 +71,7 @@
 
     .{{ $scope }} {
         display: grid;
-        grid-template-columns: repeat({{ $columns }}, minmax(0, 1fr));
+        grid-template-columns: {{ $desktopTemplate }};
     }
 
     @container (max-width: 1024px) {

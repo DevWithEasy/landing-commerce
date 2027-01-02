@@ -46,7 +46,7 @@ class OrderPolicy
      */
     public function delete(User $user, Order $order): bool
     {
-        return $user->canManageOrders();
+        return $user->canManageOrderFinances();
     }
 
     /**
@@ -54,6 +54,14 @@ class OrderPolicy
      */
     public function deleteAny(User $user): bool
     {
-        return $user->canManageOrders();
+        return $user->canManageOrderFinances();
+    }
+
+    /**
+     * Determine whether the user can record whether an order has been paid.
+     */
+    public function updatePayment(User $user): bool
+    {
+        return $user->canManageOrderFinances();
     }
 }

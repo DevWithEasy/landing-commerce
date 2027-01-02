@@ -9,7 +9,7 @@
     $beforeLabel = trim((string) ($props['beforeLabel'] ?? 'আগে')) ?: 'আগে';
     $afterLabel = trim((string) ($props['afterLabel'] ?? 'পরে')) ?: 'পরে';
     $initialPos = min(90, max(10, (int) ($props['initialPosition'] ?? 50)));
-    $accentColor = $cleanCss($props['accentColor'] ?? null, '#16a34a');
+    $accentColor = $cleanCss($props['accentColor'] ?? null, 'var(--lc-primary, #16a34a)');
 
     $aspectRatio = $props['aspectRatio'] ?? '16:9';
     $aspectClass = match ($aspectRatio) {
@@ -41,8 +41,8 @@
             @if($afterImg !== '')
                 <img src="{{ $afterImg }}" alt="{{ $afterLabel }}" loading="lazy" draggable="false" class="absolute inset-0 w-full h-full object-cover" />
             @else
-                <div class="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-emerald-50 to-teal-100 text-emerald-900 font-bold text-lg">
-                    <span>{{ $afterLabel }}</span>
+                <div class="absolute inset-0 flex items-center justify-end pr-6 sm:pr-14 bg-gradient-to-br from-primary-50 to-primary-100 text-primary-900 font-bold text-sm sm:text-base">
+                    <span class="rounded-lg bg-white/80 px-3 py-1.5 shadow-xs">{{ $afterLabel }}</span>
                 </div>
             @endif
 
@@ -50,8 +50,8 @@
                 @if($beforeImg !== '')
                     <img src="{{ $beforeImg }}" alt="{{ $beforeLabel }}" loading="lazy" draggable="false" class="w-full h-full object-cover" />
                 @else
-                    <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-200 to-slate-300 text-slate-700 font-bold text-lg">
-                        <span>{{ $beforeLabel }}</span>
+                    <div class="w-full h-full flex items-center justify-start pl-6 sm:pl-14 bg-gradient-to-br from-slate-200 to-slate-300 text-slate-700 font-bold text-sm sm:text-base">
+                        <span class="rounded-lg bg-white/80 px-3 py-1.5 shadow-xs">{{ $beforeLabel }}</span>
                     </div>
                 @endif
             </div>

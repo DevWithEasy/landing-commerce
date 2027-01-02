@@ -100,12 +100,12 @@ export function CountdownTimerBlock({
         return () => clearInterval(timer);
     }, [calculateTimeRemaining, resolveEvergreenEnd, timerMode]);
 
-    const accentColor = props.accentColor || '#e11d48';
-    const sectionBgColor = props.sectionBgColor || '#fff1f2';
+    const accentColor = props.accentColor || 'var(--lc-primary, #e11d48)';
+    const sectionBgColor = props.sectionBgColor || 'var(--lc-primary-soft, #fff1f2)';
     const boxBgColor = props.boxBgColor || '#ffffff';
     const boxTextColor = props.boxTextColor || accentColor;
-    const labelColor = props.labelColor || '#9f1239';
-    const borderColor = props.borderColor || '#fecdd3';
+    const labelColor = props.labelColor || `color-mix(in srgb, ${accentColor} 35%, #0f172a)`;
+    const borderColor = props.borderColor || `color-mix(in srgb, ${accentColor} 26%, #ffffff)`;
 
     const inlineStyles: CSSProperties = {
         backgroundColor:
@@ -134,15 +134,17 @@ export function CountdownTimerBlock({
         return null;
     }
 
-    const daysLabel = props.daysLabel || 'Days';
-    const hoursLabel = props.hoursLabel || 'Hours';
-    const minutesLabel = props.minutesLabel || 'Minutes';
-    const secondsLabel = props.secondsLabel || 'Seconds';
+    const daysLabel = props.daysLabel || 'দিন';
+    const hoursLabel = props.hoursLabel || 'ঘণ্টা';
+    const minutesLabel = props.minutesLabel || 'মিনিট';
+    const secondsLabel = props.secondsLabel || 'সেকেন্ড';
+    const designVariant = (props.designVariant ?? '').trim();
+    const isVariantSpacing = designVariant === 'clean-pill' || designVariant === 'flip-cards' || designVariant === 'dark-urgency';
 
     return (
         <section
             style={inlineStyles}
-            className="lc-block-root w-full py-8 border-y transition-colors"
+            className="lc-block-root w-full py-8 transition-colors"
         >
             <div className="max-w-4xl mx-auto px-4 @min-[640px]:px-6 text-center">
                 {timeLeft.isExpired && !isEditor ? (
@@ -177,7 +179,7 @@ export function CountdownTimerBlock({
                             </p>
                         )}
 
-                        <div className="flex items-center justify-center space-x-2 @min-[640px]:space-x-4">
+                        <div className={`flex items-center justify-center ${isVariantSpacing ? 'gap-3 @min-[640px]:gap-5' : 'space-x-2 @min-[640px]:space-x-4'}`}>
                             {showDays && (
                                 <>
                                     <TimeBox
@@ -187,6 +189,7 @@ export function CountdownTimerBlock({
                                         boxTextColor={boxTextColor}
                                         labelColor={labelColor}
                                         borderColor={borderColor}
+                                        variant={designVariant}
                                     />
                                     <span
                                         className="text-2xl font-bold opacity-60"
@@ -203,6 +206,7 @@ export function CountdownTimerBlock({
                                 boxTextColor={boxTextColor}
                                 labelColor={labelColor}
                                 borderColor={borderColor}
+                                variant={designVariant}
                             />
                             <span
                                 className="text-2xl font-bold opacity-60"
@@ -217,6 +221,7 @@ export function CountdownTimerBlock({
                                 boxTextColor={boxTextColor}
                                 labelColor={labelColor}
                                 borderColor={borderColor}
+                                variant={designVariant}
                             />
                             <span
                                 className="text-2xl font-bold opacity-60"
@@ -231,6 +236,7 @@ export function CountdownTimerBlock({
                                 boxTextColor={boxTextColor}
                                 labelColor={labelColor}
                                 borderColor={borderColor}
+                                variant={designVariant}
                             />
                         </div>
                     </div>
@@ -247,6 +253,7 @@ function TimeBox({
     boxTextColor,
     labelColor,
     borderColor,
+    variant,
 }: {
     label: string;
     value: number;
@@ -254,17 +261,38 @@ function TimeBox({
     boxTextColor: string;
     labelColor: string;
     borderColor: string;
+    variant: string;
 }) {
+    const isPill = variant === 'clean-pill';
+    const isFlip = variant === 'flip-cards';
+    const isDark = variant === 'dark-urgency';
+
+    const boxStyle: CSSProperties = {
+        backgroundColor: boxBgColor,
+        color: boxTextColor,
+        borderColor,
+        ...(isPill || isFlip || isDark
+            ? {
+                  boxShadow: isFlip
+                      ? 'inset 0 2px 0 rgba(255, 255, 255, 0.3), inset 0 -2px 0 rgba(2, 6, 23, 0.15), 0 8px 18px rgba(2, 6, 23, 0.18)'
+                      : isDark
+                        ? `inset 0 2px 0 rgba(255, 255, 255, 0.16), 0 10px 22px -8px ${boxBgColor}`
+                        : 'inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 4px 10px rgba(2, 6, 23, 0.12)',
+              }
+            : {}),
+        ...(isDark
+            ? { backgroundImage: `linear-gradient(180deg, ${boxBgColor}, color-mix(in srgb, ${boxBgColor} 80%, black))` }
+            : {}),
+    };
+
     return (
         <div className="flex flex-col items-center">
             <div
                 data-lc-el="timebox"
-                style={{
-                    backgroundColor: boxBgColor,
-                    color: boxTextColor,
-                    borderColor,
-                }}
-                className="w-14 @min-[640px]:w-16 h-14 @min-[640px]:h-16 rounded-xl shadow-md border flex items-center justify-center font-extrabold text-2xl @min-[640px]:text-3xl font-mono tabular-nums"
+                style={boxStyle}
+                className={`w-14 @min-[640px]:w-16 h-14 @min-[640px]:h-16 border flex items-center justify-center font-extrabold text-2xl @min-[640px]:text-3xl font-mono tabular-nums ${
+                    isFlip ? 'rounded-lg' : 'rounded-xl'
+                } ${isPill ? 'rounded-2xl' : ''} ${isPill || isFlip || isDark ? '' : 'shadow-md'}`}
             >
                 {String(value).padStart(2, '0')}
             </div>

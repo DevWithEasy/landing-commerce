@@ -256,7 +256,7 @@ export function StorefrontLayout({
 
                         {headerConfig ? <Link href="/" className={`flex items-center gap-2 min-w-0 ${headerConfig.layout_preset === 'centered_logo' ? 'lg:shrink-0' : ''}`} aria-label={theme.store_name}>
                             {safeStorefrontImage(headerConfig.branding.logo_url || theme.logo_url) && <SafeImage src={safeStorefrontImage(headerConfig.branding.logo_url || theme.logo_url)} alt={theme.store_name} className={`w-auto shrink-0 object-contain ${headerConfig.branding.show_store_name ? 'max-w-[78px] sm:max-w-[140px]' : 'max-w-[120px] sm:max-w-[160px]'} ${headerConfig.branding.logo_size === 'sm' ? 'h-7' : headerConfig.branding.logo_size === 'lg' ? 'h-10 sm:h-12' : 'h-8 sm:h-9'}`} />}
-                            {(headerConfig.branding.show_store_name || !safeStorefrontImage(headerConfig.branding.logo_url || theme.logo_url)) && <span className={`truncate text-sm sm:text-lg font-serif font-bold ${headerConfig.layout_preset === 'centered_logo' ? 'lg:whitespace-nowrap' : ''}`}>{theme.store_name}</span>}
+                            {(headerConfig.branding.show_store_name || !safeStorefrontImage(headerConfig.branding.logo_url || theme.logo_url)) && <span className={`truncate text-base sm:text-xl font-serif font-bold tracking-tight ${headerConfig.layout_preset === 'centered_logo' ? 'lg:whitespace-nowrap' : ''}`}>{theme.store_name}</span>}
                         </Link> : <Link href="/" className="flex items-center gap-2 min-w-0">
                             <SafeImage
                                 src={theme.logo_url}
@@ -277,16 +277,16 @@ export function StorefrontLayout({
                         headerConfig.layout_preset === 'clean_single_row' ? (
                             <div className="hidden lg:block min-w-0"><CustomNavigation config={headerConfig} categories={resolvedCategories} useNavBg={false} /></div>
                         ) : headerConfig.layout_preset === 'centered_logo' && headerConfig.elements.show_search ? (
-                            <form onSubmit={handleSearchSubmit} className="hidden lg:block lg:col-start-1 lg:row-start-1 lg:justify-self-start relative w-56 xl:w-64">
+                            <form onSubmit={handleSearchSubmit} className="hidden lg:block lg:col-start-1 lg:row-start-1 lg:justify-self-start relative w-64 xl:w-80">
                                 <input
                                     type="text"
                                     aria-label={t('Search', 'পণ্য খুঁজুন')}
                                     placeholder={t('Search for products...')}
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full pl-9 pr-4 py-1.5 bg-page border border-line rounded-full text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand focus:bg-surface transition"
+                                    className="w-full h-10 pl-10 pr-4 bg-page border border-line rounded-full text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand focus:bg-surface transition"
                                 />
-                                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                                <Search className="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                             </form>
                         ) : null
                     ) : (
@@ -374,9 +374,9 @@ export function StorefrontLayout({
                                 placeholder={t('Search for products...')}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full pl-9 pr-4 py-1.5 bg-page border border-line rounded-full text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand focus:bg-surface transition"
+                                className="w-full h-10 pl-10 pr-4 bg-page border border-line rounded-full text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand focus:bg-surface transition"
                             />
-                            <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <Search className="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                         </form>
                         {/* Mobile Search Toggle */}
                         <button
@@ -648,7 +648,7 @@ export function StorefrontLayout({
                     </div>
                 </div>
 
-                {headerConfig && headerConfig.layout_preset !== 'clean_single_row' && <div className="hidden lg:block border-t" style={{ backgroundColor: safeStorefrontColor(headerConfig.colors.nav_bg_color, '#ffffff'), borderColor: safeStorefrontColor(headerConfig.colors.border_color, '#e7e5e4') }}><div className="max-w-7xl mx-auto px-6"><CustomNavigation config={headerConfig} categories={resolvedCategories} /></div></div>}
+                {headerConfig && headerConfig.layout_preset !== 'clean_single_row' && <div className="hidden lg:block border-t" style={{ backgroundColor: safeStorefrontColor(headerConfig.colors.nav_bg_color, '#ffffff'), borderColor: safeStorefrontColor(headerConfig.colors.border_color, '#e7e5e4') }}><div className="max-w-7xl mx-auto px-6 lg:px-8"><CustomNavigation config={headerConfig} categories={resolvedCategories} /></div></div>}
 
                 {/* Mobile Search Bar Dropdown */}
                 {isMobileSearchOpen && (!headerConfig || headerConfig.elements.show_search) && (
@@ -976,7 +976,7 @@ export function StorefrontLayout({
             <main className={`flex-1 ${hideMobileBottomBar || (headerConfig && !headerConfig.elements.show_mobile_bottom_bar) ? '' : 'pb-16 md:pb-0'}`}>{children}</main>
 
             {/* Sticky Mobile Bottom Navigation Bar */}
-            {!hideMobileBottomBar && (!headerConfig || headerConfig.elements.show_mobile_bottom_bar) && <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface border-t border-line py-2 px-3 shadow-xs">
+            {!hideMobileBottomBar && (!headerConfig || headerConfig.elements.show_mobile_bottom_bar) && <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface/95 backdrop-blur-md border-t border-line pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] px-2 shadow-[0_-8px_24px_-16px_rgb(0_0_0/0.35)]">
                 <div className="flex items-center justify-around text-center">
                     <Link
                         href="/"

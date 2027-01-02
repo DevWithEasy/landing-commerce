@@ -16,7 +16,7 @@ export function ImageGalleryBlock({ props, isEditor = false }: { props: ImageGal
     const fit = props.imageFit === 'contain' ? 'contain' : 'cover';
     return <section className="lc-block-root lc-gallery-root w-full">
         <style>{css}</style>
-        <div className="mx-auto max-w-7xl px-4 py-8">
+        <div className="mx-auto max-w-7xl px-4 py-8 @min-[640px]:px-6 @min-[1024px]:px-8 [.lc-container_&]:px-4 [.lc-grid_&]:px-4">
             {props.title && <h2 data-lc-el="title" className="text-2xl font-bold text-slate-900">{props.title}</h2>}
             {props.description && <p data-lc-el="description" className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-slate-600">{props.description}</p>}
             {images.length > 0 && <div className="lc-gallery-grid mt-5" style={{ '--gallery-mobile': mobile, '--gallery-tablet': tablet, '--gallery-desktop': desktop, '--gallery-gap': `${gap}px` } as CSSProperties}>
@@ -25,7 +25,18 @@ export function ImageGalleryBlock({ props, isEditor = false }: { props: ImageGal
                     {image.caption && <figcaption data-lc-el="caption" className="break-words pt-2 text-sm text-slate-600">{image.caption}</figcaption>}
                 </figure>)}
             </div>}
-            {isEditor && images.length === 0 && <p className="mt-5 text-sm text-slate-500">Content → Images থেকে ছবি যোগ করুন।</p>}
+            {isEditor && images.length === 0 && (
+                <div className="mt-5 space-y-3">
+                    <div className="lc-gallery-grid" style={{ '--gallery-mobile': mobile, '--gallery-tablet': tablet, '--gallery-desktop': desktop, '--gallery-gap': `${gap}px` } as CSSProperties}>
+                        {[1, 2, 3].map((slot) => (
+                            <div key={slot} className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-slate-400" style={{ aspectRatio: ratio }}>
+                                <span className="text-xs font-semibold text-slate-500">ছবি {slot}</span>
+                            </div>
+                        ))}
+                    </div>
+                    <p className="text-xs text-slate-500">Content → Images থেকে ছবি যোগ করুন।</p>
+                </div>
+            )}
         </div>
     </section>;
 }

@@ -49,7 +49,10 @@ class ProductPricing
             ];
         }
 
-        $resolvedSale = $variantSale ?? $productSale;
+        // The product sale price was set against the product's own regular price, so a variant may only
+        // inherit it when it sells at that same regular price (a 5 kg pack must not get the 1 kg offer).
+        $inheritsProductSale = abs($productRegular - $variantRegular) < 0.005;
+        $resolvedSale = $variantSale ?? ($inheritsProductSale ? $productSale : null);
         $validSale = ($resolvedSale !== null && $resolvedSale < $variantRegular) ? $resolvedSale : null;
 
         return [

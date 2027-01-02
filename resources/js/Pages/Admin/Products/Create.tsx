@@ -409,8 +409,8 @@ export default function Create({
                                 </span>
                                 <span className="text-xs text-gray-500">
                                     {bn
-                                        ? 'চালু করলে এই পণ্যটি কিনলে চেকআউটে ডেলিভারি চার্জ অটোমেটিক ৳0 (ফ্রি) হয়ে যাবে এবং অন্য ডেলিভারি অপশন লুকানো থাকবে।'
-                                        : 'When enabled, ordering this product automatically applies Free Delivery (৳0) and hides paid shipping options at checkout.'}
+                                        ? 'অর্ডারের সব পণ্যে এটি চালু থাকলে ডেলিভারি চার্জ ৳0 (ফ্রি) হবে। সাথে এটি বন্ধ থাকা কোনো পণ্য থাকলে সাধারণ ডেলিভারি চার্জ লাগবে।'
+                                        : 'Delivery is free (৳0) when every product in the order has this enabled. If the order also has a product without it, the normal delivery charge applies.'}
                                 </span>
                             </div>
                         </label>

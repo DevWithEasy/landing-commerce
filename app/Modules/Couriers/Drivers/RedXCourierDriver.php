@@ -115,7 +115,7 @@ class RedXCourierDriver implements CourierDriverInterface
             'delivery_area' => $deliveryArea,
             'customer_address' => $destinationAddress,
             'merchant_invoice_id' => $order->order_number,
-            'cash_collection_amount' => (float) $order->total,
+            'cash_collection_amount' => $order->amountToCollect($options),
             'parcel_weight' => (int) ($options['parcel_weight'] ?? 500),
             'instruction' => (string) ($order->notes ?? ''),
             'value' => (float) $order->total,

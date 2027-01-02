@@ -29,6 +29,8 @@ test('page settings language switching preserves chosen page styles and controls
         assert.equal(useBuilderStore.getState().ast.settings.fontFamily, "'Inter', sans-serif");
         await act(async () => setAdminLanguage('en'));
         assert.ok(document.querySelector('[aria-label="Background Color"]'));
+        await act(async () => btn('Theme DefaultInherits Store Appearance fontথিম ও কালার সেটিংস থেকে নির্বাচিত ফন্ট').click());
+        assert.equal(useBuilderStore.getState().ast.settings.fontFamily, '');
     } finally { await act(async () => { setAdminLanguage('en'); root.unmount(); }); dom.window.close(); }
 });
 

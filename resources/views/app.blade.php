@@ -21,23 +21,31 @@
         @php
             $isPublicRoute = ! request()->is('admin*') && ! request()->is('login*');
             $trackingService = app(\App\Modules\Tracking\Services\TrackingService::class);
-            $globalTracking = $isPublicRoute ? $trackingService->getResolvedSettings() : null;
+            $isThemePreview = request()->attributes->has('theme_preview');
+            $globalTracking = $isPublicRoute && ! $isThemePreview ? $trackingService->getResolvedSettings(request()->attributes->get('tracking_landing_page'), false) : null;
         @endphp
         @if($isPublicRoute && $globalTracking)
             {!! $trackingService->renderHeadScripts($globalTracking) !!}
         @endif
 
-        {{-- Admin-customized storefront colors (allowlisted keys, strict #RRGGBB values only) --}}
+        {{-- Admin-customized storefront typography & colors (allowlisted keys, sanitized CSS values only) --}}
         @php
+            $globalFontFamily = '';
             $storefrontColorCss = '';
-            if ($isPublicRoute) {
-                try {
-                    $storefrontColorCss = app(\App\Modules\Settings\Services\SettingsService::class)->renderStorefrontColorCss();
-                } catch (\Throwable) {
-                    $storefrontColorCss = '';
+            try {
+                $settingsService = app(\App\Modules\Settings\Services\SettingsService::class);
+                $globalFontFamily = $settingsService->resolveBuilderFontFamily();
+                if ($isPublicRoute) {
+                    $storefrontColorCss = $settingsService->renderStorefrontColorCss();
                 }
+            } catch (\Throwable) {
+                $globalFontFamily = '';
+                $storefrontColorCss = '';
             }
         @endphp
+        @if($globalFontFamily !== '')
+            <style id="theme-typography">:root{--font-sans:{!! $globalFontFamily !!};--font-serif:{!! $globalFontFamily !!};}</style>
+        @endif
         @if($storefrontColorCss !== '')
             <style id="storefront-colors">{!! $storefrontColorCss !!}</style>
         @endif

@@ -1,5 +1,6 @@
 import { editorFeedbackText, type EditorFeedback } from '@/Builder/editorFeedback';
 import { applyTemplateChoice } from '@/Builder/applyTemplate';
+import { followCheckoutThemeInAst } from '@/Builder/blocks/codCheckoutDesign';
 import { syncDefaultProductInBlockTree } from '@/Builder/blocks/commerceComboHelpers';
 import { sectionInsertionIndex } from '@/Builder/presets/sectionInsertion';
 import { dragPlacementFromEvent } from '@/Builder/dragPlacement';
@@ -19,44 +20,58 @@ import {
     type DragStartEvent,
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AiGenerateModal } from '@/Builder/components/AiGenerateModal';
+import { AiGenerateModal, type AiEditingTarget } from '@/Builder/components/AiGenerateModal';
 import { Canvas } from '@/Builder/components/Canvas';
 import { LeftSidebar } from '@/Builder/components/LeftSidebar';
 import { RevisionsDrawer } from '@/Builder/components/RevisionsDrawer';
 import { TemplatesModal } from '@/Builder/components/TemplatesModal';
+import { SaveSectionModal } from '@/Builder/components/SavedSections';
 import { TopBar } from '@/Builder/components/TopBar';
+import { copyBlock, pasteBlock } from '@/Builder/blockClipboard';
 import { PublishChecklist } from '@/Builder/components/PublishChecklist';
 import { buildPublishChecklist } from '@/Builder/publishChecklist';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { blockLabel } from '@/Builder/blockLabels';
 import {
+    cloneBlockWithFreshIds,
     findBlockInTree,
     findParentInTree,
     useBuilderStore,
 } from '@/Builder/stores/useBuilderStore';
 import type { Block, BlockType, BuilderEditorProps, LandingPageRevisionSummary } from '@/types';
 
+const AUTOSAVE_DELAY = 5000;
+const AUTOSAVE_RETRY_DELAY = 30000;
+const csrfToken = () => document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
+
 export default function Editor({
     landingPage,
-    initialAst,
+    initialAst: savedAst,
     blockDefinitions,
+    themeTokens,
     products,
     categories,
     ai = { configured: false, enabled: false, model: null },
 }: BuilderEditorProps) {
     const bn = useAdminLanguage() === 'bn';
+    // Older checkout blocks stored an earlier theme colour; let them follow the active one.
+    const initialAst = useMemo(() => followCheckoutThemeInAst(savedAst), [savedAst]);
     const {
         ast,
         setAst,
         setPageProductIds,
+        setFunnelSettings,
+        setThemePrimaryColor,
+        setThemeFontFamily,
         setAvailableProducts,
         setAvailableCategories,
         addBlock,
         addBlocks,
         replaceBlocks,
+        replaceTargetWithBlocks,
         moveBlock,
         undo,
         redo,
@@ -71,7 +86,13 @@ export default function Editor({
     const [pageState, setPageState] = useState(landingPage);
     const [savedSignature, setSavedSignature] = useState(() => JSON.stringify(initialAst));
     const [savedRevision, setSavedRevision] = useState<LandingPageRevisionSummary | null>(landingPage.revisions?.[0] ?? null);
+    const savedRevisionId = useRef(landingPage.revisions?.[0]?.id ?? 0);
     const saveGuard = useRef(false);
+    const manualSaveQueued = useRef(false);
+    const leaveWithoutSaving = useRef(false);
+    const [autosaveStatus, setAutosaveStatus] = useState<'idle' | 'saving' | 'failed'>('idle');
+    const [autosaveRetry, setAutosaveRetry] = useState(0);
+    const [autosaveBlocked, setAutosaveBlocked] = useState(false);
     const [checklistOpen, setChecklistOpen] = useState(false);
     const closeChecklist = useCallback(() => setChecklistOpen(false), []);
     const [publishing, setPublishing] = useState(false);
@@ -89,7 +110,12 @@ export default function Editor({
     const [isTemplatesOpen, setIsTemplatesOpen] = useState(false);
     const closeTemplates = useCallback(() => setIsTemplatesOpen(false), []);
     const [isAiOpen, setIsAiOpen] = useState(false);
+    const [aiEditingTarget, setAiEditingTarget] = useState<AiEditingTarget | null>(null);
     const operationError = useBuilderStore((state) => state.operationError);
+    const sectionToSaveId = useBuilderStore((state) => state.sectionToSave);
+    const setSectionToSave = useBuilderStore((state) => state.setSectionToSave);
+    const sectionToSave = sectionToSaveId ? findBlockInTree(ast.blocks, sectionToSaveId) : null;
+    const [savedSectionsVersion, setSavedSectionsVersion] = useState(0);
     const [targetContainerId, setTargetContainerId] = useState<string | null>(null);
     const [sectionAnchorId, setSectionAnchorId] = useState<string | null>(null);
     const [paletteRequest, setPaletteRequest] = useState(0);
@@ -166,6 +192,15 @@ export default function Editor({
     }, [linkedProductIds, setPageProductIds]);
 
     useEffect(() => {
+        setFunnelSettings(landingPage.funnel_settings ?? null);
+    }, [landingPage.funnel_settings, setFunnelSettings]);
+
+    useEffect(() => {
+        setThemePrimaryColor(themeTokens?.primaryColor ?? null);
+        setThemeFontFamily(themeTokens?.bodyFont ?? null);
+    }, [themeTokens?.primaryColor, themeTokens?.bodyFont, setThemePrimaryColor, setThemeFontFamily]);
+
+    useEffect(() => {
         setAvailableProducts(products as unknown as import('@/types').Product[]);
     }, [products, setAvailableProducts]);
 
@@ -173,29 +208,36 @@ export default function Editor({
         setAvailableCategories(categories ?? []);
     }, [categories, setAvailableCategories]);
 
-    // Handle saving current AST to backend revision endpoint
-    const handleSave = useCallback(async () => {
-        if (saveGuard.current || publishing) return;
+    // Save the canvas as a draft. Autosaves stay quiet and replace each other on the server.
+    const saveDraft = useCallback(async (autosave: boolean) => {
+        if (publishing) return;
+        if (saveGuard.current) {
+            // Never drop a Save click because an autosave happens to be running.
+            if (!autosave) manualSaveQueued.current = true;
+            return;
+        }
         saveGuard.current = true;
-        if (document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable) document.activeElement.blur();
+        if (!autosave && document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable) document.activeElement.blur();
         const savedAst = useBuilderStore.getState().ast;
-        setIsSaving(true);
-        setSaveSuccess(null);
+        if (autosave) {
+            setAutosaveStatus('saving');
+        } else {
+            setIsSaving(true);
+            setSaveSuccess(null);
+        }
         setSaveError(null);
+        let failed = true;
+        let offline = false;
 
         try {
-            const csrfToken =
-                (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ||
-                '';
-
             const response = await fetch(`/admin/landing-pages/${landingPage.id}/revisions`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     Accept: 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
+                    'X-CSRF-TOKEN': csrfToken(),
                 },
-                body: JSON.stringify({ ast: savedAst, base_revision_id: savedRevision?.id ?? 0 }),
+                body: JSON.stringify({ ast: savedAst, base_revision_id: savedRevisionId.current, ...(autosave ? { autosave: true } : {}) }),
             });
 
             const data = (await response.json()) as {
@@ -205,6 +247,7 @@ export default function Editor({
                 revision?: {
                     id: number;
                     revision_number: number;
+                    is_autosave?: boolean;
                     created_by: string | null;
                     created_at: string;
                 };
@@ -212,6 +255,10 @@ export default function Editor({
             };
 
             if (!response.ok) {
+                if ([401, 403, 409, 419].includes(response.status)) setAutosaveBlocked(true);
+                else if (response.status >= 500) offline = true;
+                // Half-finished input is normal while working, so only a real save explains it.
+                if (autosave && (response.status === 422 || response.status >= 500)) return;
                 if (data.errors) {
                     const firstMsg = Object.values(data.errors).flat()[0];
                     setSaveError(firstMsg ? { en: 'Could not save', bn: 'সংরক্ষণ করা যায়নি', detail: firstMsg } : { en: 'Could not save. Check the block information.', bn: 'সংরক্ষণ করা যায়নি। ব্লকের তথ্য যাচাই করুন।' });
@@ -221,21 +268,25 @@ export default function Editor({
                 return;
             }
 
+            failed = false;
+            setAutosaveBlocked(false);
             if (data.revision) {
                 const newRev: LandingPageRevisionSummary = {
                     id: data.revision.id,
                     landing_page_id: landingPage.id,
                     revision_number: data.revision.revision_number,
+                    is_autosave: autosave,
                     ast_content: savedAst,
                     created_by: data.revision.created_by,
                     created_at: data.revision.created_at || new Date().toISOString(),
                 };
+                savedRevisionId.current = newRev.id;
                 setSavedRevision(newRev);
                 setSavedSignature(JSON.stringify(savedAst));
-                setPageState(current => ({ ...current, revisions: [newRev, ...(current.revisions || [])] }));
+                setPageState(current => ({ ...current, revisions: [newRev, ...(current.revisions || []).filter((rev, index) => !(index === 0 && rev.is_autosave && rev.id !== current.published_revision_id))] }));
             }
 
-            setSaveSuccess({ en: 'Draft saved; it has not been published yet.', bn: 'খসড়া সংরক্ষিত হয়েছে; এখনো প্রকাশ করা হয়নি।' });
+            if (!autosave) setSaveSuccess({ en: 'Draft saved; it has not been published yet.', bn: 'খসড়া সংরক্ষিত হয়েছে; এখনো প্রকাশ করা হয়নি।' });
             setTimeout(() => setSaveSuccess(null), 3500);
 
             // Auto-reload open live preview tabs
@@ -250,33 +301,83 @@ export default function Editor({
                 localStorage.setItem(`lc_preview_reload_${landingPage.id}`, String(Date.now()));
             } catch { /* Preview reload is best effort. */ }
         } catch {
-            setSaveError({ en: 'Could not save. Check your internet connection and try again.', bn: 'সংরক্ষণ করা যায়নি। ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করুন।' });
+            offline = true;
+            if (!autosave) setSaveError({ en: 'Could not save. Check your internet connection and try again.', bn: 'সংরক্ষণ করা যায়নি। ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করুন।' });
         } finally {
             saveGuard.current = false;
-            setIsSaving(false);
+            setAutosaveStatus(failed ? 'failed' : 'idle');
+            if (offline) setAutosaveRetry((count) => count + 1);
+            else if (!failed) setAutosaveRetry(0);
+            if (!autosave) setIsSaving(false);
+            const saveAgain = autosave && manualSaveQueued.current;
+            manualSaveQueued.current = false;
+            if (saveAgain) void saveDraft(false);
         }
-    }, [landingPage.id, savedRevision, publishing]);
+    }, [landingPage.id, publishing]);
+    const handleSave = useCallback(() => { void saveDraft(false); }, [saveDraft]);
+
+    // Autosave after a short pause in editing; retry more slowly when the server cannot be reached.
+    useEffect(() => {
+        if (!dirty || loadedAst !== initialAst || autosaveBlocked || isSaving || publishing) return;
+        const timer = window.setTimeout(() => void saveDraft(true), autosaveRetry > 0 ? AUTOSAVE_RETRY_DELAY : AUTOSAVE_DELAY);
+        return () => window.clearTimeout(timer);
+    }, [ast, dirty, loadedAst, initialAst, autosaveBlocked, autosaveRetry, isSaving, publishing, saveDraft, savedRevision?.id]);
+
+    // Shortcuts for the selected block; they stay out of text fields, menus and dialogs.
+    const handleBlockShortcut = useCallback((e: KeyboardEvent) => {
+        const target = e.target instanceof Element ? e.target : null;
+        if (e.defaultPrevented || e.repeat || target?.closest('input, textarea, select, [contenteditable]') || document.querySelector('[role="dialog"], [role="menu"]')) return;
+        const store = useBuilderStore.getState();
+        const id = store.selectedBlockId;
+        const key = e.key.toLowerCase();
+        const modifier = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+
+        if (modifier && key === 'v') {
+            if (pasteBlock(Object.keys(blockDefinitions))) e.preventDefault();
+            return;
+        }
+        if (!id) return;
+        if (modifier && (key === 'c' || key === 'x')) {
+            // Leave the browser's own copy alone when some text is selected.
+            if (window.getSelection()?.toString() || !copyBlock(id)) return;
+            e.preventDefault();
+            if (key === 'x') store.removeBlock(id);
+            setSaveSuccess({ en: 'Block copied. Press Ctrl+V to paste it on this or another page.', bn: 'ব্লক কপি হয়েছে। এই বা অন্য পেজে বসাতে Ctrl+V চাপুন।' });
+            setTimeout(() => setSaveSuccess(null), 3500);
+        } else if (modifier && key === 'd') {
+            e.preventDefault();
+            store.duplicateBlock(id);
+        } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (key === 'delete' || key === 'backspace')) {
+            e.preventDefault();
+            store.removeBlock(id);
+        } else if (e.altKey && !e.ctrlKey && !e.metaKey && (key === 'arrowup' || key === 'arrowdown')) {
+            e.preventDefault();
+            const location = store.findParent(id);
+            if (location) store.reorderBlocks(location.index, location.index + (key === 'arrowup' ? -1 : 1), location.parent?.id ?? null);
+        } else if (key === 'escape') {
+            store.setSelectedBlockId(null);
+        }
+    }, [blockDefinitions]);
 
     const handlePublish = async () => {
         if (publishing || saveGuard.current || !savedRevision || JSON.stringify(useBuilderStore.getState().ast) !== savedSignature) return;
         setPublishing(true);
         setPublishError(null);
         try {
-            const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
             const response = await fetch(`/admin/landing-pages/${landingPage.id}/publish`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken() },
                 body: JSON.stringify({ revision_id: savedRevision.id }),
             });
             const data = await response.json() as { message?: string; published_revision_id?: number };
             if (!response.ok) { setPublishError(data.message || { en: 'Could not publish.', bn: 'প্রকাশ করা যায়নি।' }); return; }
-            setPageState(current => ({ ...current, status: 'published', published_revision_id: data.published_revision_id ?? savedRevision.id }));
+            setPageState(current => ({ ...current, status: 'published', published_revision_id: data.published_revision_id ?? savedRevision.id, revisions: current.revisions?.map(rev => rev.id === savedRevision.id ? { ...rev, is_autosave: false } : rev) }));
             setChecklistOpen(false);
             setSaveSuccess({ en: `Published revision #${savedRevision.revision_number}.`, bn: `সংস্করণ #${savedRevision.revision_number} প্রকাশিত হয়েছে।` });
         } catch { setPublishError({ en: 'Connection lost. Check whether the page was published before trying again.', bn: 'সংযোগ বিচ্ছিন্ন হয়েছে। পেজটি প্রকাশ হয়েছে কি না যাচাই করে আবার চেষ্টা করুন।' }); }
         finally { setPublishing(false); }
     };
 
-    // Global keyboard shortcuts (Save, Undo, Redo)
+    // Global keyboard shortcuts
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             const isModifier = e.ctrlKey || e.metaKey;
@@ -297,12 +398,14 @@ export default function Editor({
             } else if (isModifier && e.key.toLowerCase() === 'y') {
                 e.preventDefault();
                 if (canRedo()) redo();
+            } else {
+                handleBlockShortcut(e);
             }
         };
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [handleSave, undo, redo, canUndo, canRedo]);
+    }, [handleSave, handleBlockShortcut, undo, redo, canUndo, canRedo]);
 
     // Warn about unsaved changes on browser close or navigation away
     useEffect(() => {
@@ -316,6 +419,29 @@ export default function Editor({
         window.addEventListener('beforeunload', handleBeforeUnload);
         return () => window.removeEventListener('beforeunload', handleBeforeUnload);
     }, [savedSignature]);
+
+    // In-app links do not trigger beforeunload, so ask before they discard recent changes.
+    useEffect(() => router.on('before', (event) => {
+        if (event.detail.visit.prefetch || JSON.stringify(useBuilderStore.getState().ast) === savedSignature) return;
+        if (!window.confirm(bn ? 'শেষ পরিবর্তনগুলো এখনো সংরক্ষিত হয়নি। সংরক্ষণ না করেই বের হবেন?' : 'Your latest changes are not saved yet. Leave without saving?')) {
+            event.preventDefault();
+            return;
+        }
+        leaveWithoutSaving.current = true;
+    }), [savedSignature, bn]);
+
+    // Browser Back cannot be paused, so keep the latest changes as an autosave on the way out.
+    const latest = useRef({ savedSignature, autosaveBlocked });
+    latest.current = { savedSignature, autosaveBlocked };
+    useEffect(() => () => {
+        const current = useBuilderStore.getState().ast;
+        if (leaveWithoutSaving.current || latest.current.autosaveBlocked || saveGuard.current || JSON.stringify(current) === latest.current.savedSignature) return;
+        void fetch(`/admin/landing-pages/${landingPage.id}/revisions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken() },
+            body: JSON.stringify({ ast: current, base_revision_id: savedRevisionId.current, autosave: true }),
+        }).catch(() => undefined);
+    }, [landingPage.id]);
 
     // Configure sensors for drag and drop
     const sensors = useSensors(
@@ -401,6 +527,11 @@ export default function Editor({
             setSectionAnchorId(null);
         }
     };
+    const handleAddSavedSection = (block: Block) => {
+        const [copy] = syncDefaultProductInBlockTree([cloneBlockWithFreshIds(block)], linkedProductIds);
+        const current = useBuilderStore.getState();
+        if (addBlock(copy, null, sectionInsertionIndex(current.ast.blocks, sectionAnchorId || current.selectedBlockId, true))) setSectionAnchorId(null);
+    };
     const handleAddSection = (id: SectionPresetId) => {
         const current = useBuilderStore.getState();
         insertSection(id, sectionInsertionIndex(current.ast.blocks, sectionAnchorId || current.selectedBlockId, true));
@@ -464,8 +595,16 @@ export default function Editor({
     }, [ast.blocks]);
 
     // Add a block from the palette. Clicking inserts relative to the current
-    // selection (or into the selected container) instead of always appending.
+    // selection (or into the selected container) unless explicit root (`null`) is chosen.
     const handleAddBlock = (blockType: BlockType, targetParentId?: string | null) => {
+        if (targetParentId === null) {
+            const insertIndex = selectedBlockId
+                ? sectionInsertionIndex(ast.blocks, selectedBlockId, true)
+                : undefined;
+            insertBlock(blockType, null, insertIndex);
+            return;
+        }
+
         const explicitTarget = targetParentId ?? targetContainerId;
 
         if (explicitTarget) {
@@ -503,11 +642,49 @@ export default function Editor({
         insertBlock(blockType, null, undefined);
     };
 
+    const handleOpenAiForNew = () => {
+        setAiEditingTarget(null);
+        setIsAiOpen(true);
+    };
+
+    const handleEditBlockWithAi = (blockId: string) => {
+        const block = findBlockInTree(useBuilderStore.getState().ast.blocks, blockId);
+        if (!block) return;
+
+        const blockDef = blockDefinitions[block.type];
+        const label = blockLabel(block.type, blockDef?.name || block.type, bn);
+        setAiEditingTarget({
+            blockId: block.id,
+            mode: block.type === 'HtmlBlock' ? 'html' : 'blocks',
+            blocks: [block],
+            label,
+        });
+        setIsAiOpen(true);
+    };
+
     const handleInsertAiDesign = (generatedBlocks: Block[]) => {
-        // Insert the reviewed design at the page root in either generation mode.
+        // Insert the reviewed design below the currently selected section (or at page end if none selected).
         const syncedBlocks = syncDefaultProductInBlockTree(generatedBlocks, linkedProductIds);
-        if (addBlocks(syncedBlocks, null)) { setIsAiOpen(false); return; }
+        const current = useBuilderStore.getState();
+        const targetIndex = current.selectedBlockId
+            ? sectionInsertionIndex(current.ast.blocks, current.selectedBlockId, true)
+            : undefined;
+        if (addBlocks(syncedBlocks, null, targetIndex)) {
+            setAiEditingTarget(null);
+            setIsAiOpen(false);
+            return;
+        }
         return useBuilderStore.getState().operationError || (bn ? 'ডিজাইন যোগ করা যায়নি।' : 'Could not add the design.');
+    };
+
+    const handleReplaceAiDesign = (targetBlockId: string, generatedBlocks: Block[]) => {
+        const syncedBlocks = syncDefaultProductInBlockTree(generatedBlocks, linkedProductIds);
+        if (replaceTargetWithBlocks(targetBlockId, syncedBlocks)) {
+            setAiEditingTarget(null);
+            setIsAiOpen(false);
+            return;
+        }
+        return useBuilderStore.getState().operationError || (bn ? 'ডিজাইন আপডেট করা যায়নি।' : 'Could not update the design.');
     };
 
     const handleApplyTemplate = (templateBlocks: Block[], mode: 'replace' | 'append') => {
@@ -524,12 +701,16 @@ export default function Editor({
         <>
             <Head title={`${bn ? 'বিল্ডার' : 'Builder'} - ${landingPage.title}`} />
 
-            <div className="h-screen flex flex-col bg-slate-100 overflow-hidden font-sans">
+            <div
+                className="h-screen flex flex-col bg-slate-100 overflow-hidden font-sans"
+                style={themeTokens?.bodyFont ? { fontFamily: themeTokens.bodyFont } : undefined}
+            >
                 {/* Header TopBar */}
                 <TopBar
                     landingPage={pageState}
                     isSaving={isSaving || publishing}
                     hasUnsavedChanges={dirty}
+                    autosaveStatus={autosaveStatus}
                     savedRevisionNumber={savedRevision?.revision_number ?? null}
                     hasUnpublishedDraft={!!savedRevision && (pageState.status !== 'published' || pageState.published_revision_id !== savedRevision.id)}
                     saveSuccess={editorFeedbackText(saveSuccess, bn)}
@@ -538,7 +719,7 @@ export default function Editor({
                     onOpenPublish={() => { if (document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable) document.activeElement.blur(); setPublishError(null); setChecklistOpen(true); }}
                     onOpenRevisions={() => setIsRevisionsOpen(true)}
                     onOpenTemplates={() => setIsTemplatesOpen(true)}
-                    onOpenAi={() => setIsAiOpen(true)}
+                    onOpenAi={handleOpenAiForNew}
                 />
 
                 {/* Main 2-Column Elementor-Style Workspace (Unified Left Panel + Full-Width Canvas) */}
@@ -568,6 +749,8 @@ export default function Editor({
                             paletteRequest={paletteRequest}
                             sectionAnchorId={sectionAnchorId}
                             onClearSectionAnchor={() => setSectionAnchorId(null)}
+                            savedSectionsVersion={savedSectionsVersion}
+                            onAddSavedSection={handleAddSavedSection}
                         />
 
                         </div>
@@ -583,8 +766,10 @@ export default function Editor({
                         <div className={`${smallScreenPane === 'canvas' ? 'flex' : 'hidden'} min-w-0 flex-1 md:flex`}>
                         {loadedAst === initialAst && <Canvas
                             blockDefinitions={blockDefinitions}
+                            themeTokens={themeTokens}
                             onOpenTemplates={() => setIsTemplatesOpen(true)}
-                            onOpenAi={() => setIsAiOpen(true)}
+                            onOpenAi={handleOpenAiForNew}
+                            onEditWithAi={handleEditBlockWithAi}
                             onAddSectionNear={(id) => { setSmallScreenPane('panel'); setSectionAnchorId(id); setTargetContainerId(null); setPaletteRequest((count) => count + 1); }}
                             onAddBlockToContainer={(containerId) => {
                                 setSmallScreenPane('panel');
@@ -612,6 +797,20 @@ export default function Editor({
                     </DragOverlay>
                 </DndContext>
 
+                {sectionToSave && (
+                    <SaveSectionModal
+                        block={sectionToSave}
+                        defaultName={blockLabel(sectionToSave.type, blockDefinitions[sectionToSave.type]?.name || sectionToSave.type, bn)}
+                        onClose={() => setSectionToSave(null)}
+                        onSaved={() => {
+                            setSectionToSave(null);
+                            setSavedSectionsVersion((count) => count + 1);
+                            setSaveSuccess({ en: 'Section saved in “My sections”.', bn: 'সেকশন “আমার সেকশন”-এ সেভ হয়েছে।' });
+                            setTimeout(() => setSaveSuccess(null), 3500);
+                        }}
+                    />
+                )}
+
                 {/* Slide-over Revisions & Restore Drawer */}
                 <RevisionsDrawer
                     isOpen={isRevisionsOpen}
@@ -638,8 +837,10 @@ export default function Editor({
 
                 <AiGenerateModal
                     isOpen={isAiOpen}
-                    onClose={() => setIsAiOpen(false)}
+                    onClose={() => { setIsAiOpen(false); setAiEditingTarget(null); }}
                     onInsert={handleInsertAiDesign}
+                    onReplace={handleReplaceAiDesign}
+                    editingTarget={aiEditingTarget}
                     landingPageId={landingPage.id}
                     aiConfig={ai}
                 />

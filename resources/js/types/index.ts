@@ -304,6 +304,7 @@ export interface Order {
     subtotal: string | number;
     shipping_fee: string | number;
     discount: string | number;
+    coupon_code?: string | null;
     total: string | number;
     courier_name?: string | null;
     courier_tracking_id?: string | null;
@@ -313,6 +314,8 @@ export interface Order {
     is_phone_blocked?: boolean;
     is_ip_blocked?: boolean;
     checkout_field_snapshot?: Array<{ id: string; label: string; type: string; value: string | boolean | null }> | null;
+    traffic_source?: string | null;
+    attribution?: Record<string, string | number> | null;
     idempotency_key: string;
     created_at: string;
     updated_at: string;
@@ -362,6 +365,7 @@ export interface CheckoutField {
 export interface CheckoutShowProps extends SharedProps {
     checkoutFields: CheckoutField[];
     checkoutFormToken: string;
+    hasCoupons?: boolean;
     mode?: 'cart' | 'direct';
     cart?: CartSummary | null;
     product: Product;
@@ -381,6 +385,7 @@ export interface ThankYouProps extends SharedProps {
     order: Order;
     merchantWhatsapp: string | null;
     thankYouOverride?: { custom_title: string; custom_message: string; whatsapp_button_text: string; whatsapp_message_prefix: string } | null;
+    upsell?: { product_title: string; variant_name: string; image_url: string | null; regular_price: string; offer_price: string; headline: string; description: string } | null;
 }
 
 export interface CourierConfig {
@@ -398,6 +403,8 @@ export interface SmsConfig {
 
 export interface OrderIndexProps extends SharedProps {
     orders: PaginatedData<Order>;
+    /** Order from a direct link, whose details open with the page. */
+    openOrder?: Order | null;
     filters: {
         search: string | null;
         status: string | null;
@@ -406,6 +413,7 @@ export interface OrderIndexProps extends SharedProps {
     };
     statusCounts: Record<string, number>;
     allowedTransitions: Record<string, string[]>;
+    permissions: { delete: boolean; updatePayment: boolean };
     courierConfig?: CourierConfig;
     smsConfig?: SmsConfig;
 }

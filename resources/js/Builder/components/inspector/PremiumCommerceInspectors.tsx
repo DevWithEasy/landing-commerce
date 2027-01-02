@@ -1,6 +1,7 @@
 import { useInspectorLabels } from './inspectorLabels';
 import { Plus, Trash2 } from 'lucide-react';
 import { MediaField } from '../MediaPickerModal';
+import { IconPickerControl } from '../controls';
 import { CtaDestinationControl } from '../CtaDestinationControl';
 import { safeContactPhone } from '../../blocks/businessContactLinks';
 import { whatsappNumber } from '../../blocks/ctaLinks';
@@ -92,6 +93,20 @@ export function PriceBoxBlockInspector({
                         <option value="stacked">{t("Stacked")}</option>
                     </select>
                 </div>
+            </div>
+
+            <div>
+                <label className={labelClass}>{t("Design Variant")}</label>
+                <select
+                    value={(props.designVariant as string) || ''}
+                    onChange={(e) => onChange('designVariant', e.target.value)}
+                    className={inputClass}
+                >
+                    <option value="">{t("Default (Classic)")}</option>
+                    <option value="card">{t("Card")}</option>
+                    <option value="ticket">{t("Ticket")}</option>
+                    <option value="banner">{t("Banner")}</option>
+                </select>
             </div>
 
             <div>
@@ -217,18 +232,19 @@ export function FeatureBadgeListBlockInspector({
                     </select>
                 </div>
                 <div>
-                    <label className={labelClass}>{t("Icon")}</label>
-                    <select
+                    <IconPickerControl
+                        label={t("Icon")}
                         value={props.iconType || 'check'}
-                        onChange={(e) => onChange('iconType', e.target.value)}
-                        className={inputClass}
-                    >
-                        <option value="check">{t("Checkmark (✓)")}</option>
-                        <option value="shield">{t("Shield")}</option>
-                        <option value="truck">{t("Delivery Truck")}</option>
-                        <option value="star">{t("Star")}</option>
-                        <option value="sparkles">{t("Sparkles")}</option>
-                    </select>
+                        options={[
+                            { label: t("Checkmark"), value: 'check' },
+                            { label: t("Shield"), value: 'shield' },
+                            { label: t("Delivery Truck"), value: 'truck' },
+                            { label: t("Star"), value: 'star' },
+                            { label: t("Sparkles"), value: 'sparkles' },
+                        ]}
+                        onChange={(value) => onChange('iconType', value)}
+                        compact
+                    />
                 </div>
             </div>
 
@@ -358,6 +374,19 @@ export function ComparisonTableBlockInspector({
 
     return (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div>
+                <label className={labelClass}>{t("Design Variant")}</label>
+                <select
+                    value={(props.designVariant as string) || ''}
+                    onChange={(e) => onChange('designVariant', e.target.value)}
+                    className={inputClass}
+                >
+                    <option value="">{t("Default (Classic)")}</option>
+                    <option value="elevated-columns">{t("Elevated Columns")}</option>
+                    <option value="classic-table">{t("Classic Table")}</option>
+                </select>
+            </div>
+
             <div>
                 <label className={labelClass}>{t("Section Title")}</label>
                 <input
@@ -495,19 +524,20 @@ export function AnnouncementBarBlockInspector({
                     />
                 </div>
                 <div>
-                    <label className={labelClass}>{t("Icon")}</label>
-                    <select
+                    <IconPickerControl
+                        label={t("Icon")}
                         value={props.icon || 'truck'}
-                        onChange={(e) => onChange('icon', e.target.value)}
-                        className={inputClass}
-                    >
-                        <option value="none">{t("None")}</option>
-                        <option value="truck">{t("Truck (Delivery)")}</option>
-                        <option value="sparkles">{t("Sparkles")}</option>
-                        <option value="flame">{t("Flame (Urgent)")}</option>
-                        <option value="tag">{t("Discount Tag")}</option>
-                        <option value="gift">{t("Gift")}</option>
-                    </select>
+                        options={[
+                            { label: t("None"), value: 'none' },
+                            { label: t("Truck (Delivery)"), value: 'truck' },
+                            { label: t("Sparkles"), value: 'sparkles' },
+                            { label: t("Flame (Urgent)"), value: 'flame' },
+                            { label: t("Discount Tag"), value: 'tag' },
+                            { label: t("Gift"), value: 'gift' },
+                        ]}
+                        onChange={(value) => onChange('icon', value)}
+                        compact
+                    />
                 </div>
             </div>
 
@@ -988,18 +1018,19 @@ export function GuaranteeBannerBlockInspector({
                     </select>
                 </div>
                 <div>
-                    <label className={labelClass}>Seal Icon</label>
-                    <select
+                    <IconPickerControl
+                        label="Seal Icon"
                         value={props.icon || 'shield'}
-                        onChange={(e) => onChange('icon', e.target.value)}
-                        className={inputClass}
-                    >
-                        <option value="shield">{t("Shield Check")}</option>
-                        <option value="award">{t("Warranty Award")}</option>
-                        <option value="check">{t("Verified Check")}</option>
-                        <option value="refresh">{t("Easy Return")}</option>
-                        <option value="truck">{t("Fast Delivery")}</option>
-                    </select>
+                        options={[
+                            { label: t("Shield Check"), value: 'shield' },
+                            { label: t("Warranty Award"), value: 'award' },
+                            { label: t("Verified Check"), value: 'check' },
+                            { label: t("Easy Return"), value: 'refresh' },
+                            { label: t("Fast Delivery"), value: 'truck' },
+                        ]}
+                        onChange={(value) => onChange('icon', value)}
+                        compact
+                    />
                 </div>
             </div>
 
@@ -1285,7 +1316,7 @@ export function StatsCounterBlockInspector({
     const { t } = useInspectorLabels();
     const stats: StatCounterItem[] = Array.isArray(props.stats) ? props.stats : [];
 
-    const updateStat = (index: number, field: keyof StatCounterItem, value: string) => {
+    const updateStat = (index: number, field: keyof StatCounterItem, value: unknown) => {
         const next = stats.map((s, i) => (i === index ? { ...s, [field]: value } : s));
         onChange('stats', next);
     };
@@ -1342,6 +1373,21 @@ export function StatsCounterBlockInspector({
                         <option value="4">{t("4 Columns")}</option>
                     </select>
                 </div>
+            </div>
+
+            <div>
+                <label className={labelClass}>{t("Surface Style")}</label>
+                <select
+                    value={(props.surfaceStyle as string) || ''}
+                    onChange={(e) => onChange('surfaceStyle', e.target.value)}
+                    className={inputClass}
+                >
+                    <option value="">{t("Default (Classic)")}</option>
+                    <option value="light">{t("Light")}</option>
+                    <option value="soft">{t("Soft")}</option>
+                    <option value="tinted">{t("Tinted")}</option>
+                    <option value="dark">{t("Dark")}</option>
+                </select>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -1422,6 +1468,33 @@ export function StatsCounterBlockInspector({
                             placeholder={t("Optional sub-caption")}
                             className={inputClass}
                         />
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 items-center">
+                            <IconPickerControl
+                                label={t("Metric Icon")}
+                                value={stat.icon || 'none'}
+                                options={[
+                                    { label: t("No Icon"), value: 'none' },
+                                    { label: t("Users"), value: 'users' },
+                                    { label: t("Truck"), value: 'truck' },
+                                    { label: t("Shield Check"), value: 'shield-check' },
+                                    { label: t("Star"), value: 'star' },
+                                    { label: t("Map Pin"), value: 'map-pin' },
+                                    { label: t("Package"), value: 'package' },
+                                    { label: t("Heart"), value: 'heart' },
+                                    { label: t("Award"), value: 'award' },
+                                ]}
+                                onChange={(value) => updateStat(idx, 'icon', value)}
+                                compact
+                            />
+                            <label className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600">
+                                <input
+                                    type="checkbox"
+                                    checked={stat.showAccentBar === true}
+                                    onChange={(e) => updateStat(idx, 'showAccentBar', e.target.checked)}
+                                />
+                                {t("Top Accent Bar")}
+                            </label>
+                        </div>
                     </div>
                 ))}
             </div>
@@ -1584,6 +1657,20 @@ export function OfferBundleBlockInspector({
 
     return (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div>
+                <label className={labelClass}>{t("Design Variant")}</label>
+                <select
+                    value={(props.designVariant as string) || ''}
+                    onChange={(e) => onChange('designVariant', e.target.value)}
+                    className={inputClass}
+                >
+                    <option value="">{t("Default (Classic)")}</option>
+                    <option value="spotlight-cards">{t("Spotlight Cards")}</option>
+                    <option value="clean-horizontal">{t("Clean Horizontal")}</option>
+                    <option value="dark-luxury">{t("Dark Luxury")}</option>
+                </select>
+            </div>
+
             <div>
                 <label className={labelClass}>{t("Section Title")}</label>
                 <input

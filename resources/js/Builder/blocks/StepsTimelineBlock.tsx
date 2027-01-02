@@ -9,7 +9,7 @@ export interface StepsTimelineBlockComponentProps {
 
 export function StepsTimelineBlock({ props, styles = {} }: StepsTimelineBlockComponentProps) {
     const layout = props.layout || 'horizontal';
-    const accentColor = props.accentColor || '#16a34a';
+    const accentColor = props.accentColor || 'var(--lc-primary, #16a34a)';
     const cardBgColor = props.cardBgColor || '#ffffff';
     const cardBorderColor = props.cardBorderColor || '#e2e8f0';
     const titleColor = props.titleColor || '#0f172a';
@@ -71,8 +71,8 @@ export function StepsTimelineBlock({ props, styles = {} }: StepsTimelineBlockCom
                     <div className="max-w-3xl mx-auto relative">
                         <div
                             aria-hidden="true"
-                            style={{ backgroundColor: cardBorderColor }}
-                            className="absolute left-5 top-5 bottom-5 w-0.5"
+                            style={{ backgroundImage: `linear-gradient(180deg, ${accentColor}44, ${cardBorderColor})` }}
+                            className="absolute left-5 top-5 bottom-5 w-0.5 rounded-full"
                         />
                         <div className="space-y-5">
                             {steps.map((step, index) => (
@@ -90,10 +90,13 @@ export function StepsTimelineBlock({ props, styles = {} }: StepsTimelineBlockCom
                                             backgroundColor: cardBgColor,
                                             borderColor: cardBorderColor,
                                         }}
-                                        className="flex-1 rounded-2xl border p-5 shadow-xs"
+                                        className="relative flex-1 rounded-2xl border p-5 shadow-xs overflow-hidden"
                                     >
+                                        <span aria-hidden="true" className="pointer-events-none absolute top-1.5 right-3 text-4xl font-black leading-none select-none" style={{ color: accentColor, opacity: 0.07 }}>
+                                            {String(index + 1).padStart(2, '0')}
+                                        </span>
                                         {step.badge && (
-                                            <span
+                                            <span data-lc-inline={`steps:${step.id}:badge`}
                                                 style={{
                                                     color: accentColor,
                                                     backgroundColor: `color-mix(in srgb, ${accentColor} 12%, transparent)`,
@@ -103,14 +106,14 @@ export function StepsTimelineBlock({ props, styles = {} }: StepsTimelineBlockCom
                                                 {step.badge}
                                             </span>
                                         )}
-                                        <h3
+                                        <h3 data-lc-inline={`steps:${step.id}:title`}
                                             style={{ color: titleColor }}
                                             className="text-base font-bold leading-snug"
                                         >
                                             {step.title}
                                         </h3>
                                         {step.description && (
-                                            <p
+                                            <p data-lc-inline={`steps:${step.id}:description`}
                                                 style={{ color: textColor }}
                                                 className="mt-1.5 text-sm leading-relaxed"
                                             >
@@ -133,10 +136,13 @@ export function StepsTimelineBlock({ props, styles = {} }: StepsTimelineBlockCom
                                     borderColor: cardBorderColor,
                                     borderTopColor: accentColor,
                                 }}
-                                className="rounded-2xl border border-t-4 p-6 shadow-sm flex flex-col"
+                                className="relative overflow-hidden rounded-2xl border border-t-4 p-6 shadow-sm flex flex-col"
                             >
+                                <span aria-hidden="true" className="pointer-events-none absolute top-2 right-3 text-5xl font-black leading-none select-none" style={{ color: accentColor, opacity: 0.07 }}>
+                                    {String(index + 1).padStart(2, '0')}
+                                </span>
                                 <div className="flex items-center justify-between gap-2 mb-3">
-                                    <span
+                                    <span data-lc-inline={`steps:${step.id}:badge`}
                                         data-lc-el="step-number"
                                         style={{
                                             color: accentColor,
@@ -153,14 +159,14 @@ export function StepsTimelineBlock({ props, styles = {} }: StepsTimelineBlockCom
                                         {String(index + 1).padStart(2, '0')}
                                     </span>
                                 </div>
-                                <h3
+                                <h3 data-lc-inline={`steps:${step.id}:title`}
                                     style={{ color: titleColor }}
                                     className="text-base font-bold mb-1.5"
                                 >
                                     {step.title}
                                 </h3>
                                 {step.description && (
-                                    <p
+                                    <p data-lc-inline={`steps:${step.id}:description`}
                                         style={{ color: textColor }}
                                         className="text-sm leading-relaxed"
                                     >
@@ -181,8 +187,8 @@ export function StepsTimelineBlock({ props, styles = {} }: StepsTimelineBlockCom
                                 {index < steps.length - 1 && (
                                     <div
                                         aria-hidden="true"
-                                        style={{ backgroundColor: cardBorderColor }}
-                                        className="hidden @min-[900px]:block absolute top-6 left-[calc(50%+28px)] w-[calc(100%-32px)] h-0.5"
+                                        style={{ backgroundImage: `linear-gradient(90deg, ${accentColor}44, ${cardBorderColor}, ${accentColor}44)` }}
+                                        className="hidden @min-[900px]:block absolute top-6 left-[calc(50%+28px)] w-[calc(100%-32px)] h-0.5 rounded-full"
                                     />
                                 )}
                                 <div
@@ -193,7 +199,7 @@ export function StepsTimelineBlock({ props, styles = {} }: StepsTimelineBlockCom
                                     {index + 1}
                                 </div>
                                 {step.badge && (
-                                    <span
+                                    <span data-lc-inline={`steps:${step.id}:badge`}
                                         style={{
                                             color: accentColor,
                                             backgroundColor: `color-mix(in srgb, ${accentColor} 12%, transparent)`,
@@ -203,14 +209,14 @@ export function StepsTimelineBlock({ props, styles = {} }: StepsTimelineBlockCom
                                         {step.badge}
                                     </span>
                                 )}
-                                <h3
+                                <h3 data-lc-inline={`steps:${step.id}:title`}
                                     style={{ color: titleColor }}
                                     className="text-base font-bold mb-1.5"
                                 >
                                     {step.title}
                                 </h3>
                                 {step.description && (
-                                    <p
+                                    <p data-lc-inline={`steps:${step.id}:description`}
                                         style={{ color: textColor }}
                                         className="text-sm leading-relaxed max-w-xs"
                                     >

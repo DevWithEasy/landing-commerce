@@ -50,6 +50,12 @@ class Order extends Model
         'notes',
         'checkout_field_snapshot',
         'ip_address',
+        'traffic_source',
+        'attribution',
+        'landing_variant',
+        'coupon_id',
+        'coupon_code',
+        'upsell_accepted_at',
     ];
 
     /**
@@ -58,6 +64,9 @@ class Order extends Model
     protected $hidden = [
         'tracking_token_hash',
         'checkout_field_snapshot',
+        'traffic_source',
+        'attribution',
+        'landing_variant',
     ];
 
     /**
@@ -72,6 +81,8 @@ class Order extends Model
             'total' => 'decimal:2',
             'payment_details' => 'array',
             'checkout_field_snapshot' => 'array',
+            'attribution' => 'array',
+            'upsell_accepted_at' => 'datetime',
         ];
     }
 
@@ -87,6 +98,20 @@ class Order extends Model
     public function landingPage(): BelongsTo
     {
         return $this->belongsTo(LandingPage::class, 'landing_page_id');
+    }
+
+    /**
+     * Cash the courier must collect from the customer: nothing once the order is paid.
+     *
+     * @param  array<string, mixed>  $options
+     */
+    public function amountToCollect(array $options = []): float
+    {
+        if ($this->payment_status === 'paid') {
+            return 0.0;
+        }
+
+        return (float) ($options['cod_amount'] ?? $this->total);
     }
 
     /**

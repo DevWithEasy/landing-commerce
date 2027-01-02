@@ -99,7 +99,7 @@ test('landing page list language keeps data, search, publish and deletion workfl
         assert.equal(editDialog.querySelector('input[type=checkbox]').checked, false);
         await act(async () => reactProps(editDialog.querySelector('form')).onSubmit({ preventDefault() {} }));
         assert.equal(requests.at(-1)[0], 'put'); assert.equal(requests.at(-1)[1], '/admin/landing-pages/7');
-        assert.deepEqual(requests.at(-1)[2], { title: 'Updated Campaign', slug: 'updated-campaign', product_id: 2, status: 'draft', is_default: false, meta_seo: { title: 'Stored SEO title', description: 'Updated SEO content' } });
+        assert.deepEqual(requests.at(-1)[2], { title: 'Updated Campaign', slug: 'updated-campaign', product_id: 2, status: 'draft', is_default: false, publish_at: null, unpublish_at: null, meta_seo: { title: 'Stored SEO title', description: 'Updated SEO content' } });
         await act(async () => { requests.at(-1)[3].onError({ slug: 'Server slug error unchanged' }); requests.at(-1)[3].onFinish(); });
         await switchTo('en'); assert.match(editDialog.textContent, /Server slug error unchanged/); assert.equal(editSlug.value, 'updated-campaign');
         assert.equal(page.title, 'Merchant Campaign'); assert.equal(page.meta_seo.description, 'Stored SEO description');

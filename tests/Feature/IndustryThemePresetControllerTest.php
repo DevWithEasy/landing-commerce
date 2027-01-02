@@ -17,7 +17,7 @@ test('only appearance managers can view apply or undo industry themes', function
     $this->post('/admin/appearance/presets/apply', ['preset_id' => 'silicon_pc'])->assertRedirect('/login');
     foreach (['super_admin', 'store_manager'] as $role) {
         $this->actingAs(User::factory()->create(['role' => $role]))->get('/admin/appearance/presets')->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('Admin/Appearance/Presets')->has('presets', 6)->where('activePreset', null)->where('canUndo', false));
+            ->assertInertia(fn (Assert $page) => $page->component('Admin/Appearance/Presets')->has('presets', 12)->has('currentColors.brand')->where('samples.products', [])->where('samples.pages.product', null)->where('activePreset', null)->where('canUndo', false));
     }
     foreach (['fulfillment_agent', 'customer'] as $role) {
         $this->actingAs(User::factory()->create(['role' => $role]));
@@ -83,11 +83,11 @@ test('the apply and undo endpoints preserve merchant content while changing all 
         ->and($settings->getFooterConfig()['colors']['bg_color'])->toBe($preset['footer']['colors']['bg_color'])
         ->and($settings->getProductCardConfig()['desktop_columns'])->toBe(5)
         ->and($settings->getProductCardConfig()['card_variant'])->toBe('tech_spec')
-        ->and($settings->getHomepageConfig()['hero_layout'])->toBe('bento_split')
+        ->and($settings->getHomepageConfig()['hero_layout'])->toBe('compact_flash_hero')
         ->and($settings->getProductCheckoutConfig()['shop']['shop_layout'])->toBe('compact_catalog')
         ->and($settings->getProductCheckoutConfig()['product_detail']['detail_layout'])->toBe('spec_first_wide')
         ->and($settings->getProductCheckoutConfig()['checkout']['checkout_layout'])->toBe('compact_boxed')
-        ->and(array_column($settings->getHomepageConfig()['sections'], 'key'))->toBe($preset['homepage_order'])
+        ->and(collect($settings->getHomepageConfig()['sections'])->whereNull('id')->pluck('key')->all())->toBe($preset['homepage_order'])
         ->and($settings->getProductCheckoutConfig()['checkout']['submit_button_bg'])->toBe($preset['product_checkout']['checkout']['submit_button_bg'])
         ->and($settings->get('store.name'))->toBe('Example merchant')
         ->and($settings->get('store.logo_url'))->toBe('/storage/logo.png')
@@ -100,4 +100,32 @@ test('the apply and undo endpoints preserve merchant content while changing all 
     $after = Setting::query()->whereIn('key', ApplyIndustryThemePresetAction::SNAPSHOT_KEYS)->get()->keyBy('key')->map(fn ($row) => $row->only(['value', 'group', 'is_encrypted', 'description']))->all();
     expect($after)->toEqual($before);
     $this->get('/admin/appearance/presets')->assertInertia(fn (Assert $page) => $page->where('canUndo', false));
+});
+
+test('appearance managers can preview a preset on the real storefront without saving it', function () {
+    $settings = app(SettingsService::class);
+    $settings->set('storefront.active_theme_preset', 'velure_fashion', 'appearance');
+    $preset = IndustryThemePresets::find('noir_jewelry');
+    $before = Setting::query()->orderBy('key')->get(['key', 'value'])->toArray();
+    $this->actingAs(User::factory()->create(['role' => 'store_manager']));
+
+    $response = $this->get('/?theme_preview=noir_jewelry')->assertOk()
+        ->assertSee('--color-brand:'.$preset['storefront_colors']['brand'], false)
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+        ->assertInertia(fn (Assert $page) => $page->where('themePreview', 'noir_jewelry')
+            ->where('storefrontHomepage.hero_layout', 'gallery_frame')->where('storefrontHeader.colors.bg_color', '#14110f'));
+    expect($response->headers->get('Cache-Control'))->toContain('no-store')
+        ->and(Setting::query()->orderBy('key')->get(['key', 'value'])->toArray())->toBe($before);
+
+    $this->get('/')->assertOk()->assertDontSee('--color-brand:'.$preset['storefront_colors']['brand'], false)
+        ->assertInertia(fn (Assert $page) => $page->where('themePreview', null)->whereNot('storefrontHomepage.hero_layout', 'gallery_frame'));
+    $this->get('/?theme_preview=unknown')->assertOk()->assertInertia(fn (Assert $page) => $page->where('themePreview', null));
+});
+
+test('visitors and staff without appearance access cannot preview presets', function () {
+    $this->get('/?theme_preview=noir_jewelry')->assertOk()->assertInertia(fn (Assert $page) => $page->where('themePreview', null));
+    foreach (['fulfillment_agent', 'customer'] as $role) {
+        $this->actingAs(User::factory()->create(['role' => $role]))->get('/?theme_preview=noir_jewelry')
+            ->assertOk()->assertInertia(fn (Assert $page) => $page->where('themePreview', null));
+    }
 });

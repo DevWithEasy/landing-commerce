@@ -4,7 +4,32 @@
     $ogImage = $metaSeo['og_image'] ?? ($landingPage->product?->primaryImage?->url ?? '');
     $primaryColor = $settings['primaryColor'] ?? '#16a34a';
     $backgroundColor = $settings['backgroundColor'] ?? '#ffffff';
-    $fontFamily = $settings['fontFamily'] ?? 'Inter, sans-serif';
+    $rawPageFont = is_string($settings['fontFamily'] ?? null) ? trim($settings['fontFamily']) : '';
+    $hasExplicitPageFont = $rawPageFont !== '' && $rawPageFont !== 'Inter';
+    $themeBodyFont = is_string($themeTokens['bodyFont'] ?? null) && trim($themeTokens['bodyFont']) !== ''
+        ? trim($themeTokens['bodyFont'])
+        : 'Inter, sans-serif';
+    $fontFamily = $hasExplicitPageFont ? $rawPageFont : $themeBodyFont;
+    if (preg_match('/[<>{};\\\\]/', $fontFamily) === 1) {
+        $fontFamily = 'Hind Siliguri, Inter, sans-serif';
+    }
+
+    // Ask the rendered page, not the AST: an unfinished footer block is not rendered.
+    $hasFooterBlock = str_contains($renderedBlocksHtml, 'lc-footer-root');
+
+    // Universal `--lc-*` theme tokens (printed on both the Builder Canvas and this
+    // shell). Safe fallbacks keep older render callers working when the controller
+    // did not pass `$themeTokens`.
+    $lcTokens = array_merge([
+        'primaryColor' => is_string($primaryColor) ? $primaryColor : '#16a34a',
+        'primarySoft' => '#ffffff',
+        'surfaceColor' => '#ffffff',
+        'pageBgColor' => is_string($backgroundColor) ? $backgroundColor : '#ffffff',
+        'inkColor' => '#1c1917',
+        'mutedColor' => '#78716c',
+        'headingFont' => is_string($fontFamily) ? $fontFamily : 'Inter, sans-serif',
+        'bodyFont' => is_string($fontFamily) ? $fontFamily : 'Inter, sans-serif',
+    ], is_array($themeTokens ?? null) ? $themeTokens : []);
 @endphp
 <!DOCTYPE html>
 <html lang="bn" class="scroll-smooth">
@@ -24,6 +49,9 @@
 
     @if($landingPage->product)
         @php
+            $schemaVariants = $landingPage->product->variants;
+            $schemaInStock = $schemaVariants->isEmpty()
+                || $schemaVariants->contains(fn ($variant) => ! $variant->manage_stock || $variant->stock_quantity > 0);
             $productSchema = [
                 '@context' => 'https://schema.org',
                 '@type' => 'Product',
@@ -34,7 +62,7 @@
                     '@type' => 'Offer',
                     'priceCurrency' => 'BDT',
                     'price' => (float) ($landingPage->product->sale_price ?? $landingPage->product->regular_price),
-                    'availability' => 'https://schema.org/InStock',
+                    'availability' => $schemaInStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
                     'url' => url()->current(),
                 ],
             ];
@@ -73,7 +101,17 @@
     {{-- Dynamic Theme & Typography Tokens --}}
     <style>
         :root {
-            --primary-color: {{ e($primaryColor) }};
+            --primary-color: {{ e($lcTokens['primaryColor']) }};
+            --lc-primary: {{ e($lcTokens['primaryColor']) }};
+            --lc-primary-soft: {{ e($lcTokens['primarySoft']) }};
+            --lc-surface: {{ e($lcTokens['surfaceColor']) }};
+            --lc-page-bg: {{ e($lcTokens['pageBgColor']) }};
+            --lc-ink: {{ e($lcTokens['inkColor']) }};
+            --lc-muted: {{ e($lcTokens['mutedColor']) }};
+            --lc-heading-font: {{ e($hasExplicitPageFont ? $fontFamily : $lcTokens['headingFont']) }};
+            --lc-body-font: {{ e($fontFamily) }};
+            --font-sans: {!! $fontFamily !!};
+            --font-serif: {!! $fontFamily !!};
         }
         body {
             background-color: {{ e($backgroundColor) }} !important;
@@ -84,7 +122,7 @@
     {{-- Marketing Pixels & Analytics (Head) --}}
     {!! $trackingHead ?? '' !!}
 </head>
-<body class="font-sans antialiased text-slate-800">
+<body class="lc-theme-scope font-sans antialiased text-slate-800">
     {{-- Marketing Pixels & Analytics (Body Noscript) --}}
     {!! $trackingBody ?? '' !!}
 
@@ -96,15 +134,20 @@
     @endif
 
     <div class="min-h-screen flex flex-col justify-between">
-        <main>
+        {{-- `container-type` matches the Builder Canvas surface so container-query
+             responsive classes (`@min-[640px]:` etc.) resolve identically on the
+             published page and inside nested Grid/Container blocks. --}}
+        <main style="container-type: inline-size;">
             {!! $renderedBlocksHtml !!}
         </main>
 
+        @unless($hasFooterBlock)
         <footer class="py-6 text-center text-xs text-slate-400 bg-slate-900 border-t border-slate-800">
             <div class="max-w-7xl mx-auto px-4 sm:px-6">
-                <p>&copy; {{ date('Y') }} {{ config('app.name', 'Landing Commerce') }}. All rights reserved.</p>
+                <p>&copy; {{ date('Y') }} {{ $storeName ?? config('app.name', 'Landing Commerce') }}. All rights reserved.</p>
             </div>
         </footer>
+        @endunless
     </div>
 
     @if(str_contains($renderedBlocksHtml, 'data-sr-carousel'))

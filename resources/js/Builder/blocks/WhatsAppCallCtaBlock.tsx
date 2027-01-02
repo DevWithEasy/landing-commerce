@@ -54,7 +54,7 @@ export function WhatsAppCallCtaBlock({
                         type="button"
                         data-lc-el="call-button"
                         style={{ backgroundColor: callBg, color: '#ffffff' }}
-                        className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold shadow-md hover:opacity-95 transition cursor-pointer"
+                        className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold shadow-md ring-2 ring-black/5 hover:opacity-95 transition cursor-pointer"
                     >
                         <Phone className="w-4 h-4 shrink-0" />
                         <span>{props.callButtonLabel || props.phoneNumber || 'কল করুন'}</span>
@@ -64,7 +64,7 @@ export function WhatsAppCallCtaBlock({
                         href={telHref}
                         data-lc-el="call-button"
                         style={{ backgroundColor: callBg, color: '#ffffff' }}
-                        className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold shadow-md hover:opacity-95 hover:-translate-y-0.5 transition"
+                        className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold shadow-md ring-2 ring-black/5 hover:opacity-95 hover:-translate-y-0.5 transition"
                     >
                         <Phone className="w-4 h-4 shrink-0" />
                         <span>{props.callButtonLabel || props.phoneNumber || 'কল করুন'}</span>
@@ -76,8 +76,9 @@ export function WhatsAppCallCtaBlock({
                     <button
                         type="button"
                         data-lc-el="whatsapp-button"
-                        style={{ backgroundColor: waBg, color: '#ffffff' }}
-                        className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold shadow-md hover:opacity-95 transition cursor-pointer"
+                        style={{ backgroundColor: waBg,
+                        backgroundImage: `linear-gradient(135deg, ${waBg}, color-mix(in srgb, ${waBg} 78%, black))`, color: '#ffffff' }}
+                        className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold shadow-md ring-2 ring-black/5 hover:opacity-95 transition cursor-pointer"
                     >
                         <MessageCircle className="w-4 h-4 shrink-0" />
                         <span>{props.whatsappButtonLabel || 'WhatsApp-এ মেসেজ দিন'}</span>
@@ -88,8 +89,9 @@ export function WhatsAppCallCtaBlock({
                         target="_blank"
                         rel="noopener noreferrer"
                         data-lc-el="whatsapp-button"
-                        style={{ backgroundColor: waBg, color: '#ffffff' }}
-                        className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold shadow-md hover:opacity-95 hover:-translate-y-0.5 transition"
+                        style={{ backgroundColor: waBg,
+                        backgroundImage: `linear-gradient(135deg, ${waBg}, color-mix(in srgb, ${waBg} 78%, black))`, color: '#ffffff' }}
+                        className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold shadow-md ring-2 ring-black/5 hover:opacity-95 hover:-translate-y-0.5 transition"
                     >
                         <MessageCircle className="w-4 h-4 shrink-0" />
                         <span>{props.whatsappButtonLabel || 'WhatsApp-এ মেসেজ দিন'}</span>
@@ -135,7 +137,7 @@ export function WhatsAppCallCtaBlock({
                 <div
                     data-lc-el="card"
                     style={{ backgroundColor: bgColor, borderColor }}
-                    className="rounded-3xl border-2 p-6 @min-[640px]:p-8 text-center shadow-sm"
+                    className="relative overflow-hidden rounded-3xl border-2 p-6 @min-[640px]:p-8 text-center shadow-sm"
                 >
                     <h3
                         data-lc-el="title"
@@ -157,7 +159,7 @@ export function WhatsAppCallCtaBlock({
                     <div className="mt-6">{actionButtons}</div>
 
                     {props.availabilityNote && (
-                        <p className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                        <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/80 px-3 py-1 text-xs font-semibold text-slate-600 shadow-xs">
                             <Clock className="w-3.5 h-3.5 shrink-0" />
                             <span>{props.availabilityNote}</span>
                         </p>

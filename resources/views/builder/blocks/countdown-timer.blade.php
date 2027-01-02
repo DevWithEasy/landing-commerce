@@ -21,28 +21,46 @@
     $minutes = (int) floor(($remAfterDays % 3600) / 60);
     $seconds = (int) ($remAfterDays % 60);
 
-    $daysLabel = trim((string) ($props['daysLabel'] ?? 'Days')) ?: 'Days';
-    $hoursLabel = trim((string) ($props['hoursLabel'] ?? 'Hours')) ?: 'Hours';
-    $minutesLabel = trim((string) ($props['minutesLabel'] ?? 'Minutes')) ?: 'Minutes';
-    $secondsLabel = trim((string) ($props['secondsLabel'] ?? 'Seconds')) ?: 'Seconds';
+    $daysLabel = trim((string) ($props['daysLabel'] ?? 'দিন')) ?: 'দিন';
+    $hoursLabel = trim((string) ($props['hoursLabel'] ?? 'ঘণ্টা')) ?: 'ঘণ্টা';
+    $minutesLabel = trim((string) ($props['minutesLabel'] ?? 'মিনিট')) ?: 'মিনিট';
+    $secondsLabel = trim((string) ($props['secondsLabel'] ?? 'সেকেন্ড')) ?: 'সেকেন্ড';
 
-    $accentColor = trim((string) ($props['accentColor'] ?? '#e11d48')) ?: '#e11d48';
-    $sectionBgColor = trim((string) ($props['sectionBgColor'] ?? '#fff1f2')) ?: '#fff1f2';
+    $accentColor = trim((string) ($props['accentColor'] ?? '')) ?: 'var(--lc-primary, #e11d48)';
+    $sectionBgColor = trim((string) ($props['sectionBgColor'] ?? '')) ?: 'var(--lc-primary-soft, #fff1f2)';
     $boxBgColor = trim((string) ($props['boxBgColor'] ?? '#ffffff')) ?: '#ffffff';
     $boxTextColor = trim((string) ($props['boxTextColor'] ?? '')) ?: $accentColor;
-    $labelColor = trim((string) ($props['labelColor'] ?? '#9f1239')) ?: '#9f1239';
-    $borderColor = trim((string) ($props['borderColor'] ?? '#fecdd3')) ?: '#fecdd3';
+    $labelColor = trim((string) ($props['labelColor'] ?? '')) ?: 'color-mix(in srgb, '.$accentColor.' 35%, #0f172a)';
+    $borderColor = trim((string) ($props['borderColor'] ?? '')) ?: 'color-mix(in srgb, '.$accentColor.' 26%, #ffffff)';
 
     $expiryAction = ($props['expiryAction'] ?? 'show_message') === 'hide' ? 'hide' : 'show_message';
     $expiryMessage = (string) ($props['expiryMessage'] ?? 'This limited time promotion has concluded.');
     $timerId = 'lc-timer-' . preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($block['id'] ?? uniqid()));
+
+    $designVariant = trim((string) ($props['designVariant'] ?? ''));
+    $isPill = $designVariant === 'clean-pill';
+    $isFlip = $designVariant === 'flip-cards';
+    $isDark = $designVariant === 'dark-urgency';
+    $isVariantSpacing = $isPill || $isFlip || $isDark;
+
+    $timeboxShadow = match (true) {
+        $isFlip => 'box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), inset 0 -2px 0 rgba(2, 6, 23, 0.15), 0 8px 18px rgba(2, 6, 23, 0.18); ',
+        $isDark => 'box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.16), 0 10px 22px -8px '.e($boxBgColor).'; ',
+        $isPill => 'box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 4px 10px rgba(2, 6, 23, 0.12); ',
+        default => '',
+    };
+    $timeboxGradient = $isDark ? 'background-image: linear-gradient(180deg, '.e($boxBgColor).', color-mix(in srgb, '.e($boxBgColor).' 80%, black)); ' : '';
+    $timeboxRadius = $isPill ? 'rounded-2xl' : ($isFlip ? 'rounded-lg' : 'rounded-xl');
+    $timeboxShadowClass = $isVariantSpacing ? '' : 'shadow-md';
+    $timeboxStyle = 'background-color: '.e($boxBgColor).'; color: '.e($boxTextColor).'; border-color: '.e($borderColor).'; '.$timeboxGradient.$timeboxShadow;
+    $timeboxClass = 'w-14 sm:w-16 h-14 sm:h-16 '.$timeboxRadius.' '.$timeboxShadowClass.' border flex items-center justify-center font-extrabold text-2xl sm:text-3xl font-mono tabular-nums';
 @endphp
 
 @if(!$isExpired || $expiryAction !== 'hide')
 <section
     id="{{ e($timerId) }}"
     {!! $styleAttribute !!}
-    class="lc-block-root w-full py-8 border-y"
+    class="lc-block-root w-full py-8"
     style="background-color: {{ e($sectionBgColor) }}; color: {{ e($labelColor) }}; border-color: {{ e($borderColor) }};"
     data-lc-countdown="1"
     data-timer-mode="{{ e($timerMode) }}"
@@ -74,10 +92,10 @@
                 </p>
             @endif
 
-            <div class="flex items-center justify-center space-x-2 sm:space-x-4">
+            <div class="flex items-center justify-center {{ $isVariantSpacing ? 'gap-3 sm:gap-5' : 'space-x-2 sm:space-x-4' }}">
                 @if($showDays)
                     <div class="flex flex-col items-center">
-                        <div data-lc-el="timebox" data-unit="days" style="background-color: {{ e($boxBgColor) }}; color: {{ e($boxTextColor) }}; border-color: {{ e($borderColor) }};" class="w-14 sm:w-16 h-14 sm:h-16 rounded-xl shadow-md border flex items-center justify-center font-extrabold text-2xl sm:text-3xl font-mono tabular-nums">
+                        <div data-lc-el="timebox" data-unit="days" style="{{ $timeboxStyle }}" class="{{ $timeboxClass }}">
                             {{ sprintf('%02d', $days) }}
                         </div>
                         <span data-lc-el="timer-label" style="color: {{ e($labelColor) }};" class="text-[10px] sm:text-xs font-bold uppercase tracking-wider mt-1.5">{{ $daysLabel }}</span>
@@ -86,7 +104,7 @@
                 @endif
 
                 <div class="flex flex-col items-center">
-                    <div data-lc-el="timebox" data-unit="hours" style="background-color: {{ e($boxBgColor) }}; color: {{ e($boxTextColor) }}; border-color: {{ e($borderColor) }};" class="w-14 sm:w-16 h-14 sm:h-16 rounded-xl shadow-md border flex items-center justify-center font-extrabold text-2xl sm:text-3xl font-mono tabular-nums">
+                    <div data-lc-el="timebox" data-unit="hours" style="{{ $timeboxStyle }}" class="{{ $timeboxClass }}">
                         {{ sprintf('%02d', $hours) }}
                     </div>
                     <span data-lc-el="timer-label" style="color: {{ e($labelColor) }};" class="text-[10px] sm:text-xs font-bold uppercase tracking-wider mt-1.5">{{ $hoursLabel }}</span>
@@ -95,7 +113,7 @@
                 <span class="text-2xl font-bold opacity-60" style="color: {{ e($accentColor) }};">:</span>
 
                 <div class="flex flex-col items-center">
-                    <div data-lc-el="timebox" data-unit="minutes" style="background-color: {{ e($boxBgColor) }}; color: {{ e($boxTextColor) }}; border-color: {{ e($borderColor) }};" class="w-14 sm:w-16 h-14 sm:h-16 rounded-xl shadow-md border flex items-center justify-center font-extrabold text-2xl sm:text-3xl font-mono tabular-nums">
+                    <div data-lc-el="timebox" data-unit="minutes" style="{{ $timeboxStyle }}" class="{{ $timeboxClass }}">
                         {{ sprintf('%02d', $minutes) }}
                     </div>
                     <span data-lc-el="timer-label" style="color: {{ e($labelColor) }};" class="text-[10px] sm:text-xs font-bold uppercase tracking-wider mt-1.5">{{ $minutesLabel }}</span>
@@ -104,7 +122,7 @@
                 <span class="text-2xl font-bold opacity-60" style="color: {{ e($accentColor) }};">:</span>
 
                 <div class="flex flex-col items-center">
-                    <div data-lc-el="timebox" data-unit="seconds" style="background-color: {{ e($boxBgColor) }}; color: {{ e($boxTextColor) }}; border-color: {{ e($borderColor) }};" class="w-14 sm:w-16 h-14 sm:h-16 rounded-xl shadow-md border flex items-center justify-center font-extrabold text-2xl sm:text-3xl font-mono tabular-nums">
+                    <div data-lc-el="timebox" data-unit="seconds" style="{{ $timeboxStyle }}" class="{{ $timeboxClass }}">
                         {{ sprintf('%02d', $seconds) }}
                     </div>
                     <span data-lc-el="timer-label" style="color: {{ e($labelColor) }};" class="text-[10px] sm:text-xs font-bold uppercase tracking-wider mt-1.5">{{ $secondsLabel }}</span>

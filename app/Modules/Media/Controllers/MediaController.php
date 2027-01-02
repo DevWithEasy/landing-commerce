@@ -30,7 +30,7 @@ class MediaController extends Controller
         Gate::authorize('manage-media');
 
         return Inertia::render('Admin/Media/Index', [
-            'media' => $mediaLibraryService->paginate(24),
+            'media' => $mediaLibraryService->paginate(48),
             'stats' => $mediaLibraryService->stats(),
         ]);
     }

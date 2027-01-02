@@ -18,6 +18,9 @@ class SettingsService
     /** @var array<string, ?string>|null */
     private ?array $memoryCache = null;
 
+    /** @var array<string, string> Request-only values that win over stored settings and are never saved. */
+    private array $previewValues = [];
+
     /**
      * Customer-facing storefront color tokens and their Velure defaults.
      * Keys must stay in sync with the `--color-*` tokens in resources/css/app.css.
@@ -175,6 +178,12 @@ class SettingsService
         return in_array($key, static::$secretKeys, true);
     }
 
+    /** @param array<string, string> $values */
+    public function usePreviewValues(array $values): void
+    {
+        $this->previewValues = $values;
+    }
+
     public function flushMemoryCache(): void
     {
         $this->memoryCache = null;
@@ -208,6 +217,10 @@ class SettingsService
      */
     public function get(string $key, mixed $default = null): mixed
     {
+        if (isset($this->previewValues[$key])) {
+            return $this->previewValues[$key];
+        }
+
         $map = $this->loadSettingsMap();
         if ($map !== null && array_key_exists($key, $map)) {
             $val = $map[$key];
@@ -637,6 +650,43 @@ class SettingsService
         return $luminance > 0.42 ? '#18181b' : '#ffffff';
     }
 
+    public const LEGACY_DEFAULT_PAGE_PRIMARY_COLOR = '#16a34a';
+
+    /**
+     * Resolve an explicit page-level primary color override from AST `settings`,
+     * returning `null` when the page should inherit the active Store Theme CTA color.
+     *
+     * Pages marked `primaryColorSource === 'theme'`, empty values, and legacy pages
+     * whose stored default `#16a34a` was written before explicit source tracking
+     * automatically inherit the active storefront theme.
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    public function resolveExplicitAstPrimaryColor(array $settings): ?string
+    {
+        $source = is_string($settings['primaryColorSource'] ?? null)
+            ? strtolower(trim((string) $settings['primaryColorSource']))
+            : '';
+
+        if ($source === 'theme') {
+            return null;
+        }
+
+        $raw = is_string($settings['primaryColor'] ?? null)
+            ? strtolower(trim((string) $settings['primaryColor']))
+            : '';
+
+        if (preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/', $raw) !== 1) {
+            return null;
+        }
+
+        if ($source === 'custom') {
+            return $raw;
+        }
+
+        return $raw !== self::LEGACY_DEFAULT_PAGE_PRIMARY_COLOR ? $raw : null;
+    }
+
     /**
      * Resolve the default primary color for newly added Page Builder widgets and new landing pages.
      *
@@ -652,6 +702,95 @@ class SettingsService
         }
 
         return self::STOREFRONT_COLOR_DEFAULTS['cta'];
+    }
+
+    /**
+     * Resolve the active theme palette tokens shared by the Builder Canvas
+     * (`Editor.tsx` / `Canvas.tsx`) and the published landing page shell
+     * (`resources/views/landing-page/show.blade.php`) as `--lc-*` custom properties.
+     *
+     * When a landing page revision carries an explicit AST `settings.primaryColor`,
+     * pass it as `$astPrimaryColor` so it wins over the store CTA token while the
+     * remaining tokens still follow the active storefront theme.
+     *
+     * @return array{
+     *     primaryColor: string,
+     *     primarySoft: string,
+     *     brandColor: string,
+     *     ctaColor: string,
+     *     pageBgColor: string,
+     *     surfaceColor: string,
+     *     inkColor: string,
+     *     mutedColor: string,
+     *     headingFont: string,
+     *     bodyFont: string
+     * }
+     */
+    public function resolveBuilderThemeTokens(?string $astPrimaryColor = null): array
+    {
+        $colors = $this->getStorefrontColors();
+
+        $hex = static function (string $value, string $fallback): string {
+            $value = strtolower(trim($value));
+
+            return preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/', $value) === 1 ? $value : $fallback;
+        };
+
+        $ctaColor = $hex($colors['cta'] ?? '', self::STOREFRONT_COLOR_DEFAULTS['cta']);
+        $primaryColor = is_string($astPrimaryColor) ? $hex($astPrimaryColor, $ctaColor) : $ctaColor;
+        $brandColor = $hex($colors['brand'] ?? '', self::STOREFRONT_COLOR_DEFAULTS['brand']);
+        $bodyFont = $this->resolveBuilderFontFamily();
+
+        return [
+            'primaryColor' => $primaryColor,
+            'primarySoft' => self::mixHexWithWhite($primaryColor, 0.12),
+            'brandColor' => $brandColor,
+            'ctaColor' => $ctaColor,
+            'pageBgColor' => $hex($colors['page'] ?? '', self::STOREFRONT_COLOR_DEFAULTS['page']),
+            'surfaceColor' => $hex($colors['surface'] ?? '', self::STOREFRONT_COLOR_DEFAULTS['surface']),
+            'inkColor' => $hex($colors['ink'] ?? '', self::STOREFRONT_COLOR_DEFAULTS['ink']),
+            'mutedColor' => $hex($colors['muted'] ?? '', self::STOREFRONT_COLOR_DEFAULTS['muted']),
+            // No separate heading-font setting exists yet; both layers share the body stack.
+            'headingFont' => $bodyFont,
+            'bodyFont' => $bodyFont,
+        ];
+    }
+
+    /**
+     * Resolve the sanitized global font family configured in Appearance -> Theme & Colors.
+     */
+    public function resolveBuilderFontFamily(): string
+    {
+        $font = trim((string) $this->get('theme.font_family', 'Hind Siliguri, Inter, sans-serif'));
+        if ($font === '' || preg_match('/[<>{};\\\\]/', $font) === 1) {
+            return 'Hind Siliguri, Inter, sans-serif';
+        }
+
+        return $font;
+    }
+
+    /**
+     * Blend a hex color with white (`$ratio` = amount of the color, 0..1) to
+     * produce soft tint tokens such as `--lc-primary-soft`.
+     */
+    private static function mixHexWithWhite(string $hex, float $ratio): string
+    {
+        $clean = ltrim($hex, '#');
+        if (strlen($clean) === 3) {
+            $clean = $clean[0].$clean[0].$clean[1].$clean[1].$clean[2].$clean[2];
+        }
+        if (strlen($clean) !== 6) {
+            return '#ffffff';
+        }
+
+        $ratio = max(0.0, min(1.0, $ratio));
+        $out = '#';
+        foreach ([0, 2, 4] as $offset) {
+            $channel = (int) round(hexdec(substr($clean, $offset, 2)) * $ratio + 255 * (1 - $ratio));
+            $out .= str_pad(dechex($channel), 2, '0', STR_PAD_LEFT);
+        }
+
+        return $out;
     }
 
     /**

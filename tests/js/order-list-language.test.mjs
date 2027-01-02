@@ -15,9 +15,23 @@ const { createRoot } = await import('react-dom/client');
 const button = (text) => [...document.querySelectorAll('button')].find((el) => el.textContent.trim() === text);
 const reactProps = (el) => el[Object.keys(el).find((key) => key.startsWith('__reactProps$'))];
 const order = { id: 7, order_number: 'ORD-007', customer_name: 'Custom Customer', customer_phone: '01700000000', district: 'Feni', upazila: null, delivery_address: 'Street 12', status: 'pending', payment_method: 'cod', payment_status: 'unpaid', total: '1200', created_at: '2026-01-02T12:00:00Z', items: [{ id: 1, product_title: 'User Product', variant_name: 'Navy', quantity: 2 }] };
-const props = { orders: { data: [order], total: 1, per_page: 15, from: 1, to: 1, links: [] }, filters: { search: null, status: null, date_from: null, date_to: null }, statusCounts: { all: 1, pending: 1 }, allowedTransitions: { pending: ['processing'] }, courierConfig: { default: 'mock', drivers: { mock: 'Test Courier', pathao: 'Pathao' }, configured: { mock: true, pathao: false } }, smsConfig: { default: 'mock', drivers: { mock: 'Test SMS', greenweb: 'Greenweb' }, configured: { greenweb: false }, templates: { order_placed: 'Hello {customer_name}, order {order_number}' } } };
+const props = { orders: { data: [order], total: 1, per_page: 15, from: 1, to: 1, links: [] }, filters: { search: null, status: null, date_from: null, date_to: null }, statusCounts: { all: 1, pending: 1 }, allowedTransitions: { pending: ['processing'] }, permissions: { delete: true, updatePayment: true }, courierConfig: { default: 'mock', drivers: { mock: 'Test Courier', pathao: 'Pathao' }, configured: { mock: true, pathao: false } }, smsConfig: { default: 'mock', drivers: { mock: 'Test SMS', greenweb: 'Greenweb' }, configured: { greenweb: false }, templates: { order_placed: 'Hello {customer_name}, order {order_number}' } } };
 const language = () => document.getElementById('admin-language');
 async function switchTo(value) { await act(async () => { language().value = value; language().dispatchEvent(new dom.window.Event('change', { bubbles: true })); }); }
+
+test('a direct order link opens that order even when it is not on the current page', async () => {
+    const root = createRoot(document.getElementById('root'));
+    const linked = { ...order, id: 99, order_number: 'ORD-099' };
+    const urls = []; globalThis.fetch = async (url) => { urls.push(url); return { json: async () => ({ order: linked, timeline: [] }) }; };
+    const drawer = () => document.querySelector('[aria-labelledby="order-detail-title"]');
+    try {
+        await act(async () => root.render(React.createElement(OrderIndex, { ...props, openOrder: linked })));
+        assert.match(drawer().textContent, /ORD-099/); assert.deepEqual(urls, ['/admin/orders/99']);
+        await act(async () => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+        await act(async () => root.render(React.createElement(OrderIndex, { ...props, openOrder: { ...linked } })));
+        assert.equal(drawer(), null);
+    } finally { await act(async () => root.unmount()); }
+});
 
 test('order list language keeps filters, selection, bulk transitions and delete payloads intact', async () => {
     globalThis.requests = []; const root = createRoot(document.getElementById('root'));

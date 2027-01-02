@@ -119,7 +119,7 @@ class SteadfastCourierDriver implements CourierDriverInterface
             'recipient_name' => $order->customer_name,
             'recipient_phone' => $order->customer_phone,
             'recipient_address' => $destinationAddress,
-            'cod_amount' => (float) $order->total,
+            'cod_amount' => $order->amountToCollect($options),
             'note' => $order->notes ?? '',
         ];
 

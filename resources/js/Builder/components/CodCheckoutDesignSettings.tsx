@@ -22,7 +22,21 @@ import {
     TextareaControl,
     ToggleControl,
 } from './controls';
+import { CHECKOUT_THEME_KEYS } from '../blocks/codCheckoutDesign';
+import { useBuilderStore } from '../stores/useBuilderStore';
+import { resolveEffectivePagePrimaryColor } from '../styleSystem';
+import { CheckoutQuickLook } from './CheckoutQuickLook';
 import type { CodCheckoutBlockProps } from '@/types';
+
+const THEME_KEYS: ReadonlySet<string> = new Set(CHECKOUT_THEME_KEYS);
+/** Theme-following colours that use a light tint instead of the full colour. */
+const TINT_KEYS: ReadonlySet<string> = new Set(['badgeBgColor', 'productCardSelectedBgColor', 'shippingBgColor']);
+
+function tintOf(hex: string): string {
+    const full = hex.length === 4 ? `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}` : hex;
+    const channels = [1, 3, 5].map((start) => parseInt(full.slice(start, start + 2), 16));
+    return '#' + channels.map((channel) => Math.round(255 * 0.92 + channel * 0.08).toString(16).padStart(2, '0')).join('');
+}
 
 type CheckoutPropKey = Extract<keyof CodCheckoutBlockProps, string>;
 
@@ -243,6 +257,14 @@ const SECTIONS: CheckoutSection[] = [
                 hint: 'Two columns stack on smaller screens.',
             },
             {
+                key: 'formSide', label: 'Order Form Side', kind: 'select', fallback: 'left',
+                options: [
+                    { label: 'Left', value: 'left' },
+                    { label: 'Right', value: 'right' },
+                ],
+                hint: 'Applies to two columns on large screens.',
+            },
+            {
                 key: 'shippingLayout', label: 'Delivery Options Layout', kind: 'select', fallback: 'one-column',
                 options: [
                     { label: 'One per row', value: 'one-column' },
@@ -255,8 +277,8 @@ const SECTIONS: CheckoutSection[] = [
     {
         id: 'layout',
         group: 'styles',
-        title: 'Layout & Accent',
-        description: 'Container width, spacing, font and primary accent color.',
+        title: 'Layout & Font',
+        description: 'Container width, spacing and font.',
         icon: Box,
         fields: [
             {
@@ -264,13 +286,6 @@ const SECTIONS: CheckoutSection[] = [
                 label: 'Font Family',
                 placeholder: "e.g. 'Hind Siliguri', sans-serif",
                 hint: 'Leave empty to inherit the page font.',
-            },
-            {
-                key: 'accentColor',
-                label: 'Accent Color',
-                kind: 'color',
-                fallback: '#059669',
-                width: 'half',
             },
             {
                 key: 'containerMaxWidth',
@@ -335,7 +350,7 @@ const SECTIONS: CheckoutSection[] = [
                 unit: 'px',
                 min: 0,
                 max: 20,
-                placeholder: '2',
+                placeholder: '0',
                 width: 'half',
             },
             {
@@ -382,7 +397,7 @@ const SECTIONS: CheckoutSection[] = [
             {
                 key: 'cardShadow',
                 label: 'Card Shadow',
-                placeholder: '0 25px 50px -12px rgb(0 0 0 / 0.25)',
+                placeholder: '0 10px 30px -12px rgb(15 23 42 / 0.16)',
                 hint: 'Accepts a CSS box-shadow value, or "none".',
             },
             {
@@ -862,6 +877,13 @@ const SECTIONS: CheckoutSection[] = [
                 width: 'half',
             },
             {
+                key: 'selectedMarkColor',
+                label: 'Selected Mark Color',
+                kind: 'color',
+                fallback: '#059669',
+                width: 'half',
+            },
+            {
                 key: 'productCardSelectedBgColor',
                 label: 'Selected Card Background',
                 kind: 'color',
@@ -1122,8 +1144,22 @@ const SECTIONS: CheckoutSection[] = [
         icon: Truck,
         fields: [
             {
+                key: 'shippingOptionBgColor',
+                label: 'Shipping Option Background',
+                kind: 'color',
+                fallback: '#ffffff',
+                width: 'half',
+            },
+            {
+                key: 'shippingOptionBorderColor',
+                label: 'Shipping Option Border',
+                kind: 'color',
+                fallback: '#e2e8f0',
+                width: 'half',
+            },
+            {
                 key: 'shippingBgColor',
-                label: 'Shipping Background',
+                label: 'Selected Shipping Background',
                 kind: 'color',
                 fallback: '#ecfdf5',
                 width: 'half',
@@ -1137,14 +1173,14 @@ const SECTIONS: CheckoutSection[] = [
             },
             {
                 key: 'shippingBorderColor',
-                label: 'Shipping Border Color',
+                label: 'Selected Shipping Border',
                 kind: 'color',
                 fallback: '#10b981',
                 width: 'half',
             },
             {
                 key: 'shippingBorderWidth',
-                label: 'Shipping Border Width',
+                label: 'Selected Shipping Border Width',
                 kind: 'number',
                 unit: 'px',
                 min: 0,
@@ -1492,6 +1528,8 @@ const SECTIONS: CheckoutSection[] = [
 export interface CodCheckoutDesignSettingsProps {
     props: CodCheckoutBlockProps;
     onChange: (key: string, value: unknown) => void;
+    /** Writes several props as one undo step. */
+    onBatchChange?: (updates: Partial<CodCheckoutBlockProps>) => void;
     mode?: CheckoutSectionGroup;
 }
 
@@ -1502,11 +1540,28 @@ function toText(value: unknown): string {
 export function CodCheckoutDesignSettings({
     props,
     onChange,
+    onBatchChange,
     mode = 'styles',
 }: CodCheckoutDesignSettingsProps) {
     const { bn, t } = useInspectorLabels();
     const visibleSections = SECTIONS.filter((section) => section.group === mode);
     const isStylesMode = mode === 'styles';
+    const pageSettings = useBuilderStore((state) => state.ast.settings);
+    const themePrimaryColor = useBuilderStore((state) => state.themePrimaryColor);
+    const themeColor = resolveEffectivePagePrimaryColor(pageSettings, themePrimaryColor);
+    const accentHex = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(props.accentColor ?? '') ? String(props.accentColor) : themeColor;
+
+    const fallbackOf = (field: CheckoutField): string | undefined => {
+        if (!THEME_KEYS.has(field.key)) return field.fallback;
+        return TINT_KEYS.has(field.key) ? tintOf(accentHex) : accentHex;
+    };
+    const applyBatch = (updates: Partial<CodCheckoutBlockProps>) => {
+        if (onBatchChange) {
+            onBatchChange(updates);
+            return;
+        }
+        Object.entries(updates).forEach(([key, value]) => onChange(key, value));
+    };
 
     const renderField = (field: CheckoutField) => {
         const rawValue = props[field.key];
@@ -1528,7 +1583,7 @@ export function CodCheckoutDesignSettings({
                     <ColorControl
                         label={t(field.label)}
                         value={value}
-                        fallback={field.fallback}
+                        fallback={fallbackOf(field)}
                         onChange={(next) => onChange(field.key, next)}
                         hint={field.hint ? t(field.hint) : undefined}
                     />
@@ -1624,6 +1679,8 @@ export function CodCheckoutDesignSettings({
                         : (bn ? 'Checkout-এর লেখা, দৃশ্যমান সেকশন ও ফর্মের লেবেল বা Placeholder সম্পাদনা করুন। Color, Spacing, Border ও Typography Styles ট্যাবে পাবেন।' : 'Edit checkout copy, visible sections and form labels or placeholders. Colors, spacing, borders and typography are available in the Styles tab.')}
                 </p>
             </div>
+
+            {isStylesMode && <CheckoutQuickLook props={props} themeColor={themeColor} onBatchChange={applyBatch} />}
 
             {visibleSections.map((section) => (
                 <ControlSection

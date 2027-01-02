@@ -131,3 +131,61 @@ test('responsive preview keeps per-device widths and zoom across device switches
         assert.equal(JSON.stringify(useBuilderStore.getState().ast), snapshot);
     } finally { await act(async () => { setAdminLanguage('en'); root.unmount(); }); dom.window.close(); }
 });
+
+test('block deleted undo toast auto-dismisses after timeout and supports manual dismiss without losing TopBar undo', async () => {
+    const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'https://example.test' });
+    Object.assign(globalThis, { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node, IS_REACT_ACT_ENVIRONMENT: true });
+    const { createRoot } = await import('react-dom/client');
+    const root = createRoot(document.getElementById('root'));
+    await act(async () => setAdminLanguage('en'));
+    useBuilderStore.getState().setAst({
+        version: 1,
+        settings: {},
+        blocks: [
+            { id: 'b1', type: 'TextBlock', props: { content: 'First' }, styles: {} },
+            { id: 'b2', type: 'TextBlock', props: { content: 'Second' }, styles: {} },
+        ],
+    });
+
+    const origWindowSetTimeout = dom.window.setTimeout;
+    const origWindowClearTimeout = dom.window.clearTimeout;
+    let scheduledFn = null;
+    let scheduledMs = null;
+
+    try {
+        await act(async () => root.render(h(DndContext, null, h(Canvas, { blockDefinitions: {}, onOpenTemplates() {}, onOpenAi() {} }))));
+
+        dom.window.setTimeout = (fn, ms) => {
+            if (ms === 5000) {
+                scheduledFn = fn;
+                scheduledMs = ms;
+            }
+            return origWindowSetTimeout(fn, ms);
+        };
+        dom.window.clearTimeout = (id) => origWindowClearTimeout(id);
+
+        await act(async () => useBuilderStore.getState().removeBlock('b1'));
+        assert.match(document.body.textContent, /Block deleted\./);
+        assert.equal(scheduledMs, 5000, 'Schedules a 5s auto-dismiss timer when a block is deleted');
+
+        // Trigger the 5s auto-dismiss callback -> banner vanishes, TopBar Undo remains available
+        await act(async () => {
+            scheduledFn();
+        });
+        assert.doesNotMatch(document.body.textContent, /Block deleted\./);
+        assert.equal(useBuilderStore.getState().canUndo(), true, 'TopBar Undo still works after banner dismisses');
+
+        // Delete second block and dismiss manually via close button
+        await act(async () => useBuilderStore.getState().removeBlock('b2'));
+        assert.match(document.body.textContent, /Block deleted\./);
+        const dismissBtn = document.querySelector('[aria-label="Dismiss delete notice"]');
+        assert.ok(dismissBtn);
+        await act(async () => dismissBtn.click());
+        assert.doesNotMatch(document.body.textContent, /Block deleted\./);
+    } finally {
+        dom.window.setTimeout = origWindowSetTimeout;
+        dom.window.clearTimeout = origWindowClearTimeout;
+        await act(async () => root.unmount());
+        dom.window.close();
+    }
+});

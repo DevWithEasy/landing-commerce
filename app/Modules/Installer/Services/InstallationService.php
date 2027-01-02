@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Installer\Services;
 
 use App\Models\User;
+use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use PDO;
 use Throwable;
@@ -122,6 +124,13 @@ class InstallationService
             }
 
             config(['app.key' => $key]);
+
+            // key:generate looks for the configured key in .env, where this temporary one is not, and would refuse to write.
+            Event::listen(CommandStarting::class, static function (CommandStarting $event) use ($key): void {
+                if ($event->command === 'key:generate' && config('app.key') === $key) {
+                    config(['app.key' => '']);
+                }
+            });
         }
     }
 

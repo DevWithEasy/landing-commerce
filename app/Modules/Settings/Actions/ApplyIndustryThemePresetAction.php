@@ -8,6 +8,7 @@ use App\Modules\PageBuilder\Models\LandingPageRevision;
 use App\Modules\Settings\Models\Setting;
 use App\Modules\Settings\Services\SettingsService;
 use App\Modules\Settings\Support\HeaderFooterConfig;
+use App\Modules\Settings\Support\HomepageSections;
 use App\Modules\Settings\Support\IndustryThemePresets;
 use App\Modules\Settings\Support\StorefrontCustomizerConfig;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,9 @@ use UnexpectedValueException;
 final class ApplyIndustryThemePresetAction
 {
     public const SNAPSHOT_KEY = 'storefront.previous_theme_snapshot';
+
+    /** Apply everything, only the page structure, or only colors and fonts. */
+    public const SCOPES = ['all', 'layout', 'colors'];
 
     public const LEGACY_CAMPAIGN_KEY = 'storefront.preset_campaign_fallbacks';
 
@@ -30,14 +34,17 @@ final class ApplyIndustryThemePresetAction
 
     public function __construct(private readonly SettingsService $settings) {}
 
-    public function execute(string $presetId): void
+    public function execute(string $presetId, string $scope = 'all'): void
     {
         $preset = IndustryThemePresets::find($presetId);
         if ($preset === null) {
             throw new InvalidArgumentException('Unknown industry theme preset.');
         }
+        if (! in_array($scope, self::SCOPES, true)) {
+            throw new InvalidArgumentException('Unknown preset scope.');
+        }
 
-        DB::transaction(function () use ($preset, $presetId): void {
+        DB::transaction(function () use ($preset, $presetId, $scope): void {
             // Acquire the snapshot lock in the same order as undo before touching theme rows.
             Setting::query()->where('key', self::SNAPSHOT_KEY)->lockForUpdate()->first();
             // Preserve the actual rows (including empty values and metadata), not get() fallbacks.
@@ -55,54 +62,88 @@ final class ApplyIndustryThemePresetAction
             }
 
             // Capture resolved merchant content before changing colors, which are defaults for unconfigured areas.
-            $header = $this->settings->getHeaderConfig();
-            $footer = $this->settings->getFooterConfig();
-            $card = $this->settings->getProductCardConfig();
-            $homepage = $this->settings->getHomepageConfig();
-            $checkout = $this->settings->getProductCheckoutConfig();
+            $resolved = $this->resolve($preset, $scope);
             $history = $this->campaignFallbackHistory();
             $lastRevisionId = (int) LandingPageRevision::query()->max('id');
             $lastCutoff = $history === [] ? 0 : $history[array_key_last($history)]['until'];
             if ($lastRevisionId > $lastCutoff) {
-                $history[] = ['until' => $lastRevisionId, 'color' => $this->settings->resolveBuilderPrimaryColor()];
+                $history[] = [
+                    'until' => $lastRevisionId,
+                    'color' => $this->settings->resolveBuilderPrimaryColor(),
+                    'font' => $this->settings->resolveBuilderFontFamily(),
+                ];
             }
 
             $this->settings->set(self::SNAPSHOT_KEY, self::encode($snapshot), 'appearance');
             if ($history !== []) {
                 $this->settings->set(self::LEGACY_CAMPAIGN_KEY, self::encode($history), 'appearance');
             }
-            foreach ($preset['theme'] as $key => $value) {
-                $this->settings->set('theme.'.$key, $value, 'theme');
+            foreach ($resolved as $key => $value) {
+                if ($key !== 'storefront.colors') {
+                    $this->settings->set($key, $value, str_starts_with($key, 'theme.') ? 'theme' : 'appearance');
+                }
             }
-            $this->settings->saveStorefrontColors($preset['storefront_colors']);
-
-            $header = array_replace($header, [
-                'layout_preset' => $preset['header']['layout_preset'],
-                'sticky_enabled' => $preset['header']['sticky_enabled'],
-                'announcement' => array_replace($header['announcement'], $preset['header']['announcement']),
-                'colors' => array_replace($header['colors'], $preset['header']['colors']),
-            ]);
-            $footer['columns_count'] = $preset['footer']['columns_count'];
-            $footer['colors'] = array_replace($footer['colors'], $preset['footer']['colors']);
-            $cardColors = array_replace($card['colors'], $preset['product_card']['colors']);
-            $card = array_replace($card, $preset['product_card']);
-            $card['colors'] = $cardColors;
-            $homepage = array_replace($homepage, $preset['homepage']);
-            $sections = array_column($homepage['sections'], null, 'key');
-            $homepage['sections'] = array_map(static fn (string $key): array => $sections[$key], $preset['homepage_order']);
-            $checkout['shop'] = array_replace($checkout['shop'], $preset['product_checkout']['shop']);
-            $detailColors = array_replace($checkout['product_detail']['colors'], $preset['product_checkout']['product_detail']['colors']);
-            $checkout['product_detail'] = array_replace($checkout['product_detail'], $preset['product_checkout']['product_detail']);
-            $checkout['product_detail']['colors'] = $detailColors;
-            $checkout['checkout'] = array_replace($checkout['checkout'], $preset['product_checkout']['checkout']);
-
-            $this->settings->set('storefront.header_config', self::encode(HeaderFooterConfig::sanitizeHeaderConfig($header, $this->settings)), 'appearance');
-            $this->settings->set('storefront.footer_config', self::encode(HeaderFooterConfig::sanitizeFooterConfig($footer, $this->settings)), 'appearance');
-            $this->settings->set('storefront.product_card_config', self::encode(StorefrontCustomizerConfig::sanitizeProductCardConfig($card, $this->settings)), 'appearance');
-            $this->settings->set('storefront.homepage_config', self::encode(StorefrontCustomizerConfig::sanitizeHomepageConfig($homepage)), 'appearance');
-            $this->settings->set('storefront.product_checkout_config', self::encode(StorefrontCustomizerConfig::sanitizeProductCheckoutConfig($checkout, $this->settings)), 'appearance');
-            $this->settings->set('storefront.active_theme_preset', $presetId, 'appearance');
+            if ($scope !== 'layout') {
+                $this->settings->saveStorefrontColors($preset['storefront_colors']);
+            }
+            if ($scope === 'all') {
+                $this->settings->set('storefront.active_theme_preset', $presetId, 'appearance');
+            } else {
+                // A mix of two themes is the merchant's own design, not one of the presets.
+                $this->settings->forget('storefront.active_theme_preset');
+            }
         });
+    }
+
+    /**
+     * Combine a preset's design with the merchant's own text, menus and visibility choices, without saving.
+     *
+     * @param  array<string, mixed>  $preset
+     * @return array<string, string>
+     */
+    public function resolve(array $preset, string $scope = 'all'): array
+    {
+        $layout = $scope !== 'colors';
+        $colors = $scope !== 'layout';
+        $header = $this->settings->getHeaderConfig();
+        $footer = $this->settings->getFooterConfig();
+        $card = $this->settings->getProductCardConfig();
+        $homepage = $this->settings->getHomepageConfig();
+        $checkout = $this->settings->getProductCheckoutConfig();
+        $detail = $preset['product_checkout']['product_detail'];
+        $submitColors = array_flip(['submit_button_bg', 'submit_button_text']);
+        $values = [];
+        if ($layout) {
+            $header['layout_preset'] = $preset['header']['layout_preset'];
+            $header['sticky_enabled'] = $preset['header']['sticky_enabled'];
+            $footer['columns_count'] = $preset['footer']['columns_count'];
+            $card = array_replace($card, array_diff_key($preset['product_card'], ['colors' => true]));
+            $homepage = array_replace($homepage, $preset['homepage']);
+            $homepage['sections'] = HomepageSections::arrange($homepage['sections'], $preset);
+            $checkout['shop'] = array_replace($checkout['shop'], $preset['product_checkout']['shop']);
+            $checkout['product_detail'] = array_replace($checkout['product_detail'], array_diff_key($detail, ['colors' => true]));
+            $checkout['checkout'] = array_replace($checkout['checkout'], array_diff_key($preset['product_checkout']['checkout'], $submitColors));
+        }
+        if ($colors) {
+            $header['announcement'] = array_replace($header['announcement'], $preset['header']['announcement']);
+            $header['colors'] = array_replace($header['colors'], $preset['header']['colors']);
+            $footer['colors'] = array_replace($footer['colors'], $preset['footer']['colors']);
+            $card['colors'] = array_replace($card['colors'], $preset['product_card']['colors']);
+            $checkout['product_detail']['colors'] = array_replace($checkout['product_detail']['colors'], $detail['colors']);
+            $checkout['checkout'] = array_replace($checkout['checkout'], array_intersect_key($preset['product_checkout']['checkout'], $submitColors));
+            $values['storefront.colors'] = self::encode($preset['storefront_colors']);
+            foreach ($preset['theme'] as $key => $value) {
+                $values['theme.'.$key] = $value;
+            }
+        }
+
+        return $values + [
+            'storefront.header_config' => self::encode(HeaderFooterConfig::sanitizeHeaderConfig($header, $this->settings)),
+            'storefront.footer_config' => self::encode(HeaderFooterConfig::sanitizeFooterConfig($footer, $this->settings)),
+            'storefront.product_card_config' => self::encode(StorefrontCustomizerConfig::sanitizeProductCardConfig($card, $this->settings)),
+            'storefront.homepage_config' => self::encode(StorefrontCustomizerConfig::sanitizeHomepageConfig($homepage)),
+            'storefront.product_checkout_config' => self::encode(StorefrontCustomizerConfig::sanitizeProductCheckoutConfig($checkout, $this->settings)),
+        ];
     }
 
     /** @return list<array{until: int, color: string}> */

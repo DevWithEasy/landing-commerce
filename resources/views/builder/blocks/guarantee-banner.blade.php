@@ -4,11 +4,11 @@
         : 'card';
     $cleanCss = static fn (?string $v, string $fallback): string => str_replace(['"', ';', '<', '>'], '', trim((string) $v)) ?: $fallback;
 
-    $accentColor = $cleanCss($props['accentColor'] ?? null, '#059669');
-    $bgColor = $cleanCss($props['bgColor'] ?? null, '#ecfdf5');
-    $borderColor = $cleanCss($props['borderColor'] ?? null, '#a7f3d0');
-    $titleColor = $cleanCss($props['titleColor'] ?? null, '#064e3b');
-    $textColor = $cleanCss($props['textColor'] ?? null, '#065f46');
+    $accentColor = $cleanCss($props['accentColor'] ?? null, 'var(--lc-primary, #059669)');
+    $bgColor = $cleanCss($props['bgColor'] ?? null, 'var(--lc-primary-soft, #ecfdf5)');
+    $borderColor = $cleanCss($props['borderColor'] ?? null, 'color-mix(in srgb, ' . $accentColor . ' 26%, #ffffff)');
+    $titleColor = $cleanCss($props['titleColor'] ?? null, 'color-mix(in srgb, ' . $accentColor . ' 35%, #0f172a)');
+    $textColor = $cleanCss($props['textColor'] ?? null, 'color-mix(in srgb, ' . $accentColor . ' 65%, #0f172a)');
     $sealText = trim((string) ($props['sealText'] ?? ''));
     $headline = (string) ($props['headline'] ?? '১০০% অরিজিনাল প্রোডাক্ট ও সহজ রিপ্লেসমেন্ট গ্যারান্টি');
     $description = trim((string) ($props['description'] ?? ''));
@@ -49,12 +49,12 @@
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div
             data-lc-el="card"
-            style="background-color: {{ e($bgColor) }}; border-color: {{ e($borderColor) }}; {{ $isBanner ? 'border-left-color: ' . e($accentColor) . ';' : '' }}"
+            style="background-color: {{ e($bgColor) }}; background-image: radial-gradient(120% 140% at 85% 10%, color-mix(in srgb, {{ e($accentColor) }} 8%, {{ e($bgColor) }}), {{ e($bgColor) }}); border-color: {{ e($borderColor) }}; {{ $isBanner ? 'border-left-color: ' . e($accentColor) . ';' : '' }}"
             class="rounded-2xl border p-6 sm:p-8 shadow-sm {{ $isBanner ? 'border-l-4' : 'border-2' }}"
         >
             <div class="flex flex-col md:flex-row items-center md:items-start gap-6 text-center md:text-left">
                 <div class="flex flex-col items-center shrink-0">
-                    <div data-lc-el="seal" style="background-color: {{ e($accentColor) }}; color: #ffffff;" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center shadow-lg ring-4 ring-white/60">
+                    <div data-lc-el="seal" style="background-color: {{ e($accentColor) }}; color: #ffffff; outline: 1.5px solid color-mix(in srgb, {{ e($accentColor) }} 45%, transparent); outline-offset: 3px;" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center shadow-lg ring-4 ring-white/60">
                         <svg class="w-9 h-9 sm:w-10 sm:h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">{!! $iconPath !!}</svg>
                     </div>
                     @if($sealText !== '')
@@ -76,7 +76,8 @@
                     @endif
 
                     @if(count($highlights) > 0)
-                        <div class="mt-4 flex flex-wrap items-center justify-center md:justify-start gap-2">
+                        <div aria-hidden="true" class="mt-4 border-t border-dashed" style="border-color: {{ e($borderColor) }};"></div>
+                        <div class="mt-3 flex flex-wrap items-center justify-center md:justify-start gap-2">
                             @foreach($highlights as $item)
                                 <span data-lc-el="highlight" style="background-color: #ffffff; border-color: {{ e($borderColor) }}; color: {{ e($titleColor) }};" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-semibold shadow-2xs">
                                     <svg class="w-3.5 h-3.5 shrink-0" style="color: {{ e($accentColor) }};" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>

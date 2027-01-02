@@ -6,12 +6,18 @@ namespace App\Modules\Catalog\Actions;
 
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\ProductVariant;
+use App\Modules\Orders\Models\OrderItem;
+use App\Support\AdminValidationLanguage;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 class UpdateProductAction
 {
+    use AdminValidationLanguage;
+
     /**
      * @param array{
      *     title?: string,
@@ -21,8 +27,12 @@ class UpdateProductAction
      *     sale_price?: float|string|int|null,
      *     has_variants?: bool,
      *     status?: string,
+     *     stock_quantity?: int,
+     *     original_stock_quantity?: int|null,
+     *     removed_variant_ids?: list<int>,
      *     variants?: array<int, array{
      *         id?: int,
+     *         original_stock_quantity?: int|null,
      *         sku?: string|null,
      *         name?: string|null,
      *         attributes?: array<string, string>|null,
@@ -144,15 +154,22 @@ class UpdateProductAction
                 $model->update($updatePayload);
             }
 
+            // Lock in ID order, as checkout does, so an order placed meanwhile cannot be overwritten.
+            $lockedVariants = $model->variants()->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+
+            if (! empty($data['removed_variant_ids'])) {
+                $this->removeVariants($lockedVariants, $data['removed_variant_ids']);
+            }
+
             if ($effectiveComboPackSize > 1 || ! ($model->has_variants)) {
-                $defaultVariant = $model->variants()->orderBy('id')->first();
+                $defaultVariant = $lockedVariants->first();
                 if ($defaultVariant) {
                     $defaultVariantUpdate = [
                         'regular_price' => (float) $model->regular_price,
                         'sale_price' => $model->sale_price !== null ? (float) $model->sale_price : null,
                     ];
                     if (isset($data['stock_quantity'])) {
-                        $defaultVariantUpdate['stock_quantity'] = (int) $data['stock_quantity'];
+                        $defaultVariantUpdate['stock_quantity'] = $this->resolveStock($defaultVariant, $data);
                     }
                     if (isset($data['manage_stock'])) {
                         $defaultVariantUpdate['manage_stock'] = (bool) $data['manage_stock'];
@@ -164,9 +181,7 @@ class UpdateProductAction
             if (! empty($data['variants'])) {
                 foreach ($data['variants'] as $vData) {
                     if (! empty($vData['id'])) {
-                        $variant = ProductVariant::where('product_id', $model->id)
-                            ->where('id', $vData['id'])
-                            ->first();
+                        $variant = $lockedVariants->get((int) $vData['id']);
 
                         if ($variant) {
                             $vPayload = [];
@@ -190,7 +205,7 @@ class UpdateProductAction
                                 }
                             }
                             if (isset($vData['stock_quantity'])) {
-                                $vPayload['stock_quantity'] = (int) $vData['stock_quantity'];
+                                $vPayload['stock_quantity'] = $this->resolveStock($variant, $vData);
                             }
                             if (isset($vData['manage_stock'])) {
                                 $vPayload['manage_stock'] = (bool) $vData['manage_stock'];
@@ -217,12 +232,64 @@ class UpdateProductAction
                 }
             }
 
+            if (! empty($data['removed_variant_ids']) && ! $model->variants()->exists()) {
+                throw ValidationException::withMessages([
+                    'removed_variant_ids' => $this->message('A product must keep at least one variant.', 'পণ্যে অন্তত একটি ভ্যারিয়েন্ট রাখতে হবে।'),
+                ]);
+            }
+
             if (array_key_exists('category_ids', $data)) {
                 $model->categories()->sync((array) $data['category_ids']);
             }
 
             return $model->fresh(['variants', 'images', 'categories']);
         });
+    }
+
+    /**
+     * Apply the admin's stock edit to the locked row. When the form sends the stock it was loaded with,
+     * only the difference is applied, so sales made while the form was open are kept.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function resolveStock(ProductVariant $variant, array $data): int
+    {
+        $submitted = (int) $data['stock_quantity'];
+        if (! isset($data['original_stock_quantity'])) {
+            return $submitted;
+        }
+
+        return max(0, (int) $variant->stock_quantity + $submitted - (int) $data['original_stock_quantity']);
+    }
+
+    /**
+     * @param  Collection<int, ProductVariant>  $lockedVariants
+     * @param  array<int, int|string>  $removedIds
+     */
+    private function removeVariants(Collection $lockedVariants, array $removedIds): void
+    {
+        $removable = $lockedVariants->only(array_map('intval', $removedIds));
+        $orderedIds = OrderItem::whereIn('variant_id', $removable->modelKeys())->sharedLock()->pluck('variant_id')->unique();
+
+        if ($orderedIds->isNotEmpty()) {
+            $names = $removable->only($orderedIds->all())->pluck('name')->implode(', ');
+            throw ValidationException::withMessages([
+                'removed_variant_ids' => $this->message(
+                    "These variants already have orders and cannot be removed: {$names}. Set their stock to 0 to stop selling them.",
+                    "এই ভ্যারিয়েন্টে আগে অর্ডার হয়েছে, তাই মুছা যাবে না: {$names}। বিক্রি বন্ধ করতে স্টক ০ করুন।"
+                ),
+            ]);
+        }
+
+        foreach ($removable as $variant) {
+            $variant->delete();
+            $lockedVariants->forget($variant->id);
+        }
+    }
+
+    private function message(string $english, string $bengali): string
+    {
+        return $this->usesBengaliAdminLanguage(request()) ? $bengali : $english;
     }
 
     protected function generateUniqueSlug(string $baseSlug, int $currentId): string

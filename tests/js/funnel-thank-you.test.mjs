@@ -13,7 +13,7 @@ await build({stdin:{contents:`export {default as Page} from './resources/js/Page
  b.onResolve({filter:/^@inertiajs\/react$/},()=>({path:'inertia',namespace:'stub'}));
  b.onResolve({filter:/^@\/Layouts\/StorefrontLayout$/},()=>({path:'layout',namespace:'stub'}));
  b.onResolve({filter:/^@\/Shared\/Tracking$/},()=>({path:'tracking',namespace:'stub'}));
- b.onLoad({filter:/.*/,namespace:'stub'},a=>({loader:'jsx',resolveDir:rootDir,contents:{inertia:`import React from 'react';export const Link=({href,children,...p})=><a href={href} {...p}>{children}</a>;export const Head=()=>null;`,layout:`import React from 'react';export const StorefrontLayout=({children})=><main>{children}</main>;`,tracking:`export const trackContact=()=>{};export const trackPurchase=()=>{};`}[a.path]}));
+ b.onLoad({filter:/.*/,namespace:'stub'},a=>({loader:'jsx',resolveDir:rootDir,contents:{inertia:`import React from 'react';export const Link=({href,children,...p})=><a href={href} {...p}>{children}</a>;export const Head=()=>null;export const router={post(){}};`,layout:`import React from 'react';export const StorefrontLayout=({children})=><main>{children}</main>;`,tracking:`export const trackContact=()=>{};export const trackPurchase=()=>{};`}[a.path]}));
 }}]});
 const { Page } = await import(new URL('../../node_modules/.cache/funnel-thank-you-test.mjs',import.meta.url).href);
 const {createRoot} = await import('react-dom/client');

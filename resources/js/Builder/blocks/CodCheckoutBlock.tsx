@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import {
+    ArrowUp,
     Check,
     CheckCircle2,
     Layers,
@@ -14,12 +15,17 @@ import {
 } from 'lucide-react';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { SafeImage } from '@/Shared/SafeImage';
+import { resolveProductPrice } from '@/Shared/Storefront/productPricing';
 import { resolveBlockStyles } from '../styleSystem';
 import { useBuilderStore } from '../stores/useBuilderStore';
+import { safeCtaTarget } from './ctaLinks';
 import type { CheckoutField, Product } from '@/types';
 import type { BlockStyles, CodCheckoutBlockProps } from '@/types/builder';
 import {
     COD_CHECKOUT_STATIC_CSS,
+    DEFAULT_CARD_SHADOW,
+    followCheckoutTheme,
+    resolveCheckoutColors,
     buildCheckoutCssVariables,
     safeCheckoutCss,
 } from './codCheckoutDesign';
@@ -43,12 +49,14 @@ export interface CodCheckoutBlockComponentProps {
 }
 
 export function CodCheckoutBlock({
-    props,
+    props: savedProps,
     styles: rawStyles = {},
     isEditor = false,
 }: CodCheckoutBlockComponentProps) {
+    const props = followCheckoutTheme(savedProps);
     const availableProducts = useBuilderStore((state) => state.availableProducts);
     const pageProductIds = useBuilderStore((state) => state.pageProductIds);
+    const funnelSettings = useBuilderStore((state) => state.funnelSettings);
     const pageData = usePage().props;
     const pageFields = pageData.checkoutFields as CheckoutField[] | undefined;
     const useBlockDefaults = pageData.checkoutUsesBlockDefaults === true;
@@ -61,7 +69,20 @@ export function CodCheckoutBlock({
     const [comboSizeMap, setComboSizeMap] = useState<Record<number, string>>({});
     const [comboColorModal, setComboColorModal] = useState<{ product: Product; slotIndex: number } | null>(null);
 
-    const usePredefinedProducts = props.usePredefinedProducts !== false;
+    const funnelSource = funnelSettings?.checkout_product_source;
+    const usePredefinedProducts =
+        funnelSource === 'linked'
+            ? true
+            : funnelSource === 'widgets'
+              ? false
+              : props.usePredefinedProducts !== false;
+    const effectiveSelectionMode: 'single' | 'multiple' =
+        funnelSettings?.product_selection_mode === 'single' ||
+        funnelSettings?.product_selection_mode === 'multiple'
+            ? funnelSettings.product_selection_mode
+            : props.selectionMode === 'multiple'
+              ? 'multiple'
+              : 'single';
     const productIds = usePredefinedProducts
         ? resolveBlockProductIdsWithPageFallback(
               props.productIds,
@@ -151,7 +172,7 @@ export function CodCheckoutBlock({
             if (!detail?.productId) return;
             const pid = detail.productId;
 
-            if (props.selectionMode === 'multiple') {
+            if (effectiveSelectionMode === 'multiple') {
                 setSelectedProductIds((prev) => (prev.includes(pid) ? prev : [...prev, pid]));
             } else {
                 setSelectedProductIds([pid]);
@@ -182,13 +203,13 @@ export function CodCheckoutBlock({
 
         window.addEventListener('landing-selection-updated', handleExternalSelection);
         return () => window.removeEventListener('landing-selection-updated', handleExternalSelection);
-    }, [availableProducts, props.selectionMode, comboSlotsMap]);
+    }, [availableProducts, effectiveSelectionMode, comboSlotsMap]);
 
     const handleToggleProduct = (pid: number) => {
         const isCurrentlySelected = selectedProductIds.includes(pid);
-        const willBeSelected = props.selectionMode === 'multiple' ? !isCurrentlySelected : true;
+        const willBeSelected = effectiveSelectionMode === 'multiple' ? !isCurrentlySelected : true;
 
-        if (props.selectionMode === 'multiple') {
+        if (effectiveSelectionMode === 'multiple') {
             setSelectedProductIds((prev) =>
                 prev.includes(pid) ? prev.filter((id) => id !== pid) : [...prev, pid]
             );
@@ -216,7 +237,8 @@ export function CodCheckoutBlock({
         }));
     };
 
-    const accentColor = safeCheckoutCss(props.accentColor || props.highlightColor) || '#059669';
+    const colors = resolveCheckoutColors(props, styles.buttonBgColor);
+    const accentColor = colors.accent;
     const requiredMarkColor = safeCheckoutCss(props.requiredMarkColor) || '#f43f5e';
 
     const inlineStyles: CSSProperties = {
@@ -237,7 +259,7 @@ export function CodCheckoutBlock({
     const sectionStyle: CSSProperties = {
         ...inlineStyles,
         fontFamily: safeCheckoutCss(props.fontFamily),
-        ...buildCheckoutCssVariables(props),
+        ...buildCheckoutCssVariables(props, styles.buttonBgColor),
     };
 
     const rawContainerMaxWidth = safeCheckoutCss(props.containerMaxWidth);
@@ -277,7 +299,12 @@ export function CodCheckoutBlock({
         return safeStyle ?? safeProp ?? defaultVal;
     };
 
-    const resolvedCardBorderWidth = pickCardToken(props.cardBorderWidth, '2px', styles.borderWidth);
+    // The card has no border until the merchant asks for one, by width or by colour.
+    const cardBorderColor = safeCheckoutCss(props.cardBorderColor) ?? safeCheckoutCss(styles.borderColor);
+    const resolvedCardBorderWidth =
+        safeCheckoutCss(props.cardBorderWidth) ??
+        safeCheckoutCss(styles.borderWidth) ??
+        (cardBorderColor ? '2px' : '0px');
     const resolvedCardBorderStyle =
         props.cardBorderStyle && props.cardBorderStyle !== 'solid'
             ? props.cardBorderStyle
@@ -287,7 +314,7 @@ export function CodCheckoutBlock({
 
     const cardStyle: CSSProperties = {
         backgroundColor: safeCheckoutCss(props.cardBgColor) || '#ffffff',
-        borderColor: pickCardToken(props.cardBorderColor, '#10b981', styles.borderColor),
+        borderColor: cardBorderColor ?? accentColor,
         borderWidth: isCardBorderless ? '0px' : resolvedCardBorderWidth,
         borderStyle: isCardBorderless ? 'none' : resolvedCardBorderStyle,
         borderRadius: pickCardToken(props.cardBorderRadius, '24px', styles.borderRadius),
@@ -296,11 +323,8 @@ export function CodCheckoutBlock({
         paddingBottom: safeCheckoutCss(props.cardPaddingBottom) ?? '32px',
         paddingLeft: safeCheckoutCss(props.cardPaddingLeft) ?? '32px',
         paddingRight: safeCheckoutCss(props.cardPaddingRight) ?? '32px',
-        boxShadow: pickCardToken(
-            props.cardShadow,
-            '0 25px 50px -12px rgb(0 0 0 / 0.25)',
-            styles.boxShadow
-        ),
+        boxShadow:
+            safeCheckoutCss(props.cardShadow) ?? safeCheckoutCss(styles.boxShadow) ?? DEFAULT_CARD_SHADOW,
     };
 
     const headerStyle: CSSProperties = {
@@ -318,8 +342,8 @@ export function CodCheckoutBlock({
         gap: '6px',
         padding: `${safeCheckoutCss(props.badgePaddingY) ?? '4px'} ${safeCheckoutCss(props.badgePaddingX) ?? '12px'}`,
         borderRadius: safeCheckoutCss(props.badgeBorderRadius) ?? '9999px',
-        backgroundColor: safeCheckoutCss(props.badgeBgColor) || '#d1fae5',
-        color: safeCheckoutCss(props.badgeTextColor) || '#065f46',
+        backgroundColor: safeCheckoutCss(props.badgeBgColor) || colors.soft,
+        color: safeCheckoutCss(props.badgeTextColor) || accentColor,
         fontSize: safeCheckoutCss(props.badgeFontSize) || '11px',
         fontWeight: safeCheckoutCss(props.badgeFontWeight) || '700',
         letterSpacing: '0.05em',
@@ -429,16 +453,23 @@ export function CodCheckoutBlock({
 
     const shippingStyle: CSSProperties = {
         width: '100%',
-        backgroundColor: safeCheckoutCss(props.shippingBgColor) || '#ecfdf5',
+        backgroundColor: safeCheckoutCss(props.shippingOptionBgColor) || '#ffffff',
         color: safeCheckoutCss(props.shippingTextColor) || '#0f172a',
-        borderColor: safeCheckoutCss(props.shippingBorderColor) || '#10b981',
-        borderWidth: safeCheckoutCss(props.shippingBorderWidth) ?? '2px',
+        borderColor: safeCheckoutCss(props.shippingOptionBorderColor) || '#e2e8f0',
+        borderWidth: '1px',
         borderStyle: 'solid',
         borderRadius: safeCheckoutCss(props.shippingBorderRadius) ?? '12px',
         padding: safeCheckoutCss(props.shippingPadding) ?? '10px',
         fontSize: safeCheckoutCss(props.shippingFontSize) || '14px',
         fontWeight: safeCheckoutCss(props.shippingFontWeight) || '600',
         fontFamily: 'inherit',
+    };
+    // Extra width is drawn as a ring, so choosing an option does not move the layout.
+    const shippingSelectedColor = safeCheckoutCss(props.shippingBorderColor) || accentColor;
+    const shippingSelectedStyle: CSSProperties = {
+        backgroundColor: safeCheckoutCss(props.shippingBgColor) || colors.soft,
+        borderColor: shippingSelectedColor,
+        boxShadow: `0 0 0 max(0px, calc(${safeCheckoutCss(props.shippingBorderWidth) ?? '2px'} - 1px)) ${shippingSelectedColor}`,
     };
 
     const summaryStyle: CSSProperties = {
@@ -466,10 +497,7 @@ export function CodCheckoutBlock({
 
     const buttonStyle: CSSProperties = {
         width: props.buttonWidth === 'auto' ? 'auto' : '100%',
-        backgroundColor:
-            safeCheckoutCss(props.buttonBgColor) ||
-            safeCheckoutCss(styles.buttonBgColor) ||
-            accentColor,
+        backgroundColor: colors.button,
         color:
             safeCheckoutCss(props.buttonTextColor) ||
             safeCheckoutCss(styles.buttonTextColor) ||
@@ -477,7 +505,7 @@ export function CodCheckoutBlock({
         borderRadius: safeCheckoutCss(props.buttonBorderRadius) ?? '12px',
         borderWidth: safeCheckoutCss(props.buttonBorderWidth) ?? '0px',
         borderStyle: 'solid',
-        borderColor: safeCheckoutCss(props.buttonBorderColor) || safeCheckoutCss(props.buttonBgColor) || '#059669',
+        borderColor: safeCheckoutCss(props.buttonBorderColor) || colors.button,
         minHeight: safeCheckoutCss(props.buttonMinHeight),
         paddingTop: safeCheckoutCss(props.buttonPaddingY) ?? '16px',
         paddingBottom: safeCheckoutCss(props.buttonPaddingY) ?? '16px',
@@ -485,9 +513,7 @@ export function CodCheckoutBlock({
         paddingRight: safeCheckoutCss(props.buttonPaddingX) ?? '24px',
         fontSize: safeCheckoutCss(props.buttonFontSize) || '16px',
         fontWeight: safeCheckoutCss(props.buttonFontWeight) || '800',
-        boxShadow:
-            safeCheckoutCss(props.buttonShadow) ||
-            '0 20px 25px -5px rgb(5 150 105 / 0.3)',
+        boxShadow: colors.buttonShadow,
         textTransform: props.buttonTextTransform || 'none',
         letterSpacing: safeCheckoutCss(props.buttonLetterSpacing) ?? '0px',
         transition: 'background-color 0.15s ease, transform 0.15s ease',
@@ -522,29 +548,61 @@ export function CodCheckoutBlock({
     ];
     const shippingLabel = props.shippingLabel || 'শিপিং মেথড (Shipping Method)';
     const buttonText = props.buttonText || 'অর্ডার কনফার্ম করুন — ক্যাশ অন ডেলিভারি';
-    const headerBadgeText = props.headerBadgeText || 'Fast & Secure Checkout';
-    const headerTitle = props.headerTitle || 'Cash On Delivery Available Nationwide';
+    const headerBadgeText = props.headerBadgeText || 'দ্রুত ও নিরাপদ অর্ডার';
+    const headerTitle = props.headerTitle || 'সারাদেশে ক্যাশ অন ডেলিভারি';
     const headerSubtitle =
-        props.headerSubtitle || 'Pay in cash only after receiving and inspecting your parcel.';
+        props.headerSubtitle || 'পণ্য হাতে পেয়ে দেখে তারপর মূল্য পরিশোধ করুন।';
     const trustText1 = props.trustText1 || '১০০% ক্যাশ অন ডেলিভারি';
     const trustText2 = props.trustText2 || 'প্রোডাক্ট দেখে মূল্য পরিশোধ';
-    const productsSectionTitle = props.productsSectionTitle || 'Your Products';
-    const productsSectionHintSingle = props.productsSectionHintSingle || 'Select Product';
-    const productsSectionHintMultiple = props.productsSectionHintMultiple || 'Multiple Selection';
-    const billingTitle = props.billingTitle || 'Billing details';
-    const orderSummaryTitle = props.orderSummaryTitle || 'Your order';
-    const summaryProductLabel = props.summaryProductLabel || 'Product';
-    const summarySubtotalLabel = props.summarySubtotalLabel || 'Subtotal';
-    const summaryShipmentLabel = props.summaryShipmentLabel || 'Shipment';
-    const summaryTotalLabel = props.summaryTotalLabel || 'Total';
-    const paymentTitle = props.paymentTitle || 'Cash on delivery';
-    const paymentDescription = props.paymentDescription || 'Pay with cash upon delivery.';
+    const productsSectionTitle = props.productsSectionTitle || 'আপনার পণ্য';
+    const productsSectionHintSingle = props.productsSectionHintSingle || 'পণ্য বাছুন';
+    const productsSectionHintMultiple = props.productsSectionHintMultiple || 'একাধিক পণ্য বাছা যাবে';
+    const billingTitle = props.billingTitle || 'ডেলিভারির তথ্য';
+    const orderSummaryTitle = props.orderSummaryTitle || 'আপনার অর্ডার';
+    const summaryProductLabel = props.summaryProductLabel || 'পণ্য';
+    const summarySubtotalLabel = props.summarySubtotalLabel || 'পণ্যের মূল্য';
+    const summaryShipmentLabel = props.summaryShipmentLabel || 'ডেলিভারি চার্জ';
+    const summaryTotalLabel = props.summaryTotalLabel || 'সর্বমোট';
+    const paymentTitle = props.paymentTitle || 'ক্যাশ অন ডেলিভারি';
+    const paymentDescription = props.paymentDescription || 'পণ্য হাতে পেয়ে নগদ টাকা দিন।';
     const privacyNoticeText =
         props.privacyNoticeText ??
-        'Your personal data will be used to process your order, support your experience throughout this website, and for other purposes described in our privacy policy.';
+        'অর্ডার প্রসেস ও ডেলিভারির কাজে আপনার তথ্য ব্যবহার করা হবে।';
+    const emptyTitle =
+        props.emptyTitle || 'অর্ডার করতে আগে প্রোডাক্ট সিলেক্ট করুন';
     const emptyProductMessage =
         props.emptyProductMessage ||
-        'অর্ডার করতে উপরে থেকে একটি প্রোডাক্ট সিলেক্ট করুন অথবা অর্ডার বাটনে ক্লিক করুন।';
+        'উপরের প্রোডাক্ট তালিকা অথবা অর্ডার বাটনে ক্লিক করে পছন্দের পণ্যটি বেছে নিন — সাথে সাথেই অর্ডার ফর্ম চালু হবে।';
+    const emptyActionText =
+        props.emptyActionText || 'পছন্দের প্রোডাক্ট দেখুন';
+    const scrollTargetHref = props.productSectionTarget
+        ? safeCtaTarget(props.productSectionTarget.trim())
+        : '';
+    const isCheckoutEmpty = selectedProductIds.length === 0;
+
+    const handleJumpToProducts = () => {
+        if (isEditor) return;
+        if (scrollTargetHref.startsWith('#')) {
+            const target = document.getElementById(scrollTargetHref.slice(1));
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                return;
+            }
+        } else if (scrollTargetHref !== '') {
+            window.location.assign(scrollTargetHref);
+            return;
+        }
+
+        const productSection = document.querySelector(
+            '[data-lc-product-source], #product-selection-section, [data-lc-products-block]'
+        );
+        if (productSection instanceof HTMLElement) {
+            productSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
+        }
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
     const productBadges = props.productBadges || {};
     const showRequiredMark = props.showRequiredMark !== false;
 
@@ -553,18 +611,9 @@ export function CodCheckoutBlock({
         const activeVariantId = selectedVariantMap[pid] || realProd?.variants?.[0]?.id || 0;
         const activeVariant =
             realProd?.variants?.find((v) => v.id === activeVariantId) || realProd?.variants?.[0];
-        const regPrice = activeVariant
-            ? Number(activeVariant.regular_price)
-            : realProd
-              ? Number(realProd.regular_price)
-              : 1500;
-        const salePrice = activeVariant?.sale_price
-            ? Number(activeVariant.sale_price)
-            : realProd?.sale_price
-              ? Number(realProd.sale_price)
-              : realProd
-                ? null
-                : 1250;
+        const pricing = realProd ? resolveProductPrice(realProd, activeVariant) : null;
+        const regPrice = pricing ? pricing.regular : 1500;
+        const salePrice = pricing ? pricing.sale : 1250;
         const effPrice = salePrice || regPrice;
         const imgUrl =
             activeVariant?.images?.[0]?.url ||
@@ -654,7 +703,7 @@ export function CodCheckoutBlock({
                         }}
                         className={`text-[10px] font-bold px-2 py-0.5 rounded-full border transition cursor-pointer ${
                             isComplete
-                                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                                ? 'cod-tone-soft'
                                 : 'bg-amber-100 border-amber-300 text-amber-900 hover:bg-amber-200'
                         }`}
                     >
@@ -680,7 +729,7 @@ export function CodCheckoutBlock({
                             }}
                             className={`relative w-14 h-16 rounded-lg border-2 transition cursor-pointer flex flex-col items-center justify-center overflow-hidden select-none ${
                                 slot
-                                    ? 'border-emerald-500 bg-white shadow-2xs'
+                                    ? 'cod-tone-filled bg-white shadow-2xs'
                                     : 'border-dashed border-amber-400 bg-amber-100/60 hover:bg-amber-100'
                             }`}
                         >
@@ -790,7 +839,58 @@ export function CodCheckoutBlock({
                             gap: safeCheckoutCss(props.fieldGap) || '24px',
                         }}
                     >
-                        {/* Top Full-Width Products Selector */}
+                        {!isEditor && isCheckoutEmpty ? (
+                            <div
+                                data-lc-el="empty-checkout"
+                                className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/80 px-6 py-10 text-center space-y-4"
+                            >
+                                <div
+                                    className="mx-auto flex h-12 w-12 items-center justify-center rounded-full"
+                                    style={{
+                                        backgroundColor: `color-mix(in srgb, ${accentColor} 14%, transparent)`,
+                                        color: accentColor,
+                                    }}
+                                >
+                                    <ShoppingCart className="h-6 w-6" />
+                                </div>
+                                <div className="space-y-1.5 max-w-md mx-auto">
+                                    <h3 className="text-base @min-[640px]:text-lg font-extrabold text-slate-900">
+                                        {emptyTitle}
+                                    </h3>
+                                    <p className="text-xs @min-[640px]:text-sm leading-relaxed text-slate-600">
+                                        {emptyProductMessage}
+                                    </p>
+                                </div>
+                                <div className="flex justify-center">
+                                    <button
+                                        type="button"
+                                        onClick={handleJumpToProducts}
+                                        data-lc-el="empty-jump-button"
+                                        style={{
+                                            ...buttonStyle,
+                                            width: 'auto',
+                                        }}
+                                        className="inline-flex items-center justify-center gap-2 cursor-pointer"
+                                    >
+                                        <ArrowUp className="h-4 w-4" />
+                                        <span>{emptyActionText}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        ) : (
+                            <>
+                                {isEditor && isCheckoutEmpty && (
+                                    <div
+                                        data-lc-editor-notice="empty-checkout"
+                                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-900"
+                                    >
+                                        <span>
+                                            লাইভ পেজে কাস্টমার প্রোডাক্ট সিলেক্ট না করা পর্যন্ত ফর্ম হাইড হয়ে &ldquo;{emptyActionText}&rdquo; কার্ড দেখাবে (ডিজাইনের সুবিধার্থে এডিটরে ফর্ম চালু রাখা হয়েছে)।
+                                        </span>
+                                    </div>
+                                )}
+
+                                {/* Top Full-Width Products Selector */}
                         {productIds.length > 0 && props.showProductSelector !== false && (
                             <div style={productPanelStyle}>
                                 <div
@@ -804,7 +904,7 @@ export function CodCheckoutBlock({
                                 >
                                     <span>{productsSectionTitle}</span>
                                     <span className="text-xs font-semibold" style={{ color: accentColor }}>
-                                        {props.selectionMode === 'multiple'
+                                        {effectiveSelectionMode === 'multiple'
                                             ? productsSectionHintMultiple
                                             : productsSectionHintSingle}
                                     </span>
@@ -826,18 +926,9 @@ export function CodCheckoutBlock({
                                             realProd?.variants?.find((v) => v.id === activeVariantId) ||
                                             realProd?.variants?.[0];
 
-                                        const regPrice = activeVariant
-                                            ? Number(activeVariant.regular_price)
-                                            : realProd
-                                              ? Number(realProd.regular_price)
-                                              : 1500;
-                                        const salePrice = activeVariant?.sale_price
-                                            ? Number(activeVariant.sale_price)
-                                            : realProd?.sale_price
-                                              ? Number(realProd.sale_price)
-                                              : realProd
-                                                ? null
-                                                : 1250;
+                                        const pricing = realProd ? resolveProductPrice(realProd, activeVariant) : null;
+        const regPrice = pricing ? pricing.regular : 1500;
+        const salePrice = pricing ? pricing.sale : 1250;
                                         const effPrice = salePrice || regPrice;
                                         const hasDiscount = salePrice && salePrice < regPrice;
                                         const discountPct =
@@ -866,7 +957,7 @@ export function CodCheckoutBlock({
                                                               backgroundColor:
                                                                   safeCheckoutCss(
                                                                       props.productCardSelectedBgColor
-                                                                  ) || '#ecfdf5',
+                                                                  ) || colors.soft,
                                                               borderColor:
                                                                   safeCheckoutCss(
                                                                       props.productCardSelectedBorderColor
@@ -886,16 +977,16 @@ export function CodCheckoutBlock({
                                                     <div className="flex min-w-[160px] flex-1 items-center space-x-2.5">
                                                         <span
                                                             className={`flex ${
-                                                                props.selectionMode === 'multiple'
+                                                                effectiveSelectionMode === 'multiple'
                                                                     ? 'rounded'
                                                                     : 'rounded-full'
                                                             } h-4 w-4 shrink-0 items-center justify-center border text-[10px] font-bold`}
                                                             style={{
                                                                 backgroundColor: isSelected
-                                                                    ? accentColor
+                                                                    ? colors.mark
                                                                     : '#ffffff',
                                                                 borderColor: isSelected
-                                                                    ? accentColor
+                                                                    ? colors.mark
                                                                     : '#cbd5e1',
                                                                 color: '#ffffff',
                                                             }}
@@ -1124,7 +1215,9 @@ export function CodCheckoutBlock({
                             {/* Left Column: Billing Details & Shipping */}
                             <div
                                 className={`${
-                                    props.checkoutLayout === 'one-column' || (isEditor && viewport !== 'desktop') ? '' : '@min-[1024px]:col-span-6'
+                                    props.checkoutLayout === 'one-column' || (isEditor && viewport !== 'desktop')
+                                        ? ''
+                                        : `@min-[1024px]:col-span-6 ${props.formSide === 'right' ? '@min-[1024px]:order-last' : ''}`
                                 } space-y-4`}
                             >
                                 <h3 className="text-base font-bold text-slate-900">
@@ -1169,16 +1262,7 @@ export function CodCheckoutBlock({
                                         <button
                                             type="button"
                                             onClick={() => setSelectedShipping('inside')}
-                                            style={
-                                                selectedShipping === 'inside'
-                                                    ? shippingStyle
-                                                    : {
-                                                          ...shippingStyle,
-                                                          backgroundColor: '#ffffff',
-                                                          borderColor: '#e2e8f0',
-                                                          borderWidth: '1px',
-                                                      }
-                                            }
+                                            style={selectedShipping === 'inside' ? { ...shippingStyle, ...shippingSelectedStyle } : shippingStyle}
                                             className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 text-left transition"
                                         >
                                             <span className="flex min-w-0 items-center gap-2.5">
@@ -1187,14 +1271,14 @@ export function CodCheckoutBlock({
                                                     style={{
                                                         borderColor:
                                                             selectedShipping === 'inside'
-                                                                ? accentColor
+                                                                ? colors.mark
                                                                 : '#cbd5e1',
                                                     }}
                                                 >
                                                     {selectedShipping === 'inside' && (
                                                         <span
                                                             className="h-2 w-2 rounded-full"
-                                                            style={{ backgroundColor: accentColor }}
+                                                            style={{ backgroundColor: colors.mark }}
                                                         />
                                                     )}
                                                 </span>
@@ -1206,16 +1290,7 @@ export function CodCheckoutBlock({
                                         <button
                                             type="button"
                                             onClick={() => setSelectedShipping('outside')}
-                                            style={
-                                                selectedShipping === 'outside'
-                                                    ? shippingStyle
-                                                    : {
-                                                          ...shippingStyle,
-                                                          backgroundColor: '#ffffff',
-                                                          borderColor: '#e2e8f0',
-                                                          borderWidth: '1px',
-                                                      }
-                                            }
+                                            style={selectedShipping === 'outside' ? { ...shippingStyle, ...shippingSelectedStyle } : shippingStyle}
                                             className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 text-left transition"
                                         >
                                             <span className="flex min-w-0 items-center gap-2.5">
@@ -1224,14 +1299,14 @@ export function CodCheckoutBlock({
                                                     style={{
                                                         borderColor:
                                                             selectedShipping === 'outside'
-                                                                ? accentColor
+                                                                ? colors.mark
                                                                 : '#cbd5e1',
                                                     }}
                                                 >
                                                     {selectedShipping === 'outside' && (
                                                         <span
                                                             className="h-2 w-2 rounded-full"
-                                                            style={{ backgroundColor: accentColor }}
+                                                            style={{ backgroundColor: colors.mark }}
                                                         />
                                                     )}
                                                 </span>
@@ -1283,7 +1358,7 @@ export function CodCheckoutBlock({
                                                                     {item.title}
                                                                 </span>
                                                                 {item.comboSummary && (
-                                                                    <span className="block text-[10px] font-semibold text-emerald-700 truncate">
+                                                                    <span className="block text-[10px] font-semibold cod-tone-text truncate">
                                                                         {item.comboSummary}
                                                                     </span>
                                                                 )}
@@ -1442,6 +1517,8 @@ export function CodCheckoutBlock({
                                 )}
                             </div>
                         </div>
+                            </>
+                        )}
                     </div>
                 </div>
             </div>
@@ -1473,7 +1550,7 @@ export function CodCheckoutBlock({
                                 <>
                                     <div className="sticky top-0 z-40 flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-slate-50 shrink-0 shadow-2xs">
                                         <div>
-                                            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">
+                                            <span className="text-[10px] font-bold uppercase tracking-wider cod-tone-text block">
                                                 {packSize} Pcs Combo ({filledCount}/{packSize} সিলেক্টেড)
                                             </span>
                                             <h3 className="text-sm @min-[640px]:text-base font-bold text-slate-900">
@@ -1512,7 +1589,7 @@ export function CodCheckoutBlock({
                                                         }}
                                                         className={`relative w-14 h-16 rounded-xl border-2 transition cursor-pointer flex flex-col items-center justify-center overflow-hidden select-none ${
                                                             isActive
-                                                                ? 'border-emerald-600 ring-2 ring-emerald-500/30 bg-emerald-50/40'
+                                                                ? 'cod-tone-picked'
                                                                 : slot
                                                                   ? 'border-slate-300 bg-white'
                                                                   : 'border-dashed border-amber-400 bg-amber-100/60'
@@ -1563,7 +1640,7 @@ export function CodCheckoutBlock({
                                                             }
                                                             className={`group flex flex-col items-center rounded-xl border-2 p-2 transition text-left cursor-pointer ${
                                                                 isPickedHere
-                                                                    ? 'border-emerald-600 bg-emerald-50/50 ring-2 ring-emerald-500/20'
+                                                                    ? 'cod-tone-picked'
                                                                     : 'border-slate-200 bg-white hover:border-amber-400 hover:shadow-sm'
                                                             }`}
                                                         >
@@ -1579,7 +1656,7 @@ export function CodCheckoutBlock({
                                                             <span className="text-xs font-bold text-slate-900 truncate w-full text-center">
                                                                 {c.name}
                                                             </span>
-                                                            <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700">
+                                                            <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold cod-tone-text">
                                                                 <Plus className="w-3 h-3" /> সিলেক্ট করুন
                                                             </span>
                                                         </button>
@@ -1593,7 +1670,7 @@ export function CodCheckoutBlock({
                                             <div className="pt-3 border-t border-slate-100">
                                                 <div className="text-xs font-bold text-slate-700 mb-2">
                                                     কমন সাইজ সিলেক্ট করুন (Size):{' '}
-                                                    <span className="text-emerald-700">{selectedSize}</span>
+                                                    <span className="cod-tone-text">{selectedSize}</span>
                                                 </div>
                                                 <div className="flex flex-wrap gap-1.5">
                                                     {sizes.map((sz) => {

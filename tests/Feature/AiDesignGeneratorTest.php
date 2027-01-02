@@ -8,6 +8,8 @@ use App\Modules\Ai\Support\AiEditableBlocks;
 use App\Modules\PageBuilder\Models\LandingPage;
 use App\Modules\PageBuilder\Models\LandingPageRevision;
 use App\Modules\PageBuilder\Services\BlockRegistry;
+use App\Modules\PageBuilder\Services\BlockRendererService;
+use App\Modules\PageBuilder\Services\PageAstValidator;
 use App\Modules\Settings\Models\Setting;
 use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,6 +19,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
@@ -1053,4 +1056,149 @@ test('AI key feedback follows admin language without exposing or changing page c
         ->from(route('admin.settings.index'))->delete(route('admin.ai.key.destroy'))
         ->assertSessionHas('success', 'Gemini API key সরানো হয়েছে। বিদ্যমান পেজ ও block অপরিবর্তিত আছে।');
     expect($this->landingPage->fresh())->not->toBeNull();
+});
+
+test('endpoint refines existing html and editable block designs when current_design is supplied', function (): void {
+    aiTestConfigure();
+
+    Http::fakeSequence()
+        ->push(aiTestGeminiBody(
+            '<section class="card"><h2>Refined HTML</h2><a class="btn" href="#cod-checkout">Buy</a></section>',
+            '.card { padding: 24px; } .btn { background: #db2777; }'
+        ), 200)
+        ->push(aiTestGeminiPayload([
+            'blocks' => [
+                ['type' => 'HeadingBlock', 'props' => ['text' => 'Updated Heading', 'tag' => 'h2']],
+                ['type' => 'ButtonBlock', 'props' => ['text' => 'অর্ডার করুন', 'target' => '#cod-checkout', 'backgroundColor' => '#db2777']],
+            ],
+        ]), 200);
+
+    $this->actingAs($this->superAdmin)->withCredentials();
+
+    $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=');
+    $imageFile = UploadedFile::fake()->createWithContent('ref.png', $pngBytes);
+
+    $this->post(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id,
+        'mode' => 'html',
+        'prompt' => 'Make the CTA pink',
+        'reference_image' => $imageFile,
+        'current_design' => json_encode([
+            'html' => '<section class="card"><h2>Old HTML</h2></section>',
+            'css' => '.card { padding: 24px; }',
+        ], JSON_THROW_ON_ERROR),
+    ], ['Accept' => 'application/json'])
+        ->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('refined', true)
+        ->assertJsonPath('blocks.0.type', 'HtmlBlock');
+
+    $this->postJson(route('admin.ai.generate-design'), [
+        'landing_page_id' => $this->landingPage->id,
+        'mode' => 'blocks',
+        'prompt' => 'Update the heading and button color to pink',
+        'current_design' => [
+            'blocks' => [
+                ['id' => 'b1', 'type' => 'HeadingBlock', 'props' => ['text' => 'Old Heading', 'tag' => 'h2']],
+                ['id' => 'b2', 'type' => 'ButtonBlock', 'props' => ['text' => 'অর্ডার করুন', 'target' => '#cod-checkout']],
+            ],
+        ],
+    ])
+        ->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('refined', true)
+        ->assertJsonPath('blocks.0.props.text', 'Updated Heading');
+
+    expect($this->landingPage->fresh()->revisions()->count())->toBe(0);
+});
+
+test('HtmlBlock validates containerWidth and Blade renderer keeps AI HTML content centered like native blocks', function () {
+    $validator = app(PageAstValidator::class);
+
+    foreach (['contained', 'boxed', 'full'] as $mode) {
+        $validated = $validator->validate([
+            'version' => 1,
+            'blocks' => [
+                [
+                    'id' => 'blk_html_mode',
+                    'type' => 'HtmlBlock',
+                    'props' => [
+                        'html' => '<div class="ai-design-001122334455"><section class="hero"><h2>Test</h2></section></div>',
+                        'css' => '.ai-design-001122334455 .hero { background: #0b2d1a; }',
+                        'containerWidth' => $mode,
+                    ],
+                ],
+            ],
+        ]);
+        expect($validated['blocks'][0]['props']['containerWidth'])->toBe($mode);
+    }
+
+    expect(fn () => $validator->validate([
+        'version' => 1,
+        'blocks' => [
+            [
+                'id' => 'blk_html_bad_mode',
+                'type' => 'HtmlBlock',
+                'props' => [
+                    'html' => '<section><p>Bad</p></section>',
+                    'containerWidth' => 'invalid-width',
+                ],
+            ],
+        ],
+    ]))->toThrow(ValidationException::class);
+
+    $renderer = app(BlockRendererService::class);
+
+    $containedHtml = $renderer->renderAst([
+        'version' => 1,
+        'blocks' => [
+            [
+                'id' => 'blk_html_contained',
+                'type' => 'HtmlBlock',
+                'props' => [
+                    'html' => '<div class="ai-design-aabbccddeeff"><section class="hero"><h2>Contained</h2></section></div>',
+                    'css' => '.ai-design-aabbccddeeff .hero { background: #0b2d1a; padding: 48px 24px; }',
+                ],
+            ],
+        ],
+    ]);
+    expect($containedHtml)
+        ->toContain('data-lc-container="contained"')
+        ->toContain('lc-html-contained')
+        ->toContain('--lc-stage-pad:max(32px,calc(50% - 608px))');
+
+    $boxedHtml = $renderer->renderAst([
+        'version' => 1,
+        'blocks' => [
+            [
+                'id' => 'blk_html_boxed',
+                'type' => 'HtmlBlock',
+                'props' => [
+                    'html' => '<section class="hero"><h2>Boxed</h2></section>',
+                    'css' => '.hero { background: #0b2d1a; }',
+                    'containerWidth' => 'boxed',
+                ],
+            ],
+        ],
+    ]);
+    expect($boxedHtml)
+        ->toContain('data-lc-container="boxed"')
+        ->toContain('lc-html-boxed w-full max-w-7xl mx-auto');
+
+    $alreadyCenteredHtml = $renderer->renderAst([
+        'version' => 1,
+        'blocks' => [
+            [
+                'id' => 'blk_html_inner_container',
+                'type' => 'HtmlBlock',
+                'props' => [
+                    'html' => '<section class="hero"><div class="inner"><h2>Already Centered</h2></div></section>',
+                    'css' => '.hero { background: #0b2d1a; } .inner { max-width: 1216px; margin-inline: auto; }',
+                ],
+            ],
+        ],
+    ]);
+    expect($alreadyCenteredHtml)
+        ->toContain('data-lc-container="contained"')
+        ->not->toContain('lc-html-contained');
 });

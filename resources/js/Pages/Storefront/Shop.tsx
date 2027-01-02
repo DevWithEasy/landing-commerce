@@ -440,7 +440,7 @@ export default function Shop({
 
             {/* Top Collection Banner matching Velure Shop & Category Reference */}
             {headerStyle === 'brand_banner' ? <section data-shop-header="brand_banner" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-                <div className="relative rounded-2xl overflow-hidden bg-brand text-brand-text min-h-[155px] sm:min-h-[185px] flex items-center">
+                <div className="sf-brand-panel bg-brand relative rounded-2xl overflow-hidden text-brand-text min-h-[155px] sm:min-h-[185px] flex items-center">
                     {/* Right warm cream decorative split */}
                     <div
                         className="hidden md:block absolute right-0 top-0 bottom-0 w-[44%] bg-soft"
@@ -509,7 +509,7 @@ export default function Shop({
                     </div>
                 </div>
             </section> : <header data-shop-header={headerStyle} className={headerStyle === 'compact_breadcrumb' ? 'border-b border-line bg-page' : 'border-b border-line bg-surface'}>
-                <div className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${headerStyle === 'compact_breadcrumb' ? 'flex flex-wrap items-center gap-x-4 gap-y-1 py-3' : 'py-8 sm:py-10'}`}>
+                <div className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${headerStyle === 'compact_breadcrumb' ? 'flex flex-wrap items-center gap-x-4 gap-y-1 py-3' : 'py-5 sm:py-7'}`}>
                     <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-muted"><Link href="/">Home</Link><ChevronRight className="h-3 w-3" /><Link href="/shop">Shop</Link>{activeParentCategory && selectedCategory && activeParentCategory.id !== selectedCategory.id && <><ChevronRight className="h-3 w-3" /><Link href={categoryHref(activeParentCategory.slug)}>{activeParentCategory.name}</Link></>}{selectedCategory && <><ChevronRight className="h-3 w-3" /><span aria-current="page">{selectedCategory.name}</span></>}</nav>
                     <h1 className={`font-serif font-bold text-ink ${headerStyle === 'compact_breadcrumb' ? 'text-lg' : 'mt-3 text-3xl sm:text-4xl'}`}>{selectedCategory?.name || 'Shop Collection'}</h1>
                     {headerStyle === 'clean_minimal_header' && <p className="mt-2 max-w-2xl text-sm text-muted">{selectedCategory?.description || `Explore collections at ${theme.store_name}.`}</p>}
@@ -518,12 +518,12 @@ export default function Shop({
 
             {/* Horizontal Sub-Category / Quick Category Pills Strip */}
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-2">
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+                <div className="flex items-center gap-2 sf-scroll-x pb-1">
                     {activeParentCategory && activeParentCategory.children && activeParentCategory.children.length > 0 ? (
                         <>
                             <Link
                                 href={categoryHref(activeParentCategory.slug)}
-                                className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition border ${
+                                className={`inline-flex min-h-9 items-center px-4 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition border ${
                                     selectedCategory?.id === activeParentCategory.id
                                         ? 'bg-cta text-cta-text border-highlight shadow-xs'
                                         : 'bg-surface text-gray-700 border-line hover:border-highlight'
@@ -535,7 +535,7 @@ export default function Shop({
                                 <Link
                                     key={sub.id}
                                     href={categoryHref(sub.slug)}
-                                    className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition border ${
+                                    className={`inline-flex min-h-9 items-center px-4 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition border ${
                                         selectedCategory?.id === sub.id
                                             ? 'bg-cta text-cta-text border-highlight shadow-xs'
                                             : 'bg-surface text-gray-700 border-line hover:border-highlight'
@@ -549,7 +549,7 @@ export default function Shop({
                         <>
                             <Link
                                 href={categoryHref('')}
-                                className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition border ${
+                                className={`inline-flex min-h-9 items-center px-4 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition border ${
                                     !selectedCategory
                                         ? 'bg-cta text-cta-text border-highlight shadow-xs'
                                         : 'bg-surface text-gray-700 border-line hover:border-highlight'
@@ -561,7 +561,7 @@ export default function Shop({
                                 <Link
                                     key={cat.id}
                                     href={categoryHref(cat.slug)}
-                                    className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition border ${
+                                    className={`inline-flex min-h-9 items-center px-4 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition border ${
                                         selectedCategory?.id === cat.id
                                             ? 'bg-cta text-cta-text border-highlight shadow-xs'
                                             : 'bg-surface text-gray-700 border-line hover:border-highlight'
@@ -575,10 +575,10 @@ export default function Shop({
                 </div>
             </div>
 
-            {shopLayout === 'top_filter_bar' && <div data-shop-filter-bar className="mx-auto max-w-7xl px-4 pt-3 sm:px-6 lg:px-8"><div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-surface p-4">
-                <form onSubmit={handleSearchSubmit} className="min-w-36 flex-1"><label htmlFor="top-search" className="mb-1 block text-xs font-semibold text-ink">{t('Search')}</label><div className="flex gap-1"><input id="top-search" value={search} onChange={e => setSearch(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-line bg-page px-2 py-2 text-sm text-ink" /><button type="submit" className="rounded-lg bg-brand px-3 text-brand-text" aria-label="Search products"><Search className="h-4 w-4" /></button></div></form>
-                <label className="text-xs font-semibold text-ink">{t('Categories', 'ক্যাটাগরি')}<select aria-label="Category" value={filters.category || ''} onChange={e => applyFilters({category:e.target.value})} className="mt-1 block max-w-52 rounded-lg border border-line bg-page px-3 py-2 text-sm text-ink"><option value="">{t('All Products')}</option>{categories.map(cat => <optgroup key={cat.id} label={cat.name}><option value={cat.slug}>{cat.name}</option>{cat.children?.map(sub => <option key={sub.id} value={sub.slug}>{sub.name}</option>)}</optgroup>)}</select></label>
-                <form onSubmit={handlePriceSubmit} className="flex flex-wrap items-end gap-2"><label className="text-xs font-semibold text-ink">{t('Min price', 'সর্বনিম্ন মূল্য')}<input aria-label="Min price" type="number" min="0" value={minPrice} onChange={e=>setMinPrice(e.target.value)} className="mt-1 block w-24 rounded-lg border border-line bg-page px-2 py-2 text-sm" /></label><label className="text-xs font-semibold text-ink">{t('Max price', 'সর্বোচ্চ মূল্য')}<input aria-label="Max price" type="number" min="0" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)} className="mt-1 block w-24 rounded-lg border border-line bg-page px-2 py-2 text-sm" /></label><button type="submit" className="rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-brand-text">{t('Apply Price', 'প্রয়োগ করুন')}</button></form>
+            {shopLayout === 'top_filter_bar' && <div data-shop-filter-bar className="mx-auto max-w-7xl px-4 pt-3 sm:px-6 lg:px-8"><div className="flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-surface p-3 sm:p-4">
+                <form onSubmit={handleSearchSubmit} className="min-w-36 flex-1"><label htmlFor="top-search" className="mb-1 block text-xs font-semibold text-ink">{t('Search')}</label><div className="flex gap-1"><input id="top-search" value={search} onChange={e => setSearch(e.target.value)} className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-page px-3 text-sm text-ink" /><button type="submit" className="sf-cta w-10 rounded-lg bg-brand text-brand-text [&>svg]:mx-auto" aria-label="Search products"><Search className="h-4 w-4" /></button></div></form>
+                <label className="text-xs font-semibold text-ink">{t('Categories', 'ক্যাটাগরি')}<select aria-label="Category" value={filters.category || ''} onChange={e => applyFilters({category:e.target.value})} className="mt-1 block h-10 max-w-52 rounded-lg border border-line bg-page px-3 py-0 text-sm text-ink"><option value="">{t('All Products')}</option>{categories.map(cat => <optgroup key={cat.id} label={cat.name}><option value={cat.slug}>{cat.name}</option>{cat.children?.map(sub => <option key={sub.id} value={sub.slug}>{sub.name}</option>)}</optgroup>)}</select></label>
+                <form onSubmit={handlePriceSubmit} className="flex flex-wrap items-end gap-2"><label className="text-xs font-semibold text-ink">{t('Min price', 'সর্বনিম্ন মূল্য')}<input aria-label="Min price" type="number" min="0" value={minPrice} onChange={e=>setMinPrice(e.target.value)} className="mt-1 block h-10 w-24 rounded-lg border border-line bg-page px-3 text-sm" /></label><label className="text-xs font-semibold text-ink">{t('Max price', 'সর্বোচ্চ মূল্য')}<input aria-label="Max price" type="number" min="0" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)} className="mt-1 block h-10 w-24 rounded-lg border border-line bg-page px-3 text-sm" /></label><button type="submit" className="h-10 rounded-lg border border-brand/30 bg-brand/5 px-3.5 text-xs font-semibold text-heading transition hover:bg-brand/10">{t('Apply Price', 'প্রয়োগ করুন')}</button></form>
                 <label className="flex min-h-10 items-center gap-2 text-xs font-semibold text-ink"><input type="checkbox" checked={inStock} onChange={e=>handleStockChange(e.target.checked)} className="accent-brand text-brand rounded border-stone-300 focus:ring-brand" />{t('In Stock Only')}</label>
                 {hasActiveFilters && <button type="button" onClick={clearAllFilters} className="min-h-10 rounded-lg border border-line px-3 text-xs font-semibold text-ink">{t('Reset Filters', 'সব ফিল্টার রিসেট')}</button>}
             </div>{hasActiveFilters && <div aria-label="Active filters" className="flex flex-wrap gap-2 pt-2">
@@ -593,7 +593,7 @@ export default function Shop({
             <div data-shop-layout={shopLayout} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 pb-14">
                 <div className={`flex flex-col items-start ${shopLayout === 'top_filter_bar' ? '' : 'lg:flex-row'} ${shopLayout === 'compact_catalog' ? 'gap-4' : 'gap-7'}`}>
                     {/* Left Filter Sidebar (Desktop) */}
-                    {shopLayout !== 'top_filter_bar' && <aside className={`hidden lg:sticky lg:top-4 lg:block shrink-0 rounded-2xl border border-line/80 bg-surface shadow-xs ${shopLayout === 'compact_catalog' ? 'w-48 p-3' : 'w-64 xl:w-68 p-5'}`}>
+                    {shopLayout !== 'top_filter_bar' && <aside className={`hidden lg:sticky lg:top-32 lg:block shrink-0 rounded-2xl border border-line/80 bg-surface shadow-xs ${shopLayout === 'compact_catalog' ? 'w-48 p-3' : 'w-64 xl:w-68 p-5'}`}>
                         {renderFilterContent()}
                     </aside>}
 

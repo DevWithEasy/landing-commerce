@@ -25,6 +25,7 @@ const commerceLabels: Record<string, string> = {
   "Show Discount % Badge (e.g. SAVE ৳...)": "ছাড়ের % ব্যাজ দেখান",
   "Default Highlight Badge": "ডিফল্ট হাইলাইট ব্যাজ",
   "Featured Product (Single)": "প্রধান পণ্য (একটি)",
+  "Featured Product(s) & Selection": "প্রধান পণ্য ও নির্বাচন",
   "Display & Button": "প্রদর্শন ও বাটন",
   "Order Button Text": "অর্ডার বাটনের লেখা",
   "Highlight Badge": "হাইলাইট ব্যাজ",
@@ -103,6 +104,8 @@ export interface CommerceInspectorProps<TProps> {
 }
 
 interface ProductPickerSectionProps {
+    sectionTitle?: string;
+    description?: string;
     productIds?: number[];
     productId?: number;
     selectionMode?: 'single' | 'multiple';
@@ -195,6 +198,8 @@ function PageProductSyncNotice({
 }
 
 function ProductPickerSection({
+    sectionTitle,
+    description,
     productIds = [],
     productId,
     selectionMode = 'single',
@@ -241,7 +246,8 @@ function ProductPickerSection({
 
     return (
         <div className="space-y-3">
-            <ControlSection title={t("Product Selection")} defaultOpen>
+            <ControlSection title={sectionTitle || t("Product Selection")} defaultOpen>
+                {description && <p className="text-[11px] leading-relaxed text-gray-500">{description}</p>}
                 <PageProductSyncNotice
                     selectedIds={selectedIds}
                     products={products}
@@ -507,80 +513,50 @@ export function ProductSelectorBlockInspector({
     onChange,
 }: CommerceInspectorProps<ProductSelectorBlockProps>) {
     const { bn, t } = useCommerceLabels();
-    const [search, setSearch] = useState('');
-    const activeProductId =
-        props.productId ||
-        (Array.isArray(props.productIds) && props.productIds.length > 0 ? props.productIds[0] : 0);
-
-    const filtered = products.filter((p) =>
-        p.title.toLowerCase().includes(search.trim().toLowerCase())
-    );
-
-    const handleSelectSingleProduct = (id: number) => {
-        onChange('productId', id);
-        onChange('productIds', id > 0 ? [id] : []);
-        onChange('selectionMode', 'single');
-    };
+    const funnelSettings = useBuilderStore((state) => state.funnelSettings);
+    const funnelSelectionOverride =
+        funnelSettings?.product_selection_mode === 'single' || funnelSettings?.product_selection_mode === 'multiple'
+            ? funnelSettings.product_selection_mode
+            : null;
 
     return (
         <div className="space-y-3">
-            <ControlSection title={t("Featured Product (Single)")} defaultOpen>
-                <p className="text-[11px] leading-relaxed text-gray-500">
-                    {bn ? 'Product Showcase একটি পণ্য ছবি, ভ্যারিয়েন্ট ও সরাসরি checkout বাটনসহ দেখায়। একাধিক পণ্যের জন্য Products ব্লক ব্যবহার করুন।' : 'Product Showcase displays one featured product with gallery, variants, and direct checkout order button. Use the Products block for multi-product grids.'}
-                </p>
-
-                <PageProductSyncNotice
-                    selectedIds={activeProductId ? [activeProductId] : []}
-                    products={products}
-                    onChange={onChange}
-                    usePageProductFallback={props.usePageProductFallback !== false}
-                    onSyncProduct={handleSelectSingleProduct}
-                />
-
-                {products.length > 5 && (
-                    <input
-                        type="text"
-                        placeholder={t("Search products...")}
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        className="w-full rounded-lg border border-gray-300 p-1.5 text-xs focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
-                    />
-                )}
-
-                <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-gray-200 bg-white p-2">
-                    {filtered.length === 0 ? (
-                        <div className="py-4 text-center text-xs text-gray-400">
-                            {bn ? "মিলেছে এমন পণ্য নেই" : "No products match search"}
-
-                        </div>
-                    ) : (
-                        filtered.map((prod) => {
-                            const isSelected = activeProductId === prod.id;
-                            return (
-                                <label
-                                    key={prod.id}
-                                    className={`flex cursor-pointer items-center space-x-2.5 rounded-lg p-1.5 text-xs transition ${
-                                        isSelected
-                                            ? 'bg-primary-50 font-semibold text-primary-900'
-                                            : 'text-gray-700 hover:bg-gray-50'
-                                    }`}
-                                >
-                                    <input
-                                        type="radio"
-                                        name="showcase_single_product"
-                                        checked={isSelected}
-                                        onChange={() => handleSelectSingleProduct(prod.id)}
-                                        className="h-3.5 w-3.5 border-gray-300 text-primary-600 focus:ring-primary-500"
-                                    />
-                                    <span className="flex-1 truncate">{prod.title}</span>
-                                    <span className="font-mono text-[10px] text-gray-400">
-                                        #{prod.id}
-                                    </span>
-                                </label>
-                            );
-                        })
-                    )}
+            {funnelSelectionOverride && (
+                <div className="rounded-lg border border-indigo-200 bg-indigo-50/80 px-3 py-2 text-[11px] text-indigo-900 leading-relaxed">
+                    {bn
+                        ? `ফানেল সেটিংস অনুযায়ী নির্বাচনের ধরন "${funnelSelectionOverride === 'multiple' ? 'একাধিক পণ্য' : 'একটি পণ্য'}" সেট করা আছে।`
+                        : `Funnel Settings overrides selection mode to "${funnelSelectionOverride}".`}
                 </div>
+            )}
+
+            <ProductPickerSection
+                sectionTitle={t("Featured Product(s) & Selection")}
+                description={bn ? 'এক বা একাধিক পণ্য নির্বাচন করুন। একাধিক পণ্য থাকলে ক্রেতা ১টি (Radio) নাকি একাধিক (Checkbox) পণ্য অর্ডার লিস্টে নিতে পারবেন তা নির্ধারণ করুন।' : 'Pick one or multiple products. When multiple items are selected, choose whether shoppers can pick 1 item (Radio) or multiple items (Checkbox).'}
+                productIds={props.productIds}
+                productId={props.productId}
+                selectionMode={funnelSelectionOverride ?? props.selectionMode}
+                defaultSelection={props.defaultSelection}
+                defaultSelectedId={props.defaultSelectedId}
+                showDiscountBadge={props.showDiscountBadge}
+                badgeText={props.badgeText}
+                productBadges={props.productBadges}
+                products={products}
+                onChange={onChange}
+                usePageProductFallback={props.usePageProductFallback !== false}
+            />
+
+            <ControlSection title={t("Design Variant")} defaultOpen={false}>
+                <SelectControl
+                    label={t("Card Style Preset")}
+                    value={(props.designVariant as string) || ''}
+                    options={[
+                        { label: t("Default (Classic)"), value: '' },
+                        { label: t("Split Spotlight"), value: 'split-spotlight' },
+                        { label: t("Clean Minimal Cards"), value: 'clean-cards' },
+                        { label: t("Dark Luxury Edition"), value: 'dark-edition' },
+                    ]}
+                    onChange={(val) => onChange('designVariant', val)}
+                />
             </ControlSection>
 
             <ControlSection title={t("Display & Button")} defaultOpen>
@@ -845,6 +821,18 @@ export function ProductsBlockInspector({
             </ControlSection>
 
             <ControlSection title={t("Layout & Display")} defaultOpen={false}>
+                <SelectControl
+                    label={t("Card Style Preset")}
+                    value={(props.designVariant as string) || ''}
+                    options={[
+                        { label: t("Default (Classic)"), value: '' },
+                        { label: t("Minimal Soft Card"), value: 'minimal-card' },
+                        { label: t("Elevated Floating Shadow"), value: 'elevated-shadow' },
+                        { label: t("Dark Studio"), value: 'dark-studio' },
+                        { label: t("Glass Price Pill"), value: 'glass-badge' },
+                    ]}
+                    onChange={(val) => onChange('designVariant', val)}
+                />
                 <TextControl
                     label={t("Section Title (Optional)")}
                     value={props.title || ''}
@@ -945,7 +933,19 @@ export function CodCheckoutBlockInspector({
     onChange,
 }: CommerceInspectorProps<CodCheckoutBlockProps>) {
     const { bn, t } = useCommerceLabels();
-    const usePredefined = props.usePredefinedProducts !== false;
+    const funnelSettings = useBuilderStore((state) => state.funnelSettings);
+    const funnelSourceOverride =
+        funnelSettings?.checkout_product_source === 'linked'
+            ? true
+            : funnelSettings?.checkout_product_source === 'widgets'
+              ? false
+              : null;
+    const funnelSelectionOverride =
+        funnelSettings?.product_selection_mode === 'single' || funnelSettings?.product_selection_mode === 'multiple'
+            ? funnelSettings.product_selection_mode
+            : null;
+    const usePredefined = funnelSourceOverride !== null ? funnelSourceOverride : props.usePredefinedProducts !== false;
+    const effectiveSelectionMode = funnelSelectionOverride ?? props.selectionMode;
     const pageProps = usePage().props;
     const page = pageProps.landingPage as { id?: number } | undefined;
     const user = (pageProps.auth as { user?: { role?: string } } | undefined)?.user;
@@ -953,17 +953,62 @@ export function CodCheckoutBlockInspector({
 
     return (
         <div className="space-y-3">
-            <ControlSection title={t("Checkout Product Source")} defaultOpen>
-                <ToggleControl
-                    label={t("Pre-load Product(s) in Checkout")}
-                    checked={usePredefined}
-                    hint={t("Turn OFF to keep checkout empty until a customer clicks an Order button (from Products, Product Showcase, or any linked Button).")}
-                    onChange={(val) => onChange('usePredefinedProducts', val)}
-                />
+            {(funnelSourceOverride !== null || funnelSelectionOverride !== null) && (
+                <div className="rounded-lg border border-indigo-200 bg-indigo-50/80 px-3 py-2 text-[11px] text-indigo-900 leading-relaxed">
+                    {bn
+                        ? 'এই ল্যান্ডিং পেজের ফানেল সেটিংস (Gear Icon) থেকে চেকআউট সোর্স বা নির্বাচনের ধরন নিয়ন্ত্রিত হচ্ছে। ব্লক-ভিত্তিক নিয়ন্ত্রণ চাইলে ফানেল সেটিংসে "বিল্ডার ব্লকের সেটিংস অনুযায়ী" বেছে নিন।'
+                        : 'Controlled by Landing Page Funnel Settings (Gear Icon). Switch Funnel Settings back to "Use builder block setting" to customize per block.'}
+                </div>
+            )}
+            <ControlSection title={bn ? 'চেকআউট মোড ও প্রোডাক্ট সোর্স' : t("Checkout Product Source")} defaultOpen>
+                <div className="space-y-2">
+                    <div
+                        role="group"
+                        aria-label={bn ? 'চেকআউট সোর্স মোড' : 'Checkout product source mode'}
+                        className="grid grid-cols-2 gap-1.5 rounded-lg border border-slate-200 bg-slate-100 p-1"
+                    >
+                        <button
+                            type="button"
+                            aria-pressed={usePredefined}
+                            disabled={funnelSourceOverride !== null}
+                            onClick={() => onChange('usePredefinedProducts', true)}
+                            className={`rounded-md px-2 py-1.5 text-[11px] font-bold transition ${
+                                usePredefined
+                                    ? 'bg-white text-primary-700 shadow-xs'
+                                    : 'text-slate-600 hover:text-slate-900'
+                            } disabled:opacity-60`}
+                        >
+                            {bn ? 'প্রি-সিলেক্ট মোড' : 'Pre-selected'}
+                        </button>
+                        <button
+                            type="button"
+                            aria-pressed={!usePredefined}
+                            disabled={funnelSourceOverride !== null}
+                            onClick={() => onChange('usePredefinedProducts', false)}
+                            className={`rounded-md px-2 py-1.5 text-[11px] font-bold transition ${
+                                !usePredefined
+                                    ? 'bg-white text-primary-700 shadow-xs'
+                                    : 'text-slate-600 hover:text-slate-900'
+                            } disabled:opacity-60`}
+                        >
+                            {bn ? 'সিলেক্ট-টু-অর্ডার' : 'Pick Before Form'}
+                        </button>
+                    </div>
+                    <p className="text-[10.5px] leading-relaxed text-slate-500">
+                        {usePredefined
+                            ? bn
+                                ? 'চেকআউটে আগে থেকেই পণ্য সিলেক্ট করা থাকবে—কাস্টমার সরাসরি অর্ডার ফর্ম দেখতে পাবে।'
+                                : 'Product(s) load automatically inside checkout so customers can order immediately.'
+                            : bn
+                              ? 'শুরুতে অর্ডার ফর্ম হাইড থাকবে। উপরের Products, Showcase বা যেকোনো প্রোডাক্ট-লিংক Button থেকে সিলেক্ট করলে ফর্ম খুলে যাবে।'
+                              : 'Hides checkout fields until the customer clicks a product from Products, Product Showcase, or a linked Order Button.'}
+                    </p>
+                </div>
+
                 {!usePredefined && (
                     <SelectControl
                         label={t("Order Cart Behavior")}
-                        value={props.selectionMode || 'single'}
+                        value={effectiveSelectionMode || 'single'}
                         hint={t("Cart Mode lets customers add multiple different products from Products grid into one order.")}
                         options={[
                             { label: t("Single Product (Replace on click)"), value: 'single' },
@@ -972,13 +1017,47 @@ export function CodCheckoutBlockInspector({
                         onChange={(val) => onChange('selectionMode', val)}
                     />
                 )}
+
+                {(!usePredefined || props.defaultSelection === 'none') && (
+                    <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+                        <span className="block text-[10.5px] font-bold text-slate-700">
+                            {bn ? 'প্রোডাক্ট না থাকলে যা দেখাবে (Empty State)' : 'Empty Checkout Prompt'}
+                        </span>
+                        <TextControl
+                            label={bn ? 'শিরোনাম' : 'Empty Headline'}
+                            value={props.emptyTitle ?? ''}
+                            placeholder={bn ? 'অর্ডার করতে আগে প্রোডাক্ট সিলেক্ট করুন' : 'Select a product first to order'}
+                            onChange={(val) => onChange('emptyTitle', val)}
+                        />
+                        <TextControl
+                            label={bn ? 'নির্দেশনা বার্তা' : 'Empty Message'}
+                            value={props.emptyProductMessage ?? ''}
+                            placeholder={bn ? 'উপরের প্রোডাক্ট তালিকা বা অর্ডার বাটনে ক্লিক করুন...' : 'Pick any product above to unlock checkout...'}
+                            onChange={(val) => onChange('emptyProductMessage', val)}
+                        />
+                        <ControlGrid columns={2}>
+                            <TextControl
+                                label={bn ? 'বাটনের লেখা' : 'Jump Button Label'}
+                                value={props.emptyActionText ?? ''}
+                                placeholder={bn ? 'পছন্দের প্রোডাক্ট দেখুন ↑' : 'Choose a Product ↑'}
+                                onChange={(val) => onChange('emptyActionText', val)}
+                            />
+                            <TextControl
+                                label={bn ? 'লিংক টার্গেট (ঐচ্ছিক)' : 'Scroll Target (Optional)'}
+                                value={props.productSectionTarget ?? ''}
+                                placeholder="#products"
+                                onChange={(val) => onChange('productSectionTarget', val)}
+                            />
+                        </ControlGrid>
+                    </div>
+                )}
             </ControlSection>
 
             {usePredefined && (
                 <ProductPickerSection
                     productIds={props.productIds}
                     productId={props.productId}
-                    selectionMode={props.selectionMode}
+                    selectionMode={effectiveSelectionMode}
                     defaultSelection={props.defaultSelection}
                     defaultSelectedId={props.defaultSelectedId}
                     showDiscountBadge={props.showDiscountBadge}

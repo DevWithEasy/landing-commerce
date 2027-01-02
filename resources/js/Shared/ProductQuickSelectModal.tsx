@@ -13,6 +13,7 @@ import {
 import type { Product } from '@/types';
 import { resolveProductImageUrl, resolveProductPrice } from './Storefront/productPricing';
 import { SafeImage } from './SafeImage';
+import { trackAddToCart } from './Tracking';
 
 export interface QuickSelectCheckoutPayload {
     productId: number;
@@ -21,6 +22,8 @@ export interface QuickSelectCheckoutPayload {
     title: string;
     image: string;
     quantity: number;
+    append?: boolean;
+    isFreeShipping?: boolean;
     comboSlots?: Array<ComboColorOption | null>;
     comboSize?: string;
     comboSummary?: string;
@@ -226,6 +229,7 @@ export function ProductQuickSelectModal({
                 return;
             }
 
+            trackAddToCart({ contentId: activeVariant?.id ?? product.id, name: product.title, price: effectivePrice, quantity });
             onAdded?.(data.cart);
             onClose();
         } catch {

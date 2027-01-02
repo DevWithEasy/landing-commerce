@@ -1,6 +1,7 @@
 import { createInertiaApp } from '@inertiajs/react';
 import type { ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
+import { startThemePreview } from '@/Shared/themePreview';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Landing Commerce';
 
@@ -15,6 +16,8 @@ createInertiaApp({
         if (!el) {
             return;
         }
+        const themePreview = props.initialPage.props.themePreview;
+        if (typeof themePreview === 'string') startThemePreview(themePreview);
         const root = createRoot(el);
         root.render(<App {...props} />);
     },

@@ -7,9 +7,9 @@
     $safeColor = static fn ($val, string $fallback): string => is_string($val) && preg_match('/^#[0-9a-fA-F]{3,8}$/', trim($val)) ? trim($val) : $fallback;
     $safeSize = static fn ($val, string $fallback): string => is_string($val) && preg_match('/^\d+(?:\.\d+)?(?:px|rem|em)$/', trim($val)) ? trim($val) : $fallback;
 
-    $iconColor = $safeColor($props['iconColor'] ?? null, '#16a34a');
+    $iconColor = $safeColor($props['iconColor'] ?? null, 'var(--lc-primary, #16a34a)');
     $textColor = $safeColor($props['textColor'] ?? null, '#1e293b');
-    $pillBg = $safeColor($props['pillBgColor'] ?? null, '#f0fdf4');
+    $pillBg = $safeColor($props['pillBgColor'] ?? null, 'var(--lc-primary-soft, #f0fdf4)');
     $fontSize = $safeSize($props['fontSize'] ?? null, '15px');
     $gap = $safeSize($props['gap'] ?? null, '10px');
 
@@ -28,7 +28,7 @@
     };
 @endphp
 
-<div id="{{ $id }}" {!! $styleAttribute !!} class="lc-block-root lc-feature-badges w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0">
+<div id="{{ $id }}" {!! $styleAttribute !!} class="lc-block-root lc-feature-badges relative isolate overflow-hidden w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0">
     <ul class="list-none p-0 m-0 {{ $listClass }}" style="gap: {{ $gap }};">
         @foreach($items as $item)
             @php $text = trim((string) ($item['text'] ?? '')); @endphp

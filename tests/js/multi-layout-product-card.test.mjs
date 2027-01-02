@@ -48,6 +48,19 @@ test('all card variants preserve price, cart, order, stock and selection behavio
  } finally {globalThis.fetch=originalFetch;await act(async()=>root.unmount());}
 });
 
+test('same-coloured card buttons still show which one places the order',async()=>{
+ const root=createRoot(document.getElementById('root'));
+ const buttonStyles=async config=>{setup(config);await act(async()=>root.render(React.createElement(ProductCard,{product:simple})));return {cart:document.querySelector('[aria-label="Add Example to cart"]').getAttribute('style')??'',order:[...document.querySelectorAll('button')].find(b=>b.textContent==='Buy custom').getAttribute('style')??''};};
+ try {
+  for(const variant of ['classic','editorial_minimal']) {
+   const same=await buttonStyles({...card,card_variant:variant,colors:{...colors,button_bg:'#be185d',secondary_button_bg:'#BE185D'}});
+   assert.notEqual(same.cart,same.order);assert.match(same.order,/background-color: rgb\(190, 24, 93\)/);assert.doesNotMatch(same.cart,/background-color: rgb\(190, 24, 93\)/);
+   const different=await buttonStyles({...card,card_variant:variant,colors:{...colors,button_bg:'#ff6600',secondary_button_bg:'#006633'}});
+   assert.match(different.cart,/background-color: rgb\(255, 102, 0\)/);assert.match(different.order,/background-color: rgb\(0, 102, 51\)/);
+  }
+ } finally {await act(async()=>root.unmount());}
+});
+
 test('admin card selector and preview respond bilingually',async()=>{
  const root=createRoot(document.getElementById('root'));let current=card;const t=(en,bn)=>bn;
  const draw=()=>act(async()=>root.render(React.createElement(React.Fragment,null,React.createElement(ProductCardControls,{value:current,onChange:v=>{current=v},t,bn:true}),React.createElement(CardPreview,{config:current,t}))));

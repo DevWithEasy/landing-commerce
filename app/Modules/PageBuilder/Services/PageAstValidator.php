@@ -84,6 +84,9 @@ class PageAstValidator
         // Background & effects
         'background',
         'backgroundcolor',
+        'backgroundsize',
+        'backgroundposition',
+        'backgroundrepeat',
         'opacity',
         'boxshadow',
         'transform',
@@ -96,6 +99,10 @@ class PageAstValidator
         'objectposition',
         // Borders
         'borderradius',
+        'bordertopleftradius',
+        'bordertoprightradius',
+        'borderbottomrightradius',
+        'borderbottomleftradius',
         'bordercolor',
         'borderwidth',
         'borderstyle',
@@ -122,6 +129,19 @@ class PageAstValidator
         'buttontextcolor',
         'buttonborderradius',
         'buttonpulseanimation',
+        'backgroundimageurl',
+        'backgroundoverlaycolor',
+        'backgroundoverlayopacity',
+        'hoverbackgroundcolor',
+        'hovercolor',
+        'hoverbordercolor',
+        'hoverboxshadow',
+        'hovertransform',
+        'transitionduration',
+        'anchorid',
+        'entranceanimation',
+        'animationduration',
+        'animationdelay',
     ];
 
     /**
@@ -145,6 +165,30 @@ class PageAstValidator
      * Maximum permitted block nesting depth (root = level 1, deepest child = level 5).
      */
     public const MAX_NESTING_DEPTH = 5;
+
+    /**
+     * Per-block allowlist of optional `designVariant` slugs (additive premium
+     * styling presets introduced by the Page Builder Premium Block Upgrade).
+     * Blocks missing from this map accept no `designVariant`. Slugs must match
+     * `/^[a-z0-9-]{1,40}$/` and stay in sync with `resources/js/types/builder.ts`.
+     *
+     * @var array<string, list<string>>
+     */
+    public const DESIGN_VARIANTS = [
+        'HeroBlock' => ['editorial-split', 'centered-minimal', 'immersive-banner', 'spotlight-dark'],
+        'OfferBundleBlock' => ['spotlight-cards', 'clean-horizontal', 'dark-luxury'],
+        'PriceBoxBlock' => ['card', 'ticket', 'banner'],
+        'ButtonBlock' => ['pill-glow', 'soft-glass'],
+        'ReviewsBlock' => ['verified-cards', 'quote-wall', 'compact-strip'],
+        'ComparisonTableBlock' => ['elevated-columns', 'classic-table'],
+        'BenefitsGridBlock' => ['bento-soft', 'accent-top', 'glass'],
+        'CountdownTimerBlock' => ['clean-pill', 'flip-cards', 'dark-urgency'],
+        'ProductSelectorBlock' => ['split-spotlight', 'clean-cards', 'dark-edition'],
+        'ProductsBlock' => ['minimal-card', 'elevated-shadow', 'dark-studio', 'glass-badge'],
+    ];
+
+    /** Allowed semantic surface presets for the optional `surfaceStyle` prop. */
+    public const SURFACE_STYLES = ['light', 'soft', 'tinted', 'dark'];
 
     /**
      * Validate the entire page AST.
@@ -270,8 +314,101 @@ class PageAstValidator
      */
     protected function validateProps(array $props, string $prefix, string $blockType, array &$errors): void
     {
+        // -----------------------------------------------------------------
+        // Additive premium styling props (optional on every block; absence or
+        // an empty value keeps the block's classic look). See
+        // PAGE_BUILDER_UPGRADE_SPEC.md Phase 1.
+        // -----------------------------------------------------------------
+        if (array_key_exists('designVariant', $props) && $props['designVariant'] !== '') {
+            $variant = $props['designVariant'];
+            $allowedVariants = self::DESIGN_VARIANTS[$blockType] ?? [];
+            if (! is_string($variant) || preg_match('/^[a-z0-9-]{1,40}$/', $variant) !== 1) {
+                $errors["{$prefix}.props.designVariant"] = ['Design variant must be a lowercase alphanumeric slug of at most 40 characters.'];
+            } elseif (! in_array($variant, $allowedVariants, true)) {
+                $errors["{$prefix}.props.designVariant"] = ["Design variant '{$variant}' is not available for {$blockType}."];
+            }
+        }
+
+        if (array_key_exists('surfaceStyle', $props) && $props['surfaceStyle'] !== '') {
+            if (! is_string($props['surfaceStyle']) || ! in_array($props['surfaceStyle'], self::SURFACE_STYLES, true)) {
+                $errors["{$prefix}.props.surfaceStyle"] = ['Surface style must be one of: light, soft, tinted, dark.'];
+            }
+        }
+
+        if (array_key_exists('eyebrowText', $props)) {
+            if (! is_string($props['eyebrowText'])) {
+                $errors["{$prefix}.props.eyebrowText"] = ['Eyebrow text must be a plain text string.'];
+            } elseif (mb_strlen($props['eyebrowText']) > 80) {
+                $errors["{$prefix}.props.eyebrowText"] = ['Eyebrow text may not exceed 80 characters.'];
+            } else {
+                $this->assertSafeString($props['eyebrowText'], "{$prefix}.props.eyebrowText", $errors);
+            }
+        }
+
+        $deliveryPaymentIcons = ['none', 'truck', 'shield-check', 'credit-card', 'package', 'map-pin', 'banknote', 'clock', 'check-circle'];
+        if ($blockType === 'DeliveryPaymentBlock' && isset($props['items']) && is_array($props['items'])) {
+            foreach ($props['items'] as $k => $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+                if (isset($row['icon']) && is_string($row['icon']) && $row['icon'] !== '' && ! in_array($row['icon'], $deliveryPaymentIcons, true)) {
+                    $errors["{$prefix}.props.items.{$k}.icon"] = ['Delivery/payment item icon is not supported.'];
+                }
+            }
+        }
+
+        if ($blockType === 'ImageTextBlock' && isset($props['metrics']) && is_array($props['metrics'])) {
+            foreach ($props['metrics'] as $k => $row) {
+                if (! is_array($row)) {
+                    $errors["{$prefix}.props.metrics.{$k}"] = ['Image/text metric must be an object.'];
+
+                    continue;
+                }
+                foreach (['value', 'label'] as $mk) {
+                    if (array_key_exists($mk, $row) && ! is_string($row[$mk])) {
+                        $errors["{$prefix}.props.metrics.{$k}.{$mk}"] = [$mk === 'value' ? 'Image/text metric value must be text.' : 'Image/text metric label must be text.'];
+                    }
+                }
+            }
+        }
+
+        if ($blockType === 'FaqBlock' && isset($props['layout']) && $props['layout'] !== '' && ! in_array($props['layout'], ['centered', 'split'], true)) {
+            $errors["{$prefix}.props.layout"] = ['FAQ layout must be centered or split.'];
+        }
+
+        if ($blockType === 'StatsCounterBlock' && isset($props['stats']) && is_array($props['stats'])) {
+            foreach ($props['stats'] as $i => $stat) {
+                if (! is_array($stat)) {
+                    continue;
+                }
+                if (array_key_exists('icon', $stat) && $stat['icon'] !== '' && (! is_string($stat['icon']) || ! in_array($stat['icon'], ['none', 'users', 'truck', 'shield-check', 'star', 'map-pin', 'package', 'heart', 'award'], true))) {
+                    $errors["{$prefix}.props.stats.{$i}.icon"] = ['Choose a valid stat icon.'];
+                }
+                if (array_key_exists('showAccentBar', $stat) && ! is_bool($stat['showAccentBar'])) {
+                    $errors["{$prefix}.props.stats.{$i}.showAccentBar"] = ['Accent bar visibility must be true or false.'];
+                }
+            }
+        }
+
         if (in_array($blockType, ['ProductSelectorBlock', 'CodCheckoutBlock'], true) && isset($props['usePageProductFallback']) && ! is_bool($props['usePageProductFallback'])) {
             $errors["{$prefix}.props.usePageProductFallback"] = ['Product fallback must be true or false.'];
+        }
+
+        if ($blockType === 'CodCheckoutBlock') {
+            if (isset($props['usePredefinedProducts']) && ! is_bool($props['usePredefinedProducts'])) {
+                $errors["{$prefix}.props.usePredefinedProducts"] = ['Pre-load products flag must be true or false.'];
+            }
+            foreach (['emptyTitle' => 160, 'emptyProductMessage' => 500, 'emptyActionText' => 120] as $field => $limit) {
+                if (isset($props[$field]) && (! is_string($props[$field]) || mb_strlen($props[$field]) > $limit)) {
+                    $errors["{$prefix}.props.{$field}"] = ['Invalid empty checkout text.'];
+                }
+            }
+            if (isset($props['productSectionTarget']) && is_string($props['productSectionTarget'])) {
+                $rawTarget = trim($props['productSectionTarget']);
+                if ($rawTarget !== '' && CtaLinks::target($rawTarget) === '') {
+                    $errors["{$prefix}.props.productSectionTarget"] = ['Product section target must be a safe anchor or URL.'];
+                }
+            }
         }
 
         if ($blockType === 'HtmlBlock') {
@@ -280,6 +417,10 @@ class PageAstValidator
             }
             if (isset($props['css']) && is_string($props['css'])) {
                 $this->assertSafeCustomCss($props['css'], "{$prefix}.props.css", $errors);
+            }
+            if (array_key_exists('containerWidth', $props)
+                && ! in_array($props['containerWidth'], ['contained', 'boxed', 'full'], true)) {
+                $errors["{$prefix}.props.containerWidth"] = ['Container width must be contained, boxed, or full.'];
             }
 
             return;
@@ -641,6 +782,13 @@ class PageAstValidator
             }
         }
 
+        if ($blockType === 'GridBlock' && isset($props['columnTemplate'])) {
+            $tmpl = $props['columnTemplate'];
+            if (! is_string($tmpl) || mb_strlen($tmpl) > 64 || ($tmpl !== '' && ! preg_match('/^[0-9\s.%frpxminmax(),]+$/i', $tmpl))) {
+                $errors["{$prefix}.props.columnTemplate"] = ['Grid column template contains invalid characters.'];
+            }
+        }
+
         foreach ($props as $key => $value) {
             $propPath = "{$prefix}.props.{$key}";
 
@@ -945,6 +1093,112 @@ class PageAstValidator
             if ($normalizedProp === 'selfalign') {
                 if (! in_array($value, ['left', 'center', 'right'], true)) {
                     $errors[$stylePath] = ['Block self alignment must be left, center or right.'];
+                }
+
+                continue;
+            }
+
+            if ($normalizedProp === 'backgroundimageurl') {
+                if (is_array($value) || is_object($value)) {
+                    $errors[$stylePath] = ["CSS property '{$prop}' must have a scalar URL string."];
+
+                    continue;
+                }
+
+                $strVal = trim((string) $value);
+                if ($strVal !== '') {
+                    $this->assertSafeString($strVal, $stylePath, $errors);
+                    $this->assertSafeUrl($strVal, $stylePath, $errors);
+
+                    if (! preg_match('/^(?:\/(?!\/)|https?:\/\/)[^\s"\'()<>{};\\\\]+$/i', $strVal)) {
+                        $errors[$stylePath] = [
+                            "Background image URL '{$prop}' must be a valid relative path (/storage/...) or http(s) image URL.",
+                        ];
+                    }
+                }
+
+                continue;
+            }
+
+            if ($normalizedProp === 'backgroundoverlayopacity') {
+                if (is_array($value) || is_object($value)) {
+                    $errors[$stylePath] = ["Property '{$prop}' must be numeric between 0 and 1."];
+
+                    continue;
+                }
+
+                $strVal = trim((string) $value);
+                if ($strVal !== '' && (! is_numeric($strVal) || (float) $strVal < 0 || (float) $strVal > 1)) {
+                    $errors[$stylePath] = ["Property '{$prop}' must be between 0 and 1."];
+                }
+
+                continue;
+            }
+
+            if ($normalizedProp === 'anchorid') {
+                if (! is_string($value)) {
+                    $errors[$stylePath] = ['Anchor ID must be a string.'];
+
+                    continue;
+                }
+
+                $cleanAnchor = trim($value);
+                if ($cleanAnchor !== '' && preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,63}$/', $cleanAnchor) !== 1) {
+                    $errors[$stylePath] = [
+                        'Anchor ID must start with a letter and use only letters, digits, hyphens, or underscores (max 64 characters).',
+                    ];
+                } elseif (in_array(strtolower($cleanAnchor), ['cod-checkout', 'landing-cod-form'], true)) {
+                    $errors[$stylePath] = [
+                        "Anchor ID '{$cleanAnchor}' is reserved by the checkout system.",
+                    ];
+                }
+
+                continue;
+            }
+
+            if ($normalizedProp === 'entranceanimation') {
+                if (! is_string($value) || ! in_array($value, ['', 'none', 'fade-in', 'fade-up', 'zoom-soft', 'slide-left', 'slide-right'], true)) {
+                    $errors[$stylePath] = ['Entrance animation must be one of the approved presets.'];
+                }
+
+                continue;
+            }
+
+            if (in_array($normalizedProp, ['animationduration', 'animationdelay'], true)) {
+                if (is_array($value) || is_object($value)) {
+                    $errors[$stylePath] = ["Property '{$prop}' must be a valid duration string (e.g. 500ms)."];
+
+                    continue;
+                }
+
+                $strVal = trim((string) $value);
+                if ($strVal !== '' && ! preg_match('/^(?:\d+(?:\.\d+)?)(?:ms|s)$/i', $strVal)) {
+                    $errors[$stylePath] = ["Property '{$prop}' must be a CSS time such as 500ms or 0.5s."];
+                }
+
+                continue;
+            }
+
+            if (in_array($normalizedProp, [
+                'backgroundoverlaycolor',
+                'hoverbackgroundcolor',
+                'hovercolor',
+                'hoverbordercolor',
+                'hoverboxshadow',
+                'hovertransform',
+                'transitionduration',
+            ], true)) {
+                if (is_array($value) || is_object($value)) {
+                    $errors[$stylePath] = ["CSS property '{$prop}' must have a scalar value."];
+
+                    continue;
+                }
+
+                $strVal = is_string($value) ? $value : (string) $value;
+                if (preg_match('/(expression\s*\(|@import|url\s*\(|behavior\s*:|-moz-binding|<script|onerror\s*=|[;{}<>\\\\])/i', $strVal)) {
+                    $errors[$stylePath] = [
+                        "Unsafe CSS expression, import, or script vector detected in property '{$prop}'.",
+                    ];
                 }
 
                 continue;

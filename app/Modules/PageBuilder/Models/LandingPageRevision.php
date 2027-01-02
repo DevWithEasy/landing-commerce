@@ -18,6 +18,7 @@ class LandingPageRevision extends Model
     protected $fillable = [
         'landing_page_id',
         'revision_number',
+        'is_autosave',
         'ast_content',
         'created_by',
     ];
@@ -29,6 +30,7 @@ class LandingPageRevision extends Model
     {
         return [
             'revision_number' => 'integer',
+            'is_autosave' => 'boolean',
             'ast_content' => 'array',
         ];
     }

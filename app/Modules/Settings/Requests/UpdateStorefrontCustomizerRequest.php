@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Settings\Requests;
 
+use App\Modules\Settings\Support\HeaderFooterConfig;
+use App\Modules\Settings\Support\HomepageSections;
 use App\Modules\Settings\Support\StorefrontCustomizerConfig;
 use App\Support\AdminValidationLanguage;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateStorefrontCustomizerRequest extends FormRequest
 {
@@ -54,10 +57,16 @@ class UpdateStorefrontCustomizerRequest extends FormRequest
         }
         if (in_array($section, ['homepage', 'all'], true)) {
             $rules += [
-                'homepageConfig' => ['required', 'array:hero_layout,category_layout,promo_layout,section_heading_style,sections,trust_badges'],
-                'homepageConfig.sections' => ['sometimes', 'array', 'list', 'max:7'],
-                'homepageConfig.sections.*' => ['required', 'array:key,enabled,title,subtitle,view_all_label'],
-                'homepageConfig.sections.*.key' => ['required', 'distinct', 'in:hero_slider,trust_badges,categories,new_arrivals,promo_banners,category_sections,other_products'],
+                'homepageConfig' => ['required', 'array:hero_layout,category_layout,promo_layout,section_heading_style,trust_layout,sections,trust_badges'],
+                'homepageConfig.sections' => ['sometimes', 'array', 'list', 'max:'.HomepageSections::MAX_TOTAL],
+                'homepageConfig.sections.*' => ['required', 'array:'.implode(',', HomepageSections::FIELDS)],
+                'homepageConfig.sections.*.key' => ['required', Rule::in([...HomepageSections::BUILT_IN, ...HomepageSections::ADDED])],
+                'homepageConfig.sections.*.id' => ['nullable', 'string', 'regex:'.HomepageSections::ID_PATTERN],
+                'homepageConfig.sections.*.source' => ['sometimes', 'required', Rule::in(HomepageSections::SOURCES)],
+                'homepageConfig.sections.*.category_id' => ['nullable', 'integer', 'min:1'],
+                'homepageConfig.sections.*.limit' => ['sometimes', 'required', 'integer', Rule::in(HomepageSections::LIMITS)],
+                'homepageConfig.sections.*.image_url' => ['nullable', 'string', 'max:2048'],
+                'homepageConfig.sections.*.link_url' => ['nullable', 'string', 'max:2048'],
                 'homepageConfig.sections.*.enabled' => $bool,
                 'homepageConfig.sections.*.title' => ['nullable', 'string', 'max:160'],
                 'homepageConfig.sections.*.subtitle' => ['nullable', 'string', 'max:300'],
@@ -70,7 +79,7 @@ class UpdateStorefrontCustomizerRequest extends FormRequest
                 'homepageConfig.trust_badges.*.subtitle' => ['nullable', 'string', 'max:200'],
                 'homepageConfig.trust_badges.*.visible' => $bool,
             ];
-            foreach (['hero_layout', 'category_layout', 'promo_layout', 'section_heading_style'] as $key) {
+            foreach (['hero_layout', 'category_layout', 'promo_layout', 'section_heading_style', 'trust_layout'] as $key) {
                 $rules['homepageConfig.'.$key] = ['sometimes', 'required', Rule::in(StorefrontCustomizerConfig::LAYOUT_CHOICES[$key])];
             }
         }
@@ -110,6 +119,54 @@ class UpdateStorefrontCustomizerRequest extends FormRequest
         return $rules;
     }
 
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $sections = $this->input('homepageConfig.sections');
+            if (! in_array($this->input('section'), ['homepage', 'all'], true) || ! is_array($sections)) {
+                return;
+            }
+            $bn = $this->usesBengaliAdminLanguage();
+            $fail = static fn (int|string $index, string $field, string $en, string $bangla) => $validator->errors()->add("homepageConfig.sections.{$index}.{$field}", $bn ? $bangla : $en);
+            $seen = [];
+            foreach ($sections as $index => $section) {
+                $key = is_array($section) ? ($section['key'] ?? null) : null;
+                if (! is_string($key)) {
+                    continue;
+                }
+                $added = in_array($key, HomepageSections::ADDED, true);
+                $identity = $added ? ($section['id'] ?? null) : $key;
+                if (! is_string($identity) || $identity === '') {
+                    $fail($index, 'id', 'This section has no id. Delete it and add it again.', 'এই সেকশনের আইডি নেই। মুছে আবার যোগ করুন।');
+
+                    continue;
+                }
+                $seen[$added ? 'id:'.$identity : $identity][] = $index;
+                if (isset($section['layout'], HomepageSections::LAYOUTS[$key]) && ! in_array($section['layout'], HomepageSections::LAYOUTS[$key], true)) {
+                    $fail($index, 'layout', 'Choose a layout from the list.', 'তালিকা থেকে একটি লেআউট বাছুন।');
+                }
+                if ($key === 'products' && ($section['source'] ?? null) === 'category' && empty($section['category_id'])) {
+                    $fail($index, 'category_id', 'Choose which category to show.', 'কোন ক্যাটাগরি দেখাবেন তা বাছুন।');
+                }
+                if ($key === 'image_banner') {
+                    $image = $section['image_url'] ?? '';
+                    $link = $section['link_url'] ?? '';
+                    if (is_string($image) && $image !== '' && HeaderFooterConfig::sanitizeImageUrl($image) !== $image) {
+                        $fail($index, 'image_url', 'Use a PNG, JPG or WebP image.', 'PNG, JPG বা WebP ছবি দিন।');
+                    }
+                    if (is_string($link) && $link !== '' && HeaderFooterConfig::sanitizeSafeUrl($link) !== $link) {
+                        $fail($index, 'link_url', 'Use a full web address, or a page address starting with /.', 'পুরো ওয়েব ঠিকানা দিন, অথবা / দিয়ে শুরু করা পেজের ঠিকানা।');
+                    }
+                }
+            }
+            foreach ($seen as $indexes) {
+                foreach (count($indexes) > 1 ? $indexes : [] as $index) {
+                    $fail($index, 'key', 'This section appears more than once.', 'এই সেকশনটি একাধিকবার আছে।');
+                }
+            }
+        });
+    }
+
     /** @return array<string, string|array<string, string>> */
     public function messages(): array
     {
@@ -134,7 +191,8 @@ class UpdateStorefrontCustomizerRequest extends FormRequest
             'productCheckoutConfig' => 'পণ্য ও চেকআউট সেটিংস', 'productCardConfig.desktop_columns' => 'Desktop কলাম সংখ্যা',
             'productCardConfig.mobile_columns' => 'Mobile কলাম সংখ্যা', 'productCardConfig.desktop_button_layout' => 'Desktop বাটন বিন্যাস',
             'productCardConfig.mobile_button_layout' => 'Mobile বাটন বিন্যাস', 'productCardConfig.colors.*' => 'কার্ডের রং',
-            'homepageConfig.sections.*.key' => 'সেকশন', 'homepageConfig.trust_badges.*.id' => 'ব্যাজ আইডি',
+            'homepageConfig.sections.*.key' => 'সেকশন', 'homepageConfig.trust_layout' => 'আস্থার ব্যাজের লেআউট',
+            'homepageConfig.sections.*.source' => 'পণ্যের উৎস', 'homepageConfig.sections.*.limit' => 'পণ্যের সংখ্যা', 'homepageConfig.trust_badges.*.id' => 'ব্যাজ আইডি',
             'productCheckoutConfig.checkout.submit_button_bg' => 'চেকআউট বাটনের পটভূমির রং',
         ];
     }

@@ -11,7 +11,7 @@
     $defaultSelection = $props['defaultSelection'] ?? 'first';
     $defaultSelectedId = (int) ($props['defaultSelectedId'] ?? 0);
     $showDiscountBadge = $props['showDiscountBadge'] ?? true;
-    $badgeText = $props['badgeText'] ?? 'Best Value';
+    $badgeText = $props['badgeText'] ?? 'সেরা মূল্য';
     $productBadges = $props['productBadges'] ?? [];
     $hasMultiple = isset($products) && $products->count() > 1;
     $firstProduct = $products->first() ?? $product;
@@ -28,27 +28,33 @@
     $showSummary = $props['showSummary'] ?? true;
     $showTrustBadges = $props['showTrustBadges'] ?? true;
     $showRequiredMark = $props['showRequiredMark'] ?? true;
-    $headerBadgeText = $props['headerBadgeText'] ?? 'Fast & Secure Checkout';
-    $headerTitle = $props['headerTitle'] ?? 'Cash On Delivery Available Nationwide';
-    $headerSubtitle = $props['headerSubtitle'] ?? 'Pay in cash only after receiving and inspecting your parcel.';
+    $headerBadgeText = $props['headerBadgeText'] ?? 'দ্রুত ও নিরাপদ অর্ডার';
+    $headerTitle = $props['headerTitle'] ?? 'সারাদেশে ক্যাশ অন ডেলিভারি';
+    $headerSubtitle = $props['headerSubtitle'] ?? 'পণ্য হাতে পেয়ে দেখে তারপর মূল্য পরিশোধ করুন।';
     $headerAlign = $props['headerAlign'] ?? 'center';
     $trustText1 = $props['trustText1'] ?? '১০০% ক্যাশ অন ডেলিভারি';
     $trustText2 = $props['trustText2'] ?? 'প্রোডাক্ট দেখে মূল্য পরিশোধ';
-    $productsSectionTitle = $props['productsSectionTitle'] ?? 'Your Products';
-    $productsSectionHintSingle = $props['productsSectionHintSingle'] ?? 'Select Product';
-    $productsSectionHintMultiple = $props['productsSectionHintMultiple'] ?? 'Multiple Selection';
-    $billingTitle = $props['billingTitle'] ?? 'Billing details';
-    $orderSummaryTitle = $props['orderSummaryTitle'] ?? 'Your order';
-    $summaryProductLabel = $props['summaryProductLabel'] ?? 'Product';
-    $summarySubtotalLabel = $props['summarySubtotalLabel'] ?? 'Subtotal';
-    $summaryShipmentLabel = $props['summaryShipmentLabel'] ?? 'Shipment';
-    $summaryTotalLabel = $props['summaryTotalLabel'] ?? 'Total';
-    $paymentTitle = $props['paymentTitle'] ?? 'Cash on delivery';
-    $paymentDescription = $props['paymentDescription'] ?? 'Pay with cash upon delivery.';
+    $productsSectionTitle = $props['productsSectionTitle'] ?? 'আপনার পণ্য';
+    $productsSectionHintSingle = $props['productsSectionHintSingle'] ?? 'পণ্য বাছুন';
+    $productsSectionHintMultiple = $props['productsSectionHintMultiple'] ?? 'একাধিক পণ্য বাছা যাবে';
+    $billingTitle = $props['billingTitle'] ?? 'ডেলিভারির তথ্য';
+    $orderSummaryTitle = $props['orderSummaryTitle'] ?? 'আপনার অর্ডার';
+    $summaryProductLabel = $props['summaryProductLabel'] ?? 'পণ্য';
+    $summarySubtotalLabel = $props['summarySubtotalLabel'] ?? 'পণ্যের মূল্য';
+    $summaryShipmentLabel = $props['summaryShipmentLabel'] ?? 'ডেলিভারি চার্জ';
+    $summaryTotalLabel = $props['summaryTotalLabel'] ?? 'সর্বমোট';
+    $paymentTitle = $props['paymentTitle'] ?? 'ক্যাশ অন ডেলিভারি';
+    $paymentDescription = $props['paymentDescription'] ?? 'পণ্য হাতে পেয়ে নগদ টাকা দিন।';
     $privacyNoticeText = array_key_exists('privacyNoticeText', $props)
         ? (string) $props['privacyNoticeText']
-        : 'Your personal data will be used to process your order, support your experience throughout this website, and for other purposes described in our privacy policy.';
-    $emptyProductMessage = $props['emptyProductMessage'] ?? 'অর্ডার করতে উপরে থেকে একটি প্রোডাক্ট সিলেক্ট করুন অথবা অর্ডার বাটনে ক্লিক করুন।';
+        : 'অর্ডার প্রসেস ও ডেলিভারির কাজে আপনার তথ্য ব্যবহার করা হবে।';
+    $emptyTitle = trim((string) ($props['emptyTitle'] ?? '')) ?: 'অর্ডার করতে আগে প্রোডাক্ট সিলেক্ট করুন';
+    $emptyProductMessage = trim((string) ($props['emptyProductMessage'] ?? '')) ?: 'উপরের প্রোডাক্ট তালিকা অথবা অর্ডার বাটনে ক্লিক করে পছন্দের পণ্যটি বেছে নিন — সাথে সাথেই অর্ডার ফর্ম চালু হবে।';
+    $emptyActionText = trim((string) ($props['emptyActionText'] ?? '')) ?: 'পছন্দের প্রোডাক্ট দেখুন ↑';
+    $rawEmptyActionTarget = trim((string) ($props['productSectionTarget'] ?? ''));
+    $emptyActionTarget = $rawEmptyActionTarget !== ''
+        ? \App\Modules\PageBuilder\Services\CtaLinks::target($rawEmptyActionTarget)
+        : '';
 
     /**
      * Only design tokens are accepted here. Semicolons, braces and remote
@@ -87,7 +93,16 @@
         return $parts === [] ? '' : 'style="'.e(implode('; ', $parts)).'"';
     };
 
-    $accentColor = $safeCss($props['accentColor'] ?? ($props['highlightColor'] ?? '#059669')) ?: '#059669';
+    // Selected items, borders and the button share these colours. Mirrors resolveCheckoutColors().
+    $accentColor = $safeCss($props['accentColor'] ?? null) ?? $safeCss($props['highlightColor'] ?? null) ?? 'var(--lc-primary, #059669)';
+    $softColor = 'color-mix(in srgb, '.$accentColor.' 8%, #ffffff)';
+    $markColor = $safeCss($props['selectedMarkColor'] ?? null) ?? $accentColor;
+    $buttonBg = $safeCss($props['buttonBgColor'] ?? null) ?? $safeCss($styles['buttonBgColor'] ?? null) ?? $accentColor;
+    $codVariables = [
+        '--cod-accent' => $accentColor,
+        '--cod-soft' => $softColor,
+        '--cod-mark' => $markColor,
+    ];
     $requiredMarkColor = $safeCss($props['requiredMarkColor'] ?? '#f43f5e') ?: '#f43f5e';
     $inputHorizontalPadding = $safeCss($props['inputPaddingX'] ?? '12px') ?: '12px';
     $productPanelTitleColor = $safeCss($props['productPanelTitleColor'] ?? '#334155') ?: '#334155';
@@ -119,11 +134,12 @@
         return $safeStyle ?? $safeProp ?? $defaultVal;
     };
 
-    $resolvedCardBorderWidth = $pickCardToken(
-        $props['cardBorderWidth'] ?? null,
-        '2px',
-        $styles['borderWidth'] ?? ($styles['border-width'] ?? null)
-    );
+    // The card has no border until the merchant asks for one, by width or by colour.
+    $cardBorderColor = $safeCss($props['cardBorderColor'] ?? null)
+        ?? $safeCss($styles['borderColor'] ?? ($styles['border-color'] ?? null));
+    $resolvedCardBorderWidth = $safeCss($props['cardBorderWidth'] ?? null)
+        ?? $safeCss($styles['borderWidth'] ?? ($styles['border-width'] ?? null))
+        ?? ($cardBorderColor !== null ? '2px' : '0px');
     $propBorderStyle = $safeCss($props['cardBorderStyle'] ?? null);
     $styleBorderStyle = $safeCss($styles['borderStyle'] ?? ($styles['border-style'] ?? null));
     $resolvedCardBorderStyle = ($propBorderStyle !== null && $propBorderStyle !== 'solid')
@@ -134,24 +150,23 @@
 
     $cardStyle = $inlineStyle([
         'font-family' => $props['fontFamily'] ?? null,
-        '--cod-accent' => $accentColor,
+        ...$codVariables,
         '--cod-focus' => $props['inputFocusColor'] ?? $accentColor,
-        '--cod-focus-ring' => $props['inputFocusRingColor'] ?? 'rgba(16, 185, 129, 0.18)',
+        '--cod-focus-ring' => $props['inputFocusRingColor'] ?? 'color-mix(in srgb, '.$accentColor.' 18%, transparent)',
         '--cod-focus-ring-width' => $props['inputFocusRingWidth'] ?? '3px',
         '--cod-placeholder' => $props['inputPlaceholderColor'] ?? '#94a3b8',
-        '--cod-btn-hover' => $props['buttonHoverBgColor'] ?? '#047857',
-        '--cod-card-selected-bg' => $props['productCardSelectedBgColor'] ?? '#ecfdf5',
+        '--cod-btn-hover' => $props['buttonHoverBgColor'] ?? 'color-mix(in srgb, '.$buttonBg.' 85%, #000000)',
+        '--cod-card-selected-bg' => $props['productCardSelectedBgColor'] ?? $softColor,
         '--cod-card-selected-border' => $props['productCardSelectedBorderColor'] ?? $accentColor,
         '--cod-card-selected-width' => $props['productCardSelectedBorderWidth'] ?? '2px',
         '--cod-variant-active-bg' => $props['variantSelectedBgColor'] ?? $accentColor,
         '--cod-variant-active-text' => $props['variantSelectedTextColor'] ?? '#ffffff',
         '--cod-variant-active-border' => $props['variantSelectedBorderColor'] ?? $accentColor,
+        '--cod-ship-bg' => $props['shippingBgColor'] ?? $softColor,
+        '--cod-ship-border' => $props['shippingBorderColor'] ?? $accentColor,
+        '--cod-ship-width' => $props['shippingBorderWidth'] ?? '2px',
         'background-color' => $props['cardBgColor'] ?? '#ffffff',
-        'border-color' => $pickCardToken(
-            $props['cardBorderColor'] ?? null,
-            '#10b981',
-            $styles['borderColor'] ?? ($styles['border-color'] ?? null)
-        ),
+        'border-color' => $cardBorderColor ?? $accentColor,
         'border-width' => $isCardBorderless ? '0px' : $resolvedCardBorderWidth,
         'border-style' => $isCardBorderless ? 'none' : $resolvedCardBorderStyle,
         'border-radius' => $pickCardToken(
@@ -164,11 +179,9 @@
         'padding-bottom' => $safeCss($props['cardPaddingBottom'] ?? null) ?? '32px',
         'padding-left' => $safeCss($props['cardPaddingLeft'] ?? null) ?? '32px',
         'padding-right' => $safeCss($props['cardPaddingRight'] ?? null) ?? '32px',
-        'box-shadow' => $pickCardToken(
-            $props['cardShadow'] ?? null,
-            '0 25px 50px -12px rgb(0 0 0 / 0.25)',
-            $styles['boxShadow'] ?? ($styles['box-shadow'] ?? null)
-        ),
+        'box-shadow' => $safeCss($props['cardShadow'] ?? null)
+            ?? $safeCss($styles['boxShadow'] ?? ($styles['box-shadow'] ?? null))
+            ?? '0 10px 30px -12px rgb(15 23 42 / 0.16)',
     ]);
 
     $headerStyle = $inlineStyle([
@@ -193,8 +206,8 @@
         'gap' => '6px',
         'padding' => ($safeCss($props['badgePaddingY'] ?? '4px') ?: '4px').' '.($safeCss($props['badgePaddingX'] ?? '12px') ?: '12px'),
         'border-radius' => $props['badgeBorderRadius'] ?? '9999px',
-        'background-color' => $props['badgeBgColor'] ?? '#d1fae5',
-        'color' => $props['badgeTextColor'] ?? '#065f46',
+        'background-color' => $props['badgeBgColor'] ?? $softColor,
+        'color' => $props['badgeTextColor'] ?? $accentColor,
         'font-size' => $props['badgeFontSize'] ?? '11px',
         'font-weight' => $props['badgeFontWeight'] ?? '700',
         'letter-spacing' => '0.05em',
@@ -299,10 +312,10 @@
 
     $shippingStyle = $inlineStyle([
         'width' => '100%',
-        'background-color' => $props['shippingBgColor'] ?? '#ecfdf5',
+        'background-color' => $props['shippingOptionBgColor'] ?? '#ffffff',
         'color' => $props['shippingTextColor'] ?? '#0f172a',
-        'border-color' => $props['shippingBorderColor'] ?? '#10b981',
-        'border-width' => $props['shippingBorderWidth'] ?? '2px',
+        'border-color' => $props['shippingOptionBorderColor'] ?? '#e2e8f0',
+        'border-width' => '1px',
         'border-style' => 'solid',
         'border-radius' => $props['shippingBorderRadius'] ?? '12px',
         'padding' => $props['shippingPadding'] ?? '10px',
@@ -334,7 +347,6 @@
         'font-size' => $props['summaryTotalFontSize'] ?? '18px',
     ]);
 
-    $buttonBg = $props['buttonBgColor'] ?? ($styles['buttonBgColor'] ?? '#059669');
     $buttonTextColor = $props['buttonTextColor'] ?? ($styles['buttonTextColor'] ?? '#ffffff');
     $buttonPulse = ! empty($styles['buttonPulseAnimation']);
 
@@ -353,7 +365,7 @@
         'padding-right' => $props['buttonPaddingX'] ?? '24px',
         'font-size' => $props['buttonFontSize'] ?? '16px',
         'font-weight' => $props['buttonFontWeight'] ?? '800',
-        'box-shadow' => $props['buttonShadow'] ?? '0 20px 25px -5px rgb(5 150 105 / 0.3)',
+        'box-shadow' => $props['buttonShadow'] ?? '0 14px 24px -10px color-mix(in srgb, '.$buttonBg.' 45%, transparent)',
         'text-transform' => $props['buttonTextTransform'] ?? 'none',
         'letter-spacing' => $props['buttonLetterSpacing'] ?? '0px',
         'transition' => 'background-color 0.15s ease, transform 0.15s ease',
@@ -378,6 +390,31 @@
     $funnelOrderBump = $funnelOrderBump ?? null;
     $firstMethod = $activeMethods->first();
     $defaultShippingFee = (float) ($firstMethod?->rate ?? 0);
+    $usePredefined = ($props['usePredefinedProducts'] ?? true) !== false;
+    $hasInitialCartItems = false;
+    if ($usePredefined) {
+        if ($hasMultiple && $products->isNotEmpty()) {
+            foreach ($products as $pIdx => $pCand) {
+                if ($defaultSelection === 'all') {
+                    $hasInitialCartItems = true;
+                    break;
+                }
+                if ($defaultSelection === 'specific' && $defaultSelectedId > 0) {
+                    if ($pCand->id === $defaultSelectedId) {
+                        $hasInitialCartItems = true;
+                        break;
+                    }
+                    continue;
+                }
+                if ($defaultSelection !== 'none' && $pIdx === 0) {
+                    $hasInitialCartItems = true;
+                    break;
+                }
+            }
+        } elseif ($firstVariantId && $defaultSelection !== 'none') {
+            $hasInitialCartItems = true;
+        }
+    }
     $hasInitialFreeProduct = false;
     if (! $shippingFree) {
         if ($hasMultiple && $products->isNotEmpty()) {
@@ -390,8 +427,11 @@
                 } elseif ($defaultSelection !== 'none') {
                     $isCandChecked = $pIdx === 0;
                 }
-                if ($isCandChecked && ! empty($pCand->is_free_shipping)) {
-                    $hasInitialFreeProduct = true;
+                if (! $isCandChecked) {
+                    continue;
+                }
+                $hasInitialFreeProduct = ! empty($pCand->is_free_shipping);
+                if (! $hasInitialFreeProduct) {
                     break;
                 }
             }
@@ -455,7 +495,7 @@
         $metaFirstVar = $metaProd->variants?->first();
         $metaPackSize = max(1, (int) ($metaProd->combo_pack_size ?? 1));
         $metaImg = $resolveProductImgUrl($metaProd, $metaFirstVar);
-        $metaEffPrice = (float) ($metaFirstVar?->sale_price ?? ($metaFirstVar?->regular_price ?? ($metaProd->sale_price ?? $metaProd->regular_price)));
+        $metaEffPrice = \App\Modules\Catalog\Support\ProductPricing::resolve($metaProd, $metaFirstVar)['effective'];
         $comboMetaByPid[$metaProd->id] = [
             'id' => $metaProd->id,
             'title' => $metaProd->title,
@@ -501,7 +541,34 @@
         border-color: var(--cod-accent) !important;
         color: #fff !important;
     }
-    #cod-checkout .cod-shipping-option:hover { border-color: var(--cod-accent); }
+    #cod-checkout .cod-shipping-option:hover { border-color: var(--cod-accent) !important; }
+
+    /* Extra width is drawn as a ring, so choosing an option does not move the layout. */
+    #cod-checkout .cod-shipping-option:has(input:checked),
+    #cod-checkout .cod-payment-option:has(input:checked) {
+        background-color: var(--cod-ship-bg) !important;
+        border-color: var(--cod-ship-border) !important;
+        box-shadow: 0 0 0 max(0px, calc(var(--cod-ship-width) - 1px)) var(--cod-ship-border);
+    }
+
+    #cod-checkout input[type="radio"],
+    #cod-checkout input[type="checkbox"] {
+        color: var(--cod-mark);
+        accent-color: var(--cod-mark);
+    }
+
+    #cod-checkout .cod-tone-text { color: var(--cod-accent); }
+    #cod-checkout .cod-tone-soft {
+        background-color: var(--cod-soft);
+        border-color: color-mix(in srgb, var(--cod-accent) 35%, #ffffff);
+        color: var(--cod-accent);
+    }
+    #cod-checkout .cod-tone-filled { border-color: var(--cod-accent); }
+    #cod-checkout .cod-tone-picked {
+        border-color: var(--cod-accent);
+        background-color: var(--cod-soft);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--cod-accent) 22%, transparent);
+    }
 
     #cod-checkout .cod-product-card {
         transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
@@ -525,7 +592,7 @@
     }
 </style>
 
-<section id="cod-checkout" {!! $styleAttribute !!} data-lc-el="section" class="lc-block-root w-full">
+<section id="cod-checkout" {!! $styleAttribute !!} data-lc-el="section" data-selection-mode="{{ e($mode) }}" data-use-predefined="{{ ($props['usePredefinedProducts'] ?? true) !== false ? '1' : '0' }}" class="lc-block-root w-full">
     <div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 [.lc-container_&]:max-w-none [.lc-container_&]:px-0 [.lc-grid_&]:max-w-none [.lc-grid_&]:px-0" data-lc-el="container" {!! $containerStyle !!}>
         <div {!! $cardStyle !!} data-lc-el="card">
             @if ($showHeader)
@@ -575,6 +642,75 @@
                     {!! json_encode($pageCatalogByPid, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
                 </script>
 
+                {{-- Empty Checkout Prompt Card (shown when no product is selected yet) --}}
+                <div id="cod-checkout-empty-state"
+                    data-lc-el="empty-checkout"
+                    class="{{ $hasInitialCartItems ? 'hidden ' : '' }}rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/80 px-6 py-10 text-center space-y-4">
+                    <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full"
+                        style="background-color: color-mix(in srgb, {{ e($accentColor) }} 14%, transparent); color: {{ e($accentColor) }};">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                    </div>
+                    <div class="mx-auto max-w-md space-y-1.5">
+                        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">{{ $emptyTitle }}</h3>
+                        <p class="text-xs sm:text-sm leading-relaxed text-slate-600">{{ $emptyProductMessage }}</p>
+                    </div>
+                    <div class="flex justify-center">
+                        <button type="button" id="cod-empty-jump-btn"
+                            data-lc-el="empty-jump-button"
+                            data-scroll-target="{{ e($emptyActionTarget) }}"
+                            style="width: auto; background-color: {{ e($buttonBg) }}; color: {{ e($buttonTextColor) }}; border-radius: {{ e($safeCss($props['buttonBorderRadius'] ?? '12px') ?: '12px') }}; padding: 12px 24px; font-weight: 800; box-shadow: 0 12px 24px -6px color-mix(in srgb, {{ e($accentColor) }} 35%, transparent);"
+                            class="inline-flex items-center justify-center gap-2 cursor-pointer transition hover:opacity-95">
+                            <span>{{ $emptyActionText }}</span>
+                        </button>
+                    </div>
+                </div>
+
+                {{-- Hidden container for dynamic items inputs --}}
+                <div id="cod-items-container">
+                    @if ($usePredefined && $hasMultiple)
+                        @foreach ($products as $idx => $item)
+                            @php
+                                $firstVar = $item->variants->first();
+                                $varId = $firstVar?->id ?? 0;
+                                $effectivePrice = \App\Modules\Catalog\Support\ProductPricing::resolve($item, $firstVar)['effective'];
+                                $itemImgUrl = $resolveProductImgUrl($item, $firstVar) ?? '';
+                                if ($defaultSelection === 'none') {
+                                    $isChecked = false;
+                                } elseif ($defaultSelection === 'all') {
+                                    $isChecked = true;
+                                } elseif ($defaultSelection === 'specific' && $defaultSelectedId > 0) {
+                                    $isChecked = $item->id === $defaultSelectedId;
+                                } else {
+                                    $isChecked = $idx === 0;
+                                }
+                            @endphp
+                            @if ($isChecked)
+                                <input type="hidden" class="cod-item-input"
+                                    name="items[{{ $idx }}][variant_id]" value="{{ $varId }}"
+                                    data-product-id="{{ $item->id }}" data-price="{{ $effectivePrice }}"
+                                    data-title="{{ e($item->title) }}" data-image="{{ e($itemImgUrl) }}" />
+                                <input type="hidden" class="cod-item-qty" name="items[{{ $idx }}][quantity]"
+                                    value="1" />
+                            @endif
+                        @endforeach
+                    @elseif($usePredefined && $firstVariantId && $defaultSelection !== 'none')
+                        @php
+                            $firstProductImgUrl = $resolveProductImgUrl($firstProduct, $firstVariant) ?? '';
+                        @endphp
+                        <input type="hidden" class="cod-item-input" name="items[0][variant_id]"
+                            value="{{ $firstVariantId }}"
+                            data-product-id="{{ $firstProduct?->id ?? '' }}"
+                            data-price="{{ $firstProduct ? \App\Modules\Catalog\Support\ProductPricing::resolve($firstProduct, $firstVariant)['effective'] : 0 }}"
+                            data-title="{{ e($firstProduct?->title ?? '') }}"
+                            data-image="{{ e($firstProductImgUrl) }}" />
+                        <input type="hidden" class="cod-item-qty" name="items[0][quantity]" value="1" />
+                    @endif
+                </div>
+
+                <div id="cod-checkout-form-body" class="{{ $hasInitialCartItems ? '' : 'hidden ' }}space-y-6">
                 {{-- Product selection cards in Checkout form --}}
                 @if ($hasMultiple && $showProductSelector)
                     <div {!! $productPanelStyle !!}>
@@ -591,10 +727,9 @@
                                 @php
                                     $pVar = $pItem->variants->first();
                                     $pVarId = $pVar?->id ?? 0;
-                                    $pEffPrice =
-                                        (float) ($pVar?->sale_price ??
-                                            ($pVar?->regular_price ?? ($pItem->sale_price ?? $pItem->regular_price)));
-                                    $pRegPrice = (float) ($pVar?->regular_price ?? $pItem->regular_price);
+                                    $pPricing = \App\Modules\Catalog\Support\ProductPricing::resolve($pItem, $pVar);
+                                    $pEffPrice = $pPricing['effective'];
+                                    $pRegPrice = $pPricing['regular'];
                                     $pHasDiscount = $pEffPrice < $pRegPrice;
                                     $pDiscountPct =
                                         $pHasDiscount && $pRegPrice > 0
@@ -634,12 +769,11 @@
                                     data-is-combo="{{ $pIsCombo ? '1' : '0' }}"
                                     {!! $itemCardStyle !!}>
                                     <div class="flex w-full flex-wrap items-center justify-between gap-3">
-                                        <label class="flex min-w-0 flex-1 cursor-pointer items-center space-x-3">
+                                        <label class="flex min-w-[180px] flex-1 cursor-pointer items-center space-x-3">
                                             {{-- Selector Input --}}
                                             @if ($mode === 'multiple')
                                                 <input type="checkbox"
                                                     class="cod-product-toggle h-4 w-4 flex-shrink-0 rounded"
-                                                    style="accent-color: {{ e($accentColor) }};"
                                                     data-product-id="{{ $pItem->id }}"
                                                     data-variant-id="{{ $pVarId }}"
                                                     data-price="{{ $pEffPrice }}"
@@ -649,7 +783,6 @@
                                             @else
                                                 <input type="radio" name="cod_radio_product"
                                                     class="cod-product-toggle h-4 w-4 flex-shrink-0"
-                                                    style="accent-color: {{ e($accentColor) }};"
                                                     data-product-id="{{ $pItem->id }}"
                                                     data-variant-id="{{ $pVarId }}"
                                                     data-price="{{ $pEffPrice }}"
@@ -784,7 +917,7 @@
                                                 style="color: {{ e($variantTextColor) }};">ভ্যারিয়েন্ট:</span>
                                             @foreach ($pItem->variants as $vIdx => $vObj)
                                                 @php
-                                                    $vItemPrice = (float) ($vObj->sale_price ?? $vObj->regular_price);
+                                                    $vItemPrice = \App\Modules\Catalog\Support\ProductPricing::resolve($pItem, $vObj)['effective'];
                                                     $vItemImg = $vObj->images->first()?->url ?? $pImgUrl;
                                                     $isVActive = $vIdx === 0;
                                                     $variantButtonStyle = $inlineStyle([
@@ -816,7 +949,6 @@
                 @else
                     {{-- Standalone Combo Configurator when Top Product Selector is hidden OR single combo product --}}
                     @php
-                        $usePredefined = ($props['usePredefinedProducts'] ?? true) !== false;
                         $standaloneComboProd = ($usePredefined && $defaultSelection !== 'none' && $firstProduct && (($comboMetaByPid[$firstProduct->id]['is_combo'] ?? false))) ? $firstProduct : null;
                         $standaloneComboMeta = $standaloneComboProd ? ($comboMetaByPid[$standaloneComboProd->id] ?? null) : null;
                     @endphp
@@ -874,51 +1006,6 @@
                     @endif
                 @endif
 
-                {{-- Hidden container for dynamic items inputs --}}
-                <div id="cod-items-container">
-                    @if ($hasMultiple)
-                        @foreach ($products as $idx => $item)
-                            @php
-                                $firstVar = $item->variants->first();
-                                $varId = $firstVar?->id ?? 0;
-                                $effectivePrice =
-                                    (float) ($firstVar?->sale_price ??
-                                        ($firstVar?->regular_price ??
-                                            ($item->sale_price ?? $item->regular_price)));
-                                $itemImgUrl = $resolveProductImgUrl($item, $firstVar) ?? '';
-                                if ($defaultSelection === 'none') {
-                                    $isChecked = false;
-                                } elseif ($defaultSelection === 'all') {
-                                    $isChecked = true;
-                                } elseif ($defaultSelection === 'specific' && $defaultSelectedId > 0) {
-                                    $isChecked = $item->id === $defaultSelectedId;
-                                } else {
-                                    $isChecked = $idx === 0;
-                                }
-                            @endphp
-                            @if ($isChecked)
-                                <input type="hidden" class="cod-item-input"
-                                    name="items[{{ $idx }}][variant_id]" value="{{ $varId }}"
-                                    data-product-id="{{ $item->id }}" data-price="{{ $effectivePrice }}"
-                                    data-title="{{ e($item->title) }}" data-image="{{ e($itemImgUrl) }}" />
-                                <input type="hidden" class="cod-item-qty" name="items[{{ $idx }}][quantity]"
-                                    value="1" />
-                            @endif
-                        @endforeach
-                    @elseif($firstVariantId && $defaultSelection !== 'none')
-                        @php
-                            $firstProductImgUrl = $resolveProductImgUrl($firstProduct, $firstVariant) ?? '';
-                        @endphp
-                        <input type="hidden" class="cod-item-input" name="items[0][variant_id]"
-                            value="{{ $firstVariantId }}"
-                            data-product-id="{{ $firstProduct?->id ?? '' }}"
-                            data-price="{{ (float) ($firstVariant?->sale_price ?? ($firstVariant?->regular_price ?? ($firstProduct?->sale_price ?? ($firstProduct?->regular_price ?? 0)))) }}"
-                            data-title="{{ e($firstProduct?->title ?? '') }}"
-                            data-image="{{ e($firstProductImgUrl) }}" />
-                        <input type="hidden" class="cod-item-qty" name="items[0][quantity]" value="1" />
-                    @endif
-                </div>
-
                 {{-- Alert Box for Errors --}}
                 <div id="cod-error-box"
                     class="hidden rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">
@@ -927,7 +1014,7 @@
                 {{-- Bottom 2-Column Layout on PC (Mobile remains single-column) --}}
                 <div class="grid grid-cols-1 {{ ($props['checkoutLayout'] ?? 'two-column') === 'one-column' ? '' : 'lg:grid-cols-12' }} gap-6 lg:gap-8 items-start">
                     {{-- Left Column: Billing details & Shipping --}}
-                    <div class="{{ ($props['checkoutLayout'] ?? 'two-column') === 'one-column' ? '' : 'lg:col-span-6' }} space-y-4">
+                    <div class="{{ ($props['checkoutLayout'] ?? 'two-column') === 'one-column' ? '' : 'lg:col-span-6'.(($props['formSide'] ?? 'left') === 'right' ? ' lg:order-last' : '') }} space-y-4">
                         <h3 class="text-base font-bold text-slate-900">
                             {{ $billingTitle }}
                         </h3>
@@ -981,9 +1068,9 @@
                                 @endif
                             </h3>
                             @if ($shippingFree)
-                                <p class="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900" data-funnel-free-shipping>{{ $funnelShipping['free_label'] }} · ৳0</p>
+                                <p class="cod-tone-soft rounded-xl border px-4 py-3 text-sm font-bold" data-funnel-free-shipping>{{ $funnelShipping['free_label'] }} · ৳0</p>
                             @else
-                                <p id="cod-product-free-shipping-banner" class="{{ $hasInitialFreeProduct ? '' : 'hidden ' }}rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900">ফ্রি ডেলিভারি (এই প্রোডাক্টে ডেলিভারি চার্জ ফ্রি) · ৳0</p>
+                                <p id="cod-product-free-shipping-banner" class="{{ $hasInitialFreeProduct ? '' : 'hidden ' }}cod-tone-soft rounded-xl border px-4 py-3 text-sm font-bold">ফ্রি ডেলিভারি (এই প্রোডাক্টে ডেলিভারি চার্জ ফ্রি) · ৳0</p>
                                 <div id="cod-shipping-methods-wrap" class="{{ $hasInitialFreeProduct ? 'hidden' : '' }}">
                                 @if ($activeMethods->isEmpty())
                                     <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">ডেলিভারি পদ্ধতি এখনো সেট করা হয়নি। অর্ডারের জন্য ব্যবসার সঙ্গে যোগাযোগ করুন।</p>
@@ -994,19 +1081,19 @@
                                         $sRate = (float) ($sMethod->rate ?? 0);
                                         $sTime = $sMethod->delivery_time ? "({$sMethod->delivery_time})" : '';
                                         $zCode = $sMethod->zone_code ?? ($sMethod->zone?->code ?? '');
-                                        if ($zCode === 'inside_dhaka' || str_contains(strtolower($sMethod->name), 'inside')) {
+                                        $hasOwnZone = in_array($zCode, ['inside_dhaka', 'sub_dhaka', 'outside_dhaka'], true);
+                                        if ($zCode === 'inside_dhaka' || (! $hasOwnZone && str_contains(strtolower($sMethod->name), 'inside'))) {
                                             $zoneDistrict = 'Dhaka';
-                                        } elseif ($zCode === 'sub_dhaka' || str_contains(strtolower($sMethod->name), 'sub')) {
+                                        } elseif ($zCode === 'sub_dhaka' || (! $hasOwnZone && str_contains(strtolower($sMethod->name), 'sub'))) {
                                             $zoneDistrict = 'Gazipur';
                                         } else {
                                             $zoneDistrict = 'Chattogram';
                                         }
                                     @endphp
-                                    <label class="cod-shipping-option flex w-full min-w-0 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 transition">
+                                    <label class="cod-shipping-option flex w-full min-w-0 cursor-pointer flex-wrap items-center justify-between gap-2 transition" {!! $shippingStyle !!}>
                                         <span class="flex min-w-0 items-center gap-2.5">
                                             <input type="radio" name="shipping_method_id"
                                                 class="cod-shipping-radio h-4 w-4 shrink-0"
-                                                style="accent-color: {{ e($accentColor) }};"
                                                 value="{{ $sMethod->id }}"
                                                 data-rate="{{ $sRate }}"
                                                 data-zone="{{ $zoneDistrict }}"
@@ -1054,6 +1141,12 @@
                                     <span id="cod-summary-shipping" class="font-bold"
                                         style="color: {{ e($accentColor) }};">{{ ($shippingFree || $hasInitialFreeProduct) ? '৳0' : ($firstMethod ? '৳'.number_format($defaultShippingFee, 2) : 'সেট করা হয়নি') }}</span>
                                 </div>
+                                @if ($hasCoupons)
+                                <div id="cod-summary-discount-row" class="hidden justify-between cod-tone-text">
+                                    <span>কুপন <span id="cod-summary-coupon-code"></span></span>
+                                    <span id="cod-summary-discount" class="font-bold">-৳0</span>
+                                </div>
+                                @endif
                                 <div class="flex justify-between border-t pt-2 font-extrabold"
                                     style="border-color: {{ e($summaryBorderColor) }};">
                                     <span>{{ $summaryTotalLabel }}</span>
@@ -1067,7 +1160,7 @@
                             <fieldset class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
                                 <legend class="px-1 text-sm font-bold text-slate-800">পেমেন্ট পদ্ধতি</legend>
                                 @forelse ($funnelPayments as $method)
-                                    <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 bg-white p-3 text-sm">
+                                    <label class="cod-payment-option flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 bg-white p-3 text-sm transition">
                                         <input type="radio" class="cod-payment-radio mt-1" name="payment_method" value="{{ $method->code }}" data-requires-transaction="{{ $method->requires_transaction_id ? '1' : '0' }}" {{ $loop->first ? 'checked' : '' }} />
                                         <span><strong>{{ $method->name }}</strong>@if ($method->account_number)<span class="block text-xs text-slate-600">{{ $method->account_number }}</span>@endif @if ($method->instructions)<span class="block whitespace-pre-line text-xs text-slate-600">{{ $method->instructions }}</span>@endif</span>
                                     </label>
@@ -1086,6 +1179,18 @@
                                 @if ($funnelOrderBump['image_url'])<img src="{{ $funnelOrderBump['image_url'] }}" alt="" class="h-16 w-16 shrink-0 rounded-lg border border-amber-200 bg-white object-cover" />@endif
                                 <span class="min-w-0"><span class="block text-xs font-bold text-amber-900">{{ $funnelOrderBump['badge_text'] ?: 'বিশেষ অফার' }}</span><strong class="mt-1 block text-sm text-slate-900">{{ $funnelOrderBump['headline'] ?: $funnelOrderBump['product_title'] }}</strong>@if ($funnelOrderBump['description'])<span class="mt-1 block text-xs text-slate-700">{{ $funnelOrderBump['description'] }}</span>@endif<span class="mt-2 block text-sm font-bold text-slate-900">৳{{ $funnelOrderBump['offer_price'] }} @if ($funnelOrderBump['regular_price'] !== $funnelOrderBump['offer_price'])<span class="ml-1 text-xs font-normal text-slate-500 line-through">৳{{ $funnelOrderBump['regular_price'] }}</span>@endif</span></span>
                             </label>
+                        @endif
+
+                        @if ($hasCoupons)
+                            <div data-funnel-coupon data-url="{{ route('checkout.coupon') }}">
+                                <label for="cod-coupon-input" class="mb-1 block text-sm font-medium text-slate-700">কুপন কোড থাকলে লিখুন</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="cod-coupon-input" maxlength="40" autocomplete="off" aria-describedby="cod-coupon-message" class="h-11 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm uppercase text-slate-900" />
+                                    <button type="button" id="cod-coupon-apply" class="h-11 shrink-0 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-60">ব্যবহার করুন</button>
+                                </div>
+                                <input type="hidden" name="coupon_code" id="cod-coupon-code" value="" disabled />
+                                <p id="cod-coupon-message" role="status" class="mt-1 text-xs"></p>
+                            </div>
                         @endif
 
                         @if ($privacyNoticeText !== '')
@@ -1133,16 +1238,17 @@
                         @endif
                     </div>
                 </div>
+                </div>
             </form>
         </div>
     </div>
 
     {{-- Checkout Combo Color Selection Modal --}}
-    <div id="cod-combo-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/65 backdrop-blur-xs">
+    <div id="cod-combo-modal" {!! $inlineStyle($codVariables) !!} class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/65 backdrop-blur-xs">
         <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[85vh] flex flex-col overflow-hidden border border-slate-100" onclick="event.stopPropagation()">
             <div class="sticky top-0 z-40 flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-slate-50 shrink-0 shadow-2xs">
                 <div>
-                    <span id="cod-combo-modal-eyebrow" class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">Combo Pack Selection</span>
+                    <span id="cod-combo-modal-eyebrow" class="text-[10px] font-bold uppercase tracking-wider cod-tone-text block">Combo Pack Selection</span>
                     <h3 id="cod-combo-modal-title" class="text-sm sm:text-base font-bold text-slate-900">বক্স #1-এর জন্য কালার সিলেক্ট করুন</h3>
                 </div>
                 <button type="button" id="cod-combo-modal-close" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition">
@@ -1154,7 +1260,7 @@
                 <div id="cod-combo-modal-colors" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
                 <div id="cod-combo-modal-sizes-wrap" class="hidden pt-3 border-t border-slate-100">
                     <div class="text-xs font-bold text-slate-700 mb-2">
-                        কমন সাইজ সিলেক্ট করুন (Size): <span id="cod-combo-modal-size-val" class="text-emerald-700"></span>
+                        কমন সাইজ সিলেক্ট করুন (Size): <span id="cod-combo-modal-size-val" class="cod-tone-text"></span>
                     </div>
                     <div id="cod-combo-modal-sizes" class="flex flex-wrap gap-1.5"></div>
                 </div>
@@ -1189,11 +1295,41 @@
             var transactionInput = document.getElementById('cod-payment-transaction');
             var orderBump = document.getElementById('cod-order-bump');
             var bumpSummary = document.getElementById('cod-bump-summary');
+            var couponInput = document.getElementById('cod-coupon-input');
+            var couponApply = document.getElementById('cod-coupon-apply');
+            var couponCode = document.getElementById('cod-coupon-code');
+            var couponMessage = document.getElementById('cod-coupon-message');
+            var activeCoupon = null;
             var districtInput = document.getElementById('cod_district');
             var variantBtns = form.querySelectorAll('.cod-variant-btn');
             var defaultButtonText = submitBtn ? (submitBtn.getAttribute('data-default-text') || 'Confirm Order - Cash on Delivery') : 'Confirm Order - Cash on Delivery';
             var submitWrap = document.getElementById('cod-submit-btn-wrap');
             var comboIncompleteNotice = document.getElementById('cod-combo-incomplete-notice');
+            var emptyStateEl = document.getElementById('cod-checkout-empty-state');
+            var formBodyEl = document.getElementById('cod-checkout-form-body');
+            var emptyJumpBtn = document.getElementById('cod-empty-jump-btn');
+
+            if (emptyJumpBtn) {
+                emptyJumpBtn.addEventListener('click', function() {
+                    var target = (emptyJumpBtn.getAttribute('data-scroll-target') || '').trim();
+                    if (target.charAt(0) === '#') {
+                        var customEl = document.getElementById(target.slice(1));
+                        if (customEl) {
+                            customEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            return;
+                        }
+                    } else if (target !== '') {
+                        window.location.assign(target);
+                        return;
+                    }
+                    var productSection = document.querySelector('[data-lc-product-source], #product-selection-section, [data-lc-products-block]');
+                    if (productSection) {
+                        productSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        return;
+                    }
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            }
 
             // Combo modal elements & state
             var comboModal = document.getElementById('cod-combo-modal');
@@ -1267,10 +1403,10 @@
                         openBtn.textContent = isAllFilled ? '✓ কালার কমপ্লিট (পরিবর্তন করুন)' : 'কালার বাছাই করুন';
                         if (isAllFilled) {
                             openBtn.classList.remove('bg-amber-100', 'border-amber-300', 'text-amber-900');
-                            openBtn.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-700');
+                            openBtn.classList.add('cod-tone-soft');
                         } else {
                             openBtn.classList.add('bg-amber-100', 'border-amber-300', 'text-amber-900');
-                            openBtn.classList.remove('bg-emerald-50', 'border-emerald-200', 'text-emerald-700');
+                            openBtn.classList.remove('cod-tone-soft');
                         }
                     }
 
@@ -1284,7 +1420,7 @@
 
                         if (slot) {
                             box.classList.remove('border-dashed', 'border-amber-400', 'bg-amber-100/60', 'hover:bg-amber-100');
-                            box.classList.add('border-emerald-500', 'bg-white');
+                            box.classList.add('cod-tone-filled', 'bg-white');
                             if (emptyUi) emptyUi.classList.add('hidden');
                             if (imgUi) {
                                 imgUi.src = slot.image_url || slot.imageUrl || st.mainImage || '';
@@ -1298,7 +1434,7 @@
                             if (clearBtn) clearBtn.classList.remove('hidden');
                         } else {
                             box.classList.add('border-dashed', 'border-amber-400', 'bg-amber-100/60', 'hover:bg-amber-100');
-                            box.classList.remove('border-emerald-500', 'bg-white');
+                            box.classList.remove('cod-tone-filled', 'bg-white');
                             if (emptyUi) emptyUi.classList.remove('hidden');
                             if (imgUi) {
                                 imgUi.src = '';
@@ -1346,7 +1482,7 @@
                         box.setAttribute('tabindex', '0');
                         box.className = 'relative w-14 h-16 rounded-xl border-2 transition cursor-pointer flex flex-col items-center justify-center overflow-hidden select-none ' +
                             (isActive
-                                ? 'border-emerald-600 ring-2 ring-emerald-500/30 bg-emerald-50/40'
+                                ? 'cod-tone-picked'
                                 : (slot ? 'border-slate-300 bg-white' : 'border-dashed border-amber-400 bg-amber-100/60'));
 
                         var badgeNum = document.createElement('span');
@@ -1389,7 +1525,7 @@
                             var btn = document.createElement('button');
                             btn.type = 'button';
                             btn.className = 'group flex flex-col items-center rounded-xl border-2 p-2 transition text-left cursor-pointer ' +
-                                (isPicked ? 'border-emerald-600 bg-emerald-50/50 ring-2 ring-emerald-500/20' : 'border-slate-200 bg-white hover:border-amber-400 hover:shadow-sm');
+                                (isPicked ? 'cod-tone-picked' : 'border-slate-200 bg-white hover:border-amber-400 hover:shadow-sm');
 
                             var imgWrap = document.createElement('div');
                             imgWrap.className = 'w-full aspect-square rounded-lg overflow-hidden bg-slate-50 mb-1.5 border border-slate-100';
@@ -1404,7 +1540,7 @@
                             nameSpan.textContent = c.name || '';
 
                             var pickLabel = document.createElement('span');
-                            pickLabel.className = 'mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700';
+                            pickLabel.className = 'mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold cod-tone-text';
                             pickLabel.textContent = '+ সিলেক্ট করুন';
 
                             btn.appendChild(imgWrap);
@@ -1451,8 +1587,8 @@
                             var isSel = st.selectedSize === sz;
                             var sBtn = document.createElement('button');
                             sBtn.type = 'button';
-                            sBtn.className = 'min-w-[40px] px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ' +
-                                (isSel ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-500');
+                            sBtn.className = 'cod-combo-size-btn min-w-[40px] px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ' +
+                                (isSel ? 'cod-size-active' : 'bg-white border-slate-200 text-slate-700');
                             sBtn.textContent = sz;
                             sBtn.addEventListener('click', function() {
                                 st.selectedSize = sz;
@@ -1646,12 +1782,13 @@
             }
 
             function hasFreeShippingProductSelected() {
+                // Free only when every selected product ships free (same rule as the server).
                 for (var i = 0; i < currentCartItems.length; i++) {
                     var pid = parseInt(currentCartItems[i].productId || '0', 10);
                     var cat = pid ? (pageCatalog[pid] || pageCatalog[String(pid)]) : null;
-                    if (cat && cat.is_free_shipping) return true;
+                    if (!(cat ? cat.is_free_shipping : currentCartItems[i].isFreeShipping)) return false;
                 }
-                return false;
+                return currentCartItems.length > 0;
             }
 
             function isShippingFree() {
@@ -1683,6 +1820,53 @@
 
             function getBumpPrice() {
                 return orderBump && orderBump.checked ? (parseFloat(orderBump.getAttribute('data-price') || '0') || 0) : 0;
+            }
+
+            // The server works out the real discount; this only shows the same amount before ordering.
+            function getDiscount() {
+                if (!activeCoupon) return 0;
+                var total = Math.round((currentSubtotal + getBumpPrice()) * 100);
+                if (activeCoupon.min_subtotal !== null && total < Math.round(activeCoupon.min_subtotal * 100)) return 0;
+                var value = Math.round(activeCoupon.value * 100);
+                var discount = activeCoupon.type === 'percent' ? Math.floor(total * value / 10000) : value;
+                if (activeCoupon.max_discount !== null) discount = Math.min(discount, Math.round(activeCoupon.max_discount * 100));
+                return Math.min(discount, total) / 100;
+            }
+
+            function showCoupon(message, isError) {
+                couponMessage.textContent = message;
+                couponMessage.style.color = isError ? '#be123c' : '#047857';
+                couponCode.value = activeCoupon ? activeCoupon.code : '';
+                couponCode.disabled = !activeCoupon;
+                couponInput.readOnly = !!activeCoupon;
+                couponApply.textContent = activeCoupon ? 'সরান' : 'ব্যবহার করুন';
+                updateTotals();
+            }
+
+            function applyCoupon() {
+                if (activeCoupon) {
+                    activeCoupon = null;
+                    couponInput.value = '';
+                    showCoupon('', false);
+                    return;
+                }
+                if (couponInput.value.trim() === '' || couponApply.disabled) return;
+                couponApply.disabled = true;
+                var data = new FormData();
+                data.append('coupon_code', couponInput.value.trim());
+                data.append('checkout_form', form.querySelector('[name="checkout_form"]').value);
+                data.append('_token', form.querySelector('[name="_token"]').value);
+                fetch(form.querySelector('[data-funnel-coupon]').getAttribute('data-url'), { method: 'POST', headers: { 'Accept': 'application/json' }, body: data })
+                    .then(function(res) { return res.json().then(function(body) { return { ok: res.ok, status: res.status, body: body }; }); })
+                    .then(function(res) {
+                        couponApply.disabled = false;
+                        activeCoupon = res.ok ? res.body.coupon : null;
+                        showCoupon(res.ok ? 'কুপন যোগ হয়েছে।' : (res.status === 429 ? 'অনেকবার চেষ্টা হয়েছে। এক মিনিট পরে আবার দেখুন।' : res.body.message), !res.ok);
+                    })
+                    .catch(function() {
+                        couponApply.disabled = false;
+                        showCoupon('কুপন যাচাই করা যায়নি। আবার চেষ্টা করুন।', true);
+                    });
             }
 
             function formatAmount(value) {
@@ -1748,7 +1932,7 @@
                 }
                 var check = checkComboIncompleteness();
                 var shipFee = getShippingRate();
-                var grandTotal = currentSubtotal + getBumpPrice() + shipFee;
+                var grandTotal = currentSubtotal + getBumpPrice() - getDiscount() + shipFee;
 
                 if (check.isIncomplete) {
                     submitBtn.disabled = true;
@@ -1781,10 +1965,24 @@
 
             function updateTotals() {
                 var shipFee = getShippingRate();
-                var grandTotal = currentSubtotal + getBumpPrice() + shipFee;
+                var grandTotal = currentSubtotal + getBumpPrice() - getDiscount() + shipFee;
                 if (shippingEl) shippingEl.innerText = '৳' + formatAmount(shipFee);
                 if (subtotalEl) subtotalEl.innerText = '৳' + formatAmount(currentSubtotal + getBumpPrice());
                 if (totalEl) totalEl.innerText = '৳' + formatAmount(grandTotal);
+                var discountRow = document.getElementById('cod-summary-discount-row');
+                if (discountRow) {
+                    var discount = getDiscount();
+                    discountRow.classList.toggle('hidden', !activeCoupon);
+                    discountRow.classList.toggle('flex', !!activeCoupon);
+                    if (activeCoupon) {
+                        document.getElementById('cod-summary-coupon-code').textContent = activeCoupon.code;
+                        document.getElementById('cod-summary-discount').textContent = '-৳' + formatAmount(discount);
+                        if (discount === 0 && activeCoupon.min_subtotal !== null) {
+                            couponMessage.textContent = 'কমপক্ষে ৳' + formatAmount(Number(activeCoupon.min_subtotal)) + ' টাকার পণ্য নিলে এই ছাড় পাবেন।';
+                            couponMessage.style.color = '#b45309';
+                        }
+                    }
+                }
                 if (bumpSummary) {
                     bumpSummary.classList.toggle('hidden', !orderBump || !orderBump.checked);
                     bumpSummary.classList.toggle('flex', !!orderBump && orderBump.checked);
@@ -1801,6 +1999,9 @@
             function rebuildFromItems(items) {
                 if (!itemsContainer) return;
                 currentCartItems = Array.isArray(items) ? items.map(function(it) { return Object.assign({}, it); }) : [];
+                var hasItems = currentCartItems.length > 0;
+                if (emptyStateEl) emptyStateEl.classList.toggle('hidden', hasItems);
+                if (formBodyEl) formBodyEl.classList.toggle('hidden', !hasItems);
                 syncFreeShippingUi();
                 itemsContainer.innerHTML = '';
                 if (orderItemsList) orderItemsList.innerHTML = '';
@@ -1883,7 +2084,7 @@
 
                         if (resolvedSummary) {
                             var summarySub = document.createElement('span');
-                            summarySub.className = 'block text-[10px] font-semibold text-emerald-700 truncate';
+                            summarySub.className = 'block text-[10px] font-semibold cod-tone-text truncate';
                             summarySub.textContent = resolvedSummary;
                             textWrap.appendChild(summarySub);
                         }
@@ -2054,6 +2255,15 @@
                 radio.addEventListener('change', updateTotals);
             });
             if (orderBump) orderBump.addEventListener('change', updateTotals);
+            if (couponApply) {
+                couponApply.addEventListener('click', applyCoupon);
+                couponInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        applyCoupon();
+                    }
+                });
+            }
             paymentRadios.forEach(function(radio) { radio.addEventListener('change', updatePaymentFields); });
             updatePaymentFields();
 
@@ -2102,16 +2312,24 @@
                 var linkedPid = parseInt(btn.getAttribute('data-lc-order-product-id') || '0', 10);
                 if (!linkedPid) return;
 
+                var isMultiFromProductsGrid = checkoutSelectionMode === 'multiple' && Boolean(btn.closest('[data-lc-products-block]'));
+
                 window.dispatchEvent(new CustomEvent('landing-selection-updated', {
-                    detail: { productId: linkedPid }
+                    detail: {
+                        productId: linkedPid,
+                        append: checkoutSelectionMode === 'multiple',
+                        isFreeShipping: btn.getAttribute('data-is-free-shipping') === '1'
+                    }
                 }));
 
                 var href = btn.getAttribute('href') || '#cod-checkout';
                 if (href.charAt(0) === '#') {
-                    var targetEl = document.getElementById(href.slice(1));
-                    if (targetEl) {
-                        ev.preventDefault();
-                        targetEl.scrollIntoView({ behavior: 'smooth' });
+                    ev.preventDefault();
+                    if (!isMultiFromProductsGrid) {
+                        var targetEl = document.getElementById(href.slice(1));
+                        if (targetEl) {
+                            targetEl.scrollIntoView({ behavior: 'smooth' });
+                        }
                     }
                 }
             });
@@ -2139,6 +2357,7 @@
                             title: resolvedTitle,
                             image: resolvedImage,
                             quantity: parseInt(e.detail.quantity || '1', 10) || 1,
+                            isFreeShipping: Boolean(e.detail.isFreeShipping || (catProd && catProd.is_free_shipping)),
                             comboSlots: e.detail.comboSlots,
                             comboSize: e.detail.comboSize,
                             comboSummary: e.detail.comboSummary || ''
@@ -2166,6 +2385,7 @@
                         title: item.title || (cat ? cat.title : ''),
                         image: item.image || imageByPid[pid] || (cat ? (cat.image || '') : ''),
                         quantity: parseInt(item.quantity || '1', 10) || 1,
+                        isFreeShipping: Boolean(item.isFreeShipping || (cat && cat.is_free_shipping)),
                         comboSummary: item.comboSummary || (pid ? buildComboSummary(pid) : '')
                     });
                 });
@@ -2212,8 +2432,9 @@
 
                 rebuildFromItems(finalItems);
 
-                if (firstIncompleteComboPid !== null) {
-                    openComboModal(firstIncompleteComboPid);
+                var comboCheckAfterEvent = checkComboIncompleteness();
+                if (comboCheckAfterEvent && comboCheckAfterEvent.isIncomplete && comboCheckAfterEvent.pid) {
+                    openComboModal(comboCheckAfterEvent.pid);
                 }
             });
 
@@ -2350,6 +2571,32 @@
             }
 
             updateSubmitButtonState();
+
+            // Report InitiateCheckout once, when the shopper really starts using the form
+            var checkoutTracked = false;
+            function trackCheckoutStart(event) {
+                if (checkoutTracked || !event.isTrusted) return;
+                checkoutTracked = true;
+                var ids = [];
+                var count = 0;
+                form.querySelectorAll('#cod-items-container input[name$="[variant_id]"]').forEach(function(input) {
+                    var qty = form.querySelector('input[name="' + input.name.replace(/\[variant_id\]$/, '[quantity]') + '"]');
+                    ids.push(String(input.value || input.getAttribute('data-product-id') || ''));
+                    count += Math.max(1, parseInt(qty ? qty.value : '1', 10) || 1);
+                });
+                var value = currentSubtotal + getBumpPrice() - getDiscount() + getShippingRate();
+                if (typeof window.fbq === 'function') {
+                    window.fbq('track', 'InitiateCheckout', { content_type: 'product', content_ids: ids, num_items: count, value: value, currency: 'BDT' }, window._lcMetaTestEventCode ? { test_event_code: window._lcMetaTestEventCode } : {});
+                }
+                if (typeof window.gtag === 'function') {
+                    window.gtag('event', 'begin_checkout', { currency: 'BDT', value: value, items: ids.map(function(id) { return { item_id: id }; }) });
+                }
+                if (window.ttq && typeof window.ttq.track === 'function') {
+                    window.ttq.track('InitiateCheckout', { content_type: 'product', content_id: ids[0] || '', quantity: count, value: value, currency: 'BDT' });
+                }
+            }
+            form.addEventListener('focusin', trackCheckoutStart);
+            form.addEventListener('change', trackCheckoutStart);
 
             // Silent Incomplete Order (abandoned checkout) auto-capture
             var incompleteUrl = form.getAttribute('data-incomplete-url');

@@ -894,3 +894,322 @@ test('nested checkout block inside container correctly syncs product_id to landi
     $this->landingPage->refresh();
     expect($this->landingPage->product_id)->toBe($secondProduct->id);
 });
+
+test('phase 2 hover styles, 4-corner radius, typography, and sanitized backgroundImageUrl pass validation and render scoped css', function () {
+    $ast = [
+        'version' => 1,
+        'blocks' => [
+            validHeroBlock([
+                'styles' => [
+                    'fontFamily' => "'Hind Siliguri', sans-serif",
+                    'textTransform' => 'uppercase',
+                    'textDecoration' => 'underline',
+                    'textShadow' => '0 2px 6px rgba(0,0,0,0.18)',
+                    'borderTopLeftRadius' => '24px',
+                    'borderTopRightRadius' => '8px',
+                    'borderBottomRightRadius' => '24px',
+                    'borderBottomLeftRadius' => '8px',
+                    'backgroundImageUrl' => '/storage/media/eid-banner.webp',
+                    'backgroundSize' => 'cover',
+                    'backgroundPosition' => 'center center',
+                    'backgroundRepeat' => 'no-repeat',
+                    'backgroundOverlayColor' => '#0f172a',
+                    'backgroundOverlayOpacity' => '0.5',
+                    'hoverBackgroundColor' => '#065f46',
+                    'hoverColor' => '#ffffff',
+                    'hoverBorderColor' => '#10b981',
+                    'hoverTransform' => 'translateY(-4px)',
+                    'transitionDuration' => '200ms',
+                    'elements' => [
+                        'cta' => [
+                            'hoverBackgroundColor' => '#047857',
+                            'hoverTransform' => 'scale(1.02)',
+                        ],
+                    ],
+                ],
+            ]),
+        ],
+    ];
+
+    $response = $this->actingAs($this->admin)->postJson(
+        "/admin/landing-pages/{$this->landingPage->id}/revisions",
+        ['ast' => $ast]
+    );
+
+    $response->assertStatus(201)->assertJsonPath('success', true);
+
+    $this->actingAs($this->admin)->postJson(
+        "/admin/landing-pages/{$this->landingPage->id}/publish",
+        ['revision_id' => $response->json('revision.id')]
+    )->assertOk();
+
+    $live = $this->get("/p/{$this->landingPage->slug}");
+    $live->assertOk()
+        ->assertSee('linear-gradient(rgba(15, 23, 42, 0.5), rgba(15, 23, 42, 0.5)), url("/storage/media/eid-banner.webp")', false)
+        ->assertSee(':hover {', false)
+        ->assertSee('background-color: #065f46 !important;', false)
+        ->assertSee('transform: translateY(-4px) !important;', false)
+        ->assertSee('[data-lc-el="cta"]:hover', false)
+        ->assertSee('border-top-left-radius: 24px', false);
+});
+
+test('phase 2 unsafe backgroundImageUrl and hover css injection payloads are rejected with 422', function () {
+    $unsafeImageAst = [
+        'version' => 1,
+        'blocks' => [
+            validHeroBlock([
+                'styles' => [
+                    'backgroundImageUrl' => 'https://cdn.example.com/a");background:red',
+                ],
+            ]),
+        ],
+    ];
+
+    $this->actingAs($this->admin)->postJson(
+        "/admin/landing-pages/{$this->landingPage->id}/revisions",
+        ['ast' => $unsafeImageAst]
+    )->assertStatus(422)
+        ->assertJsonValidationErrors(['blocks.0.styles.backgroundImageUrl']);
+
+    $unsafeHoverAst = [
+        'version' => 1,
+        'blocks' => [
+            validHeroBlock([
+                'styles' => [
+                    'hoverBackgroundColor' => 'red; expression(alert(1))',
+                ],
+            ]),
+        ],
+    ];
+
+    $this->actingAs($this->admin)->postJson(
+        "/admin/landing-pages/{$this->landingPage->id}/revisions",
+        ['ast' => $unsafeHoverAst]
+    )->assertStatus(422)
+        ->assertJsonValidationErrors(['blocks.0.styles.hoverBackgroundColor']);
+});
+
+test('phase 3 design variants, grid columnTemplate, and entrance animations validate and render scoped output', function () {
+    $ast = [
+        'version' => 1,
+        'blocks' => [
+            [
+                'id' => 'blk_grid_p3',
+                'type' => 'GridBlock',
+                'props' => [
+                    'columns' => 2,
+                    'columnTemplate' => '3fr 2fr',
+                    'tabletColumns' => 2,
+                    'mobileColumns' => 1,
+                ],
+                'styles' => [
+                    'entranceAnimation' => 'fade-up',
+                    'animationDuration' => '600ms',
+                    'animationDelay' => '100ms',
+                ],
+                'children' => [
+                    [
+                        'id' => 'blk_ps_p3',
+                        'type' => 'ProductSelectorBlock',
+                        'props' => [
+                            'designVariant' => 'dark-edition',
+                            'productId' => $this->product->id,
+                            'productIds' => [$this->product->id],
+                        ],
+                        'styles' => [],
+                    ],
+                ],
+            ],
+            [
+                'id' => 'blk_products_p3',
+                'type' => 'ProductsBlock',
+                'props' => [
+                    'designVariant' => 'glass-badge',
+                    'source' => 'all',
+                    'columns' => 3,
+                ],
+                'styles' => [],
+            ],
+        ],
+    ];
+
+    $response = $this->actingAs($this->admin)->postJson(
+        "/admin/landing-pages/{$this->landingPage->id}/revisions",
+        ['ast' => $ast]
+    );
+    $response->assertStatus(201)->assertJsonPath('success', true);
+
+    $this->actingAs($this->admin)->postJson(
+        "/admin/landing-pages/{$this->landingPage->id}/publish",
+        ['revision_id' => $response->json('revision.id')]
+    )->assertOk();
+
+    $live = $this->get("/p/{$this->landingPage->slug}");
+    $live->assertOk()
+        ->assertSee('grid-template-columns: 3fr 2fr;', false)
+        ->assertSee('@keyframes lc-anim-fade-up', false)
+        ->assertSee('animation: lc-anim-fade-up 600ms', false)
+        ->assertSee('data-design-variant="dark-edition"', false)
+        ->assertSee('data-design-variant="glass-badge"', false);
+});
+
+test('phase 3 unsafe grid columnTemplate and unknown designVariant or entranceAnimation are rejected with 422', function () {
+    $badAst = [
+        'version' => 1,
+        'blocks' => [
+            [
+                'id' => 'blk_bad_grid',
+                'type' => 'GridBlock',
+                'props' => ['columns' => 2, 'columnTemplate' => '1fr; url(https://evil.test)'],
+                'styles' => ['entranceAnimation' => 'spin-evil'],
+                'children' => [],
+            ],
+            [
+                'id' => 'blk_bad_ps',
+                'type' => 'ProductSelectorBlock',
+                'props' => ['designVariant' => 'unknown-variant', 'productIds' => [$this->product->id]],
+                'styles' => [],
+            ],
+        ],
+    ];
+
+    $this->actingAs($this->admin)->postJson(
+        "/admin/landing-pages/{$this->landingPage->id}/revisions",
+        ['ast' => $badAst]
+    )->assertStatus(422)
+        ->assertJsonValidationErrors([
+            'blocks.0.props.columnTemplate',
+            'blocks.0.styles.entranceAnimation',
+            'blocks.1.props.designVariant',
+        ]);
+});
+
+test('custom section anchorId is validated, preserved on publish, and emitted cleanly without leaking into css', function () {
+    $ast = [
+        'version' => 1,
+        'blocks' => [
+            validHeroBlock([
+                'id' => 'blk_hero_anchor',
+                'props' => [
+                    'ctaTarget' => '#offer-box',
+                ],
+                'styles' => [
+                    'anchorId' => 'hero-top',
+                ],
+            ]),
+            [
+                'id' => 'blk_html_anchor',
+                'type' => 'HtmlBlock',
+                'props' => [
+                    'html' => '<div class="offer-box"><a href="#hero-top">Back up</a></div>',
+                    'css' => '.offer-box { padding: 24px; }',
+                    'containerWidth' => 'contained',
+                ],
+                'styles' => [
+                    'anchorId' => 'offer-box',
+                ],
+            ],
+        ],
+    ];
+
+    $response = $this->actingAs($this->admin)->postJson(
+        "/admin/landing-pages/{$this->landingPage->id}/revisions",
+        ['ast' => $ast]
+    );
+    $response->assertStatus(201)->assertJsonPath('success', true);
+
+    $this->actingAs($this->admin)->postJson(
+        "/admin/landing-pages/{$this->landingPage->id}/publish",
+        ['revision_id' => $response->json('revision.id')]
+    )->assertOk();
+
+    $live = $this->get("/p/{$this->landingPage->slug}");
+    $live->assertOk()
+        ->assertSee('id="hero-top"', false)
+        ->assertSee('id="offer-box"', false)
+        ->assertSee('href="#offer-box"', false)
+        ->assertDontSee('anchorid:', false);
+});
+
+test('reserved or unsafe custom anchorId values are rejected with 422', function () {
+    $badAst = [
+        'version' => 1,
+        'blocks' => [
+            validHeroBlock([
+                'id' => 'blk_bad_anchor_1',
+                'styles' => [
+                    'anchorId' => 'cod-checkout',
+                ],
+            ]),
+            validHeroBlock([
+                'id' => 'blk_bad_anchor_2',
+                'styles' => [
+                    'anchorId' => '123-invalid"onclick=alert(1)',
+                ],
+            ]),
+        ],
+    ];
+
+    $this->actingAs($this->admin)->postJson(
+        "/admin/landing-pages/{$this->landingPage->id}/revisions",
+        ['ast' => $badAst]
+    )->assertStatus(422)
+        ->assertJsonValidationErrors([
+            'blocks.0.styles.anchorId',
+            'blocks.1.styles.anchorId',
+        ]);
+});
+
+test('HtmlBlock order button product link passes AST validation and preloads product metadata for CodCheckoutBlock', function () {
+    $extraProduct = Product::create([
+        'title' => 'AI Hero Linked Product',
+        'slug' => 'ai-hero-linked-product',
+        'regular_price' => 1850.00,
+        'sale_price' => 1490.00,
+        'has_variants' => false,
+        'status' => 'active',
+    ]);
+
+    $ast = [
+        'version' => 1,
+        'blocks' => [
+            [
+                'id' => 'blk_html_order',
+                'type' => 'HtmlBlock',
+                'props' => [
+                    'html' => '<div class="ai-design-order123"><a href="#cod-checkout" data-lc-order-product-id="'.$extraProduct->id.'" data-is-free-shipping="1">অর্ডার করুন</a></div>',
+                    'css' => '.ai-design-order123 { padding: 20px; }',
+                    'containerWidth' => 'contained',
+                ],
+                'styles' => [],
+            ],
+            [
+                'id' => 'blk_checkout_empty_mode',
+                'type' => 'CodCheckoutBlock',
+                'props' => [
+                    'usePredefinedProducts' => false,
+                    'usePageProductFallback' => false,
+                    'productIds' => [],
+                ],
+                'styles' => [],
+            ],
+        ],
+    ];
+
+    $response = $this->actingAs($this->admin)->postJson(
+        "/admin/landing-pages/{$this->landingPage->id}/revisions",
+        ['ast' => $ast]
+    );
+    $response->assertStatus(201)->assertJsonPath('success', true);
+
+    $this->actingAs($this->admin)->postJson(
+        "/admin/landing-pages/{$this->landingPage->id}/publish",
+        ['revision_id' => $response->json('revision.id')]
+    )->assertOk();
+
+    $live = $this->get("/p/{$this->landingPage->slug}");
+    $live->assertOk()
+        ->assertSee('data-lc-order-product-id="'.$extraProduct->id.'"', false)
+        ->assertSee('data-is-free-shipping="1"', false)
+        ->assertSee('AI Hero Linked Product', false);
+});

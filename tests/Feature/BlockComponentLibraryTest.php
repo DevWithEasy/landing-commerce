@@ -53,13 +53,13 @@ test('block registry returns all 42 approved blocks with complete schema definit
 test('feature list block defaults to a title and two list items', function () {
     $props = BlockRegistry::getDefaultProps('IconListBlock');
 
-    expect($props['title'])->toBe('Title')
+    expect($props['title'])->toBe('পণ্যের বিশেষ বৈশিষ্ট্য')
         ->and($props['listType'])->toBe('ul')
         ->and($props['showMarkers'])->toBeTrue()
         ->and($props['itemSpacing'])->toBe(12)
         ->and($props['items'])->toHaveCount(2)
-        ->and($props['items'][0]['text'])->toBe('List Item 01')
-        ->and($props['items'][1]['text'])->toBe('List Item 2');
+        ->and($props['items'][0]['text'])->toBe('১০০% অরিজিনাল ও মানসম্মত উপকরণে তৈরি')
+        ->and($props['items'][1]['text'])->toBe('সারা বাংলাদেশে ক্যাশ অন ডেলিভারি সুবিধা');
 });
 
 test('feature list supports adjustable spacing between items', function () {
@@ -85,7 +85,7 @@ test('feature list supports adjustable spacing between items', function () {
 test('accordion block defaults to a title and one editable item', function () {
     $props = BlockRegistry::getDefaultProps('AccordionBlock');
 
-    expect($props['title'])->toBe('Title')
+    expect($props['title'])->toBe('বিস্তারিত জানুন')
         ->and($props['items'])->toHaveCount(1)
         ->and($props['items'][0]['title'])->not->toBeEmpty()
         ->and($props['items'][0]['content'])->not->toBeEmpty();
@@ -177,7 +177,7 @@ test('cod checkout block renders nationwide guarantee and honeypot field', funct
 
     expect($html)
         ->toContain('Complete COD Order')
-        ->toContain('Cash On Delivery Available Nationwide')
+        ->toContain('সারাদেশে ক্যাশ অন ডেলিভারি')
         ->toContain('name="website_url"')
         ->toContain('name="idempotency_key"');
 });
@@ -200,11 +200,13 @@ test('cod checkout block ships with zero outer spacing by default', function () 
         'styles' => $defaults,
     ]);
 
+    preg_match_all('/<(?:section|div)[^>]*data-lc-el="(?:section|container)"[^>]*>/', $html, $wrappers);
+
     expect($html)
         ->toContain('padding-top: 0px')
-        ->toContain('padding-bottom: 0px')
-        ->not->toContain('py-12')
-        ->not->toContain('py-10');
+        ->toContain('padding-bottom: 0px');
+    expect($wrappers[0])->toHaveCount(2)
+        ->and(implode('', $wrappers[0]))->not->toMatch('/\bpy-(?!0\b)/');
 });
 
 test('cod checkout design props are rendered and unsafe css values are discarded', function () {
@@ -290,13 +292,11 @@ test('icon list block renders ordered text items without legacy icons', function
         ->not->toContain('<ul')
         ->toContain('আমাদের ৫টি সুবিধা')
         ->toContain('aria-hidden="true"')
-        ->toMatch('/aria-hidden="true">\s*1\.\s*<\/span>/')
-        ->toMatch('/aria-hidden="true">\s*2\.\s*<\/span>/')
+        ->toMatch('/aria-hidden="true">\s*1\s*<\/span>/')
+        ->toMatch('/aria-hidden="true">\s*2\s*<\/span>/')
         ->toContain('ত্বক উজ্জ্বল দেখাতে সাহায্য করে')
         ->toContain('প্রাকৃতিক উপাদানে তৈরি')
         ->toContain('<strong')
-        ->toContain('gap-1.5')
-        ->not->toContain('gap-3.5')
         ->not->toContain('🌸')
         ->not->toContain('🌿')
         ->not->toContain('কেন InnerMe Cream নিবেন ?');
@@ -318,7 +318,8 @@ test('icon list block supports unordered markers and hiding them', function () {
     expect($withBullets)
         ->toContain('<ul')
         ->not->toContain('<ol')
-        ->toContain('•')
+        ->toContain('data-lc-el="marker"')
+        ->toContain('M5 13l4 4L19 7')
         ->toContain('First benefit');
 
     $withoutMarkers = $this->renderer->renderBlock([
@@ -497,9 +498,9 @@ test('countdown timer block displays countdown components', function () {
     expect($html)
         ->toContain('Special Ramadan Offer Ending Soon')
         ->toContain('Limited stock remaining at this discounted price!')
-        ->toContain('Days')
-        ->toContain('Hours')
-        ->toContain('Minutes');
+        ->toContain('দিন')
+        ->toContain('ঘণ্টা')
+        ->toContain('মিনিট');
 });
 
 test('sticky bar block renders fixed action bar', function () {

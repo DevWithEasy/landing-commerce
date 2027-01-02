@@ -21,6 +21,7 @@ import {
     ShoppingCart,
     SlidersHorizontal,
     Store,
+    TicketPercent,
     Truck,
     X,
 } from 'lucide-react';
@@ -48,11 +49,14 @@ export interface AdminLayoutProps {
 const ADMIN_HOME = '/admin';
 
 export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutProps) {
-    const { auth, flash, incompleteOrdersNewCount } = usePage<SharedProps>().props;
+    const { auth, flash, incompleteOrdersNewCount, storefrontTheme } = usePage<SharedProps>().props;
     const language = useAdminLanguage();
     const bn = language === 'bn';
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [dismissFlash, setDismissFlash] = useState(false);
+    const rawThemeFont = storefrontTheme?.font_family?.trim();
+    const safeThemeFont =
+        rawThemeFont && /^[A-Za-z0-9\s,'"-]+$/.test(rawThemeFont) ? rawThemeFont : undefined;
 
     useEffect(() => {
         setDismissFlash(false);
@@ -134,6 +138,12 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                       icon: CreditCard,
                       current: window.location.pathname.startsWith('/admin/payment-methods'),
                   },
+                  {
+                      name: bn ? 'কুপন' : 'Coupons',
+                      href: '/admin/coupons',
+                      icon: TicketPercent,
+                      current: pathname.startsWith('/admin/coupons'),
+                  },
                   ...(['super_admin', 'store_manager'].includes(user?.role ?? '') ? [{
                       name: bn ? 'স্টোর ডিজাইন' : 'Storefront Design',
                       href: '/admin/appearance/presets',
@@ -178,7 +188,10 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
         : 'Administrator';
 
     return (
-        <div className="relative h-screen bg-[#FAF7F2] flex flex-col md:flex-row overflow-hidden">
+        <div
+            className="relative h-screen bg-[#FAF7F2] flex flex-col md:flex-row overflow-hidden"
+            style={safeThemeFont ? { fontFamily: safeThemeFont } : undefined}
+        >
             {/* Mobile backdrop */}
             {sidebarOpen && (
                 <div
@@ -215,7 +228,7 @@ export function AdminLayout({ children, title, subtitle, actions }: AdminLayoutP
                     </div>
 
                     {/* Navigation */}
-                    <div className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
+                    <div className="flex-1 px-4 py-6 space-y-1 overflow-y-auto lc-panel-scroll">
                         <div className="px-2 text-[11px] font-semibold uppercase tracking-wider text-emerald-200/70 mb-2">
                             {bn ? 'কমার্স মেনু' : 'Commerce Core'}
                         </div>

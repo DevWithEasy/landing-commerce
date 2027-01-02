@@ -3,7 +3,7 @@
     $title = is_string($props['title'] ?? null) ? $props['title'] : '';
     $cards = ($props['displayLayout'] ?? 'cards') !== 'list';
     $rawAccent = $props['accentColor'] ?? null;
-    $accent = is_string($rawAccent) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $rawAccent) ? $rawAccent : '#16a34a';
+    $accent = is_string($rawAccent) && preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $rawAccent) ? $rawAccent : 'var(--lc-primary, #16a34a)';
     $phone = BusinessContactLinks::phone($props['phone'] ?? null);
     $email = BusinessContactLinks::email($props['email'] ?? null);
     $website = BusinessContactLinks::web($props['websiteUrl'] ?? null);
@@ -32,7 +32,7 @@
             .lc-business-contact-items.lc-business-contact-cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
         }
     </style>
-    <div class="mx-auto max-w-7xl px-4 py-8">
+    <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 [.lc-container_&]:px-4 [.lc-grid_&]:px-4">
         <span data-lc-el="marker" aria-hidden="true" style="background-color: {{ $accent }}" class="mb-3 block h-1 w-12 rounded-full"></span>
         @if($title !== '')<h2 data-lc-el="title" class="mb-6 text-2xl font-bold text-slate-900">{{ $title }}</h2>@endif
         @if(count($fields) > 0)

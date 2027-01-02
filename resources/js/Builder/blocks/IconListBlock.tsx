@@ -67,17 +67,17 @@ export function IconListBlock({ props, styles = {}, isEditor = false }: IconList
                                         : 'border border-transparent'
                                 }`}
                             >
-                                <div className="flex items-start gap-1.5">
+                                <div className="flex items-start gap-3">
                                     {showMarkers && (
                                         <span
                                             data-lc-el="marker"
-                                            className="mt-0.5 shrink-0 text-sm font-bold leading-relaxed text-slate-500"
+                                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-extrabold text-primary-700"
                                             aria-hidden="true"
                                         >
-                                            {listType === 'ol' ? `${index + 1}.` : '•'}
+                                            {listType === 'ol' ? index + 1 : <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" /></svg>}
                                         </span>
                                     )}
-                                    <strong
+                                    <strong data-lc-inline={`items:${item.id}:text`}
                                         data-lc-el="text"
                                         className="flex-1 text-sm font-bold leading-relaxed text-slate-800 @min-[640px]:text-base"
                                     >

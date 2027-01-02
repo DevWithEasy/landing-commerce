@@ -69,7 +69,7 @@ export function AccordionBlock({ props, styles = {} }: AccordionBlockComponentPr
                                         data-lc-el="question"
                                         className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-bold text-slate-900 transition-colors hover:bg-slate-50 @min-[640px]:text-base"
                                     >
-                                        <span>{item.title}</span>
+                                        <span data-lc-inline={`items:${item.id}:title`}>{item.title}</span>
                                         <ChevronDown
                                             className={`h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200 ${
                                                 isOpen ? 'rotate-180 text-primary-600' : ''
@@ -78,7 +78,7 @@ export function AccordionBlock({ props, styles = {} }: AccordionBlockComponentPr
                                     </button>
 
                                     {isOpen && (
-                                        <div
+                                        <div data-lc-inline={`items:${item.id}:content`}
                                             data-lc-el="answer"
                                             className="border-t border-slate-100 px-5 pb-5 pt-4 text-sm leading-relaxed text-slate-600"
                                         >

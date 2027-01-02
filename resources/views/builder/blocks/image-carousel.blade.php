@@ -67,7 +67,7 @@
                         <div class="lc-carousel-slide" data-lc-slide data-lc-el="slide">
                             <div data-lc-el="image" class="overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 shadow-sm" style="aspect-ratio: {{ $aspectRatio }};">
                                 <img
-                                    src="{{ $slide['url'] }}"
+                                    src="{{ $slide['url'] }}"{!! \App\Modules\PageBuilder\Support\ResponsiveImage::attributes($slide['url'], 'auto, 100vw') !!}
                                     alt="{{ $slide['alt'] }}"
                                     loading="lazy"
                                     class="h-full w-full {{ $imageFit === 'contain' ? 'object-contain' : 'object-cover' }}"

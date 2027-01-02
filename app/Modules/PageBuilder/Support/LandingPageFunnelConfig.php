@@ -15,6 +15,8 @@ final class LandingPageFunnelConfig
     public static function defaults(): array
     {
         return [
+            'checkout_product_source' => 'block_default',
+            'product_selection_mode' => 'block_default',
             'shipping_mode' => 'global',
             'free_shipping_label' => 'Free Delivery',
             'shipping_method_ids' => [],
@@ -24,6 +26,9 @@ final class LandingPageFunnelConfig
                 'enabled' => false, 'product_id' => null, 'variant_id' => null,
                 'badge_text' => '', 'headline' => '', 'description' => '',
                 'offer_price' => null, 'highlight_color' => '#f59e0b',
+            ],
+            'upsell' => [
+                'enabled' => false, 'product_id' => null, 'variant_id' => null, 'headline' => '', 'description' => '', 'offer_price' => null,
             ],
             'thank_you' => [
                 'custom_title' => '', 'custom_message' => '', 'whatsapp_button_text' => '', 'whatsapp_message_prefix' => '',
@@ -36,6 +41,7 @@ final class LandingPageFunnelConfig
     {
         $defaults = self::defaults();
         $bump = is_array($input['order_bump'] ?? null) ? $input['order_bump'] : [];
+        $upsell = is_array($input['upsell'] ?? null) ? $input['upsell'] : [];
         $thanks = is_array($input['thank_you'] ?? null) ? $input['thank_you'] : [];
         $ids = [];
         foreach (is_array($input['shipping_method_ids'] ?? null) ? $input['shipping_method_ids'] : [] as $value) {
@@ -53,6 +59,8 @@ final class LandingPageFunnelConfig
         $color = $bump['highlight_color'] ?? null;
 
         return [
+            'checkout_product_source' => in_array($input['checkout_product_source'] ?? null, ['block_default', 'linked', 'widgets'], true) ? $input['checkout_product_source'] : 'block_default',
+            'product_selection_mode' => in_array($input['product_selection_mode'] ?? null, ['block_default', 'single', 'multiple'], true) ? $input['product_selection_mode'] : 'block_default',
             'shipping_mode' => in_array($input['shipping_mode'] ?? null, ['global', 'free', 'custom_methods'], true) ? $input['shipping_mode'] : 'global',
             'free_shipping_label' => self::text($input['free_shipping_label'] ?? $defaults['free_shipping_label'], 120),
             'shipping_method_ids' => array_values($ids),
@@ -67,6 +75,14 @@ final class LandingPageFunnelConfig
                 'description' => self::text($bump['description'] ?? '', 500),
                 'offer_price' => self::money($bump['offer_price'] ?? null),
                 'highlight_color' => is_string($color) && preg_match('/\A#[0-9a-f]{6}\z/i', $color) === 1 ? strtolower($color) : '#f59e0b',
+            ],
+            'upsell' => [
+                'enabled' => in_array($upsell['enabled'] ?? false, [true, 1, '1'], true),
+                'product_id' => self::positiveId($upsell['product_id'] ?? null),
+                'variant_id' => self::positiveId($upsell['variant_id'] ?? null),
+                'headline' => self::text($upsell['headline'] ?? '', 160),
+                'description' => self::text($upsell['description'] ?? '', 500),
+                'offer_price' => self::money($upsell['offer_price'] ?? null),
             ],
             'thank_you' => [
                 'custom_title' => self::text($thanks['custom_title'] ?? '', 160),
@@ -108,6 +124,27 @@ final class LandingPageFunnelConfig
     {
         $config = self::sanitize(is_array($page->funnel_settings) ? $page->funnel_settings : []);
         $bump = $config['order_bump'];
+        $offer = self::resolveOffer($bump, $preloadedVariant);
+
+        return $offer === null ? null : $offer + ['badge_text' => $bump['badge_text'], 'highlight_color' => $bump['highlight_color']];
+    }
+
+    /**
+     * The thank-you page offer, with the price shown to the customer. Accepting it checks everything again.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function resolveUpsell(LandingPage $page): ?array
+    {
+        return self::resolveOffer(self::sanitize(is_array($page->funnel_settings) ? $page->funnel_settings : [])['upsell']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $bump
+     * @return array<string, mixed>|null
+     */
+    private static function resolveOffer(array $bump, ?ProductVariant $preloadedVariant = null): ?array
+    {
         if (! $bump['enabled'] || $bump['product_id'] === null || $bump['variant_id'] === null) {
             return null;
         }
@@ -133,8 +170,7 @@ final class LandingPageFunnelConfig
             'product_id' => (int) $product->id, 'variant_id' => (int) $variant->id,
             'product_title' => $product->title, 'variant_name' => $variant->name,
             'image_url' => $image?->url, 'regular_price' => $regular, 'current_price' => $current,
-            'offer_price' => $effective, 'badge_text' => $bump['badge_text'], 'headline' => $bump['headline'],
-            'description' => $bump['description'], 'highlight_color' => $bump['highlight_color'],
+            'offer_price' => $effective, 'headline' => $bump['headline'], 'description' => $bump['description'],
         ];
     }
 

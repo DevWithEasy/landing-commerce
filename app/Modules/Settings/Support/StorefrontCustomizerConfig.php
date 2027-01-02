@@ -11,10 +11,11 @@ final class StorefrontCustomizerConfig
 {
     /** Shared allowlists for both request validation and defensive sanitization. */
     public const LAYOUT_CHOICES = [
-        'hero_layout' => ['boxed_slider', 'bento_split', 'sidebar_mega_hero', 'compact_flash_hero'],
-        'category_layout' => ['grid_cards', 'circle_story', 'icon_pills', 'tall_lookbook'],
+        'hero_layout' => ['boxed_slider', 'bento_split', 'sidebar_mega_hero', 'compact_flash_hero', 'full_cover', 'gallery_frame', 'banner_row', 'photo_pair', 'product_stage', 'arch_window', 'deal_board', 'room_view', 'play_blocks', 'book_shelf', 'search_first', 'slant_split'],
+        'category_layout' => ['grid_cards', 'circle_story', 'icon_pills', 'tall_lookbook', 'mosaic_tiles', 'name_index', 'directory', 'aisle_shelf', 'color_blocks', 'text_labels', 'need_list', 'slant_panels'],
         'promo_layout' => ['dual_split', 'full_strip', 'three_column_mini', 'asymmetric_showcase'],
         'section_heading_style' => ['classic', 'centered', 'accent_bar'],
+        'trust_layout' => ['boxed', 'line'],
         'card_variant' => ['classic', 'editorial_minimal', 'tech_spec', 'grocery_quick_qty', 'bazaar_express'],
         'shop_layout' => ['left_sidebar', 'top_filter_bar', 'compact_catalog'],
         'shop_hero_style' => ['brand_banner', 'clean_minimal_header', 'compact_breadcrumb'],
@@ -56,11 +57,11 @@ final class StorefrontCustomizerConfig
 
         return [
             'hero_layout' => 'boxed_slider', 'category_layout' => 'grid_cards',
-            'promo_layout' => 'dual_split', 'section_heading_style' => 'classic',
+            'promo_layout' => 'dual_split', 'section_heading_style' => 'classic', 'trust_layout' => 'boxed',
             'sections' => array_map(static fn (array $entry): array => [
                 'key' => $entry[0], 'enabled' => true, 'title' => $entry[1], 'subtitle' => '',
                 'view_all_label' => in_array($entry[0], ['new_arrivals', 'category_sections', 'other_products'], true) ? 'View All' : '',
-            ], $sections),
+            ] + (isset(HomepageSections::LAYOUTS[$entry[0]]) ? ['layout' => HomepageSections::LAYOUTS[$entry[0]][0]] : []), $sections),
             'trust_badges' => [
                 ['id' => 'delivery', 'icon' => 'truck', 'title' => 'Fast Delivery', 'subtitle' => 'All over Bangladesh', 'visible' => true],
                 ['id' => 'return', 'icon' => 'refresh', 'title' => 'Easy Return', 'subtitle' => '7 days hassle-free return', 'visible' => true],
@@ -129,7 +130,17 @@ final class StorefrontCustomizerConfig
             $byKey[$section['key']] = $section;
         }
         $sections = [];
+        $addedIds = [];
         foreach (array_slice(self::section($input, 'sections'), 0, 100) as $item) {
+            $added = is_array($item) ? HomepageSections::added($item) : null;
+            if ($added !== null) {
+                if (! isset($addedIds[$added['id']]) && count($addedIds) < HomepageSections::MAX_ADDED) {
+                    $addedIds[$added['id']] = true;
+                    $sections[] = $added;
+                }
+
+                continue;
+            }
             if (! is_array($item) || ! is_string($item['key'] ?? null) || ! isset($byKey[$item['key']])) {
                 continue;
             }
@@ -137,6 +148,9 @@ final class StorefrontCustomizerConfig
             $sanitizedSection = self::sanitizeFields($item, $byKey[$key], [], ['title' => 160, 'subtitle' => 300, 'view_all_label' => 120]);
             if ($key === 'other_products' && $sanitizedSection['title'] === 'Others Product') {
                 $sanitizedSection['title'] = 'Other Products';
+            }
+            if (isset(HomepageSections::LAYOUTS[$key])) {
+                $sanitizedSection['layout'] = HomepageSections::layout($key, $item['layout'] ?? null);
             }
             $sections[] = $sanitizedSection;
             unset($byKey[$key]);
@@ -166,7 +180,7 @@ final class StorefrontCustomizerConfig
             ];
         }
 
-        $result = self::sanitizeFields($input, $defaults, array_intersect_key(self::LAYOUT_CHOICES, array_flip(['hero_layout', 'category_layout', 'promo_layout', 'section_heading_style'])), []);
+        $result = self::sanitizeFields($input, $defaults, array_intersect_key(self::LAYOUT_CHOICES, array_flip(['hero_layout', 'category_layout', 'promo_layout', 'section_heading_style', 'trust_layout'])), []);
         $result['sections'] = $sections;
         $result['trust_badges'] = $badges;
 

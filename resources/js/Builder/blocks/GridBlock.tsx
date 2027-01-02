@@ -58,6 +58,11 @@ export function GridBlock({
     const columns = clampColumns(props.columns, 3);
     const tabletColumns = clampColumns(props.tabletColumns, Math.min(columns, 2));
     const mobileColumns = clampColumns(props.mobileColumns, 1);
+    const rawTemplate = safeCss(props.columnTemplate);
+    const desktopTemplate =
+        rawTemplate && /^[0-9\s.%frpxminmax(),]+$/i.test(rawTemplate)
+            ? rawTemplate
+            : `repeat(${columns}, minmax(0, 1fr))`;
     const columnGap = safeCss(props.columnGap) || '16px';
     const rowGap = safeCss(props.rowGap) || '16px';
     const alignItems = ALIGN_ITEMS.has(props.alignItems || '')
@@ -102,7 +107,7 @@ export function GridBlock({
     const responsiveCss = `
 .${scope} {
     display: grid;
-    grid-template-columns: repeat(${columns}, minmax(0, 1fr));
+    grid-template-columns: ${desktopTemplate};
 }
 @container (max-width: 1024px) {
     .${scope} {

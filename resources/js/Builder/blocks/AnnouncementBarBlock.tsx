@@ -26,15 +26,15 @@ function sanitizeHref(raw: string | undefined, fallback: string): string {
 function renderAnnouncementIcon(icon: AnnouncementBarBlockProps['icon']): ReactNode {
     switch (icon) {
         case 'sparkles':
-            return <Sparkles className="w-3.5 h-3.5 shrink-0 opacity-90" />;
+            return <Sparkles className="w-5 h-5 shrink-0 opacity-95" />;
         case 'truck':
-            return <Truck className="w-3.5 h-3.5 shrink-0 opacity-90" />;
+            return <Truck className="w-5 h-5 shrink-0 opacity-95" />;
         case 'flame':
-            return <Flame className="w-3.5 h-3.5 shrink-0 opacity-90" />;
+            return <Flame className="w-5 h-5 shrink-0 opacity-95" />;
         case 'tag':
-            return <Tag className="w-3.5 h-3.5 shrink-0 opacity-90" />;
+            return <Tag className="w-5 h-5 shrink-0 opacity-95" />;
         case 'gift':
-            return <Gift className="w-3.5 h-3.5 shrink-0 opacity-90" />;
+            return <Gift className="w-5 h-5 shrink-0 opacity-95" />;
         default:
             return null;
     }
@@ -47,7 +47,7 @@ export function AnnouncementBarBlock({
 }: AnnouncementBarBlockComponentProps) {
     const bgColor = props.backgroundColor || '#0f172a';
     const textColor = props.textColor || '#ffffff';
-    const badgeBg = props.badgeBgColor || '#16a34a';
+    const badgeBg = props.badgeBgColor || 'var(--lc-primary, #16a34a)';
     const badgeText = props.badgeTextColor || '#ffffff';
 
     const inlineStyles: CSSProperties = {
@@ -82,14 +82,14 @@ export function AnnouncementBarBlock({
     return (
         <div
             style={inlineStyles}
-            className="lc-block-root w-full py-2.5 px-4 transition-colors"
+            className="lc-block-root lc-ann-shine w-full py-2.5 px-4 transition-colors"
         >
             <div
                 className={`max-w-7xl mx-auto flex flex-wrap items-center gap-x-2.5 gap-y-1 ${alignClass}`}
                 style={{ fontSize: props.fontSize || '13px' }}
             >
                 {props.badgeText && (
-                    <span
+                    <span data-lc-inline="badgeText"
                         data-lc-el="badge"
                         style={{ backgroundColor: badgeBg, color: badgeText }}
                         className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider shrink-0"
@@ -100,10 +100,10 @@ export function AnnouncementBarBlock({
 
                 <span
                     data-lc-el="message"
-                    className="inline-flex items-center gap-1.5 font-semibold leading-snug"
+                    className="inline-flex items-center gap-2 font-semibold leading-snug"
                 >
                     {iconNode}
-                    <span>
+                    <span data-lc-inline="message">
                         {props.message ||
                             'সারাদেশে ফ্রি ডেলিভারি • হাতে পেয়ে চেক করে মূল্য পরিশোধ করুন!'}
                     </span>
@@ -113,18 +113,18 @@ export function AnnouncementBarBlock({
                     (isEditor ? (
                         <span
                             data-lc-el="link"
-                            className="inline-flex items-center gap-1 font-bold underline underline-offset-2 opacity-95 cursor-pointer shrink-0"
+                            className="inline-flex items-center gap-1 font-bold underline decoration-2 underline-offset-4 opacity-95 cursor-pointer shrink-0"
                         >
-                            <span>{props.linkText}</span>
+                            <span data-lc-inline="linkText">{props.linkText}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
                         </span>
                     ) : (
                         <a
                             href={linkHref}
                             data-lc-el="link"
-                            className="inline-flex items-center gap-1 font-bold underline underline-offset-2 opacity-95 hover:opacity-100 shrink-0"
+                            className="inline-flex items-center gap-1 font-bold underline decoration-2 underline-offset-4 opacity-95 hover:opacity-100 shrink-0"
                         >
-                            <span>{props.linkText}</span>
+                            <span data-lc-inline="linkText">{props.linkText}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
                         </a>
                     ))}

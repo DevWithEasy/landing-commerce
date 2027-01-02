@@ -46,8 +46,8 @@ export function ButtonBlock({ props, styles = {}, isEditor = false }: ButtonBloc
 
     const widthClass = props.width === 'full' ? 'w-full' : 'inline-flex';
     const variant = props.variant || 'solid';
-    const baseBg = props.backgroundColor || styles.buttonBgColor || '#16a34a';
-    const gradientEnd = props.gradientEndColor || '#059669';
+    const baseBg = props.backgroundColor || styles.buttonBgColor || 'var(--lc-primary, #16a34a)';
+    const gradientEnd = props.gradientEndColor || `color-mix(in srgb, ${baseBg} 80%, #000000)`;
     const rawTextColor = props.textColor || styles.buttonTextColor || '#ffffff';
     const effectiveTextColor =
         variant === 'outline' && rawTextColor.toLowerCase() === '#ffffff' ? baseBg : rawTextColor;
@@ -75,6 +75,23 @@ export function ButtonBlock({ props, styles = {}, isEditor = false }: ButtonBloc
     const linkedProductId = Number(props.productId || 0);
     const href = safeCtaTarget(props.target?.trim() ? props.target : '#cod-checkout');
 
+    const designVariant = (props.designVariant ?? '').trim();
+    const isPillGlow = designVariant === 'pill-glow';
+    const isSoftGlass = designVariant === 'soft-glass';
+    const hasSheen = isPillGlow || isSoftGlass;
+
+    if (isPillGlow) {
+        btnStyle.borderRadius = !props.borderRadius || props.borderRadius === '12px' ? '9999px' : props.borderRadius;
+        btnStyle.boxShadow = `0 0 22px color-mix(in srgb, ${baseBg} 45%, transparent)`;
+    }
+    if (isSoftGlass) {
+        btnStyle.borderRadius = !props.borderRadius || props.borderRadius === '12px' ? '16px' : props.borderRadius;
+        btnStyle.boxShadow = '0 8px 24px -10px rgba(2, 6, 23, 0.35)';
+        btnStyle.borderStyle = 'solid';
+        btnStyle.borderWidth = '1px';
+        btnStyle.borderColor = 'rgba(255, 255, 255, 0.28)';
+    }
+
     const handleProductOrderClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
         if (isEditor || linkedProductId <= 0 || !href) return;
 
@@ -97,7 +114,7 @@ export function ButtonBlock({ props, styles = {}, isEditor = false }: ButtonBloc
         <span className="inline-flex flex-col items-center justify-center leading-tight">
             <span className="inline-flex items-center justify-center gap-2">
                 {iconNode && iconPosition === 'left' && iconNode}
-                <span>{props.text ?? 'Order Now'}</span>
+                <span data-lc-inline="text">{props.text ?? 'Order Now'}</span>
                 {iconNode && iconPosition === 'right' && iconNode}
             </span>
             {props.subText && (
@@ -106,9 +123,16 @@ export function ButtonBlock({ props, styles = {}, isEditor = false }: ButtonBloc
         </span>
     );
 
+    const sheenNode = hasSheen ? (
+        <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 group-hover:translate-x-full"
+        />
+    ) : null;
+
     const commonClasses = `lc-button ${sizeClasses} ${widthClass} items-center justify-center text-center font-bold shadow-md hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 select-none transition-all duration-200 cursor-pointer ${
-        props.pulseAnimation ? 'animate-pulse' : ''
-    }`;
+        hasSheen ? 'group relative overflow-hidden' : ''
+    } ${props.pulseAnimation ? 'animate-pulse' : ''}`;
 
     return (
         <div
@@ -116,6 +140,7 @@ export function ButtonBlock({ props, styles = {}, isEditor = false }: ButtonBloc
         >
             {isEditor ? (
                 <button type="button" style={btnStyle} data-lc-el="button" className={commonClasses}>
+                    {sheenNode}
                     {innerContent}
                 </button>
             ) : (
@@ -128,6 +153,7 @@ export function ButtonBlock({ props, styles = {}, isEditor = false }: ButtonBloc
                     onClick={handleProductOrderClick}
                     className={commonClasses}
                 >
+                    {sheenNode}
                     {innerContent}
                 </a>
             )}

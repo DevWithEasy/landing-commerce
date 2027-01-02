@@ -25,9 +25,10 @@ import { useStorefrontLanguage } from '@/Shared/i18n/storefrontLanguage';
 import { ProductCard, formatBdt } from '@/Shared/ProductCard';
 import { SafeImage } from '@/Shared/SafeImage';
 import { SeoHead } from '@/Shared/SeoHead';
+import { trackAddToCart, trackViewContent } from '@/Shared/Tracking';
 import { useAdminDialogFocus } from '@/Shared/useAdminDialogFocus';
 import { safeStorefrontColor } from '@/Shared/Storefront/safeLinks';
-import { productGridClasses } from '@/Shared/Storefront/productGrid';
+import { productGridClasses, quietButtonStyle } from '@/Shared/Storefront/productGrid';
 import {
     isNonDefaultVariant,
     pickDisplayVariant,
@@ -61,7 +62,11 @@ export default function ProductDetail({
     }), [product.description]);
     const customColors = custom?.colors;
     const primaryStyle = customColors ? {backgroundColor:safeStorefrontColor(customColors.primary_btn_bg, '#0b3b2e'),color:safeStorefrontColor(customColors.primary_btn_text, '#ffffff')} : undefined;
-    const secondaryStyle = customColors ? {backgroundColor:safeStorefrontColor(customColors.secondary_btn_bg, '#f96d16'),color:safeStorefrontColor(customColors.secondary_btn_text, '#ffffff')} : undefined;
+    const cartButtonBackground = safeStorefrontColor(customColors?.secondary_btn_bg, '#f96d16');
+    // Identical colours on both buttons would hide which one completes the order.
+    const secondaryStyle = !customColors ? undefined : cartButtonBackground.toLowerCase() === primaryStyle?.backgroundColor.toLowerCase()
+        ? quietButtonStyle(cartButtonBackground)
+        : {backgroundColor:cartButtonBackground,color:safeStorefrontColor(customColors.secondary_btn_text, '#ffffff')};
     // 1. Available Variants & Combo Pack Setup
     const comboPackSize = Math.max(1, Number(product.combo_pack_size || 1));
     const isComboProduct = comboPackSize > 1;
@@ -276,15 +281,21 @@ export default function ProductDetail({
         );
     };
 
-    // Sync initial selectedVariant with the highlighted initial Color & Size options
+    // Sync initial selectedVariant with the highlighted initial Color & Size options,
+    // then report the product view once with the variant the page settles on
     useEffect(() => {
-        if (isComboProduct || (colorOptions.length === 0 && sizeOptions.length === 0)) {
-            return;
+        let viewed = selectedVariant;
+        if (!isComboProduct && (colorOptions.length > 0 || sizeOptions.length > 0)) {
+            viewed = findMatchingVariant(selectedSingleColor, selectedSize) ?? selectedVariant;
+            if (viewed && viewed.id !== selectedVariant?.id) {
+                setSelectedVariant(viewed);
+            }
         }
-        const matched = findMatchingVariant(selectedSingleColor, selectedSize);
-        if (matched && matched.id !== selectedVariant?.id) {
-            setSelectedVariant(matched);
-        }
+        trackViewContent({
+            contentId: viewed?.id ?? product.id,
+            name: product.title,
+            price: resolveProductPrice(product, isComboProduct ? undefined : viewed).effective,
+        });
     }, [product.id]);
 
     // Handle picking a color for the active `[ + ]` slot in Combo Mode
@@ -497,6 +508,7 @@ export default function ProductDetail({
             if (!res.ok) {
                 setCartError(data.message || 'Could not add item to cart.');
             } else {
+                trackAddToCart({ contentId: selectedVariant.id, name: product.title, price: currentPrice, quantity });
                 setCartToast(true);
                 setTimeout(() => setCartToast(false), 3000);
                 window.dispatchEvent(new CustomEvent('open-mini-cart', { detail: data.cart }));
@@ -608,7 +620,7 @@ export default function ProductDetail({
 
             {/* Breadcrumb Navigation */}
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-3">
-                <nav className="flex items-center gap-1.5 text-xs text-gray-500 overflow-x-auto whitespace-nowrap">
+                <nav className="flex items-center gap-1.5 text-xs text-gray-500 sf-scroll-x whitespace-nowrap">
                     <Link href="/" className="hover:text-heading transition">
                         Home
                     </Link>
@@ -633,9 +645,9 @@ export default function ProductDetail({
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 md:pb-14">
                 <div data-detail-layout={detailLayout} className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
                     {/* Column 1: Vertical Thumbnails + Main Image (5 cols) */}
-                    {detailLayout === 'editorial_stacked' ? <div className={`grid gap-2 sm:gap-3 lg:col-span-7 ${allImages.length <= 1 ? 'grid-cols-1' : 'grid-cols-2'}`} aria-label="Product lookbook">
-                        {(allImages.length ? allImages : [{ id: 0, url: activeImageUrl, alt_text: product.title }]).map((img, index) => <button key={`${img.id}-${index}`} type="button" aria-label={`Zoom image ${index + 1}`} onClick={() => { setActiveImageUrl(img.url); setIsLightboxOpen(true); }} className="aspect-[3/4] overflow-hidden rounded-xl bg-soft focus-visible:outline-2 focus-visible:outline-brand"><SafeImage src={img.url} alt={img.alt_text || product.title} className="h-full w-full object-cover" fallbackText="No Image Available" /></button>)}
-                    </div> : <div className="lg:col-span-5 lg:sticky lg:top-24 flex flex-col-reverse sm:flex-row gap-3">
+                    {detailLayout === 'editorial_stacked' ? <div className={`lg:col-span-7 ${allImages.length <= 1 ? 'grid grid-cols-1' : 'sf-scroll-x -mx-4 flex min-w-0 snap-x snap-mandatory scroll-px-4 gap-3 px-4 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-2 lg:px-0'}`} aria-label="Product lookbook">
+                        {(allImages.length ? allImages : [{ id: 0, url: activeImageUrl, alt_text: product.title }]).map((img, index) => <button key={`${img.id}-${index}`} type="button" aria-label={`Zoom image ${index + 1}`} onClick={() => { setActiveImageUrl(img.url); setIsLightboxOpen(true); }} className={`aspect-[4/5] overflow-hidden rounded-2xl bg-soft focus-visible:outline-2 focus-visible:outline-brand lg:aspect-[3/4] ${allImages.length > 1 ? 'w-[78%] shrink-0 snap-start sm:w-[45%] lg:w-auto' : ''}`}><SafeImage src={img.url} alt={img.alt_text || product.title} className="h-full w-full object-cover" fallbackText="No Image Available" /></button>)}
+                    </div> : <div className="lg:col-span-5 lg:self-stretch"><div className="lg:sticky lg:top-32 flex flex-col-reverse sm:flex-row gap-3">
                         {/* Vertical Thumbnail Rail */}
                         {allImages.length > 1 && (
                             <div className="flex sm:flex-col gap-2.5 sm:w-18 shrink-0 overflow-x-auto sm:overflow-visible pb-1 sm:pb-0">
@@ -699,10 +711,12 @@ export default function ProductDetail({
                                 <Maximize2 className="w-4 h-4" />
                             </button>
                         </div>
-                    </div>}
+                    </div></div>}
 
                     {/* Shared product info and purchase actions */}
-                    <div className={detailLayout === 'editorial_stacked' ? 'lg:col-span-5 lg:sticky lg:top-24 space-y-4 rounded-2xl border border-line bg-surface p-5' : detailLayout === 'spec_first_wide' ? 'lg:col-span-7 space-y-4 rounded-2xl border border-line bg-surface p-5' : 'lg:col-span-4 space-y-4'}>
+                    {/* The column fills the row and only its content sticks, so it can never slide over the sections below. */}
+                    <div className={detailLayout === 'editorial_stacked' ? 'lg:col-span-5 lg:self-stretch' : detailLayout === 'spec_first_wide' ? 'lg:col-span-7' : 'lg:col-span-4'}>
+                    <div className={detailLayout === 'editorial_stacked' ? 'space-y-5 rounded-2xl border border-line bg-surface p-5 sm:p-6 lg:sticky lg:top-32' : detailLayout === 'spec_first_wide' ? 'space-y-5 rounded-2xl border border-line bg-surface p-5 sm:p-6' : 'space-y-5'}>
                         {/* Category / Bestseller Pill */}
                         <div className="flex items-center gap-2">
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-soft border border-line text-heading text-[11px] font-semibold">
@@ -712,7 +726,7 @@ export default function ProductDetail({
                         </div>
 
                         {/* Title */}
-                        <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink leading-tight">
+                        <h1 className="font-serif text-2xl sm:text-4xl font-bold text-ink leading-tight tracking-tight text-balance">
                             {product.title}
                         </h1>
 
@@ -725,7 +739,7 @@ export default function ProductDetail({
 
                         {/* Pricing Row */}
                         <div className="flex flex-wrap items-center gap-3 pt-1">
-                            <span className="text-3xl font-bold text-price">
+                            <span className="text-3xl sm:text-4xl font-bold tracking-tight text-price">
                                 {formatBdt(currentPrice)}
                             </span>
                             {salePrice !== null && salePrice < regularPrice && (
@@ -999,13 +1013,28 @@ export default function ProductDetail({
 
                         {/* Action Buttons */}
                         <div className="space-y-2.5 pt-2">
+                            {/* Direct COD Order Button */}
+                            <Link
+                                href={buyNowUrl}
+                                onClick={handleOrderNow}
+                                style={isCurrentInStock ? primaryStyle : undefined}
+                                className={`sf-cta flex items-center justify-center gap-2 w-full h-13 px-4 rounded-xl font-bold text-sm sm:text-base ${isCurrentInStock ? 'shadow-md' : ''} ${
+                                    isCurrentInStock
+                                        ? 'bg-brand hover:bg-brand-hover text-brand-text'
+                                        : 'bg-stone-200 text-stone-400 pointer-events-none'
+                                }`}
+                            >
+                                <ShoppingBag className="w-4 h-4" />
+                                <span>{custom?.order_now_label || 'Order Now — Cash on Delivery'} ({formatBdt(currentPrice * quantity)})</span>
+                            </Link>
+
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <button
                                     type="button"
                                     onClick={handleAddToCart}
                                     style={secondaryStyle}
                                     disabled={!isCurrentInStock || isAddingToCart}
-                                    className="flex items-center justify-center gap-2 h-11 px-4 bg-cta hover:bg-cta-hover text-cta-text rounded-lg font-semibold text-xs sm:text-sm transition disabled:opacity-60"
+                                    className="sf-cta flex items-center justify-center gap-2 h-12 px-4 bg-cta hover:bg-cta-hover text-cta-text rounded-xl font-semibold text-sm disabled:opacity-60"
                                 >
                                     <ShoppingCart className="w-4 h-4" />
                                     <span>{isAddingToCart ? t('Adding...') : (custom?.add_to_cart_label || t('Add to Cart'))}</span>
@@ -1015,7 +1044,7 @@ export default function ProductDetail({
                                 <button
                                     type="button"
                                     onClick={handleWishlistToggle}
-                                    className={`flex items-center justify-center gap-2 h-11 px-4 rounded-lg font-semibold text-xs sm:text-sm border transition ${
+                                    className={`flex items-center justify-center gap-2 h-12 px-4 rounded-xl font-semibold text-sm border transition ${
                                         wishlistAdded
                                             ? 'bg-orange-50 border-highlight text-price'
                                             : 'bg-surface hover:bg-page border-stone-300 text-stone-800 hover:border-brand'
@@ -1027,21 +1056,6 @@ export default function ProductDetail({
                                 )}
                             </div>
 
-                            {/* Direct COD Order Button */}
-                            <Link
-                                href={buyNowUrl}
-                                onClick={handleOrderNow}
-                                style={isCurrentInStock ? primaryStyle : undefined}
-                                className={`flex items-center justify-center gap-2 w-full h-11 px-4 rounded-lg font-semibold text-xs sm:text-sm transition ${
-                                    isCurrentInStock
-                                        ? 'bg-brand hover:bg-brand-hover text-brand-text'
-                                        : 'bg-stone-200 text-stone-400 pointer-events-none'
-                                }`}
-                            >
-                                <ShoppingBag className="w-4 h-4" />
-                                <span>{custom?.order_now_label || 'Order Now — Cash on Delivery'} ({formatBdt(currentPrice * quantity)})</span>
-                            </Link>
-
                             {cleanWhatsapp && (custom?.show_whatsapp_order ?? true) && (
                                 <a
                                     href={`https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(
@@ -1050,7 +1064,7 @@ export default function ProductDetail({
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     style={customColors ? {backgroundColor:safeStorefrontColor(customColors.whatsapp_btn_bg, '#25d366'),color:safeStorefrontColor(customColors.whatsapp_btn_text, '#ffffff')} : undefined}
-                                    className="inline-flex w-full items-center justify-center gap-2 h-10 px-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold transition"
+                                    className="inline-flex w-full items-center justify-center sf-cta gap-2 h-12 px-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-sm font-semibold"
                                 >
                                     <span>{custom?.whatsapp_order_label || 'Order via WhatsApp'}</span>
                                 </a>
@@ -1105,6 +1119,7 @@ export default function ProductDetail({
                                 </div>
                             </div>
                         </div>
+                    </div>
                     </div>
 
                     {/* Column 3: Why Shop + Product Details Sidebar (3 cols) */}
@@ -1370,7 +1385,7 @@ export default function ProductDetail({
             </div>
 
             {/* Mobile Sticky Add-to-Cart & Order Bar */}
-            <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface/95 backdrop-blur-xs border-t border-line px-3.5 py-2.5 flex items-center justify-between gap-2.5 shadow-sm">
+            <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface/95 backdrop-blur-xs border-t border-line px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-2.5 shadow-[0_-8px_24px_-16px_rgb(0_0_0/0.35)]">
                 <div className="min-w-0">
                     <p className="text-[10px] text-muted uppercase tracking-wider font-medium">{t('Total Price')}</p>
                     <p className="text-base font-bold text-price truncate">
@@ -1383,16 +1398,17 @@ export default function ProductDetail({
                         onClick={handleAddToCart}
                         style={secondaryStyle}
                         disabled={!isCurrentInStock || isAddingToCart}
-                        className="h-10 px-3.5 rounded-lg bg-cta hover:bg-cta-hover text-cta-text text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50"
+                        aria-label={custom?.add_to_cart_label || t('Add to Cart')}
+                        className="sf-cta h-12 w-12 justify-center rounded-xl bg-cta hover:bg-cta-hover text-cta-text font-semibold flex items-center disabled:opacity-50"
                     >
-                        <ShoppingCart className="w-3.5 h-3.5" />
-                        <span>{isAddingToCart ? t('Adding...') : (custom?.add_to_cart_label || t('Add to Cart'))}</span>
+                        <ShoppingCart className="w-5 h-5" />
+                        <span className="sr-only">{isAddingToCart ? t('Adding...') : (custom?.add_to_cart_label || t('Add to Cart'))}</span>
                     </button>
                     <Link
                         href={buyNowUrl}
                         onClick={handleOrderNow}
                         style={isCurrentInStock ? primaryStyle : undefined}
-                        className={`h-10 px-4 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
+                        className={`sf-cta h-12 px-7 rounded-xl text-sm font-bold flex items-center gap-1.5 ${
                             isCurrentInStock
                                 ? 'bg-brand hover:bg-brand-hover text-brand-text'
                                 : 'bg-stone-200 text-stone-400 pointer-events-none'

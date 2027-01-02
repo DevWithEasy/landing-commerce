@@ -43,7 +43,7 @@ export function StickyBarBlock({
         <aside
             style={inlineStyles}
             className={`${
-                isEditor ? 'relative' : `fixed ${isTop ? 'top-0' : 'bottom-0'} left-0 right-0`
+                isEditor ? 'relative' : `fixed ${isTop ? 'top-0' : 'bottom-0'} left-0 right-0 backdrop-blur-md shadow-[0_-8px_30px_rgba(2,6,23,0.45)]`
             } lc-block-root w-full py-2.5 @min-[640px]:py-3 px-3 @min-[640px]:px-4 shadow-2xl ${
                 isTop ? 'border-b' : 'border-t'
             } border-slate-800 transition-all`}
@@ -55,7 +55,7 @@ export function StickyBarBlock({
                             data-lc-el="price"
                             className="inline-flex items-baseline gap-1.5 shrink-0"
                         >
-                            <span className="text-base @min-[640px]:text-lg font-extrabold text-emerald-400 leading-none">
+                            <span className="text-base @min-[640px]:text-lg font-extrabold text-primary-400 leading-none">
                                 {props.priceText}
                             </span>
                             {props.oldPriceText && (
@@ -64,7 +64,7 @@ export function StickyBarBlock({
                                 </span>
                             )}
                             {props.discountBadge && (
-                                <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
+                                <span className="px-1.5 py-0.5 rounded bg-primary-500/20 text-primary-300 border border-primary-500/30 text-[10px] font-bold">
                                     {props.discountBadge}
                                 </span>
                             )}
@@ -142,7 +142,7 @@ export function StickyBarBlock({
                             className={`inline-flex items-center justify-center px-4 @min-[640px]:px-5 py-2.5 rounded-xl font-bold text-xs @min-[640px]:text-sm text-white bg-primary-600 hover:bg-primary-700 shadow-md cursor-pointer ${buttonPulseClass}`}
                         >
                             <ShoppingCart className="w-4 h-4 mr-1.5 shrink-0" />
-                            <span>{props.buttonText || 'Order Now'}</span>
+                            <span data-lc-inline="buttonText">{props.buttonText || 'অর্ডার করুন'}</span>
                         </button>
                     ) : (
                         <a
@@ -153,7 +153,7 @@ export function StickyBarBlock({
                             className={`inline-flex items-center justify-center px-4 @min-[640px]:px-5 py-2.5 rounded-xl font-bold text-xs @min-[640px]:text-sm text-white bg-primary-600 hover:bg-primary-700 shadow-md transform hover:-translate-y-0.5 transition-transform ${buttonPulseClass}`}
                         >
                             <ShoppingCart className="w-4 h-4 mr-1.5 shrink-0" />
-                            <span>{props.buttonText || 'Order Now'}</span>
+                            <span data-lc-inline="buttonText">{props.buttonText || 'অর্ডার করুন'}</span>
                             <ArrowRight className="w-3.5 h-3.5 ml-1 shrink-0" />
                         </a>
                     )}

@@ -37,13 +37,14 @@ class LandingPageBuilderController extends Controller
             'product.variants',
             'product.images',
             'revisions' => function ($query) {
-                $query->select(['id', 'landing_page_id', 'revision_number', 'ast_content', 'created_by', 'created_at'])
+                $query->select(['id', 'landing_page_id', 'revision_number', 'is_autosave', 'ast_content', 'created_by', 'created_at'])
                     ->orderByDesc('revision_number')
                     ->limit(50);
             },
         ]);
 
         $themePrimaryColor = $this->settingsService->resolveBuilderPrimaryColor();
+        $themeTokens = $this->settingsService->resolveBuilderThemeTokens();
         $latestRevision = $landingPage->revisions->first();
         $initialAst = $latestRevision?->ast_content ?? BlockRegistry::generateDefaultAst($landingPage->product_id, [], $themePrimaryColor);
 
@@ -84,6 +85,7 @@ class LandingPageBuilderController extends Controller
             'landingPage' => $landingPage,
             'initialAst' => $initialAst,
             'blockDefinitions' => BlockRegistry::getAllBlockDefinitions($themePrimaryColor),
+            'themeTokens' => $themeTokens,
             'products' => $products,
             'categories' => $categories,
             'ai' => [

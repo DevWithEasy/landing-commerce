@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Checkout\Actions\ProcessCodOrderAction;
 use App\Modules\Checkout\Exceptions\InsufficientStockException;
+use App\Modules\Promotions\Exceptions\CouponException;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Str;
 
@@ -21,6 +22,7 @@ if ($currentDb === ':memory:' || empty($currentDb) || str_contains($currentDb, '
 
 $variantId = (int) ($argv[1] ?? 0);
 $customerName = (string) ($argv[2] ?? 'Test Customer');
+$couponCode = (string) ($argv[3] ?? '');
 
 $action = app(ProcessCodOrderAction::class);
 $idempotencyKey = (string) Str::uuid();
@@ -32,6 +34,7 @@ try {
         'delivery_address' => 'Mirpur-10, Dhaka',
         'district' => 'Dhaka',
         'idempotency_key' => $idempotencyKey,
+        'coupon_code' => $couponCode,
         'items' => [
             ['variant_id' => $variantId, 'quantity' => 1],
         ],
@@ -41,6 +44,9 @@ try {
     exit(0);
 } catch (InsufficientStockException $e) {
     echo "EXHAUSTED:422:{$e->getMessage()}\n";
+    exit(0);
+} catch (CouponException $e) {
+    echo "COUPON:422:{$e->getMessage()}\n";
     exit(0);
 } catch (Throwable $t) {
     echo 'ERROR:'.$t->getMessage()."\n";

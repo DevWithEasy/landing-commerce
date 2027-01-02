@@ -35,6 +35,10 @@ return [
         ],
     ],
 
+    'meta' => [
+        'graph_version' => env('META_GRAPH_VERSION', 'v24.0'),
+    ],
+
     'whatsapp' => [
         'merchant_phone' => env('MERCHANT_WHATSAPP'),
     ],

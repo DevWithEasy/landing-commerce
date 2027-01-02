@@ -68,7 +68,7 @@ class StorefrontProductController extends Controller
             $backfill = Product::query()
                 ->active()
                 ->whereNotIn('id', $existingIds)
-                ->with(['primaryImage', 'categories:id,name,slug', 'variants' => fn ($q) => $q->orderBy('id')])
+                ->with(['primaryImage', 'images', 'categories:id,name,slug', 'variants' => fn ($q) => $q->orderBy('id')])
                 ->latest('id')
                 ->take(4 - $relatedProducts->count())
                 ->get();

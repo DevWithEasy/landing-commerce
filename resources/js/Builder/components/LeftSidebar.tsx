@@ -44,11 +44,12 @@ import {
 import { useDraggable } from '@dnd-kit/core';
 import type { ComponentType, MouseEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { findBlockInTree, useBuilderStore } from '../stores/useBuilderStore';
+import { findBlockInTree, findParentInTree, useBuilderStore } from '../stores/useBuilderStore';
 import type { Block, BlockDefinition, BlockType } from '@/types';
 import { Inspector } from './Inspector';
 import { searchSectionPresets, type SectionPreset, type SectionPresetId } from '../presets/sectionPresets';
 import { PageSettingsInspector } from './PageSettingsInspector';
+import { SavedSections } from './SavedSections';
 import { useAdminLanguage } from '@/Shared/i18n/adminLanguage';
 import { blockLabel, categoryLabel } from '../blockLabels';
 
@@ -111,6 +112,8 @@ export interface LeftSidebarProps {
     paletteRequest?: number;
     sectionAnchorId?: string | null;
     onClearSectionAnchor?: () => void;
+    savedSectionsVersion?: number;
+    onAddSavedSection?: (block: Block) => void;
 }
 
 type PanelMode = 'palette' | 'layers' | 'inspector' | 'page_settings';
@@ -127,10 +130,13 @@ export function LeftSidebar({
     paletteRequest = 0,
     sectionAnchorId,
     onClearSectionAnchor,
+    savedSectionsVersion = 0,
+    onAddSavedSection,
 }: LeftSidebarProps) {
     const bn = useAdminLanguage() === 'bn';
     const [panelMode, setPanelMode] = useState<PanelMode>('palette');
     const [widgetSearch, setWidgetSearch] = useState('');
+    const [insertAtRoot, setInsertAtRoot] = useState(false);
     const { ast, selectedBlockId, setSelectedBlockId, removeBlock, reorderBlocks } =
         useBuilderStore();
 
@@ -138,6 +144,21 @@ export function LeftSidebar({
     const totalCount = countAllBlocks(blocks);
     const selectedBlock = selectedBlockId ? findBlockInTree(blocks, selectedBlockId) : null;
     const selectedDef = selectedBlock ? blockDefinitions[selectedBlock.type] : null;
+    const selectedParentInfo = selectedBlockId ? findParentInTree(blocks, selectedBlockId) : null;
+    const selectedIsContainer = selectedBlock?.type === 'ContainerBlock' || selectedBlock?.type === 'GridBlock';
+    const nestedTargetId = targetContainerId || (selectedIsContainer ? selectedBlock?.id : selectedParentInfo?.parent?.id) || null;
+
+    useEffect(() => {
+        if (targetContainerId) {
+            setInsertAtRoot(false);
+        }
+    }, [targetContainerId]);
+
+    useEffect(() => {
+        if (!nestedTargetId && insertAtRoot) {
+            setInsertAtRoot(false);
+        }
+    }, [nestedTargetId, insertAtRoot]);
 
     // Automatically open widget controls in the left panel when a widget is selected on canvas
     const prevSelectedIdRef = useRef<string | null>(selectedBlockId);
@@ -270,23 +291,56 @@ export function LeftSidebar({
                 </div>
             </div>
 
-            {/* Target Container Banner if selected */}
-            {targetContainerId && panelMode === 'palette' && (
-                <div className="bg-primary-50 border-b border-primary-200 px-3.5 py-2 flex items-center justify-between text-xs shrink-0">
-                    <div className="flex items-center space-x-1.5 text-primary-900 font-semibold truncate">
-                        <Box className="w-3.5 h-3.5 text-primary-600 shrink-0" />
-                        <span className="truncate">{bn ? 'ভেতরে যোগ হচ্ছে' : 'Adding inside'} · #{targetContainerId.slice(-4)}</span>
+            {/* Nested Container / Insert-at-Root Placement Banner */}
+            {(targetContainerId || nestedTargetId) && panelMode === 'palette' && (
+                <div className={`border-b px-3.5 py-2 flex items-center justify-between gap-2 text-xs shrink-0 ${
+                    insertAtRoot
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                        : 'bg-primary-50 border-primary-200 text-primary-900'
+                }`}>
+                    <div className="flex items-center space-x-1.5 font-semibold truncate">
+                        <Box className={`w-3.5 h-3.5 shrink-0 ${insertAtRoot ? 'text-emerald-600' : 'text-primary-600'}`} />
+                        <span className="truncate">
+                            {insertAtRoot
+                                ? (bn ? 'পেজের মূল স্তরে যোগ হচ্ছে' : 'Adding at Page Root')
+                                : `${bn ? 'ভেতরে যোগ হচ্ছে' : 'Adding inside'} · #${(targetContainerId || nestedTargetId || '').slice(-4)}`}
+                        </span>
                     </div>
-                    {onClearTargetContainer && (
+                    <div className="flex items-center gap-1 shrink-0">
                         <button
                             type="button"
-                            onClick={onClearTargetContainer}
-                            className="text-primary-600 hover:text-primary-900 p-0.5 rounded hover:bg-primary-100"
-                            title={bn ? 'কনটেইনার থেকে বের হয়ে পেজে যোগ করুন' : 'Exit container / add to page root'} aria-label={bn ? 'কনটেইনার থেকে বের হয়ে পেজে যোগ করুন' : 'Exit container and add to page root'}
+                            onClick={() => {
+                                if (insertAtRoot) {
+                                    setInsertAtRoot(false);
+                                } else {
+                                    setInsertAtRoot(true);
+                                    onClearTargetContainer?.();
+                                }
+                            }}
+                            aria-pressed={insertAtRoot}
+                            aria-label={insertAtRoot ? (bn ? 'আবার কনটেইনারের ভেতরে যোগ করুন' : 'Insert in Container') : (bn ? 'পেজের মূল স্তরে যোগ করুন' : 'Insert at Root')}
+                            className={`rounded px-2 py-0.5 text-[10px] font-bold transition ${
+                                insertAtRoot
+                                    ? 'bg-white text-emerald-700 border border-emerald-300 hover:bg-emerald-100'
+                                    : 'bg-primary-600 text-white hover:bg-primary-700'
+                            }`}
                         >
-                            <X className="w-3.5 h-3.5" />
+                            {insertAtRoot
+                                ? (bn ? 'ভেতরে নিন' : 'Use Container')
+                                : (bn ? 'মূল স্তরে যোগ' : 'Insert at Root')}
                         </button>
-                    )}
+                        {targetContainerId && onClearTargetContainer && (
+                            <button
+                                type="button"
+                                onClick={onClearTargetContainer}
+                                className="text-primary-600 hover:text-primary-900 p-0.5 rounded hover:bg-primary-100"
+                                title={bn ? 'কনটেইনার থেকে বের হয়ে পেজে যোগ করুন' : 'Exit container / add to page root'}
+                                aria-label={bn ? 'কনটেইনার থেকে বের হয়ে পেজে যোগ করুন' : 'Exit container and add to page root'}
+                            >
+                                <X className="w-3.5 h-3.5" />
+                            </button>
+                        )}
+                    </div>
                 </div>
             )}
 
@@ -324,7 +378,7 @@ export function LeftSidebar({
                         </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto p-2.5 space-y-3">
+                    <div className="lc-panel-scroll flex-1 overflow-y-auto p-2.5 space-y-3">
                         <p className="rounded-md bg-primary-50/70 px-2 py-1.5 text-[10px] font-medium leading-snug text-primary-800">
                             {bn ? 'ব্লক বা সেকশন যোগ করতে ক্লিক করুন, অথবা পেজে টেনে আনুন। ব্লক নির্বাচন করলে তার লেখা ও ডিজাইন বদলাতে পারবেন।' : 'Click to add a block or section, or drag it onto the page. Select a block to edit its content and design.'}
                         </p>
@@ -335,9 +389,11 @@ export function LeftSidebar({
                                 <li>{bn ? 'পেজে ব্লক নির্বাচন করে বাম পাশ থেকে লেখা, ছবি, রং ও লিংক বদলান। ছোট পর্দায় উপরের “ব্লক ও সেটিংস” ও “ক্যানভাস” দিয়ে পাল্টান।' : 'Select a block on the page to edit its text, images, colors and links on the left. On small screens, switch between Blocks & Settings and Canvas above.'}</li>
                                 <li>{bn ? 'খসড়া সংরক্ষণ করুন। উপরের ডেস্কটপ, ট্যাবলেট ও মোবাইল দিয়ে ডিজাইন দেখুন; আলাদা প্রিভিউতে সর্বশেষ সংরক্ষিত খসড়া দেখায়।' : 'Save the draft. Review the design using Desktop, Tablet and Mobile above; the separate preview shows the last saved draft.'}</li>
                                 <li>{bn ? 'প্রকাশের চেকলিস্ট দেখুন, নিজের তথ্য যাচাই করে নিশ্চিত করে প্রকাশ করুন। শুধু সংরক্ষণ করলে পেজ প্রকাশ হয় না।' : 'Review the publishing checklist, verify your information and confirm publication. Saving alone does not publish the page.'}</li>
+                                <li>{bn ? 'লেখায় ডাবল-ক্লিক করলে পেজেই বদলানো যায়। শর্টকাট: Ctrl+C কপি, Ctrl+X কাট, Ctrl+V পেস্ট (অন্য পেজেও), Ctrl+D ডুপ্লিকেট, Delete মুছুন, Alt+↑/↓ সরান, Ctrl+Z ফেরান, Esc নির্বাচন বাতিল।' : 'Double-click text to edit it on the page. Shortcuts: Ctrl+C copy, Ctrl+X cut, Ctrl+V paste (on other pages too), Ctrl+D duplicate, Delete remove, Alt+↑/↓ move, Ctrl+Z undo, Esc deselect.'}</li>
                             </ol>
                         </details>
-                        {matchingPresets.length > 0 && (
+                        {onAddSavedSection && normalizedSearch === '' && <SavedSections blockDefinitions={blockDefinitions} version={savedSectionsVersion} onInsert={onAddSavedSection} />}
+                        {(sectionAnchorId || normalizedSearch !== '') && matchingPresets.length > 0 && (
                             <div className="space-y-1.5">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">{bn ? 'তৈরি সেকশন' : 'Ready sections'}</span>
                                 <p className="text-[10px] leading-relaxed text-slate-500">{bn ? 'প্রস্তুত সেকশন পেজের মূল স্তরে যোগ হয়। ক্লিক বা drag করুন; আলাদা heading ও native block সম্পাদনা করুন। Footer-এ heading-এর বদলে divider আছে।' : 'Ready sections are added at the page root. Click or drag; edit their heading and native blocks separately. The footer has a divider instead of a heading.'}</p>
@@ -364,6 +420,7 @@ export function LeftSidebar({
                                                 key={def.type}
                                                 definition={def}
                                                 targetContainerId={targetContainerId}
+                                                insertAtRoot={insertAtRoot}
                                                 onAddBlock={onAddBlock}
                                             />
                                         ))}
@@ -377,7 +434,7 @@ export function LeftSidebar({
 
             {/* Mode 2: Navigator (Layers Tree) */}
             {panelMode === 'layers' && (
-                <div className="flex-1 overflow-y-auto p-3 space-y-1">
+                <div className="lc-panel-scroll flex-1 overflow-y-auto p-3 space-y-1">
                     {blocks.length === 0 ? (
                         <div className="text-center py-12 px-4 text-gray-400">
                             <Layers className="w-8 h-8 mx-auto mb-2 opacity-50" />
@@ -485,10 +542,11 @@ export function SectionPresetItem({ preset, definition, onAdd }: { preset: Secti
 interface PaletteItemProps {
     definition: BlockDefinition;
     targetContainerId?: string | null;
+    insertAtRoot?: boolean;
     onAddBlock: (blockType: BlockType, targetParentId?: string | null) => void;
 }
 
-function PaletteItem({ definition, targetContainerId, onAddBlock }: PaletteItemProps) {
+function PaletteItem({ definition, targetContainerId, insertAtRoot = false, onAddBlock }: PaletteItemProps) {
     const bn = useAdminLanguage() === 'bn';
     const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
         id: `palette_${definition.type}`,
@@ -510,7 +568,7 @@ function PaletteItem({ definition, targetContainerId, onAddBlock }: PaletteItemP
             return;
         }
 
-        onAddBlock(definition.type, targetContainerId || undefined);
+        onAddBlock(definition.type, insertAtRoot ? null : (targetContainerId || undefined));
     };
 
     return (

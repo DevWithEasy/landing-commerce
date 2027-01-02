@@ -21,7 +21,7 @@ export function FooterBlock({ props, isEditor = false }: { props: FooterBlockPro
                     {props.brandDescription && <p data-lc-el="description" className="mt-3 whitespace-pre-line break-words text-sm leading-relaxed">{props.brandDescription}</p>}
                 </div>}
                 {(props.address || props.phone || props.email) && <div className="min-w-0">
-                    {props.contactHeading && <h2 data-lc-el="heading" className="mb-3 font-semibold">{props.contactHeading}</h2>}
+                    {props.contactHeading && <h2 data-lc-el="heading" className="mb-3 relative pl-3 font-semibold before:absolute before:left-0 before:top-1 before:h-4 before:w-1 before:rounded-full before:bg-primary-400/80">{props.contactHeading}</h2>}
                     <div data-lc-el="contact" className="space-y-2 whitespace-pre-line break-words text-sm">
                         {props.address && <p>{props.address}</p>}
                         {props.phone && <p>{phone ? <a data-lc-el="link" style={{ color: linkColor }} href={`tel:${phone}`} onClick={linkClick}>{props.phone}</a> : props.phone}</p>}
@@ -29,12 +29,30 @@ export function FooterBlock({ props, isEditor = false }: { props: FooterBlockPro
                     </div>
                 </div>}
                 {groups.map(group => <nav key={group.id} aria-label={group.title || 'Footer links'} className="min-w-0">
-                    {group.title && <h2 data-lc-el="heading" className="mb-3 break-words font-semibold">{group.title}</h2>}
+                    {group.title && <h2 data-lc-el="heading" className="mb-3 relative pl-3 break-words font-semibold before:absolute before:left-0 before:top-1 before:h-4 before:w-1 before:rounded-full before:bg-primary-400/80">{group.title}</h2>}
                     <ul className="space-y-2">{group.links.map(link => <li key={link.id}><a data-lc-el="link" style={{ color: linkColor }} href={safeFooterLink(link.url)} onClick={linkClick} className="break-words text-sm underline-offset-2 hover:underline">{link.label}</a></li>)}</ul>
                 </nav>)}
             </div>
-            {props.copyright && <p data-lc-el="copyright" className="mt-8 border-t border-current pt-5 text-sm whitespace-pre-line break-words">{props.copyright}</p>}
-            {isEditor && !props.brandName && !props.brandDescription && !props.address && !props.phone && !props.email && !props.copyright && groups.length === 0 && <p className="text-sm">Content থেকে আপনার footer তথ্য এবং লিংক যোগ করুন।</p>}
+            {props.copyright && <p data-lc-el="copyright" className="mt-8 border-t border-white/10 pt-5 text-xs text-white/70 whitespace-pre-line break-words">{props.copyright}</p>}
+            {isEditor && !props.brandName && !props.brandDescription && !props.address && !props.phone && !props.email && !props.copyright && groups.length === 0 && (
+                <div className="space-y-6 rounded-2xl border border-dashed border-white/20 bg-white/5 p-6">
+                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-3 text-sm">
+                        <div>
+                            <div className="font-bold text-base">ব্র্যান্ড ও পরিচিতি</div>
+                            <p className="mt-2 text-xs text-white/70">Content → Brand থেকে দোকানের নাম ও সংক্ষিপ্ত বিবরণ যোগ করুন।</p>
+                        </div>
+                        <div>
+                            <div className="font-semibold">যোগাযোগ</div>
+                            <p className="mt-2 text-xs text-white/70">ঠিকানা, ফোন নম্বর ও ইমেইল যোগ করুন।</p>
+                        </div>
+                        <div>
+                            <div className="font-semibold">প্রয়োজনীয় লিংক</div>
+                            <p className="mt-2 text-xs text-white/70">প্রাইভেসি পলিসি, শর্তাবলি বা অন্যান্য লিংক যোগ করুন।</p>
+                        </div>
+                    </div>
+                    <p className="border-t border-white/10 pt-4 text-xs text-white/60">Content থেকে আপনার footer তথ্য এবং লিংক যোগ করুন।</p>
+                </div>
+            )}
         </div>
     </footer>;
 }

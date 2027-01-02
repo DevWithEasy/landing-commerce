@@ -54,7 +54,7 @@ class SitemapController extends Controller
             ->get();
 
         $landingPages = LandingPage::query()
-            ->where('status', 'published')
+            ->live()
             ->select('slug', 'updated_at')
             ->get();
 

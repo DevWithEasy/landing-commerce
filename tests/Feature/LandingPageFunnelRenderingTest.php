@@ -83,3 +83,101 @@ test('published landing page displays an enabled bump and omits it when disabled
     $this->page->update(['funnel_settings' => null]);
     $this->get('/p/'.$this->page->slug)->assertOk()->assertDontSee('data-funnel-order-bump', false)->assertDontSee('name="accept_order_bump"', false);
 });
+
+test('funnel settings control widget-driven checkout and multi-product checkbox vs single radio selection', function () {
+    $secondProduct = Product::create([
+        'title' => 'Free Ship Bundle',
+        'slug' => 'render-funnel-bundle',
+        'regular_price' => '250.00',
+        'is_free_shipping' => true,
+        'status' => 'active',
+    ]);
+    ProductVariant::create([
+        'product_id' => $secondProduct->id,
+        'sku' => 'RENDER-FREE',
+        'name' => 'Default',
+        'regular_price' => '250.00',
+        'manage_stock' => false,
+    ]);
+
+    $this->page->update([
+        'product_ids' => [$this->product->id, $secondProduct->id],
+        'funnel_settings' => [
+            'checkout_product_source' => 'widgets',
+            'product_selection_mode' => 'multiple',
+        ],
+    ]);
+
+    $ast = [
+        'version' => 1,
+        'settings' => ['primaryColor' => '#123456'],
+        'blocks' => [
+            ['id' => 'selector', 'type' => 'ProductSelectorBlock', 'props' => ['productIds' => [$this->product->id, $secondProduct->id], 'selectionMode' => 'single']],
+            ['id' => 'products', 'type' => 'ProductsBlock', 'props' => ['source' => 'manual', 'productIds' => [$secondProduct->id]]],
+            ['id' => 'checkout', 'type' => 'CodCheckoutBlock', 'props' => ['productIds' => [$this->product->id, $secondProduct->id], 'usePredefinedProducts' => true, 'selectionMode' => 'single']],
+        ],
+    ];
+
+    $html = app(BlockRendererService::class)->renderAst($ast, ['landingPage' => $this->page->fresh(), 'product' => $this->product]);
+
+    expect($html)
+        ->toContain('data-selection-mode="multiple"')
+        ->toContain('class="ps-card-checkbox-btn')
+        ->toContain('id="ps-multi-summary-bar"')
+        ->toContain('data-is-free-shipping="1"')
+        ->toContain('data-use-predefined="0"')
+        ->not->toContain('data-lc-el="product-card"');
+
+    // Now switch funnel to linked pre-loaded + single radio mode even when checkout block had widgets/multiple
+    $this->page->update([
+        'funnel_settings' => [
+            'checkout_product_source' => 'linked',
+            'product_selection_mode' => 'single',
+        ],
+    ]);
+    $astOverride = [
+        'version' => 1,
+        'settings' => ['primaryColor' => '#123456'],
+        'blocks' => [
+            ['id' => 'selector', 'type' => 'ProductSelectorBlock', 'props' => ['productIds' => [$this->product->id, $secondProduct->id], 'selectionMode' => 'multiple']],
+            ['id' => 'checkout', 'type' => 'CodCheckoutBlock', 'props' => ['productIds' => [$this->product->id, $secondProduct->id], 'usePredefinedProducts' => false, 'selectionMode' => 'multiple']],
+        ],
+    ];
+
+    $overrideHtml = app(BlockRendererService::class)->renderAst($astOverride, ['landingPage' => $this->page->fresh(), 'product' => $this->product]);
+
+    expect($overrideHtml)
+        ->toContain('data-selection-mode="single"')
+        ->toContain('data-use-predefined="1"')
+        ->toContain('data-lc-el="product-card"')
+        ->toContain('type="radio" name="cod_radio_product"')
+        ->not->toContain('class="ps-card-checkbox-btn');
+});
+
+test('non-preselected checkout hides form behind an empty product jump card until product selection', function () {
+    $ast = [
+        'version' => 1,
+        'blocks' => [
+            ['id' => 'products', 'type' => 'ProductsBlock', 'props' => ['source' => 'manual', 'productIds' => [$this->product->id]]],
+            ['id' => 'checkout', 'type' => 'CodCheckoutBlock', 'props' => [
+                'usePredefinedProducts' => false,
+                'emptyTitle' => 'প্রথমে পণ্য পছন্দ করুন',
+                'emptyProductMessage' => 'উপর থেকে একটি পণ্য বেছে নিন',
+                'emptyActionText' => 'পণ্য দেখুন ↑',
+                'productSectionTarget' => '#products',
+            ]],
+        ],
+    ];
+
+    $html = app(BlockRendererService::class)->renderAst($ast, ['landingPage' => $this->page, 'product' => $this->product]);
+
+    expect($html)
+        ->toContain('data-lc-product-source="1"')
+        ->toContain('data-lc-el="empty-checkout"')
+        ->toContain('প্রথমে পণ্য পছন্দ করুন')
+        ->toContain('উপর থেকে একটি পণ্য বেছে নিন')
+        ->toContain('পণ্য দেখুন ↑')
+        ->toContain('data-scroll-target="#products"')
+        ->toMatch('/id="cod-checkout-empty-state"[^>]*class="rounded-2xl/')
+        ->toMatch('/id="cod-checkout-form-body"\s+class="hidden\s+space-y-6"/');
+});
